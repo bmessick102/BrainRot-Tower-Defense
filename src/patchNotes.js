@@ -19,8 +19,8 @@ const allEntries = (release) => release.sections.flatMap((s) => s.entries);
 
 export const PATCH_NOTES = {
   release: '0.15',
-  version: '0.15.5',
-  title: "What's New in v0.15.5",
+  version: '0.15.6',
+  title: "What's New in v0.15.6",
   sections: [
     { type: 'feature', entries: [
       { version: '0.15.0', icon: { building: 'cannon', level: 9 }, title: 'Upgrade windows: see the next level before you buy',
@@ -87,6 +87,8 @@ export const PATCH_NOTES = {
         text: 'A Shake Collector makes 3.6 Shakes a minute at Level 1 and 30.6 at Level 10 (was 1.2 and 10.2), and holds twice as much.' },
       { version: '0.15.0', icon: { building: 'shakeStorage', level: 15 }, title: 'Shake Storage: cheaper, bigger, Levels 13-16',
         text: 'Shake Storages cost less, hold more at every level (800 at Level 1), and go up to Level 16 (12,500 Shakes).' },
+      { version: '0.15.6', icon: { building: 'shakeCollector', level: 10 }, title: 'Shake Collectors and Storages: 30% more',
+        text: 'Shake Collectors make and hold 30% more at every level (4.7 Shakes a minute at Level 1, 39.8 at Level 10), so they still fill in about half an hour. Shake Storages hold 30% more (1,050 at Level 1, 16,250 at Level 16).' },
       { version: '0.15.0', icon: { texture: 'ui_shake' }, title: 'More Shakes from raids',
         text: 'Beating a wave pays 22 Shakes per wave number (was 15), and most enemies drop about a quarter more Shakes.' },
       { version: '0.15.0', icon: { hero: true }, title: 'Hero abilities grow every 5 levels',

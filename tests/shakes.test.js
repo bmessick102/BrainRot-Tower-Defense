@@ -54,7 +54,7 @@ describe('Shakes: the name and the buildings', () => {
       expect(shakeStorageCapacity(i + 1)).toBeGreaterThan(before[i]);
       if (i) expect(shakeStorageCapacity(i + 1)).toBeGreaterThan(shakeStorageCapacity(i));
     }
-    expect(shakeCapAt(20)).toBe(27_000);
+    expect(shakeCapAt(20)).toBe(34_500); // 2,000 (the hall) + 2 x 16,250 (v0.15.6; was 27,000)
     expect(shakeCapAt(20)).toBeGreaterThan(2 * 7_730); // Wave 60 night bounty, clear reward, and three-star bonus
   });
 
@@ -96,10 +96,12 @@ describe('Shakes: the name and the buildings', () => {
     expect(checkUpgrade(s, c)).toMatchObject({ ok: true, currency: 'gold', cost: levelStats('shakeCollector', 4).cost });
   });
 
-  it('a Collector produces less than half the value of a Bitcoin Mine of the same level (at 15 gold a Shake)', () => {
+  it('a Collector produces less than half the value of a Bitcoin Mine of the same level (at 15 gold a Shake), Level 1 under 60%', () => {
+    // v0.15.6 (Shakes x1.3, Brady's request): Level 1 makes 0.078 a second, 1.17 gold of value against the Mine's 2
+    // (58.5%); every other level stays under half (Level 2: 43.9%).
     for (let l = 1; l <= 10; l++) {
       const shakeValue = levelStats('shakeCollector', l).production * CONFIG.rules.shakeGoldValue;
-      expect(shakeValue).toBeLessThan(levelStats('mine', l).production * 0.5);
+      expect(shakeValue).toBeLessThan(levelStats('mine', l).production * (l === 1 ? 0.6 : 0.5));
     }
   });
 });

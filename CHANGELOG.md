@@ -2,6 +2,30 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.15.6
+
+Balance (Brady's request): Shake Collectors make and hold 30% more, and Shake Storages hold 30% more, at every level. No
+save format or database change. Saved Collectors keep their stock (the new caps are higher); the Village Hall's own
+`shakeCapacity`, the costs and the health are unchanged.
+
+### Balance
+
+- **Shake production and storage x1.3** (`src/config.js`). `shakeCollector.levels`: `production` x1.3 to 3 decimals
+  (0.078 / 0.117 / 0.156 / 0.195 / 0.254 / 0.312 / 0.39 / 0.468 / 0.566 / 0.663 Shakes a second, was 0.06 / 0.09 /
+  0.12 / 0.15 / 0.195 / 0.24 / 0.30 / 0.36 / 0.435 / 0.51: 4.68 to 39.78 a minute, was 3.6 to 30.6) and `stockCap` x1.3
+  to the nearest 10 (160 / 230 / 310 / 420 / 550 / 680 / 830 / 1,010 / 1,220 / 1,460, was 120 / 180 / 240 / 320 / 420 /
+  520 / 640 / 780 / 940 / 1,120), so a Collector still fills in about 33-37 minutes before perks (Level 2 32.8).
+  `shakeStorage.levels`: `capacity` x1.3 to the nearest 50 (1,050 / 1,700 / 2,100 / 3,250 / 4,400 / 5,050 / 6,500 /
+  7,000 / 7,650 / 9,100 / 10,000 / 11,300 / 12,350 / 13,650 / 14,950 / 16,250, was 800 / 1,300 / 1,600 / 2,500 / 3,400 /
+  3,900 / 5,000 / 5,400 / 5,900 / 7,000 / 7,700 / 8,700 / 9,500 / 10,500 / 11,500 / 12,500), still rising every level.
+  A Hall 20 village with two Level 16 Shake Storages now holds 34,500 Shakes before research (was 27,000). Perks scale
+  with the new bases (a Level 10 Collector with all five Stock Capacity perks holds 2,993, was 2,296; Mega Cooler path
+  adds 9,750 to a Level 16 Storage, was 7,500). Tests updated to the new values (tests/shakes.test.js,
+  tests/update51.test.js; the collect-all test now uses 20 Shakes of room and a 16.5 stock, ready on a 160 stock cap).
+  The rule that a Collector makes less than half a same-level Bitcoin Mine's value (at `shakeGoldValue` 15) no longer
+  holds at Level 1 (0.078 x 15 = 1.17 against the Mine's 2: 58.5%); the test now allows 60% at Level 1 and keeps the
+  half for Levels 2-10 (Level 2 is 43.9%).
+
 ## 0.15.5
 
 Final-sprint fixes: an unreadable village save is kept and explained instead of silently started over (FS-23), one

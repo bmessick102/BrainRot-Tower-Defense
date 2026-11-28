@@ -216,49 +216,51 @@ export const CONFIG = {
     ]
   },
   // Shake Collector (src/logic/shakes.js): makes Shakes over time into its own stock, collected through Info.
-  // Production in Shakes per second (3.6 a minute at Level 1, 30.6 at Level 10). Stock fills in about 33-37 minutes.
+  // Production in Shakes per second (about 4.7 a minute at Level 1, 39.8 at Level 10; v0.15.6: production and stock
+  // x1.3, were 3.6 and 30.6). Stock fills in about 33-37 minutes.
   // Levels need the usual Village Hall. Count: limits.shakeCollector (1 at VH3, 2 at VH6, 3 at VH10, 4 at VH14).
   shakeCollector: {
     name: "Shake Collector",
     unlockTownHall: 3,
     levels: [
-      { cost: 1000, hp: 400, production: 0.06, stockCap: 120 },
-      { cost: 2000, hp: 500, production: 0.09, stockCap: 180 },
-      { cost: 4000, hp: 625, production: 0.12, stockCap: 240 },
-      { cost: 8000, hp: 781, production: 0.15, stockCap: 320 },
-      { cost: 15000, hp: 977, production: 0.195, stockCap: 420 },
-      { cost: 25000, hp: 1221, production: 0.24, stockCap: 520 },
-      { cost: 40000, hp: 1526, production: 0.30, stockCap: 640 },
-      { cost: 60000, hp: 1907, production: 0.36, stockCap: 780 },
-      { cost: 90000, hp: 2384, production: 0.435, stockCap: 940 },
-      { cost: 120000, hp: 2980, production: 0.51, stockCap: 1120 }
+      { cost: 1000, hp: 400, production: 0.078, stockCap: 160 },
+      { cost: 2000, hp: 500, production: 0.117, stockCap: 230 },
+      { cost: 4000, hp: 625, production: 0.156, stockCap: 310 },
+      { cost: 8000, hp: 781, production: 0.195, stockCap: 420 },
+      { cost: 15000, hp: 977, production: 0.254, stockCap: 550 },
+      { cost: 25000, hp: 1221, production: 0.312, stockCap: 680 },
+      { cost: 40000, hp: 1526, production: 0.39, stockCap: 830 },
+      { cost: 60000, hp: 1907, production: 0.468, stockCap: 1010 },
+      { cost: 90000, hp: 2384, production: 0.566, stockCap: 1220 },
+      { cost: 120000, hp: 2980, production: 0.663, stockCap: 1460 }
     ]
   },
   // Shake Storage (v0.14): raises the Shake cap by its capacity (researchPoints.js rpCap, with the Village Hall's own
   // shakeCapacity). 16 levels, a picture per 2 (bld_shakeStorage_lv1-8, each in 3 fills). Count: limits.shakeStorage
   // (1 at VH3, 2 at VH8). Adds room above the original spending curve for one benchmark three-star night raid.
+  // v0.15.6: every level's capacity x1.3 (1,050 to 16,250; was 800 to 12,500), rounded to the nearest 50.
   // Benchmark waves by level: 8, 10, 12, 15, 18, 21, 24, 40, 45, 48, 54, 60, split across two storages from L8.
   // Enemies that hit it drain Shakes, as a Storage drains gold.
   shakeStorage: {
     name: "Shake Storage",
     unlockTownHall: 3,
     levels: [
-      { cost: 150, hp: 600, capacity: 800 },
-      { cost: 200, hp: 750, capacity: 1300 },
-      { cost: 300, hp: 940, capacity: 1600 },
-      { cost: 600, hp: 1170, capacity: 2500 },
-      { cost: 1200, hp: 1460, capacity: 3400 },
-      { cost: 2300, hp: 1830, capacity: 3900 },
-      { cost: 4500, hp: 2290, capacity: 5000 },
-      { cost: 9000, hp: 2860, capacity: 5400 },
-      { cost: 18000, hp: 3570, capacity: 5900 },
-      { cost: 36000, hp: 4470, capacity: 7000 },
-      { cost: 54000, hp: 5580, capacity: 7700 },
-      { cost: 72000, hp: 6980, capacity: 8700 },
-      { cost: 90000, hp: 8725, capacity: 9500 },
-      { cost: 108000, hp: 10906, capacity: 10500 },
-      { cost: 126000, hp: 13633, capacity: 11500 },
-      { cost: 144000, hp: 17041, capacity: 12500 }
+      { cost: 150, hp: 600, capacity: 1050 },
+      { cost: 200, hp: 750, capacity: 1700 },
+      { cost: 300, hp: 940, capacity: 2100 },
+      { cost: 600, hp: 1170, capacity: 3250 },
+      { cost: 1200, hp: 1460, capacity: 4400 },
+      { cost: 2300, hp: 1830, capacity: 5050 },
+      { cost: 4500, hp: 2290, capacity: 6500 },
+      { cost: 9000, hp: 2860, capacity: 7000 },
+      { cost: 18000, hp: 3570, capacity: 7650 },
+      { cost: 36000, hp: 4470, capacity: 9100 },
+      { cost: 54000, hp: 5580, capacity: 10000 },
+      { cost: 72000, hp: 6980, capacity: 11300 },
+      { cost: 90000, hp: 8725, capacity: 12350 },
+      { cost: 108000, hp: 10906, capacity: 13650 },
+      { cost: 126000, hp: 13633, capacity: 14950 },
+      { cost: 144000, hp: 17041, capacity: 16250 }
     ]
   },
   // Each house is home to `gnomes` villagers. By day every gnome works a mine (more gold); during attacks
