@@ -389,6 +389,16 @@ export function parseSave(text) {
   return { status: 'ok', data: obj };
 }
 
+/**
+ * A save made by a newer version of the game than this one (its `version` is past SAVE_VERSION): it can't be read
+ * here, but an update can. `save`: the parsed object, or its JSON text. Never throws.
+ */
+export function isNewerSave(save) {
+  let obj = save;
+  if (typeof save === 'string') { try { obj = JSON.parse(save); } catch { return false; } }
+  return !!obj && typeof obj === 'object' && Number.isInteger(obj.version) && obj.version > SAVE_VERSION;
+}
+
 export function readKey(storage, key) {
   try { return storage ? storage.getItem(key) : null; } catch { return null; }
 }

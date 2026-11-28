@@ -163,11 +163,18 @@ export class SupabaseBackend {
     return check(await this.db.from('bases').select(BASE_COLUMNS).order('created_at')).map(toBase);
   }
 
-  async createBase(fields) {
+  async createBase(fields, { session = null } = {}) {
     // The owner is named, not left to the login the request carries: if another tab switched accounts, the
     // security rules refuse it instead of filing the village under the other account.
     if (!this.userId) throw new Error('Your login expired. Log in again.');
-    return toBase(check(await this.db.from('bases').insert({ ...baseColumns(fields), user_id: this.userId }).select(BASE_COLUMNS).single()));
+    const row = { ...baseColumns(fields), user_id: this.userId };
+    // One device at a time (v0.15.5): the device id goes with a new village too (only once claimSession found the
+    // server ready for it); after migration-2026-11-29-single-session-villages.sql the database refuses one from a
+    // device that isn't the account's (bases_session_insert) and never keeps the id.
+    if (session) row.session_id = session;
+    const res = await this.db.from('bases').insert(row).select(BASE_COLUMNS).single();
+    if (res.error && isSessionReplaced(res.error)) throw sessionReplacedError();
+    return toBase(check(res));
   }
 
   /**
@@ -226,8 +233,21 @@ export class SupabaseBackend {
     return data !== false;
   }
 
-  async deleteBase(id) {
-    check(await this.db.from('bases').delete().eq('id', id));
+  /**
+   * Delete a village. With `session` (the device id, once the server enforces one device) it goes through delete_base,
+   * which the database refuses unless this is the account's device (v0.15.5,
+   * migration-2026-11-29-single-session-villages.sql); a server without that function gets the plain delete, as before.
+   */
+  async deleteBase(id, { session = null } = {}) {
+    if (session) {
+      const { error } = await this.db.rpc('delete_base', { p_base: id, p_session: session });
+      if (!error) return;
+      if (isSessionReplaced(error)) throw sessionReplacedError();
+      if (!isServerSetupError(error)) throw friendlyError(error);
+    }
+    const res = await this.db.from('bases').delete().eq('id', id);
+    if (res.error && isSessionReplaced(res.error)) throw sessionReplacedError();
+    check(res);
   }
 
   // ---------- stats, achievements, leaderboard ----------

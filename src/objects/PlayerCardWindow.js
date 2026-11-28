@@ -7,6 +7,7 @@ import { COLORS, bodyStyle, textStyle } from '../theme.js';
 import { leagueFor, leagueBadgeSize } from '../logic/leagues.js';
 import { ACHIEVEMENTS } from '../logic/achievements.js';
 import { fitIcon, fitWidth } from './uiDraw.js';
+import { animateDots } from './waitingDots.js';
 
 const W = 760, H = 620;
 
@@ -54,7 +55,7 @@ export class PlayerCardWindow {
     const m = this.modal, s = this.scene;
     if (!m.frame) return;
     m.clear();
-    m.add(s.add.text(m.cx, m.y + H / 2 - 20, text, bodyStyle(20, error ? COLORS.inkBad : COLORS.inkDim, { align: 'center', wordWrap: { width: W - 80 } })).setOrigin(0.5));
+    m.add(animateDots(s, s.add.text(m.cx, m.y + H / 2 - 20, text, bodyStyle(20, error ? COLORS.inkBad : COLORS.inkDim, { align: 'center', wordWrap: { width: W - 80 } })).setOrigin(0.5))); // ("Loading…" animates)
     if (error) m.add(new Button(s, m.cx, m.y + H / 2 + 46, 200, 52, 'Retry', () => this.load(), { color: COLORS.buttonBlue, fontSize: 21 }));
   }
 

@@ -1,7 +1,11 @@
 // QA (item 32 + save edge cases): several players with several villages each, switching player / village,
 // offline and concurrent tabs; saves from every old version, saves without the newer optional fields,
 // corrupt or tampered saves, and a full round trip through every system a save carries.
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+
+// Many of these sign up and log in through the browser-only backend (~120 ms a call): give them room under load
+// (as in tests/session.test.js).
+vi.setConfig({ testTimeout: 30000 });
 import { Session, MAX_BASES } from '../src/net/session.js';
 import { LocalBackend } from '../src/net/localBackend.js';
 import { SupabaseBackend } from '../src/net/supabaseBackend.js';
@@ -464,7 +468,8 @@ describe('several players, several villages each', () => {
     await s.signOut();
     await s.signIn('ann@example.com', 'secret123');
     expect(loadGame(s.storage).status).toBe('invalid');
-    writeGame(s.storage, village(1)); // START GAME: "save could not be loaded · starts over"
+    expect(s.startFresh(b.id)).toBe(true); // v0.15.5: Start Fresh, confirmed (the title screen asks first)
+    writeGame(s.storage, village(1));
     const kept = JSON.parse(device.getItem(`ibtd.unreadable.${b.id}`));
     expect(kept.save.gold).toBe(broken.gold);
     expect(s.deviceVillages().some((v) => v.key.startsWith('unreadable:'))).toBe(false); // still unreadable
@@ -475,6 +480,65 @@ describe('several players, several villages each', () => {
     const bob = tab();
     await bob.signUp('bob@example.com', 'secret456', 'Bob');
     expect(bob.deviceVillages().some((v) => v.key.startsWith('unreadable:'))).toBe(false);
+  });
+
+  // FS-23 (v0.15.5): the testing workstream's corrupt saves (garbage text, {}, only a version, a future version,
+  // buildings: null, gold as text, negative gold) opened a fresh village and the next save replaced the old data.
+  const corrupt = {
+    'garbage text': () => '{not json',
+    'empty object': () => ({}),
+    'version only': () => ({ version: SAVE_VERSION }),
+    'a future version (99)': (good) => ({ ...good, version: 99 }),
+    'buildings: null': (good) => ({ ...good, buildings: null }),
+    'gold as text': (good) => ({ ...good, gold: 'abc' }),
+    'negative gold': (good) => ({ ...good, gold: -5000 })
+  };
+  for (const [name, make] of Object.entries(corrupt)) {
+    it(`an unreadable save (${name}) is never replaced without the player choosing Start Fresh, and is kept`, async () => {
+      const s = tab();
+      await s.signUp('ann@example.com', 'secret123', 'Ann');
+      const b = await s.createBase('Home');
+      const good = saveOf(6, 600);
+      const bad = make(good);
+      await s.backend.updateBase(b.id, { save: bad });
+      await s.signOut();
+      await s.signIn('ann@example.com', 'secret123');
+      expect(await s.openBase(b.id)).toBe(true);
+      expect(loadGame(s.storage).status).toBe('invalid');
+      expect(s.unreadableSave(b.id)).toEqual({ newer: name.startsWith('a future') });
+      // The game tries to save a fresh village over it (what 0.15.4 did): refused, nothing uploads, the server keeps it.
+      writeGame(s.storage, village(1));
+      await timers.runAll();
+      expect((await s.backend.listBases())[0].save).toEqual(bad);
+      expect(s.activeBase.dirty).toBe(false);
+      // Start Fresh (confirmed): the unreadable save is kept on this device first, then the fresh village saves.
+      expect(s.startFresh(b.id)).toBe(true);
+      expect(JSON.parse(device.getItem(`ibtd.unreadable.${b.id}`)).save).toEqual(bad);
+      writeGame(s.storage, village(1));
+      await timers.runAll();
+      expect(loadGame(s.storage).status).toBe('ok');
+      expect((await s.backend.listBases())[0].save.townHallLevel).toBe(1);
+      expect(s.unreadableSave(b.id)).toBe(null);
+    });
+  }
+
+  it('a readable save, or none yet, is not flagged; a refreshed unreadable copy needs Start Fresh again', async () => {
+    const s = tab();
+    await s.signUp('ann@example.com', 'secret123', 'Ann');
+    const b = await s.createBase('Home');
+    expect(s.unreadableSave(b.id)).toBe(null); // a new village: no save yet
+    writeGame(s.storage, village(2));
+    await timers.runAll();
+    expect(s.unreadableSave(b.id)).toBe(null);
+    // Another device left a damaged save; this tab reads it again when it opens the village.
+    const other = tab();
+    await other.signIn('ann@example.com', 'secret123');
+    await other.backend.updateBase(b.id, { save: {} });
+    await s.signIn('ann@example.com', 'secret123');
+    await s.openBase(b.id);
+    expect(s.unreadableSave(b.id)).toEqual({ newer: false });
+    writeGame(s.storage, village(1));
+    expect((await s.backend.listBases())[0].save).toEqual({});
   });
 
   it('the leaderboard has one row per village (a player can have several), best wave first, earlier wins ties', async () => {
@@ -611,5 +675,40 @@ describe('Supabase backend guards (mocked, no network)', () => {
     expect(be.db.calls.find((c) => c[0] === 'update')[1]).toEqual({ name: 'y', session_id: 'device-1234' });
     be.db = fakeDb({ data: null, error: { code: 'P0001', message: 'IBTD_SESSION_REPLACED: this account was opened on another device.' } });
     await expect(be.updateBase('b1', { name: 'z' }, { session: 'device-1234' })).rejects.toMatchObject({ sessionReplaced: true });
+  });
+
+  it('one device at a time for new and deleted villages (v0.15.5): the device id goes along, older servers work as before', async () => {
+    const be = make();
+    const replaced = { code: 'P0001', message: 'IBTD_SESSION_REPLACED: this account was opened on another device.' };
+    // A new village: no device id until the server enforces one device (the column may not even exist), then it goes along.
+    be.db = fakeDb({ data: { id: 'b1', name: 'x' }, error: null });
+    await be.createBase({ name: 'x' });
+    expect(be.db.calls.find((c) => c[0] === 'insert')[1]).toEqual({ name: 'x', user_id: 'user-a' });
+    be.db = fakeDb({ data: { id: 'b2', name: 'y' }, error: null });
+    await be.createBase({ name: 'y' }, { session: 'device-1234' });
+    expect(be.db.calls.find((c) => c[0] === 'insert')[1]).toEqual({ name: 'y', user_id: 'user-a', session_id: 'device-1234' });
+    be.db = fakeDb({ data: null, error: replaced });
+    await expect(be.createBase({ name: 'z' }, { session: 'device-1234' })).rejects.toMatchObject({ sessionReplaced: true });
+    // Deleting: without a device id, the plain delete (as before).
+    be.db = fakeDb({ data: null, error: null });
+    await be.deleteBase('b1');
+    expect(be.db.calls.slice(0, 3)).toEqual([['from', 'bases'], ['delete'], ['eq', 'id', 'b1']]);
+    // With one: delete_base; a server without it (migration not run) gets the plain delete.
+    const rpcs = [];
+    const withRpc = (answer) => Object.assign(fakeDb({ data: null, error: null }), { rpc: async (name, args) => { rpcs.push([name, args]); return answer; } });
+    be.db = withRpc({ data: null, error: null });
+    await be.deleteBase('b1', { session: 'device-1234' });
+    expect(rpcs.pop()).toEqual(['delete_base', { p_base: 'b1', p_session: 'device-1234' }]);
+    expect(be.db.calls.some((c) => c[0] === 'delete')).toBe(false);
+    be.db = withRpc({ data: null, error: { code: 'PGRST202', message: 'Could not find the function public.delete_base' } });
+    await be.deleteBase('b1', { session: 'device-1234' });
+    expect(be.db.calls.some((c) => c[0] === 'delete')).toBe(true);
+    // Refused (another device has the account): read as "opened on another device", whichever way it went.
+    be.db = withRpc({ data: null, error: replaced });
+    await expect(be.deleteBase('b1', { session: 'device-1234' })).rejects.toMatchObject({ sessionReplaced: true });
+    be.db = fakeDb({ data: null, error: replaced });
+    await expect(be.deleteBase('b1')).rejects.toMatchObject({ sessionReplaced: true });
+    be.db = withRpc({ data: null, error: { code: '42501', message: 'permission denied' } });
+    await expect(be.deleteBase('b1', { session: 'device-1234' })).rejects.toThrow();
   });
 });

@@ -17,6 +17,7 @@ import { VIEW } from '../renderScale.js';
 import { inspectionRange } from '../objects/RangeCircle.js';
 import { masteryLevel, masteryTier } from '../logic/merge.js';
 import { abilityIcon } from '../objects/MergeIcons.js';
+import { animateDots } from '../objects/waitingDots.js';
 
 export class VisitHudScene extends Phaser.Scene {
   constructor() {
@@ -39,7 +40,7 @@ export class VisitHudScene extends Phaser.Scene {
     this.titleG = this.add.graphics();
     this.title = this.add.text(width / 2, 30, `${this.visit.username}'s village`, textStyle(22)).setOrigin(0.5);
     this.sub = this.add.text(width / 2, 56, '', bodyStyle(15, COLORS.text)).setOrigin(0.5);
-    this.statusText = this.add.text(width / 2, VIEW.height / 2, this.visit.statusMsg || '', textStyle(24)).setOrigin(0.5).setAlign('center');
+    this.statusText = animateDots(this, this.add.text(width / 2, VIEW.height / 2, this.visit.statusMsg || '', textStyle(24)).setOrigin(0.5).setAlign('center')); // ("Loading village…" animates)
     this.card = null;
     this.drawSwitcher();
     this.drawTitle();

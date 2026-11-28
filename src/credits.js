@@ -2,10 +2,10 @@
 // section gets a small heading; `people` rows are drawn as two columns (name | what they did; a role can be a list of
 // lines, one under the other), `lines` centered. The window shrinks the spacing and text if it all doesn't fit.
 export const CREDITS_TEAM = [
-  { name: 'Brady Messick', role: ['Programming & game concept', 'UI/UX, sound design & playtesting'] },
+  { name: 'Brady Messick', role: ['Creator: concept and design', 'Front-end and back-end design', 'Building and enemy ideas'] },
   { name: 'Robert', role: 'Gameplay ideas, playtesting and balancing' },
   { name: 'Cole Martin', role: 'Game art, sound effects, UI/UX' },
-  { name: 'Nathan DiCarlo', role: 'Testing' }
+  { name: 'Nathan DiCarlo', role: 'Testing and business analysis (Jira)' }
 ];
 
 export const CREDITS_NOTES = [

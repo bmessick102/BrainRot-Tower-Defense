@@ -4,6 +4,7 @@
 import { Button } from './Button.js';
 import { drawWindow, fitWidth } from './uiDraw.js';
 import { addTextField } from './TextField.js';
+import { animateDots } from './waitingDots.js';
 import { COLORS, bodyStyle, textStyle } from '../theme.js';
 import { VIEW } from '../renderScale.js';
 
@@ -160,7 +161,7 @@ export function promptDialog(scene, { title, label, value = '', placeholder = ''
     }
   };
   const field = m.add(addTextField(scene, m.x + 30 + labelW, rowY, width - 60 - labelW, { value, placeholder, maxLength, onEnter: submit }));
-  const msg = m.add(scene.add.text(m.cx, rowY + 46, '', bodyStyle(16, COLORS.inkBad, { align: 'center', wordWrap: { width: width - 60 } })).setOrigin(0.5));
+  const msg = m.add(animateDots(scene, scene.add.text(m.cx, rowY + 46, '', bodyStyle(16, COLORS.inkBad, { align: 'center', wordWrap: { width: width - 60 } })).setOrigin(0.5))); // ("Working…" animates)
   if (note) m.add(scene.add.text(m.cx, rowY + 74, note, bodyStyle(15, COLORS.inkDim, { align: 'center', wordWrap: { width: width - 60 } })).setOrigin(0.5));
   const by = m.y + height - 50;
   const ok = m.add(new Button(scene, m.cx - 120, by, 210, 54, confirmLabel, submit, { color: COLORS.buttonGood, fontSize: 21 }));

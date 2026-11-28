@@ -117,6 +117,8 @@ export class GameScene extends Phaser.Scene {
     if (this.mode === 'continue' || this.mode === 'retry') {
       const r = loadGame(gs.storage);
       if (r.status === 'ok') gs.loadFromSave(r.data);
+      // A save that can't be read is never silently started over (v0.15.5): back to the title screen, which explains.
+      else if (r.status === 'invalid' && this.mode === 'continue') { this.scene.start('TitleScene'); return; }
       else gs.startNew();
     } else {
       gs.startNew();

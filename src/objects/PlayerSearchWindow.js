@@ -12,6 +12,7 @@ import { CONFIG } from '../config.js';
 import { fitIcon, fitWidth } from './uiDraw.js';
 import { profileButton, VISIT_W } from './PlayerCardWindow.js';
 import { SEARCH_PAGE } from '../net/paging.js';
+import { animateDots } from './waitingDots.js';
 
 const W = 780, H = 650, ROW_H = 38, ROW_GAP = 3, PER_PAGE = SEARCH_PAGE; // (8 rows end above the page arrows)
 // Spam guard: one request at a time, at least this long apart. Presses in between (Search, Enter, the filters, the page
@@ -156,7 +157,7 @@ export class PlayerSearchWindow {
   status(text, error = false) {
     const m = this.modal, s = this.scene;
     this.clearBody(this.body);
-    this.addBody(s.add.text(m.cx, m.y + 400, text, bodyStyle(19, error ? COLORS.inkBad : COLORS.inkDim, { align: 'center', wordWrap: { width: W - 80 } })).setOrigin(0.5));
+    this.addBody(animateDots(s, s.add.text(m.cx, m.y + 400, text, bodyStyle(19, error ? COLORS.inkBad : COLORS.inkDim, { align: 'center', wordWrap: { width: W - 80 } })).setOrigin(0.5))); // ("Searching…" animates)
     if (error) this.addBody(new Button(s, m.cx, m.y + 460, 180, 50, 'Retry', () => this.request(), { color: COLORS.buttonBlue, fontSize: 20 }));
   }
 

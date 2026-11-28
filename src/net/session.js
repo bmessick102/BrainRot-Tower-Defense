@@ -27,9 +27,9 @@
 // - Offline (startOffline): when the server can't be reached at launch, the last account that logged in on
 //   this device (and didn't log out) can play its device copies. Its progress stays unsent until that account
 //   logs in again; nothing is sent, and achievement rewards can't be claimed, until then.
-import { parseSave } from '../logic/save.js';
+import { parseSave, isNewerSave } from '../logic/save.js';
 import { COUNTERS, estimateBestWave, mergeVillageCounters } from '../logic/achievements.js';
-import { isConflictError, isSessionReplaced } from './errors.js';
+import { isConflictError, isSessionReplaced, sessionReplacedError } from './errors.js';
 
 export const MAX_BASES = 5;
 export const BASE_NAME_MAX = 20;
@@ -225,8 +225,40 @@ export class Session {
     let obj;
     try { obj = JSON.parse(v); } catch { return; }
     const b = this.baseById(id);
+    // A village whose save can't be read is never replaced by the game on its own (v0.15.5): only after the player
+    // chose Start Fresh (startFresh, which keeps the unreadable save on this device first).
+    if (b && field === 'save' && this.unreadableSave(b.id) && !b.freshOk) { console.warn('Not replacing an unreadable village save'); return; }
     if (b) this.writeBase(b, { [field]: obj });
     else this.writeOrphan(id, { [field]: obj }, uid);
+  }
+
+  /**
+   * The open (or given) village's save can't be read by this version of the game (damaged, or made by a newer
+   * version): { newer } (newer: an update can read it), else null (it reads, or there's no save yet). v0.15.5.
+   */
+  unreadableSave(id = this.activeId) {
+    const b = this.baseById(id);
+    if (!b || b.saveChecked || b.save === null || b.save === undefined || b.save === '') return null;
+    if (b.saveOk === b.save) return null; // (read before: parsing a big save on every write is too slow)
+    if (parseSave(JSON.stringify(b.save)).status === 'ok') { b.saveOk = b.save; return null; }
+    return { newer: isNewerSave(b.save) };
+  }
+
+  /**
+   * The player chose to start an unreadable village over (after confirming): its save is kept on this device
+   * (`ibtd.unreadable.<id>`, offered by Villages once an update can read it), then the game may replace it.
+   */
+  startFresh(id = this.activeId) {
+    const b = this.baseById(id);
+    if (!b || b.lost) return false;
+    if (b.save !== null && b.save !== undefined && parseSave(JSON.stringify(b.save)).status !== 'ok') this.keepUnreadable(b);
+    b.freshOk = true;
+    return true;
+  }
+
+  /** Keep a village's unreadable save (and checkpoint) on this device, for this account. */
+  keepUnreadable(b) {
+    this.lset(unreadableKey(b.id), JSON.stringify({ uid: this.user ? this.user.id : null, name: b.name, save: b.save, checkpoint: b.checkpoint || null }));
   }
 
   removeItem(k, id = this.activeId, uid = this.user ? this.user.id : null) {
@@ -266,9 +298,7 @@ export class Session {
     // keep a copy on this device first. Once it reads again, Villages offers it to import (deviceVillages).
     if (fields.save !== undefined && !b.saveChecked) {
       b.saveChecked = true;
-      if (b.save && parseSave(JSON.stringify(b.save)).status !== 'ok') {
-        this.lset(unreadableKey(b.id), JSON.stringify({ uid: this.user ? this.user.id : null, name: b.name, save: b.save, checkpoint: b.checkpoint || null }));
-      }
+      if (b.save && parseSave(JSON.stringify(b.save)).status !== 'ok') this.keepUnreadable(b);
     }
     Object.assign(b, fields);
     if (fields.save !== undefined && b.save) {
@@ -450,6 +480,17 @@ export class Session {
     }
     this.updateSync();
     this.changed();
+  }
+
+  /** A village change the server may refuse because the account is now another device's: then stop here too, and say so. */
+  async deviceCall(fn) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (!isSessionReplaced(e)) throw e;
+      this.deviceReplaced();
+      throw sessionReplacedError();
+    }
   }
 
   /** Upload everything waiting right now (before logging out, leaving the page, or a manual Save). Never throws. */
@@ -693,7 +734,7 @@ export class Session {
         Object.assign(b, {
           name: row.name, save: row.save, checkpoint: row.checkpoint, townHall: row.townHall, wave: row.wave,
           bestWave: Math.max(b.bestWave || 0, row.bestWave || 0), updatedAt: row.updatedAt, serverRev: row.updatedAt,
-          dirty: false, rev: 0, syncedRev: 0, retry: 0, saveChecked: false
+          dirty: false, rev: 0, syncedRev: 0, retry: 0, saveChecked: false, freshOk: false
         });
       }
     }
@@ -726,7 +767,8 @@ export class Session {
     if (this.offline) throw new Error(OFFLINE_CHANGE);
     if (this.bases.length >= MAX_BASES) throw new Error(`You can have up to ${MAX_BASES} villages. Delete one first.`);
     const clean = String(name || '').trim().slice(0, BASE_NAME_MAX) || `Village ${this.bases.length + 1}`;
-    const b = await this.backend.createBase({ name: clean, save, checkpoint, townHall: save ? save.townHallLevel || 0 : 0, wave: saveWave(save), bestWave });
+    // One device at a time (v0.15.5): the device id goes with it too, so a device the account moved away from can't make one.
+    const b = await this.deviceCall(() => this.backend.createBase({ name: clean, save, checkpoint, townHall: save ? save.townHallLevel || 0 : 0, wave: saveWave(save), bestWave }, { session: this.deviceSession() }));
     const nb = { ...b, uid: this.user.id, serverRev: b.updatedAt || null, rev: 0, syncedRev: 0, dirty: false };
     this.bases.push(nb);
     this.writeMirror(nb); // a device copy from the start, for offline play
@@ -752,7 +794,7 @@ export class Session {
 
   async deleteBase(id) {
     if (this.offline) throw new Error(OFFLINE_CHANGE);
-    await this.backend.deleteBase(id);
+    await this.deviceCall(() => this.backend.deleteBase(id, { session: this.deviceSession() })); // (v0.15.5: and delete one)
     this.ldel(mirrorKey(id));
     this.dropBase(id);
     this.changed();

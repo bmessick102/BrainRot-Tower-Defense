@@ -13,6 +13,7 @@ import { leagueFor, nextLeague, leagueBadgeSize } from '../logic/leagues.js';
 import { fitIcon, fitWidth } from './uiDraw.js';
 import { profileButton, VISIT_W } from './PlayerCardWindow.js';
 import { LEADERBOARD_PAGE } from '../net/paging.js';
+import { animateDots } from './waitingDots.js';
 
 const W = 640, H = 640, TOP = 40, TOP_N = LEADERBOARD_PAGE, ROW_H = 38, ROW_GAP = 2;
 const MEDALS = [0xffc83a, 0xc9d1da, 0xd08a4a];
@@ -65,7 +66,7 @@ export class LeaderboardWindow {
     const m = this.modal, s = this.scene;
     if (!m.frame) return;
     m.clear();
-    m.add(s.add.text(m.cx, m.y + H / 2 - 20, text, bodyStyle(20, error ? COLORS.inkBad : COLORS.inkDim, { align: 'center', wordWrap: { width: W - 80 } })).setOrigin(0.5));
+    m.add(animateDots(s, s.add.text(m.cx, m.y + H / 2 - 20, text, bodyStyle(20, error ? COLORS.inkBad : COLORS.inkDim, { align: 'center', wordWrap: { width: W - 80 } })).setOrigin(0.5))); // ("Loading…" animates)
     if (error) m.add(new Button(s, m.cx, m.y + H / 2 + 50, 200, 52, 'Retry', () => this.load(), { color: COLORS.buttonBlue, fontSize: 21 }));
   }
 

@@ -1,4 +1,8 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+
+// These tests sign up and log in through the browser-only backend, which waits ~120 ms per call, so several take
+// 1-2 s on an idle machine. Give them room: under load the default 5 s limit made one fail now and then.
+vi.setConfig({ testTimeout: 30000 });
 import { Session, MAX_BASES, saveWave, passwordProblem } from '../src/net/session.js';
 import { LocalBackend } from '../src/net/localBackend.js';
 import { serializeGame, loadGame, writeGame, SAVE_KEYS } from '../src/logic/save.js';
@@ -393,6 +397,30 @@ describe('one device at a time per account (v0.15.4)', () => {
     expect(await phone.session.checkDevice()).toBe(true);
   });
 
+  it('a device the account moved away from can no longer make or delete a village (v0.15.5)', async () => {
+    const { phone, laptop, open } = await setup();
+    laptop.session = open(laptop);
+    await laptop.session.signIn('kim@example.com', 'secret123');
+    const home = (await laptop.session.backend.listBases())[0];
+    // The phone hasn't noticed yet: deleting is refused by the server, and the phone stops and says so.
+    await expect(phone.session.deleteBase(home.id)).rejects.toMatchObject({ sessionReplaced: true });
+    expect(phone.session.lock).toMatchObject({ reason: 'device' });
+    expect((await laptop.session.backend.listBases()).map((b) => b.name)).toEqual(['Home']);
+    // A second stale phone (another fresh tab state) can't make one either.
+    const stale = open({ device: phone.device, timers: manualTimers() });
+    await stale.restore(); // (this logs in again and would take the account back...)
+    laptop.session = open(laptop);
+    await laptop.session.signIn('kim@example.com', 'secret123'); // (...so the laptop takes it once more)
+    await expect(stale.createBase('Farm')).rejects.toMatchObject({ sessionReplaced: true });
+    expect(stale.lock).toMatchObject({ reason: 'device' });
+    expect((await laptop.session.backend.listBases()).map((b) => b.name)).toEqual(['Home']);
+    // The account's device makes and deletes villages as usual.
+    const farm = await laptop.session.createBase('Farm');
+    await laptop.session.deleteBase(farm.id);
+    expect((await laptop.session.backend.listBases()).map((b) => b.name)).toEqual(['Home']);
+    expect(laptop.session.lock).toBe(null);
+  });
+
   it('a server without it (migration not run yet) works exactly as before', async () => {
     const server = memoryStorage();
     const plain = (d) => {
@@ -407,6 +435,10 @@ describe('one device at a time per account (v0.15.4)', () => {
     const b = plain(memoryStorage());
     await b.signIn('old@example.com', 'secret123');
     expect(await a.checkDevice()).toBe(true);
+    expect(a.lock).toBe(null);
+    // Making and deleting villages too (v0.15.5): no device id goes along, nothing is refused.
+    const v = await a.createBase('Old');
+    await a.deleteBase(v.id);
     expect(a.lock).toBe(null);
   });
 });

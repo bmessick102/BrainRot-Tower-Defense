@@ -22,3 +22,18 @@ desktop.ini
 
 # Office lock files (made while a deck or document is open).
 ~$*
+
+# Phase 3 submission output (the ZIP, report and deck copies are built here) and the trailer's tooling.
+/submission/
+/trailer/node_modules/
+/trailer/out/
+
+# Caches and temp files from tools and editors.
+.vite/
+.cache/
+coverage/
+*.log
+npm-debug.log*
+Thumbs.db
+*.tmp
+*.swp

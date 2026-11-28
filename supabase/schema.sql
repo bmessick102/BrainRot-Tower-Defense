@@ -482,6 +482,40 @@ drop trigger if exists bases_session on public.bases;
 create trigger bases_session before update on public.bases
   for each row execute function public.check_base_session();
 
+-- (v0.15.5) Making and deleting a village too: a new village carries the device id like a save (bases_session_insert),
+-- and a delete goes through delete_base, which hands the device id to bases_session_delete. Also in
+-- migration-2026-11-29-single-session-villages.sql, which explains it.
+drop trigger if exists bases_session_insert on public.bases;
+create trigger bases_session_insert before insert on public.bases
+  for each row execute function public.check_base_session();
+
+create or replace function public.check_base_delete()
+returns trigger language plpgsql set search_path = '' as $$
+declare
+  active text;
+begin
+  if auth.uid() is not null then
+    select p.active_session into active from public.profiles p where p.id = old.user_id;
+    if active is not null and nullif(current_setting('ibtd.session', true), '') is distinct from active then
+      raise exception 'IBTD_SESSION_REPLACED: this account was opened on another device.' using errcode = 'P0001';
+    end if;
+  end if;
+  return old;
+end $$;
+
+drop trigger if exists bases_session_delete on public.bases;
+create trigger bases_session_delete before delete on public.bases
+  for each row execute function public.check_base_delete();
+
+create or replace function public.delete_base(p_base uuid, p_session text)
+returns void language plpgsql set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'Not signed in.'; end if;
+  perform set_config('ibtd.session', coalesce(p_session, ''), true);
+  delete from public.bases where id = p_base and user_id = auth.uid();
+  perform set_config('ibtd.session', '', true);
+end $$;
+
 -- ---------------------------------------------------------------- row level security
 alter table public.profiles enable row level security;
 alter table public.bases enable row level security;
@@ -546,6 +580,9 @@ grant execute on function public.claim_session(text) to authenticated;
 revoke execute on function public.session_active(text) from public, anon;
 grant execute on function public.session_active(text) to authenticated;
 revoke execute on function public.check_base_session() from public, anon, authenticated;
+revoke execute on function public.delete_base(uuid, text) from public, anon;
+grant execute on function public.delete_base(uuid, text) to authenticated;
+revoke execute on function public.check_base_delete() from public, anon, authenticated;
 
 -- Make the API see new or changed functions right away.
 notify pgrst, 'reload schema';

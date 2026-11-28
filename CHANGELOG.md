@@ -2,6 +2,79 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.15.5
+
+Final-sprint fixes: an unreadable village save is kept and explained instead of silently started over (FS-23), one
+device at a time now also covers making and deleting villages (FS-18), moving dots on every waiting message (FS-24),
+light grey buy buttons when short (FS-25), "Save and Quit" in the pause menu (FS-26), and Brady's and Nathan's
+credits. No save format change.
+**Database:** run [migration-2026-11-29-single-session-villages.sql](supabase/migration-2026-11-29-single-session-villages.sql)
+(also in `schema.sql`) after deploying, and after `migration-2026-11-28-single-session.sql`. Until it runs, villages
+are made and deleted exactly as in 0.15.4. Once it runs, a 0.15.4 game still open somewhere can't delete or make a
+village on an account that has an active device (refused with the "opened on another device" error); a reload
+brings it to 0.15.5.
+
+### Changes
+
+- **Moving dots on every waiting message** (FS-24; new `src/objects/waitingDots.js`: `animateDots(scene, text)`,
+  `waitingWord`, `dotFrame`, `DOT_MS` 400): AuthScene's 0.15.4 dot logic moved into one helper used everywhere. Once
+  set up, a text animates whenever it shows a message ending in "…" or "..." (its `setText` is wrapped), stops and goes
+  back to its own anchor for any other text, and keeps the left edge the full "Word..." has so the word doesn't move;
+  the timer is the scene's and ends with the text. Now on TitleScene "Opening…", "Loading village…", "Logging out…";
+  VisitHudScene "Loading village…"; PauseScene "Saving…"; LeaderboardWindow, PlayerCardWindow and the Profile rank
+  "Loading…"; PlayerSearchWindow "Searching…"; promptDialog "Working…"; VillagesWindow "Deleting…" / "Restoring…";
+  BootScene "Some pictures are slow to load, trying again…"; and, as before, AuthScene's "Connecting…" pill and
+  "Logging in…" / "Creating…" button. Settings' bare "…" placeholder is left alone. Tests: tests/waitingDots.test.js.
+- **Buy buttons light grey when short** (FS-25, `Button.setAffordable`): the short color is now
+  `COLORS.buttonDisabled` (the light grey of the upgrade window's button when something is missing, `drawPurchaseFooter`,
+  and of the Info panel's "Max level") instead of `COLORS.buttonDark`. The button stays enabled, so hover (lighter) and
+  the press squash still work and it opens the window that explains; the short amount stays `COLORS.textBad` with the
+  usual black outline. Applies to every `setAffordable` button (Info panel and quick bar Upgrade / Rebuild / Merge).
+- **"Save and Quit"** (FS-26, `PauseScene`): the pause menu's "Quit to Title" button is renamed; it already saved first
+  (`gs.save()`, skipped during a wave). The Game Over screen keeps "Quit to Title": it doesn't save (after a defeat
+  `GameState.save` refuses, `gameOver`; the save from before the wave and the checkpoint stay as they were).
+- **Credits** (`src/credits.js`): Brady Messick "Creator: concept and design / Front-end and back-end design / Building
+  and enemy ideas" (three lines), Nathan DiCarlo "Testing and business analysis (Jira)". Robert and Cole unchanged.
+
+### Bug Fixes
+
+- **An unreadable village save is never silently replaced** (FS-23, found by the Phase 3 testing workstream: garbage
+  text, `{}`, `{ version: 9 }` only, a future version 99, `buildings: null`, gold as text, negative gold all opened a
+  fresh village and the next save replaced the server's copy). `Session.unreadableSave(id)` (null, or `{ newer }` when
+  its `version` is past `SAVE_VERSION`: `isNewerSave` in save.js) and a guard in `Session.setItem`: the game's save of
+  a village whose save can't be read is refused (nothing written, nothing uploaded) until `Session.startFresh(id)`,
+  which keeps the old save and checkpoint on this device first (`ibtd.unreadable.<id>`, `keepUnreadable`; Villages
+  offers it to import once an update reads it, as before) and sets `freshOk` (cleared when `refreshBase` takes a new
+  server copy). `TitleScene.playVillage` no longer starts a new game on such a village: `showUnreadable` opens a
+  "Village Can't Be Opened" window (Modal) saying it was kept safe and nothing changed, with Reload
+  (`location.reload()`, which also fetches a newer game) and Start Fresh, which asks again ("Start Over?") before
+  `startFresh`. The close button / Esc leaves everything as it is. The title caption reads "save can't be read · kept
+  safe" (was "... starts over"); offline without an account, START GAME on an unreadable browser save shows the same
+  window and Start Fresh runs New Game (which keeps it in `ibtd.save.backup`). `GameScene` with `mode: 'continue'` on an
+  unreadable save goes back to the title screen instead of `startNew`. Tests (tests/accountsAndSaves.test.js): each
+  of the seven corrupt forms is refused, nothing uploads, the server keeps it; after `startFresh` it's kept on the
+  device and the fresh village saves; a readable save or none is not flagged; a damaged copy from another device needs
+  Start Fresh again. The older "kept on the device" test now calls `startFresh` first.
+- **One device at a time covers new and deleted villages** (FS-18 gap). Server
+  (`migration-2026-11-29-single-session-villages.sql`, also in schema.sql): the `bases_session_insert` trigger runs
+  `check_base_session` before insert (the new row's `session_id` must be the account's device; never kept), and the
+  `bases_session_delete` trigger (`check_base_delete`) refuses a signed-in player's delete unless the transaction-local
+  setting `ibtd.session` (set only by the new `delete_base(p_base uuid, p_session text)`, security invoker, so the row
+  rules still apply) is the account's active device. Accounts that no device has claimed, and the SQL editor / service
+  role, are never refused. Client: `SupabaseBackend.createBase(fields, { session })` sends `session_id` (only when
+  `deviceSession()` has one, i.e. after a successful `claim_session`); `deleteBase(id, { session })` calls
+  `delete_base`, falling back to the plain delete when the function is missing (`isServerSetupError`); both read
+  `IBTD_SESSION_REPLACED`. `Session.createBase` / `deleteBase` go through `deviceCall`: a refusal runs `deviceReplaced`
+  (lock 'device', the "opened on another device" notice) and throws `sessionReplacedError`. LocalBackend mirrors it
+  (`checkDevice`). Before the new migration (with 0.15.4's run), a new village's `session_id` stays in the row until its
+  first save clears it (checked in PGlite). Tests: tests/session.test.js (a stale device can't delete or make a village,
+  the account's device can; a server without it works as before), tests/accountsAndSaves.test.js (the Supabase calls,
+  mocked: no device id before, `session_id` and `delete_base` after, the fallback, refusals). The SQL was run
+  (agent-run) in PGlite: on top of schema.sql, on top of the v0.15.3 schema plus the two migrations, and on the v0.15.3
+  schema with only the new migration (it adds the columns itself); claims, refusals (stale device, no device id, a
+  plain delete), the account's device, another player's `delete_base` (no effect), and the SQL-editor case behave as
+  above, and schema.sql and the new migration each run twice without error.
+
 ## 0.15.4
 
 Final-sprint work requested by Brady: one device at a time per account, buy buttons that show what you can afford,

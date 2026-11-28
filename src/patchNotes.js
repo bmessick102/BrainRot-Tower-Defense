@@ -19,8 +19,8 @@ const allEntries = (release) => release.sections.flatMap((s) => s.entries);
 
 export const PATCH_NOTES = {
   release: '0.15',
-  version: '0.15.4',
-  title: "What's New in v0.15.4",
+  version: '0.15.5',
+  title: "What's New in v0.15.5",
   sections: [
     { type: 'feature', entries: [
       { version: '0.15.0', icon: { building: 'cannon', level: 9 }, title: 'Upgrade windows: see the next level before you buy',
@@ -49,6 +49,8 @@ export const PATCH_NOTES = {
         text: 'A building\'s Info, Stats and Hero tabs now match the upgrade window: the building on its grass tile, the same stat bars with their icons, and the same fact rows. Health bars still drop live during a raid.' },
       { version: '0.15.4', icon: { texture: 'ui_coin' }, title: 'Buy buttons show what you can afford',
         text: 'Upgrade, Rebuild and Merge stay green (Merge gold) only when you have enough. When you\'re short they turn dark with the missing price in red, and they change the moment your Bitcoin or Shakes do.' },
+      { version: '0.15.5', icon: { texture: 'ui_coin' }, title: 'Light grey when you\'re short',
+        text: 'A buy button you can\'t afford yet is now the same light grey as the upgrade window\'s button, with the missing price still in red. Tap it to see what\'s missing.' },
       { version: '0.15.4', icon: { texture: 'ui_edit_layout_button' }, title: 'Edit Mode buttons in one row',
         text: 'Shift, Select Row, the buttons for what you\'re carrying, Remove All, Cancel and Save now sit in one straight row just above the hotbar, with the tip on a slim line above. Shift is four small arrows side by side.' },
       { version: '0.15.0', icon: { building: 'townHall', level: 14 }, title: 'New Village Hall and Shake Storage pictures',
@@ -63,6 +65,8 @@ export const PATCH_NOTES = {
         text: 'Every price shows its coin or Shake icon, and turns red when you can\'t afford it. Greyed-out buttons and guide messages now make a sound.' },
       { version: '0.15.4', icon: { texture: 'title_logo' }, title: 'Messages in the game\'s style',
         text: 'The "opened on another device" and "opened in another tab" messages and the "turn your phone" screen now use the game\'s own windows, buttons and lettering.' },
+      { version: '0.15.5', icon: { building: 'dj', level: 3 }, title: 'Moving dots on every wait',
+        text: 'Opening a village, loading it, saving, logging out, deleting a village and every other "please wait" message now has moving dots too, so you can see the game is still working.' },
       { version: '0.15.4', icon: { building: 'dj', level: 4 }, title: 'Moving dots while connecting',
         text: 'The Connecting, Logging in and Creating messages show dots that keep moving, so you can see the game is still working.' },
       { version: '0.15.3', icon: { building: 'dj', level: 7 }, title: '"Tap to start" is back',
@@ -71,6 +75,10 @@ export const PATCH_NOTES = {
         text: 'The jingle plays while the game loads whenever your browser allows sound right away (for example when the game is installed as an app). Otherwise loading goes straight to the menu, and a tap never starts it late.' },
       { version: '0.15.0', icon: { building: 'dj', level: 5 }, title: 'A startup jingle',
         text: 'The game plays a short jingle as it loads. If your browser keeps sound off until you tap, the loading screen asks for a tap first.' },
+      { version: '0.15.5', icon: { texture: 'ui_settings_button' }, title: 'Save and Quit',
+        text: 'The pause menu\'s Quit to Title button is now called Save and Quit, because it saves your village before going back to the title screen (except during a wave).' },
+      { version: '0.15.5', icon: { texture: 'ui_achievement' }, title: 'Team credits for Brady and Nathan',
+        text: 'Brady is credited as the creator (concept and design, front-end and back-end design, building and enemy ideas), and Nathan for testing and business analysis (Settings, Credits tab).' },
       { version: '0.15.4', icon: { texture: 'ui_achievement' }, title: 'Updated team credits',
         text: 'Robert is now credited for gameplay ideas, playtesting and balancing (Settings, Credits tab).' }
     ] },
@@ -89,6 +97,10 @@ export const PATCH_NOTES = {
         text: 'With several entrances open, enemies spawn a little faster than before: halfway back to how it was before v0.12.5. Entrances still open one at a time.' }
     ] },
     { type: 'fix', entries: [
+      { version: '0.15.5', icon: { building: 'townHall', level: 6 }, title: 'A save that can\'t be read is kept safe',
+        text: 'A save that couldn\'t be read opened as a new village and was lost at the next save. Now nothing changes: reload, or update the game. Start Fresh asks first and keeps a backup.' },
+      { version: '0.15.5', icon: { building: 'townHall', level: 18 }, title: 'One device at a time: new and deleted villages too',
+        text: 'A device your account had moved away from could still make or delete a village. Now it stops and says the account was opened on another device, like it does for saves.' },
       { version: '0.15.0', icon: { building: 'townHall', level: 20 }, title: 'Village Halls 16-20 on the leaderboard',
         text: 'The leaderboard showed Village Halls above 15 as lower. It now shows your village\'s real Village Hall.' },
       { version: '0.15.4', icon: { building: 'rvlab', level: 5 }, title: 'RV Lab perk cards fit their text',

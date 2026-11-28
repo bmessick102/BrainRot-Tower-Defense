@@ -9,6 +9,7 @@ import { buildingTextureKey } from './BuildingView.js';
 import { MAX_BASES, BASE_NAME_MAX } from '../net/session.js';
 import { COLORS, bodyStyle, textStyle } from '../theme.js';
 import { fitWidth, fitIcon } from './uiDraw.js';
+import { animateDots } from './waitingDots.js';
 
 const W = 720, H = 600, ROW_H = 74, ROW_GAP = 8;
 
@@ -58,7 +59,7 @@ export class VillagesWindow {
       y += ROW_H + ROW_GAP;
     }
 
-    this.msg = m.add(s.add.text(m.cx, m.y + H - 98, this.message, bodyStyle(16, COLORS.inkBad, { align: 'center', wordWrap: { width: W - 60 } })).setOrigin(0.5));
+    this.msg = m.add(animateDots(s, s.add.text(m.cx, m.y + H - 98, this.message, bodyStyle(16, COLORS.inkBad, { align: 'center', wordWrap: { width: W - 60 } })).setOrigin(0.5))); // ("Deleting…" / "Restoring…" animate)
 
     // Backups of this account's own villages (baseId) restore into their village, so they're offered even with
     // no room for a new village, and offline; anything else becomes a new village.

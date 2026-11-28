@@ -6,7 +6,7 @@
 // Playing offline as an account (the server couldn't be reached; session.offline): the logged-in layout, on
 // that account's device copies, with a Reconnect button and a note that progress is sent at the next login.
 import Phaser from 'phaser';
-import { loadGame, deleteGame } from '../logic/save.js';
+import { loadGame, deleteGame, isNewerSave, readKey, SAVE_KEYS } from '../logic/save.js';
 import { getStorage } from '../state/GameState.js';
 import { Button } from '../objects/Button.js';
 import { addFullscreenButton } from '../objects/FullscreenButton.js';
@@ -14,6 +14,7 @@ import { TEX, MUSIC, SFX } from '../assetKeys.js';
 import { IMAGE_FILES } from '../assetManifest.js';
 import { playMusic, playSfx } from '../audio.js';
 import { drawWindow, drawHudPill, fitIcon } from '../objects/uiDraw.js';
+import { animateDots } from '../objects/waitingDots.js';
 import { SettingsWindow } from '../objects/SettingsWindow.js';
 import { PatchNotesWindow, patchNotesSeen, markPatchNotesSeen } from '../objects/PatchNotesWindow.js';
 import { nightWaveNumber } from '../logic/waves.js';
@@ -24,7 +25,7 @@ import { VillagesWindow } from '../objects/VillagesWindow.js';
 import { LeaderboardWindow } from '../objects/LeaderboardWindow.js';
 import { PlayerCardWindow } from '../objects/PlayerCardWindow.js';
 import { PlayerSearchWindow } from '../objects/PlayerSearchWindow.js';
-import { confirmDialog, promptDialog } from '../objects/Modal.js';
+import { Modal, confirmDialog, promptDialog } from '../objects/Modal.js';
 import { leagueFor, leagueBadgeSize } from '../logic/leagues.js';
 import { showTitleBackdrop } from './TitleBackdropScene.js';
 import { takeTakeover } from '../objects/LockOverlay.js';
@@ -105,10 +106,10 @@ export class TitleScene extends Phaser.Scene {
       const b = this.base;
       caption = !b ? 'No village yet  ·  START GAME makes your first one'
         : this.hasSave ? `${b.name}  ·  Wave ${Math.max(1, nightWaveNumber(save.data))}  ·  Village Hall ${save.data.townHallLevel}`
-          : bad ? `${b.name}  ·  save could not be loaded  ·  starts over` : `${b.name}  ·  new village`;
+          : bad ? `${b.name}  ·  save can’t be read  ·  kept safe` : `${b.name}  ·  new village`;
     } else {
       caption = this.hasSave ? `Continue  ·  Wave ${nightWaveNumber(save.data)}  ·  Village Hall ${save.data.townHallLevel}`
-        : bad ? 'Save could not be loaded  ·  starts a new game' : null;
+        : bad ? 'Save can’t be read  ·  kept safe' : null;
     }
     if (caption) {
       const cap = this.add.text(width / 2, 596, caption, textStyle(19, bad ? COLORS.textBad : COLORS.text)).setOrigin(0.5);
@@ -197,7 +198,7 @@ export class TitleScene extends Phaser.Scene {
   async logOut() {
     if (this.windowOpen || this.loggingOut) return;
     this.loggingOut = true;
-    const t = this.add.text(VIEW.width / 2, 540, 'Logging out…', textStyle(22)).setOrigin(0.5).setDepth(50);
+    const t = animateDots(this, this.add.text(VIEW.width / 2, 540, 'Logging out…', textStyle(22)).setOrigin(0.5).setDepth(50));
     await session.signOut();
     if (t.active) this.scene.start('AuthScene');
   }
@@ -278,7 +279,7 @@ export class TitleScene extends Phaser.Scene {
     if (this.opening) return;
     this.opening = true;
     this.windowOpen = true;
-    const t = this.add.text(VIEW.width / 2, 540, 'Opening…', textStyle(22)).setOrigin(0.5).setDepth(50);
+    const t = animateDots(this, this.add.text(VIEW.width / 2, 540, 'Opening…', textStyle(22)).setOrigin(0.5).setDepth(50));
     const ok = await session.openBase(b.id);
     if (!this.sys.isActive()) return;
     const nb = session.activeBase;
@@ -288,9 +289,50 @@ export class TitleScene extends Phaser.Scene {
       if (!session.lock) this.scene.restart({ notice: 'That village isn’t available any more.' });
       return;
     }
+    // A save this version can't read is never replaced without asking (v0.15.5): say what happened and wait.
+    const unreadable = nb.save ? session.unreadableSave(nb.id) : null;
+    if (unreadable || (nb.save && loadGame(getStorage()).status === 'invalid')) {
+      this.opening = false;
+      t.destroy();
+      this.showUnreadable(!!(unreadable && unreadable.newer), () => {
+        if (!session.startFresh(nb.id)) { this.scene.restart(); return; }
+        this.scene.start('GameScene', { mode: 'new' });
+      });
+      return;
+    }
     if (nb.save) await this.waitForVillageArt(loadGame(getStorage()), t);
     if (!this.sys.isActive()) return;
     this.scene.start('GameScene', { mode: nb.save ? 'continue' : 'new' });
+  }
+
+  /**
+   * A village's save can't be read (damaged, or `newer`: saved by a newer version of the game). Nothing was changed:
+   * Reload (gets the newest game too), Start Fresh (asks again first; `startFresh` keeps the old save on this device
+   * as a backup, then starts the village over), or close and stay here. v0.15.5.
+   */
+  showUnreadable(newer, startFresh) {
+    this.windowOpen = true;
+    const W = 640, H = 330;
+    const m = new Modal(this, { width: W, height: H, title: 'Village Can’t Be Opened', header: 56, onClose: () => { this.windowOpen = false; } });
+    const lines = newer
+      ? ['This village was saved by a newer version of the game.', 'It was kept safe: nothing has been changed. Reload to update the game, then open it again.']
+      : ['This village’s save couldn’t be read.', 'It was kept safe: nothing has been changed. Reload to try again, or update the game if it was saved by a newer version.'];
+    m.add(this.add.text(m.cx, m.y + 100, lines[0], bodyStyle(22, COLORS.ink, { align: 'center', wordWrap: { width: W - 60 } })).setOrigin(0.5));
+    m.add(this.add.text(m.cx, m.y + 170, lines[1], bodyStyle(17, COLORS.inkDim, { align: 'center', wordWrap: { width: W - 80 } })).setOrigin(0.5));
+    const by = m.y + H - 50;
+    m.add(new Button(this, m.cx - 130, by, 230, 54, 'Reload', () => location.reload(), { color: COLORS.buttonGood, fontSize: 21 }));
+    m.add(new Button(this, m.cx + 130, by, 230, 54, 'Start Fresh', () => {
+      m.destroy();
+      confirmDialog(this, {
+        title: 'Start Over?',
+        lines: ['Start this village over from the beginning?', 'Its old save stays on this device as a backup,', 'to bring back once an update can read it.'],
+        confirmLabel: 'Start Over',
+        width: 600,
+        onConfirm: startFresh,
+        onCancel: () => { this.windowOpen = false; }
+      });
+    }, { color: COLORS.buttonDanger, fontSize: 21 }));
+    return m;
   }
 
   offerImport() {
@@ -363,7 +405,11 @@ export class TitleScene extends Phaser.Scene {
           pressed = false;
           if (this.online) this.startOnline();
           else if (this.hasSave) this.continueGame();
-          else this.newGame();
+          else if (loadGame(this.storage).status === 'invalid') {
+            // This browser's save can't be read (v0.15.5): say so; New Game keeps it in the backup slot.
+            this.windowOpen = true;
+            this.showUnreadable(isNewerSave(readKey(this.storage, SAVE_KEYS.save)), () => this.newGame());
+          } else this.newGame();
         }
       });
     });
@@ -413,7 +459,7 @@ export class TitleScene extends Phaser.Scene {
     done.then(() => { ready = true; });
     await Promise.resolve(); // (already loaded: no label at all)
     if (ready) return;
-    const t = label || this.add.text(VIEW.width / 2, 540, '', textStyle(22)).setOrigin(0.5).setDepth(50);
+    const t = animateDots(this, label || this.add.text(VIEW.width / 2, 540, '', textStyle(22)).setOrigin(0.5).setDepth(50));
     t.setText('Loading village…');
     await Promise.race([done, new Promise((r) => setTimeout(r, VILLAGE_ART_WAIT_MS))]);
     if (!label && t.active) t.destroy();

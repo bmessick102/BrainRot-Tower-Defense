@@ -98,10 +98,11 @@ export class LocalBackend {
     return d.bases.filter((b) => b.userId === this.userId).map(({ userId, ...b }) => ({ ...b })); // eslint-disable-line no-unused-vars
   }
 
-  async createBase(fields) {
+  async createBase(fields, { session = null } = {}) {
     await wait();
     const d = this.db();
     this.me(d);
+    this.checkDevice(d, session); // (v0.15.5, like the database's bases_session_insert)
     if (d.bases.filter((b) => b.userId === this.userId).length >= MAX_BASES) throw new Error('You already have the most villages allowed.');
     const b = {
       id: uuid(), userId: this.userId, name: fields.name, save: fields.save ?? null, checkpoint: fields.checkpoint ?? null,
@@ -124,8 +125,7 @@ export class LocalBackend {
     if (!b) throw new Error('That village no longer exists.');
     // One device at a time (v0.15.4): a save from a device that isn't the account's any more is refused, like the
     // database's bases_session trigger. (A call without a device id stands for the server itself, as in the tests.)
-    const owner = d.users.find((u) => u.id === this.userId);
-    if (session && owner && owner.activeSession && owner.activeSession !== session) throw sessionReplacedError();
+    this.checkDevice(d, session);
     if (expected && b.updatedAt !== expected) throw conflictError(b.updatedAt);
     const same = (k) => fields[k] === undefined || JSON.stringify(fields[k] ?? null) === JSON.stringify(b[k] ?? null);
     const content = !same('save') || !same('checkpoint');
@@ -136,6 +136,15 @@ export class LocalBackend {
     if (content) b.updatedAt = new Date(Math.max(Date.now(), (Date.parse(b.updatedAt) || 0) + 1)).toISOString();
     this.write(d);
     return { updatedAt: b.updatedAt };
+  }
+
+  /**
+   * One device at a time: a village change from a device that isn't the account's any more is refused, like the
+   * database's triggers. (A call without a device id stands for the server itself, as in the tests.)
+   */
+  checkDevice(d, session) {
+    const owner = d.users.find((u) => u.id === this.userId);
+    if (session && owner && owner.activeSession && owner.activeSession !== session) throw sessionReplacedError();
   }
 
   /** Like SupabaseBackend.claimSession: this device becomes the account's one device (the newest login wins). */
@@ -154,10 +163,11 @@ export class LocalBackend {
     return !u || !u.activeSession || u.activeSession === session;
   }
 
-  async deleteBase(id) {
+  async deleteBase(id, { session = null } = {}) {
     await wait();
     const d = this.db();
     this.me(d);
+    this.checkDevice(d, session); // (v0.15.5, like the database's delete_base / bases_session_delete)
     d.bases = d.bases.filter((x) => !(x.id === id && x.userId === this.userId));
     for (const award of d.achievements) if (award.userId === this.userId && award.baseId === id) award.baseId = null;
     const stats = d.stats.find((row) => row.userId === this.userId);

@@ -15,6 +15,7 @@ import { pickTip } from '../loadingTips.js';
 import { LOADED_EVENT, LOADED_FLAG } from './TitleBackdropScene.js';
 import { requestImages, markBrokenImages, picturesUnsupported } from '../assetLoader.js';
 import { VIEW } from '../renderScale.js';
+import { animateDots } from '../objects/waitingDots.js';
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -155,7 +156,7 @@ export class BootScene extends Phaser.Scene {
     if (missing.length && this.bootRound < 3 && !picturesUnsupported()) {
       this.bootRound++;
       console.warn(`${missing.length} core pictures failed, retrying (round ${this.bootRound})`);
-      if (!this.retryText) this.retryText = this.add.text(VIEW.width / 2, VIEW.height - 40, 'Some pictures are slow to load, trying again…', textStyle(20)).setOrigin(0.5).setDepth(LOADING_UI_DEPTH + 5);
+      if (!this.retryText) this.retryText = animateDots(this, this.add.text(VIEW.width / 2, VIEW.height - 40, 'Some pictures are slow to load, trying again…', textStyle(20)).setOrigin(0.5).setDepth(LOADING_UI_DEPTH + 5));
       this.time.delayedCall(1500 + 1500 * this.bootRound, () => {
         for (const f of missing) this.load.image(FILE_KEY_ALIASES[f.key] || f.key, `${BASE}${f.path}?r=${this.bootRound}`);
         this.load.once('complete', () => this.create());

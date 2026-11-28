@@ -131,13 +131,14 @@ export class Button extends Phaser.GameObjects.Container {
   }
 
   /**
-   * A buy button's color follows what the player can pay (v0.15.4): its own color while every cost is covered, the
-   * neutral dark button while short (the short amounts are red: markShort). It stays pressable (it opens the window that
-   * says what's missing).
+   * A buy button's color follows what the player can pay (v0.15.4): its own color while every cost is covered, else the
+   * light grey the upgrade window's button has when something is missing (COLORS.buttonDisabled, v0.15.5; was the dark
+   * grey), with the short amounts red (markShort). It stays pressable, with its hover and press feedback (it opens the
+   * window that says what's missing).
    */
   setAffordable(ok) {
     if (this.buyColor === undefined) this.buyColor = this.color;
-    const color = ok ? this.buyColor : COLORS.buttonDark;
+    const color = ok ? this.buyColor : COLORS.buttonDisabled;
     if (color !== this.color) { this.color = color; this.redraw(); }
     return this;
   }

@@ -1,5 +1,5 @@
 // Pause menu: Resume, Save, Music and Effects volume sliders (0-100%, saved to ibtd.settings), Graphics quality,
-// Quit to Title.
+// Save and Quit (to the title screen; it saves first unless a wave is active: "Quit to Title" until v0.15.5).
 // (Achievements moved to the in-game Profile, top left: src/objects/ProfileWindow.js.)
 import Phaser from 'phaser';
 import { saveSettings } from '../logic/save.js';
@@ -14,6 +14,7 @@ import { drawWindow } from '../objects/uiDraw.js';
 import { COLORS, textStyle } from '../theme.js';
 import { session } from '../net/account.js';
 import { VIEW } from '../renderScale.js';
+import { animateDots } from '../objects/waitingDots.js';
 
 const BANNER_MS = 2500;
 
@@ -36,7 +37,7 @@ export class PauseScene extends Phaser.Scene {
     new Button(this, width / 2, py + 126, 290, 58, 'Resume', () => this.resume(), { color: COLORS.buttonGood, fontSize: 24 });
     new Button(this, width / 2, py + 196, 290, 58, 'Save', () => this.save(), { color: COLORS.buttonBlue, fontSize: 24 });
     this.buildVolume(width / 2, py + 272);
-    new Button(this, width / 2, py + ph - 62, 290, 58, 'Quit to Title', () => this.quit(), { color: COLORS.buttonDanger, fontSize: 24 });
+    new Button(this, width / 2, py + ph - 62, 290, 58, 'Save and Quit', () => this.quit(), { color: COLORS.buttonDanger, fontSize: 24 });
 
     this.banner = this.add.text(width / 2, py - 34, '', textStyle(26, COLORS.textGold)).setOrigin(0.5);
     this.input.keyboard.on('keydown-ESC', () => this.resume());
@@ -52,7 +53,7 @@ export class PauseScene extends Phaser.Scene {
   }
 
   showBanner(text) {
-    this.banner.setText(text).setAlpha(1);
+    animateDots(this, this.banner).setText(text).setAlpha(1); // ("Saving…" animates)
     this.tweens.killTweensOf(this.banner);
     this.tweens.add({ targets: this.banner, alpha: 0, delay: BANNER_MS - 300, duration: 300 });
   }
