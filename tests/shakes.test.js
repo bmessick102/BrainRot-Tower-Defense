@@ -159,6 +159,29 @@ describe('Shake Collectors: production and collecting', () => {
     expect(gs.collect(c.id)).toMatchObject({ ok: false, reason: 'Shakes full' });
   });
 
+  it.each(['mine', 'shakeCollector'])('%s: with that storage full a tap collects nothing and says so; room turns Collect back on (v0.15.7)', (type) => {
+    const gs = village(5);
+    const b = place(gs, type);
+    const shakes = type === 'shakeCollector';
+    const fill = () => { if (shakes) gs.researchPoints = rpCap(gs); else gs.gold = gs.capacity; };
+    const told = [];
+    gs.on('collectFull', (d) => told.push(d));
+    fill();
+    b.stock = 50;
+    // Full: the Collect button is off (it reads collectionStatus's reason), and a tap moves nothing.
+    expect(gs.collectionStatus(b.id)).toEqual({ shakes, amount: 0, reason: 'Storage full' });
+    expect(gs.collect(b.id)).toMatchObject({ ok: false, collected: 0, reason: shakes ? 'Shakes full' : 'Storage full' });
+    expect(b.stock).toBe(50);
+    expect(told).toEqual([{ id: b.id, shakes }]); // -> "Bitcoin storage full!" / "Shake storage full!" and the invalid sound
+    // Spending makes room: Collect is on again and fills just that room; the rest stays in the building.
+    if (shakes) gs.researchPoints -= 12; else gs.gold -= 12;
+    expect(gs.collectionStatus(b.id)).toEqual({ shakes, amount: 12, reason: '' });
+    expect(gs.collect(b.id)).toMatchObject({ ok: true, collected: 12, reason: '' });
+    expect(b.stock).toBe(38);
+    expect(gs.collectionStatus(b.id).reason).toBe('Storage full');
+    expect(told.length).toBe(1); // (a collect that fits says nothing)
+  });
+
   it.each(['mine', 'shakeCollector'])('collects %s once, saves the transfer, and keeps partial stock', (type) => {
     const gs = village(5);
     const b = place(gs, type);

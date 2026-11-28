@@ -19,8 +19,8 @@ const allEntries = (release) => release.sections.flatMap((s) => s.entries);
 
 export const PATCH_NOTES = {
   release: '0.15',
-  version: '0.15.6',
-  title: "What's New in v0.15.6",
+  version: '0.15.7',
+  title: "What's New in v0.15.7",
   sections: [
     { type: 'feature', entries: [
       { version: '0.15.0', icon: { building: 'cannon', level: 9 }, title: 'Upgrade windows: see the next level before you buy',
@@ -51,6 +51,8 @@ export const PATCH_NOTES = {
         text: 'Upgrade, Rebuild and Merge stay green (Merge gold) only when you have enough. When you\'re short they turn dark with the missing price in red, and they change the moment your Bitcoin or Shakes do.' },
       { version: '0.15.5', icon: { texture: 'ui_coin' }, title: 'Light grey when you\'re short',
         text: 'A buy button you can\'t afford yet is now the same light grey as the upgrade window\'s button, with the missing price still in red. Tap it to see what\'s missing.' },
+      { version: '0.15.7', icon: { building: 'mine', level: 5 }, title: 'Mines tell you when storage is full',
+        text: 'Tapping a ready Bitcoin Mine or Shake Collector while that storage is full now says "Bitcoin storage full!" or "Shake storage full!" and keeps everything inside. Collect All stays grey until you have room again.' },
       { version: '0.15.4', icon: { texture: 'ui_edit_layout_button' }, title: 'Edit Mode buttons in one row',
         text: 'Shift, Select Row, the buttons for what you\'re carrying, Remove All, Cancel and Save now sit in one straight row just above the hotbar, with the tip on a slim line above. Shift is four small arrows side by side.' },
       { version: '0.15.0', icon: { building: 'townHall', level: 14 }, title: 'New Village Hall and Shake Storage pictures',
@@ -103,6 +105,8 @@ export const PATCH_NOTES = {
         text: 'A save that couldn\'t be read opened as a new village and was lost at the next save. Now nothing changes: reload, or update the game. Start Fresh asks first and keeps a backup.' },
       { version: '0.15.5', icon: { building: 'townHall', level: 18 }, title: 'One device at a time: new and deleted villages too',
         text: 'A device your account had moved away from could still make or delete a village. Now it stops and says the account was opened on another device, like it does for saves.' },
+      { version: '0.15.7', icon: { building: 'townHall', level: 9 }, title: 'Visited village names',
+        text: 'Visiting a village whose name already starts with its owner\'s name showed the owner twice ("Kim\'s Kim\'s Village"). It now shows the name once.' },
       { version: '0.15.0', icon: { building: 'townHall', level: 20 }, title: 'Village Halls 16-20 on the leaderboard',
         text: 'The leaderboard showed Village Halls above 15 as lower. It now shows your village\'s real Village Hall.' },
       { version: '0.15.4', icon: { building: 'rvlab', level: 5 }, title: 'RV Lab perk cards fit their text',

@@ -18,6 +18,7 @@ import { inspectionRange } from '../objects/RangeCircle.js';
 import { masteryLevel, masteryTier } from '../logic/merge.js';
 import { abilityIcon } from '../objects/MergeIcons.js';
 import { animateDots } from '../objects/waitingDots.js';
+import { ownedVillageName } from '../logic/villageName.js';
 
 export class VisitHudScene extends Phaser.Scene {
   constructor() {
@@ -58,14 +59,14 @@ export class VisitHudScene extends Phaser.Scene {
   setStatus(text) { if (this.statusText) this.statusText.setText(text || ''); }
 
   drawTitle() {
-    const w = Math.max(this.title.width, this.sub.width) + 48, x = VIEW.width / 2 - w / 2;
+    const w = Math.max(this.title.displayWidth, this.sub.displayWidth) + 48, x = VIEW.width / 2 - w / 2; // (as drawn, after fitWidth)
     this.titleG.clear();
     drawHudPill(this.titleG, x, 8, w, 64);
   }
 
   showVillage(base) {
-    this.title.setText(`${base.username}'s ${base.name}`);
-    fitWidth(this.title, 560);
+    this.title.setText(ownedVillageName(base.username, base.name)); // (no "Kim's Kim's Village": v0.15.7)
+    fitWidth(this.title.setScale(1), 560); // (from full size each time: switching to a shorter name used to keep the last shrink)
     this.sub.setText(`Village Hall ${base.townHall || '-'}  ·  Best wave ${base.bestWave || 0}`);
     this.drawTitle();
   }

@@ -2,6 +2,39 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.15.7
+
+Full-storage feedback when collecting (FS-31) and no doubled owner name when visiting a village (FS-30). No save
+format or database change.
+
+### Changes
+
+- **Collecting into a full storage** (FS-31, Brady's request). `GameState.collect`: when `collectionStatus` says
+  'Storage full' (a ready Bitcoin Mine or Shake Collector, no room at all in that storage) nothing is collected any more
+  (before, it ran `collectMine` / `collectShakes`, which moved nothing but raised the one-time "Storage full" /
+  "Shakes full: build or upgrade a Shake Storage" banner); it emits the new `collectFull` event `{ id, shakes }` and
+  returns `{ ok: false, collected: 0 }` (reason 'Storage full', or 'Shakes full' for Shakes, as before). GameScene shows
+  "Bitcoin storage full!" / "Shake storage full!" over the building with `floatText` (`COLORS.textBad`, 18 px, the
+  style of the game's other building notices) and plays `SFX.invalid`; the tap still opens the building as before.
+  The Info panel's Collect All (`UIScene.refreshCollectButton`; the quick bar has no Collect button) was already greyed
+  while full (`setEnabled(!status.reason)`, `invalidFeedback`: a tap plays `SFX.invalid` and collects nothing); its
+  second line now names the storage ("Bitcoin storage full" / "Shake storage full") instead of "Storage full". It turns
+  back on live when there's room (`goldChanged`, `researchPointsChanged`, `buildingUpgraded` refresh the panel). Some
+  room is not full: collecting fills up to the room and the rest stays inside, as before. Test: tests/shakes.test.js
+  (both building types: a full tap collects nothing, keeps the stock and emits `collectFull` once; after spending 12
+  the status is on again with amount 12 and collects exactly 12).
+
+### Bug Fixes
+
+- **Doubled owner name when visiting** (FS-30, seen by the deck agent: "BrainrotBoss's BrainrotBoss's Villa").
+  `VisitHudScene.showVillage` prefixed the owner to every village name, and default names already start with it
+  (`<username>'s Village`, cut to `BASE_NAME_MAX` 20, so "BrainrotBoss's Villa"). New `src/logic/villageName.js`
+  `ownedVillageName(owner, name)` leaves a name that already starts with "<owner>'s" or "<owner>’s" (any capitals) as
+  it is. That was the only place that adds the owner: the leaderboard, player cards and Profile show the player and
+  the village name separately. The title now shrinks from full size each time (`setScale(1)` before `fitWidth`, 560 px;
+  switching to a shorter name used to keep the last shrink) and its pill is sized to the shrunk text (`displayWidth`).
+  Test: tests/villageName.test.js.
+
 ## 0.15.6
 
 Balance (Brady's request): Shake Collectors make and hold 30% more, and Shake Storages hold 30% more, at every level. No

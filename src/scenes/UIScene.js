@@ -2059,7 +2059,10 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
   refreshCollectButton(button, b) {
     const status = this.gs.collectionStatus(b.id);
     if (!status) return false;
-    button.setCosts([{ currency: status.shakes ? 'rp' : 'gold', amount: status.amount }], 'Collect all', status.reason)
+    // Greyed while it can't collect; a full storage says which one (v0.15.7). It turns back on as soon as there's room
+    // (goldChanged / researchPointsChanged / buildingUpgraded refresh the panel).
+    const why = status.reason === 'Storage full' ? (status.shakes ? 'Shake storage full' : 'Bitcoin storage full') : status.reason;
+    button.setCosts([{ currency: status.shakes ? 'rp' : 'gold', amount: status.amount }], 'Collect all', why)
       .setEnabled(!status.reason);
     return true;
   }

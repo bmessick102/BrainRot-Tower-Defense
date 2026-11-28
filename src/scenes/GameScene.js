@@ -1008,8 +1008,9 @@ export class GameScene extends Phaser.Scene {
     }
     if (!b) { this.select(null); return; }
     // A Bitcoin Mine or Shake Collector showing its ready icon: the tap collects from every one of that type that has
-    // stock (GameState.collect; the coin sound and "+n" come from the mineCollected / shakesCollected events). If nothing
-    // fits (storage full) it opens the building as usual.
+    // stock (GameState.collect; the coin sound and "+n" come from the mineCollected / shakesCollected events). If that
+    // storage is full nothing is collected: "Bitcoin storage full!" / "Shake storage full!" and the invalid sound
+    // (collectFull, v0.15.7), and the building opens as usual.
     const ready = b.type === 'mine' ? mineShowsCoin(b) : b.type === 'shakeCollector' && collectorShowsIcon(b);
     if (ready && !isWaveActive(this.gs) && tutorialAllows(this.gs, 'collect') && this.gs.collect(b.id).ok) return;
     if (!tutorialAllows(this.gs, 'select', b.type)) return;
@@ -1671,6 +1672,12 @@ export class GameScene extends Phaser.Scene {
       const top = v.topCenter();
       floatText(this, top.x + Phaser.Math.Between(-20, 20), top.y + 30, `${Math.round(d.amount)}`, COLORS.textBad, 15);
       playSfxCapped(this, SFX.buildingDamaged, 2, { volume: 0.35 }); // (quiet: it happens all the time)
+    });
+    // A ready Bitcoin Mine or Shake Collector tapped while that storage is full (v0.15.7): nothing collected.
+    on('collectFull', (d) => {
+      const v = this.views.buildings.get(d.id);
+      if (v) { const top = v.topCenter(); floatText(this, top.x, top.y - 4, d.shakes ? 'Shake storage full!' : 'Bitcoin storage full!', COLORS.textBad, 18); }
+      playSfx(this, SFX.invalid);
     });
     on('storageDrained', (d) => {
       const v = this.views.buildings.get(d.id);

@@ -431,7 +431,7 @@ export class GameState {
   /**
    * What Collect would do for a Bitcoin Mine or Shake Collector (null for anything else): { shakes, amount, reason }.
    * It collects from every standing one of the same type, this one first, up to the room left in storage; `reason`
-   * says why it can't ('Storage full' still collects nothing but shows the storage-full feedback).
+   * says why it can't ('Storage full': nothing is collected; collect() says so with the 'collectFull' event, v0.15.7).
    */
   collectionStatus(id) {
     const b = this.getBuilding(id);
@@ -466,7 +466,13 @@ export class GameState {
     const status = this.collectionStatus(id);
     if (!status) return { ok: false, reason: '' };
     const { reason, shakes } = status;
-    if (reason && reason !== 'Storage full') return { ok: false, reason, collected: 0 };
+    // That storage is full (v0.15.7): nothing moves, the stock stays in the buildings, and the game says so over the
+    // building ('collectFull': "Bitcoin storage full!" / "Shake storage full!" and the invalid sound, GameScene).
+    if (reason === 'Storage full') {
+      this.emit('collectFull', { id, shakes });
+      return { ok: false, reason: shakes ? 'Shakes full' : reason, collected: 0 };
+    }
+    if (reason) return { ok: false, reason, collected: 0 };
     let collected = 0;
     for (const producer of this.collectionProducers(this.getBuilding(id))) {
       const result = shakes ? collectShakes(this, producer) : collectMine(this, producer);
@@ -475,7 +481,7 @@ export class GameState {
       if ((shakes ? rpRoom(this) : getCapacity(this) - this.gold) < 1) break;
     }
     if (collected) this.save();
-    return { ok: collected > 0, reason: reason && shakes ? 'Shakes full' : reason, collected };
+    return { ok: collected > 0, reason: '', collected };
   }
 
   repair(id) {

@@ -48,7 +48,7 @@ npm run prepare-art   # after adding or changing art in art-source/ (writes WebP
 npm run prepare-audio # after adding or changing sounds in art-source/audio/ (then prepare-art if you added or removed one)
 ```
 
-**Controls:** left-click or tap to select, collect, place, and use buttons (a Bitcoin Mine or Shake Collector showing its ready icon: the tap collects from every one of that type; Collect All in its Info does the same) · drag the map to pan · scroll wheel to zoom · Esc to cancel placement, leave edit mode, or pause.
+**Controls:** left-click or tap to select, collect, place, and use buttons (a Bitcoin Mine or Shake Collector showing its ready icon: the tap collects from every one of that type; Collect All in its Info does the same; with that storage full nothing is collected, "Bitcoin storage full!" / "Shake storage full!" shows over the building with the invalid sound, and Collect All stays grey until there's room, v0.15.7) · drag the map to pan · scroll wheel to zoom · Esc to cancel placement, leave edit mode, or pause.
 
 **Shop info:** every shop card has an ⓘ button that opens a popup with that building's cost, unlock level and how many you can build, its description, and its Level 1 stat bars. Clicking the card itself still buys it.
 
