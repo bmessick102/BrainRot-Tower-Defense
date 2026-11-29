@@ -63,9 +63,9 @@ Every player-visible change follows CLAUDE.md: a new patch version (0.15.4 and u
 | --- | --- |
 | FS-01 to FS-03, FS-07, FS-15 to FS-17, FS-19 to FS-37 (Brady's requests, the testing fixes, v0.15.4 to v0.15.10) | Done (agent-run checks; see TEST_SUMMARY.md) |
 | FS-09 final report | Done (agent-run): `docs/phase3/report/iBTD_Final_Report.md` built with `build-report.js` into `submission/iBTD_Final_Report.docx` and `.pdf` (23 pages, v0.15.10, every page checked as an image) |
-| FS-10 presentation deck | Done (agent-run): `docs/presentation/Italian_Brainrot_TD_v0.15.10.pptx` (24 slides, the trailer embedded on slide 2; build scripts in `docs/presentation/build/`), copy in `submission/` |
+| FS-10 presentation deck | Done (agent-run): `docs/presentation/Italian_Brainrot_TD_v0.15.10.pptx` (23 slides, no video: the trailer is played separately from YouTube; build scripts in `docs/presentation/build/`), copy in `submission/` |
 | FS-11 trailer | Done (agent-run render, approved by Brady): `trailer/out/iBTD_Trailer.mp4` (90.13 s, 1920 x 1080, 60 fps, 470 MB; opens on a 1-second team-logo card), copied to `submission/` |
-| FS-13 demo checklist | Done (agent-run): `DEMO_CHECKLIST.md` for v0.15.10, with the trailer on slide 2 in the script; the rehearsal is the team's |
+| FS-13 demo checklist | Done (agent-run): `DEMO_CHECKLIST.md` for v0.15.10, with playing the trailer from YouTube before the deck as step 0; the rehearsal is the team's |
 | FS-12 submission ZIP | Done: submission/iBTD_Final_Project.zip, 1,738 MB, built from the final commit of main by `scripts/make-submission-zip.mjs` (source, resources, configuration, documentation and the whole .git history); unzipped into a fresh folder, `npm install`, `npm test` (89 files, 948 tests), `npm run build` and the dev server all worked |
 | FS-14 sprint plan, user stories and Kanban board | In Progress (this document set, kept up to date to the end) |
 | FS-08 repository cleanup and README setup | Testing (agent-run checks in CLEANUP_REPORT.md) |
@@ -79,7 +79,7 @@ Every player-visible change follows CLAUDE.md: a new patch version (0.15.4 and u
 
 ### Final-pass notes (agent 7, November 29)
 
-- **The deck with the trailer is about 143 MB** (the embedded 1080p copy of the trailer is about 119 MB; the deck alone is 19 MB). GitHub refuses any file over 100 MB, so `docs/presentation/Italian_Brainrot_TD_v0.15.10.pptx` cannot be pushed as it is. Before committing, choose one: keep the embedded deck only in `submission/` (git-ignored) and commit a video-free build (`python docs/presentation/build/build_deck.py`, without the embed step), or git-ignore the deck file. The build scripts and their assets (2 MB) can be committed either way.
+- **The deck is about 19 MB and has no video.** Brady decided the trailer is played separately from YouTube, so the earlier 143 MB embedded draft was dropped: one 23-slide deck is committed in `docs/presentation/` and `submission/` holds an identical copy. The trailer file (`submission/iBTD_Trailer.mp4`) is the offline backup.
 - The battle screenshot on the Live demo slide still shows the hotbar's ability icons from before v0.15.9; the changelog records no later change to the other screens shown (they were taken on v0.15.5).
 
 ## Known bugs

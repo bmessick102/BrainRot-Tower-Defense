@@ -5,7 +5,7 @@
 # Usage (needs python-pptx and Pillow):  python docs/presentation/build/build_deck.py [out.pptx]
 # Inputs: the v0.9.2 deck from git history (extracted automatically), art-source/ and docs/branding/ cut-outs, the
 # screenshots, QR code and Kanban image in docs/presentation/build/assets/. See README.md in this folder.
-# The trailer is not part of this script: embed it afterwards with embed_trailer.py.
+# The trailer is not in the deck: it is played separately from YouTube (embed_trailer.py is an optional extra).
 import copy, os, subprocess, sys, tempfile
 from PIL import Image
 from pptx import Presentation
@@ -268,21 +268,9 @@ pic(sl, cut(TEAM_LOGO, 700), 3.05 + 0.1, 5.66 + 0.1, fit=(LOGO_BOX - 0.2, LOGO_B
 notes(sl, 'Overview. Welcome. This is Italian Brainrot Tower Defense, a free tower defense game you play in the browser, '
           'made by our team, the Tung Tung Tung Team, for CSC 3070 Software Engineering. Our team is Brady Messick, the '
           'game\'s creator, Robert, Cole Martin and Nathan DiCarlo. We will show the game, how we built it, how we worked, '
-          'and what we learned. Most of the talk is a live demo.')
+          'and what we learned. Most of the talk is a live demo. The trailer is shown from YouTube before this deck is opened.')
 
-# ------------------------------------------------------------------------------------------------ 2. Trailer
-sl = new_slide(PURPLE_BG, 'Trailer', 'The game in action.', section='OVERVIEW')
-fw, fh = 9.2, 9.2 * 9 / 16
-fx, fy = (13.333 - fw) / 2, 1.88
-shape(sl, fx - 0.08, fy - 0.08, fw + 0.16, fh + 0.16, adj=2700, fill=GOLD, line=DARK, lw=1.5, shadow=True, name='TrailerFrame')
-shape(sl, fx, fy, fw, fh, geom='rect', fill='0E0C09', name='TrailerScreen')
-shape(sl, fx + fw / 2 - 0.55, fy + fh / 2 - 0.85, 1.1, 1.1, geom='ellipse', fill=DARK, alpha=85, line=GOLD, lw=2.25, name='TrailerHint-ring')
-shape(sl, fx + fw / 2 - 0.17, fy + fh / 2 - 0.55, 0.45, 0.5, geom='triangle', fill=GOLD, name='TrailerHint-play').find('.//' + qn('a:xfrm')).set('rot', '5400000')
-text(sl, fx, fy + fh / 2 + 0.45, fw, 0.5, para(('Trailer video', 20, STONE, 'Lilita One'), 'ctr'), anchor='ctr', name='TrailerHint-text')
-notes(sl, 'Overview. Play the trailer now. It shows the main things you do in the game: building a village, upgrading, '
-          'heroes, spells and waves of meme enemies. Let it play through, then move to the next slide.')
-
-# ------------------------------------------------------------------------------------------------ 3. Project overview
+# ------------------------------------------------------------------------------------------------ 2. Project overview
 sl = new_slide(GREEN_BG, 'Build a village. Survive the brainrot.', 'A free tower defense game for the browser.', section='OVERVIEW')
 rows = [('ring', cut('buildings/bld_cannon_lv5.png'), 'What it is', 'Build and upgrade a village, then survive endless waves of meme enemies.'),
         ('ring', cut('enemies/enemy_grunt.png'), 'What it solves', 'A full base-builder with nothing to install and no waiting: upgrades are instant, waves start when you are ready.'),
@@ -301,7 +289,7 @@ notes(sl, 'Overview. Italian Brainrot Tower Defense is a base-builder tower defe
           'instead of build timers. It is for players who like those kinds of games and the Italian Brainrot memes its '
           'characters come from, on desktop, phones and tablets. The picture is a fully built Village Hall 20 village.')
 
-# ------------------------------------------------------------------------------------------------ 4. Requirements and scope
+# ------------------------------------------------------------------------------------------------ 3. Requirements and scope
 sl = new_slide(GREEN_BG, 'From plan to v0.15.10', 'Every addition came from the team\'s original backlog.', section='SCOPE')
 cols = [(0.75, 3.35, 'l'), (4.25, 2.45, 'ctr'), (6.8, 2.75, 'ctr'), (9.65, 3.0, 'ctr')]
 head = ['', 'Charter (the plan)', 'First commit (MVP)', 'v0.15.10 (now)']
@@ -332,7 +320,7 @@ notes(sl, 'Requirements and scope. The Build Charter was our original requiremen
           '10 can merge, 3 heroes, 29 achievements and 948 tests in 89 files. The team\'s statement is that this growth came from '
           'ideas on the original backlog, delivered release by release. The next slides show what shipped.')
 
-# ------------------------------------------------------------------------------------------------ 5. Build vs enemies
+# ------------------------------------------------------------------------------------------------ 4. Build vs enemies
 sl = new_slide(PURPLE_BG, 'Build defenses. Stop the brainrot.', '24 enemy types attack. 11 defenses and traps fight back.', section='SCOPE')
 text(sl, 0.55, 1.88, 5, 0.35, para(('WHAT ATTACKS', 16, RED, 'Lilita One')), anchor='ctr')
 enemies = [('enemies/enemy_grunt.png', 'Tung Tung Tung Sahur', 'The everyday foot soldier'),
@@ -363,7 +351,7 @@ notes(sl, 'Requirements and scope: what shipped. Waves bring 24 enemy types, fro
           'and the Diddypult. The enemy ideas are Brady\'s, with input from Robert; the building ideas are Brady\'s; the art is '
           'by Brady Messick and Cole Martin.')
 
-# ------------------------------------------------------------------------------------------------ 6. Heroes and spells
+# ------------------------------------------------------------------------------------------------ 5. Heroes and spells
 sl = new_slide(GREEN_BG, 'Heroes and spells join the fight.', 'Three heroes level up to 20. Six snack spells are brewed at the Fuel Station.', section='SCOPE')
 heroes = [('heroes/hero_brisket_attack.png', 'Brisket King', 'Brisket Feast heals him and slams nearby enemies', 'VH 4'),
           ('heroes/hero_queen_attack.png', 'Hatsune Queen', 'Crossbow for ground and air; Encore Cloak', 'VH 8'),
@@ -391,7 +379,7 @@ notes(sl, 'Requirements and scope: what shipped. Three heroes fight beside your 
           'hero who zaps enemies, heals buildings and can make them invincible for a moment. The Fuel Station brews six snack '
           'spells, like Karuba Coffee for rage and the Ice Bag to freeze, which you cast from the hotbar during a wave.')
 
-# ------------------------------------------------------------------------------------------------ 7. Merging
+# ------------------------------------------------------------------------------------------------ 6. Merging
 sl = new_slide(PURPLE_BG, 'Two maxed towers. One giant.', '10 defenses can merge, each with a special ability and 5 Mastery tiers.', section='SCOPE')
 merged = [('bld_cannon_merged_dl', 'Mega Cannon', 'Rolling Thunder'), ('bld_archer_merged', 'Locklair Citadel', 'Ballista Bolt'),
           ('bld_mortar_merged', 'Litman Triple Mortar', 'Triple Strike'), ('bld_firework_merged_left', 'Missile Silo', 'Sky Net'),
@@ -410,7 +398,7 @@ notes(sl, 'Requirements and scope: what shipped. Late in the game two top-level 
           'Thunder or the KSI Frost Fortress, whose chilled enemies shatter. Each merged tower also has five gold Mastery tiers '
           'in the RV Lab. This was one of the backlog ideas delivered in the sixth sprint.')
 
-# ------------------------------------------------------------------------------------------------ 8. Online
+# ------------------------------------------------------------------------------------------------ 7. Online
 sl = new_slide(GREEN_BG, 'Climb the leagues. Visit any village.', 'Accounts, cloud saves for 5 villages, 29 achievements, one device at a time.', section='SCOPE')
 framed(sl, shot('leaderboard.png'), 0.6, 2.05, 5.95, name='leaderboard', descr='The leaderboard, one row per village')
 framed(sl, shot('playercard_nodate.png'), 6.8, 2.05, 5.95, rim=PURPLE, name='player card', descr='A player card with Visit buttons')
@@ -429,7 +417,7 @@ notes(sl, 'Requirements and scope: what shipped. The charter had no accounts at 
           'device at a time, so two devices can never overwrite the same village. The names in these screenshots are test '
           'accounts on a local copy, not real players.')
 
-# ------------------------------------------------------------------------------------------------ 9. Technology stack
+# ------------------------------------------------------------------------------------------------ 8. Technology stack
 sl = new_slide(GREEN_BG, 'Technology stack', 'Front-end and back-end design by Brady Messick.', section='TECH STACK')
 tech = [('JS', 'Phaser 3', 'JavaScript game engine: drawing, scenes, input, camera and sound'),
         ('V', 'Vite + Vitest', 'Dev server and build; automated tests with npm test'),
@@ -453,7 +441,7 @@ notes(sl, 'Technology stack. The game is written in JavaScript with the Phaser 3
           'Following our charter, every game rule is a plain JavaScript module that never touches the engine, so the tests can '
           'check the rules without a browser. The code was written with an AI coding assistant, Claude, under Brady\'s direction.')
 
-# ------------------------------------------------------------------------------------------------ 10. Live demo
+# ------------------------------------------------------------------------------------------------ 9. Live demo
 sl = new_slide(PURPLE_BG, 'Live demo', 'Played live on the team\'s real account.', section='LIVE DEMO')
 steps = ['Open the live site, check the version in the corner, tap to start',
          'Signed in as Kebahon: open What\'s New',
@@ -482,7 +470,7 @@ notes(sl, 'Live demo. We switch to the browser and play on the team\'s real acco
           'with the leaderboard, a player\'s profile and a village visit. If the network or the online service is down, use Play Offline or a local copy, '
           'and fall back to recorded clips. The full script and the backup plan are in the demo checklist.')
 
-# ------------------------------------------------------------------------------------------------ 11. User stories
+# ------------------------------------------------------------------------------------------------ 10. User stories
 sl = new_slide(GREEN_BG, 'User stories', 'One per feature group, with acceptance criteria checked by tests.', section='PROCESS')
 stories = [('S1-10', 'As a player, I want to sign in and keep several villages.', 'Up to 5 villages per account, each with its own save.'),
            ('S6-02', 'As a player, I want to merge two max-level defenses into a stronger one, so that I have a late-game goal.', 'Merging and Mastery: 75 automated tests.'),
@@ -508,7 +496,7 @@ notes(sl, 'Software engineering process: user stories. Every feature group has a
           'To be clear: Nathan planned our priorities and sprints in Jira as business analyst, and that board is not available, '
           'so these stories and the board were reconstructed from the repository after the work shipped.')
 
-# ------------------------------------------------------------------------------------------------ 12. Kanban
+# ------------------------------------------------------------------------------------------------ 11. Kanban
 sl = new_slide(PURPLE_BG, 'Kanban board', 'Backlog, the final sprint, and one Done column per sprint.', section='PROCESS')
 h = framed(sl, A + 'kanban_board.png', 0.6, 2.0, 8.3, name='kanban', descr='The Kanban board, reconstructed from the repository')
 text(sl, 0.6, 2.0 + h + 0.12, 8.3, 0.3, para(('Reconstructed from the repository; the team planned in Jira.', 13, STONE, 'Calibri', True, True), 'ctr'), anchor='ctr', name='label')
@@ -524,7 +512,7 @@ notes(sl, 'Software engineering process: Kanban. The board has a Backlog column 
           'tag, which is the team\'s statement. It has 123 cards in 13 columns. The board was reconstructed from the git '
           'history and the team\'s six feature lists; the team planned in Jira, which is not available.')
 
-# ------------------------------------------------------------------------------------------------ 13. Sprints
+# ------------------------------------------------------------------------------------------------ 12. Sprints
 sl = new_slide(GREEN_BG, 'Nine sprints, one release at a time', 'Each team feature list became the next sprint.', section='PROCESS')
 sprints = [('1', 'MVP', 'First commit', 'Playable game, accounts, 275 tests'),
            ('2', 'v0.3-0.4', '', 'RV Lab research, first hero, touch'),
@@ -562,7 +550,7 @@ notes(sl, 'Software engineering process: sprints. We grouped the history into ni
           'is v0.15: the new upgrade and merge windows, one device per account, and the Phase 3 testing, cleanup and '
           'documentation. The sprint grouping was reconstructed from the repository; the team planned its sprints in Jira.')
 
-# ------------------------------------------------------------------------------------------------ 14. Final sprint
+# ------------------------------------------------------------------------------------------------ 13. Final sprint
 sl = new_slide(PURPLE_BG, 'Final sprint: polish and proof', 'v0.15.0 to v0.15.10: new windows, safer saves, then testing and docs.', section='PROCESS')
 shots3 = [('upgrade_window.png', 'Upgrade window: see the next level first'), ('merge_window.png', 'Merge window: the giant before you pay'), ('info_panel.png', 'Info panel in the same style')]
 xs = [0.6, 4.75, 8.9]
@@ -593,7 +581,7 @@ notes(sl, 'Software engineering process: the final sprint. The final sprint star
           'for enemies and heroes, and v0.15.10 shows over the Locklair Mage when his Arcane Aegis is ready. '
           'The rest of the sprint is testing, cleanup, the README, the report, this deck and the trailer.')
 
-# ------------------------------------------------------------------------------------------------ 15. Version control
+# ------------------------------------------------------------------------------------------------ 14. Version control
 sl = new_slide(GREEN_BG, 'Version control: trunk-based', 'Small commits straight to main; every release deployed from main.', section='PROCESS')
 tiles = [('71', 'Commits', 'All on one branch, main, the trunk'),
          ('54', 'Release commits', 'Each starts with its version, "vX.Y.Z: ..."'),
@@ -613,7 +601,7 @@ notes(sl, 'Software engineering process: version control. We used trunk-based de
           'what players see. All commits were made from one GitHub account, Brady\'s, so the commit count shows the project\'s '
           'history, not each member\'s share of the work.')
 
-# ------------------------------------------------------------------------------------------------ 16. Testing
+# ------------------------------------------------------------------------------------------------ 15. Testing
 sl = new_slide(PURPLE_BG, 'Testing', '89 test files and 948 automated tests, all passing at v0.15.10.', section='PROCESS')
 card(sl, 0.55, 1.95, 7.6, 4.85, GOLD)
 text(sl, 0.8, 2.05, 7.1, 0.45, para(('Automated tests', 20, GOLD, 'Lilita One')), anchor='ctr')
@@ -706,7 +694,7 @@ for k, ((ini, name, role, par_, bullets), tn) in enumerate(zip(team, team_notes)
             text(sl, 5.6, y, 6.95, 0.56, para((b, 19, 'FFFFFF', 'Calibri', True)), anchor='ctr')
     notes(sl, tn)
 
-# ------------------------------------------------------------------------------------------------ 21. Challenges
+# ------------------------------------------------------------------------------------------------ 20. Challenges
 sl = new_slide(GREEN_BG, 'Challenges', 'What the repository shows.', section='LESSONS')
 chal = [(cut('enemies/enemy_breaker.png'), 'New features, new bugs', 'Version 0.8.0 needed twelve quick patches after it shipped'),
         (cut('ui/ui_stat_damage.png', 300), 'Balancing', 'Walls and newer systems are still first guesses, tuned by hand'),
@@ -726,7 +714,7 @@ notes(sl, 'Challenges and lessons learned. The repository shows the challenges w
           'releases in a row while we worked out how browsers block sound after a refresh. And Phase 3 testing found a '
           'data-safety bug that earlier releases had missed: an unreadable save could be replaced without a warning.')
 
-# ------------------------------------------------------------------------------------------------ 22. Lessons learned
+# ------------------------------------------------------------------------------------------------ 21. Lessons learned
 sl = new_slide(PURPLE_BG, 'Lessons learned', 'In Brady\'s words.', section='LESSONS')
 lessons = ['AI gets far more done, but good communication and planning before you start matter most.',
            'Use several AI agents and tools in sync to write prompts, make assets and review each other\'s work.',
@@ -752,7 +740,7 @@ notes(sl, 'Challenges and lessons learned, in Brady\'s words. First, AI lets you
           'version control matter: version control let him try changes and revert them, and documentation tells other '
           'developers and users what is going on.')
 
-# ------------------------------------------------------------------------------------------------ 23. Future improvements
+# ------------------------------------------------------------------------------------------------ 22. Future improvements
 sl = new_slide(GREEN_BG, 'Future improvements', 'Straight from the backlog.', section='FUTURE')
 fut = [(cut('buildings/bld_townHall_lv5.png'), 'Late-game goals', 'Lives or a free retry, milestone rewards, more to spend Shakes on'),
        (cut('enemies/enemy_tank.png'), 'Playtest the balance', 'Walls and newer systems are still first guesses'),
@@ -773,7 +761,7 @@ notes(sl, 'Future improvements. These come straight from the Backlog column and 
           'checklist on the live site, a real phone and two devices. Smaller items: renaming internal code names to match what '
           'players see, and letting older versions read the newest save format.')
 
-# ------------------------------------------------------------------------------------------------ 24. Play Now
+# ------------------------------------------------------------------------------------------------ 23. Play Now
 sl = new_slide(27, layout='Title', number=False)
 src27 = OLD[26]
 for sh in src27.shapes:

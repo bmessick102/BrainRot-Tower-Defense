@@ -18,9 +18,9 @@ Brady approved the preview:
   (`scripts/check_sync.py`: every point within 4 ms); the mix's peak (-1.55 dBFS overall, -2.05 dBFS in the boss break; nothing above -1 dBFS); frames
   from every scene, from the logo card and the fade into the opening to the Play Now card; and the end card's QR code, decoded
   from a frame of the video (https://bmessick102.github.io/BrainRot-Tower-Defense/).
-- The presentation deck embeds a lighter copy on its slide 2: `out/iBTD_Trailer_deck.mp4` (same 1920 x 1080 at 60 fps,
-  re-encoded with H.264 CRF 25 and AAC 192 kbps, 119 MB; PowerPoint reports it as 90,134 ms; the command is in
-  `docs/presentation/build/embed_trailer.py`).
+- The trailer is not embedded in the presentation deck: it is played separately from YouTube, with this file as the
+  offline backup (`submission/iBTD_Trailer.mp4`). `docs/presentation/build/embed_trailer.py` is an optional leftover from an
+  earlier draft that embedded a lighter copy.
 
 ## Preview and edit
 

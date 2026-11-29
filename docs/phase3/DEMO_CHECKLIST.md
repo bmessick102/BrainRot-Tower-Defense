@@ -1,12 +1,12 @@
 # Live demo checklist
 
-The checklist for the live application demonstration in the final presentation (deck slide 10, "Live demo"). The demo is
+The checklist for the live application demonstration in the final presentation (deck slide 9, "Live demo"). The demo is
 played on the live site with the team's real account, **Kebahon**. Every member presents; the presenter split is decided by
 the team and is not written here. The deck's speaker notes are written by section, so whoever presents a section can use them.
 
 - **Live site:** https://bmessick102.github.io/BrainRot-Tower-Defense/
 - **Version to expect:** v0.15.10 (bottom-left corner of the title screen; the live site also shows the commit it was built from).
-- **Deck:** `docs/presentation/Italian_Brainrot_TD_v0.15.10.pptx` (copy in `submission/`). The trailer is embedded on slide 2.
+- **Deck:** `docs/presentation/Italian_Brainrot_TD_v0.15.10.pptx` (copy in `submission/`). The deck has no video: the trailer is played from YouTube in a browser tab before the deck is opened (link: <YouTube link>), with the local file `submission/iBTD_Trailer.mp4` as the offline backup.
 - The Kebahon password is never written in this file, the deck or any chat. Brady gives it to the presenter in person.
 
 ## 1. Pre-demo setup (before class)
@@ -24,14 +24,14 @@ the team and is not written here. The deck's speaker notes are written by sectio
 | [ ] | Keep the deck open in PowerPoint in a second window, on the "Live demo" slide, so switching back and forth is one Alt+Tab. |
 | [ ] | Have the backup ready (section 3): the recorded clips and screenshots on the laptop's desktop, and a local copy of the game that runs without the internet. |
 
-## 2. Demo script (matches deck slide 10)
+## 2. Demo script (matches deck slide 9)
 
-Click by click. No step depends on a timer; skip a step if it is slow and move on. Step 0 comes earlier in the talk, on
-the deck's slide 2; steps 1 to 10 are the ten steps on slide 10.
+Click by click. No step depends on a timer; skip a step if it is slow and move on. Step 0 comes before the deck is
+opened; steps 1 to 10 are the ten steps on slide 9.
 
 | No. | Do this | Say / show |
 | --- | --- | --- |
-| 0 | (Slide 2, "Trailer", before the demo.) Click the video in PowerPoint to play the trailer, with the sound on the room's speakers; let it run to the end, then move on. If it doesn't play, the full video is `submission/iBTD_Trailer.mp4`. | The game in action: the village, upgrades, heroes, spells and the meme enemies. |
+| 0 | (Before opening the deck.) Play the trailer from YouTube in a browser tab (<YouTube link>), with the sound on the room's speakers; let it run to the end, then open the deck. If it doesn't play, play the local file `submission/iBTD_Trailer.mp4`. | The game in action: the village, upgrades, heroes, spells and the meme enemies. |
 | 1 | Show the live site in the browser. Point at the version in the bottom-left corner. If "Tap to start" shows, tap once. | It is the real, deployed game: every push to main is tested, built and published. |
 | 2 | Kebahon is signed in (top left). Open **What's New**, show the v0.15 tab and page once, then close it. | Every release has player-facing notes; the final sprint's changes are here. |
 | 3 | Press **Start Game**. In the village, select a Bitcoin Mine and press **Collect All** (or tap a mine's coin icon). | The economy: mines fill, you collect, storage holds it. |
@@ -66,5 +66,5 @@ Decide the fallback quickly: if a step fails twice, move to the next backup inst
 | [ ] | Rehearse the backup once: start the game with the network off (Play Offline), and start the local copy (`npm run dev`). |
 | [ ] | Keep the demo short and visual: show, don't read the slides. Note which steps can be dropped if the presentation runs long. |
 | [ ] | After the rehearsal, put the demo village back in a good state (Bitcoin and Shakes for the upgrade, perk and spell; a wave not in progress) and Save and Quit. |
-| [ ] | Check the deck's trailer slide plays the embedded trailer with sound on the demo laptop (in PowerPoint's slide show, click the video) and the last slide's QR code opens the live site on a phone. |
+| [ ] | Check the YouTube trailer (<YouTube link>) plays with sound on the demo laptop, that the local backup `submission/iBTD_Trailer.mp4` plays, and that the last slide's QR code opens the live site on a phone. |
 | [ ] | On the day: log in as Kebahon on the demo laptop before class, run section 1 again, and keep this sheet open. |
