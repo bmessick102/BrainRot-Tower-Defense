@@ -55,11 +55,10 @@ for (const s of ['sfx_mortar_fire', 'sfx_mortar_impact', 'sfx_ui_click', 'sfx_up
   FILES.push([`public/assets/audio/${s}.mp3`, `audio/${s}.mp3`]);
 }
 FILES.push(['public/assets/audio/sfx_breaker_blast.ogg', 'audio/sfx_breaker_blast.ogg']);
-// The Hatsune Queen's Encore Cloak sound (supplied by Brady Messick): the game's copy once it is installed, else the
-// file he dropped in the repo root.
-FILES.push([fs.existsSync(path.join(REPO, 'public/assets/audio/sfx_queen_encore.mp3')) ? 'public/assets/audio/sfx_queen_encore.mp3' : 'nani-hatsune-miku_MbslAPr.mp3', 'audio/sfx_queen_encore.mp3']);
-// The "Play Now" voice for the end card (supplied by Brady Messick; trailer only), from the repo root.
-FILES.push(['Play Now Voice Trailer Sound Effect.mp3', 'audio/play_now_voice.mp3']);
+// The Hatsune Queen's Encore Cloak sound (supplied by Brady Messick; in the game since v0.15.8).
+FILES.push(['public/assets/audio/sfx_queen_encore.mp3', 'audio/sfx_queen_encore.mp3']);
+// The "Play Now" voice for the end card (supplied by Brady Messick; trailer only, kept in trailer/assets/).
+FILES.push(['trailer/assets/play_now_voice.mp3', 'audio/play_now_voice.mp3']);
 // every enemy's standing picture (the roster)
 for (const k of ['grunt', 'slinger', 'shark', 'thief', 'bicus', 'frigo', 'quandale', 'bomber', 'balloon', 'vaca', 'bombo', 'tank', 'lirili',
   'patapim', 'grimace', 'babycar', 'breaker', 'toilet', 'pork', 'skeleton', 'yahu', 'neegy', 'bones', 'chimp']) {

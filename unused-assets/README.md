@@ -245,3 +245,15 @@ v0.15.9 drops (Brady's icons; moved straight into `art-source/ui/`, so no copy i
 | --- | --- |
 | `ui_enemy_ability_<kind>.png` (16: babycar, balloon, bicus, bombo, breaker, frigo, grimace, lirili, patapim, pork, quandale, skeleton, thief, toilet, vaca, yahu) | `art-source/ui/ui_enemy_ability_<kind>.png` (the special enemies' ability icons, How to Play) |
 | `ui_feast_ready.png`, `ui_encore_ready.png`, `ui_aegis_ready.png`, `ui_beat_ready.png` | the same names in `art-source/ui/`, replacing the old hero and DJ icons (the old ones are only in git history) |
+
+Cleanup on 2026-11-29: the drops still lying in the repo root, all already installed or used, were moved to `root/`:
+
+| Dropped file(s) | Where it lives now |
+| --- | --- |
+| `Shake Collector Level 1.png`, `Grimace Shake collector level 2-5.png`, `Grimace Shake UI Icon.png` | the Shake Collector pictures and the Shake icon in `art-source/` (v0.14) |
+| `Shake Storage L1-L8 spritesheet` images | `bld_shakeStorage_lv1`-`lv8` in `art-source/buildings/` (v0.15.0) |
+| `Village Hall 13-14 / 15-16 / 17-18 / 19-20` v2 images | `bld_townHall_lv7`-`lv10` in `art-source/buildings/` (v0.15.0) |
+| `Collect Shake Sound.mp3` | `art-source/audio/sfx_shake_collect.mp3` |
+| The three `...confirmation screen ... example.jpg` | Brady's reference pictures for the v0.15.0 upgrade and merge windows (not used by the game) |
+| `Play Now Voice Trailer Sound Effect.mp3` | `trailer/assets/play_now_voice.mp3` (the trailer's end-card voice) |
+| `Triple T Team Logo V2.png` | `docs/branding/Tung_Tung_Tung_Team_Logo.png` |

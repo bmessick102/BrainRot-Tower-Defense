@@ -128,7 +128,7 @@ for the trailer and the game (below). Nothing comes from outside the project.
   `sfx_balloon_died`, `sfx_pork_call`, `sfx_skeleton_rage`, `sfx_vaca_impact`, `sfx_patapim_quake`,
   `sfx_bicus_armor_break`, `sfx_quandale_dash`; and `sfx_queen_encore` (the Hatsune Queen's Encore Cloak sound,
   supplied by Brady Messick, installed in the game in v0.15.8).
-- **Trailer-only sound:** `Play Now Voice Trailer Sound Effect.mp3` (repo root), the "Play Now" voice on the end card,
+- **Trailer-only sound:** `trailer/assets/play_now_voice.mp3` (Brady's "Play Now Voice Trailer Sound Effect.mp3"), the "Play Now" voice on the end card,
   supplied by Brady Messick (copied as `public/game/audio/play_now_voice.mp3`).
 - **Non-game sounds from elsewhere:** none. (The video-shotcraft library's music and sound effects were not used.)
 
