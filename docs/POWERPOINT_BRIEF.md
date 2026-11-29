@@ -102,7 +102,7 @@ overflow and overlap, and decode the QR code from the rendered last slide.
 
 ## The trailer is not in the deck
 
-Brady decided the trailer is played separately from YouTube, before the deck is opened (link: <YouTube link>), so the deck
+Brady decided the trailer is played separately from YouTube, before the deck is opened (link: https://youtu.be/sTuB2ytAs3c), so the deck
 has no Trailer slide and no video (an earlier draft had it on slide 2, embedded; that slide was removed, which is why the
 deck has 23 slides and is about 19 MB). The final trailer is `trailer/out/iBTD_Trailer.mp4` (90.13 s, 1920 x 1080, 60 fps,
 470 MB), copied to `submission/iBTD_Trailer.mp4` as the offline backup. `build/embed_trailer.py` and

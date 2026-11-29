@@ -10,6 +10,8 @@ Built from [docs/BUILD_CHARTER.md](docs/BUILD_CHARTER.md) with JavaScript (ES mo
 
 **Play it now (nothing to install):** https://bmessick102.github.io/BrainRot-Tower-Defense/
 
+**Watch the trailer:** https://youtu.be/sTuB2ytAs3c (source in [trailer/](trailer/))
+
 **Prerequisites**
 - [Node.js](https://nodejs.org) **22 or newer** (20.19 or newer also works: Vite 7 needs 20.19+ or 22.12+). The deploy workflow builds with Node 22; development was done on Node 24. npm comes with Node.
 - A modern desktop browser (Chrome, Edge, Firefox or Safari). Nothing else is needed to run it, and no account on any service.

@@ -6,7 +6,7 @@ the team and is not written here. The deck's speaker notes are written by sectio
 
 - **Live site:** https://bmessick102.github.io/BrainRot-Tower-Defense/
 - **Version to expect:** v0.15.10 (bottom-left corner of the title screen; the live site also shows the commit it was built from).
-- **Deck:** `docs/presentation/Italian_Brainrot_TD_v0.15.10.pptx` (copy in `submission/`). The deck has no video: the trailer is played from YouTube in a browser tab before the deck is opened (link: <YouTube link>), with the local file `submission/iBTD_Trailer.mp4` as the offline backup.
+- **Deck:** `docs/presentation/Italian_Brainrot_TD_v0.15.10.pptx` (copy in `submission/`). The deck has no video: the trailer is played from YouTube in a browser tab before the deck is opened (link: https://youtu.be/sTuB2ytAs3c), with the local file `submission/iBTD_Trailer.mp4` as the offline backup.
 - The Kebahon password is never written in this file, the deck or any chat. Brady gives it to the presenter in person.
 
 ## 1. Pre-demo setup (before class)
@@ -31,7 +31,7 @@ opened; steps 1 to 10 are the ten steps on slide 9.
 
 | No. | Do this | Say / show |
 | --- | --- | --- |
-| 0 | (Before opening the deck.) Play the trailer from YouTube in a browser tab (<YouTube link>), with the sound on the room's speakers; let it run to the end, then open the deck. If it doesn't play, play the local file `submission/iBTD_Trailer.mp4`. | The game in action: the village, upgrades, heroes, spells and the meme enemies. |
+| 0 | (Before opening the deck.) Play the trailer from YouTube in a browser tab (https://youtu.be/sTuB2ytAs3c), with the sound on the room's speakers; let it run to the end, then open the deck. If it doesn't play, play the local file `submission/iBTD_Trailer.mp4`. | The game in action: the village, upgrades, heroes, spells and the meme enemies. |
 | 1 | Show the live site in the browser. Point at the version in the bottom-left corner. If "Tap to start" shows, tap once. | It is the real, deployed game: every push to main is tested, built and published. |
 | 2 | Kebahon is signed in (top left). Open **What's New**, show the v0.15 tab and page once, then close it. | Every release has player-facing notes; the final sprint's changes are here. |
 | 3 | Press **Start Game**. In the village, select a Bitcoin Mine and press **Collect All** (or tap a mine's coin icon). | The economy: mines fill, you collect, storage holds it. |
@@ -66,5 +66,5 @@ Decide the fallback quickly: if a step fails twice, move to the next backup inst
 | [ ] | Rehearse the backup once: start the game with the network off (Play Offline), and start the local copy (`npm run dev`). |
 | [ ] | Keep the demo short and visual: show, don't read the slides. Note which steps can be dropped if the presentation runs long. |
 | [ ] | After the rehearsal, put the demo village back in a good state (Bitcoin and Shakes for the upgrade, perk and spell; a wave not in progress) and Save and Quit. |
-| [ ] | Check the YouTube trailer (<YouTube link>) plays with sound on the demo laptop, that the local backup `submission/iBTD_Trailer.mp4` plays, and that the last slide's QR code opens the live site on a phone. |
+| [ ] | Check the YouTube trailer (https://youtu.be/sTuB2ytAs3c) plays with sound on the demo laptop, that the local backup `submission/iBTD_Trailer.mp4` plays, and that the last slide's QR code opens the live site on a phone. |
 | [ ] | On the day: log in as Kebahon on the demo laptop before class, run section 1 again, and keep this sheet open. |
