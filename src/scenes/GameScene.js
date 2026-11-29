@@ -37,7 +37,7 @@ import { BeamHum } from '../objects/BeamHum.js';
 import { floatText, rpGainText, splashRing, fireballImpact, frostImpact, fireworkBurst, breakerExplosion, fireBreathFx, upgradeBurst, levelUpText } from '../objects/Effects.js';
 import { TEX, SFX, MUSIC, FIRE_SFX, ENEMY_ATTACK_SFX, ENEMY_VOICE, SPELL_SFX, PROJECTILE_KEYS } from '../assetKeys.js';
 import { missileWarningFx, quakeFx, ICE_BLUE } from '../objects/EnemyFx.js';
-import { playSfxClip, playSfx, playSfxCapped, playSfxEndingIn, playVoiceLine, playMusic, pauseMusic, resumeMusic, stopMusic, crossfadeMusic, fadeOutMusic, hasAmbience, startAmbience, updateAmbience, stopAmbience, soundDuration, prefetchMusic, hasMusicFile, releaseMusic, keepAudioAlive, playBuildingSelect } from '../audio.js';
+import { playSfxClip, playSfx, playSfxCapped, playSfxEndingIn, playVoiceLine, playMusic, pauseMusic, resumeMusic, stopMusic, crossfadeMusic, fadeOutMusic, hasAmbience, startAmbience, updateAmbience, stopAmbience, soundDuration, prefetchMusic, hasMusicFile, releaseMusic, keepAudioAlive, playBuildingSelect, playQueenEncore } from '../audio.js';
 import { requestAudio, requestImages } from '../assetLoader.js';
 import { villageImageKeys, reachableImageKeys } from '../assetPlan.js';
 import { COLORS, RP_TEXT_COLOR } from '../theme.js';
@@ -1625,7 +1625,7 @@ export class GameScene extends Phaser.Scene {
       const s = gridToScreen(d.x, d.y);
       splashRing(this, s.x, s.y, 1.2, 0x2fc7c0, { duration: 520, depth: 2710 });
       floatText(this, s.x, s.y - 90, 'ENCORE!', '#7ff0e8', 22);
-      playSfx(this, this.cache.audio.exists(SPELL_SFX.invisibility) ? SPELL_SFX.invisibility : SFX.upgrade); // she vanishes
+      playQueenEncore(this); // she vanishes: her Encore Cloak sound (v0.15.8; was the Invisibility spell's)
     });
     on('queenDodge', (d) => { const s = gridToScreen(d.x, d.y); floatText(this, s.x, s.y - 70, 'Dodge!', '#d9e4ff', 14); });
     on('queenKnockedOut', () => { const s = queenAt(); if (s) floatText(this, s.x, s.y - 70, 'Knocked out! Zzz', '#d9e4ff', 18); playSfx(this, SFX.heroKnockedOut); });

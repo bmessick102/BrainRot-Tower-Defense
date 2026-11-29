@@ -106,6 +106,7 @@ const TARGETS = [
   { match: /^ui_aegis_ready$/, width: 192, trim: true, needsAlpha: true },    // v0.12: the Locklair Mage's Arcane Aegis (AegisIcon.js draws a stand-in until it exists)
   { match: /^ui_merge_gear$/, width: 128, trim: true, needsAlpha: true },     // v0.8: the badge over merged defenses
   { match: /^ui_ability_[a-z_]+$/, width: 192, fit: 'box', trim: true, needsAlpha: true }, // v0.8.5: merged ability icons (MergeIcons.js)
+  { match: /^ui_enemy_ability_[a-z]+$/, width: 192, fit: 'box', trim: true, needsAlpha: true }, // v0.15.8: special enemies' ability icons (How to Play; optional: until one exists the enemy's picture stands in)
   { match: /^ui_armor_shield$/, width: 64, fit: 'box', trim: true, needsAlpha: true },     // v0.8.5: the shield by an armored enemy's health bar
   { match: /^ui_stat_[a-z_]+$/, width: 96, fit: 'box', trim: true, needsAlpha: true },     // v0.15: icons beside the upgrade / merge windows' stat bars (shown about 38 px)
   { match: /^ui_showcase_tile$/, width: 512, trim: true, needsAlpha: true },  // v0.15: the grass block under the picture in the upgrade / merge windows (shown 276 px wide)

@@ -5,7 +5,7 @@
 // smaller for phones (v0.6.2): music and ambience are what the game streams in when they first play, and every
 // sound is decoded into memory in full (a 4-minute stereo track is about 80 MB decoded), so length and channels
 // matter as much as the file size.
-//   - music_*         96 kbps (stereo kept)
+//   - music_*         96 kbps (stereo kept), except KEEP_AS_IS (the startup jingle, copied as supplied)
 //   - ambient_*       96 kbps mono (background beds)
 //   - LOOPS           long looping effects: 96 kbps mono
 //   - CLIPS           effects the game only ever plays the start of (playSfxClip's maxSeconds), or voice lines cropped
@@ -26,8 +26,12 @@ const LOOPS = new Set(['sfx_bomber_flying', 'sfx_ra_beam', 'sfx_hero_snore', 'sf
 // Seconds kept: a little past the longest maxSeconds the game plays them for (GameScene).
 const CLIPS = { sfx_patapim_quake: 2.5, sfx_pork_call: 3.8, sfx_skeleton_rage: 2.8, sfx_lirili_voice: 3 };
 const FADE = 0.15;
-// Tracks that end abruptly in the original: a quick fade-out over their last seconds (v0.15: the startup jingle).
-const FADE_OUT = { music_startup_jingle: 0.35 };
+// Tracks that end abruptly in the original: a quick fade-out over their last seconds (v0.15: the startup jingle; its
+// v0.15.8 version fades out on its own, so none is needed now).
+const FADE_OUT = {};
+// Copied as they are (no re-encode, the supplied quality kept): v0.15.8's startup jingle (Brady's 4 s, 174 kbps "Intro
+// jingle V2"), the first thing players hear; at about 85 KB it costs little to keep.
+const KEEP_AS_IS = new Set(['music_startup_jingle']);
 // Effects whose original starts (and ends) with near-silence: trimmed to where the sound really is, so they play the
 // moment they're triggered (v0.15.2: the guide message sound had 0.75 s of hiss before its chime). A 5 ms fade-in
 // keeps the cut from clicking.
@@ -53,7 +57,7 @@ for (const name of fs.readdirSync(SRC).sort()) {
   const src = path.join(SRC, name), dst = path.join(OUT, name);
   const { kbps } = probe(src);
   let how;
-  if (ext !== '.mp3') { fs.copyFileSync(src, dst); how = 'copied'; }
+  if (ext !== '.mp3' || KEEP_AS_IS.has(key)) { fs.copyFileSync(src, dst); how = 'copied'; }
   else if (key.startsWith('music_')) {
     const fade = FADE_OUT[key] ? ['-af', `afade=t=out:st=${(probe(src).seconds - FADE_OUT[key]).toFixed(2)}:d=${FADE_OUT[key]}`] : [];
     encode(src, dst, [...fade, '-c:a', 'libmp3lame', '-b:a', '96k', '-ar', '44100']);

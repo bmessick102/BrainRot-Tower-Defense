@@ -2,6 +2,52 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.15.8
+
+Enemy abilities in How to Play (FS-35), a new startup jingle (FS-34), a new Encore Cloak sound for the Hatsune Queen
+(FS-33), and the first village's suggested name never cuts a word (FS-32). No save format or database change.
+
+### Changes
+
+- **Special enemy abilities in How to Play** (FS-35, Brady's request). The 16 special enemies (thief, breaker, babycar,
+  toilet, balloon, pork, skeleton, vaca, yahu, lirili, patapim, bicus, frigo, bombo, quandale, grimace) get a row under
+  their card: a gold "Special ability" tag, the ability icon in the gold box and "Name: what it does", drawn with the
+  merged defenses' code (the merge row moved into `HowToPlayScene.abilityRow`, shared by both; same tag, `abilityIcon`
+  box, 14 px bold line, `fitWidth` to the right edge). Data: `ENEMY_ABILITIES` / `enemyAbility(kind)` in
+  `src/enemyText.js` (names "Unseen Heist", "Wall Breaker", "Hall Rammer", "Tunnel Under", "Troop Drop", "Silencing
+  Call", "Raise the Dead", "Bouncing Boulder", "Missile Strike", "Earthquake", "Jungle Call", "Legion Armor", "Freezing
+  Aura", "Fire Breath", "Stunning Dash", "Rage Goo"; every number read from `CONFIG.enemies`). Icons
+  `ui_enemy_ability_<kind>` don't exist yet (prompts: docs/phase3/team/enemy-ability-icon-prompts.md): a new
+  `prepare-art` target (`/^ui_enemy_ability_[a-z]+$/`, 192 px box, like `ui_ability_*`) installs one from
+  `art-source/ui/`; until then the enemy's own picture is drawn in the box (only files in the manifest are loaded, so
+  nothing 404s). The 8 plain troops keep their tags and get no row. Tags, the defenses row and stats are unchanged; the
+  row sits between the card and the defenses row (every page checked on desktop and phone width: nothing outside the
+  content box, lines shrink at most to 0.88). Test: tests/enemyAbilities.test.js.
+- **New startup jingle** (FS-34): Brady's "Intro jingle V2" (4.02 s, 174 kbps; root drop `Intro jingle V2.mp3`, moved
+  to `unused-assets/root/`) replaces `art-source/audio/music_startup_jingle.mp3` (3.79 s). `prepare-audio` now copies it
+  as supplied (new `KEEP_AS_IS`; it was re-encoded at 96 kbps) and drops its 0.35 s `FADE_OUT` (the new one fades out
+  on its own). No timing needed changing: nothing assumed the old length; `whenJingleDone` waits for the `ended`
+  event plus `AFTER_JINGLE_MS` (0.75 s), with its 8 s cap still well above 4.0 + 0.75 s. Checked in a muted browser:
+  the jingle played 0.46 s to 4.67 s after the page started (duration 3.99 s, ended at its end) and the title screen
+  opened after it.
+- **The Hatsune Queen's Encore Cloak has a new sound** (FS-33): `sfx_queen_encore` (`SFX.queenEncore`; Brady's clip,
+  supplied as `nani-hatsune-miku_MbslAPr.mp3`, now in `unused-assets/root/`; game copy 128 kbps by `prepare-audio`, in
+  the manifest). `GameScene` `queenEncore` plays it through the new `playQueenEncore` (`playSfxCapped`, one at a time,
+  effects volume); before, Encore Cloak played the Invisibility spell's sound (`SPELL_SFX.invisibility`, still the
+  fallback if the new file isn't loaded). Selecting her or her altar is unchanged (`sfx_queen_select` /
+  `SFX.altarSelect`). Test: tests/queenEncoreSound.test.js.
+
+### Bug Fixes
+
+- **First village name for long usernames** (FS-32). `TitleScene.startOnline` pre-filled the "Your First Village"
+  prompt with `` `${username}'s Village`.slice(0, BASE_NAME_MAX) `` (20), so usernames over 10 characters got a cut word
+  ("BrainrotBoss's Villa"). New `defaultVillageName(username, max)` in `src/logic/villageName.js`: "<username>'s Village"
+  when it fits in `BASE_NAME_MAX`, else "Home Village" (visited: "BrainrotBoss's Home Village", `ownedVillageName`).
+  That prompt is the only default built from the username: New Village offers "Village N", `Session.createBase` falls
+  back to "Village N" and imports use the saved name or "My Village", none of which is cut. Villages already named
+  are unchanged. Tests: tests/villageName.test.js (short name, exactly 20, one over, 16-character username, another
+  limit, no name).
+
 ## 0.15.7
 
 Full-storage feedback when collecting (FS-31) and no doubled owner name when visiting a village (FS-30). No save

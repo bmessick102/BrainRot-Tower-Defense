@@ -1,3 +1,4 @@
+import { CONFIG } from './config.js';
 // Player-facing enemy descriptions shown on the How to Play enemy profiles. Names and stats live in config.js.
 // Keep each to two short sentences so it fits its box.
 export const ENEMY_DESCRIPTIONS = {
@@ -38,3 +39,36 @@ export const ENEMY_CATEGORIES = [
   { key: 'summoned', label: 'Summoned', kinds: ['neegy', 'bones', 'chimp'] }
 ];
 export const ENEMY_ORDER = ENEMY_CATEGORIES.flatMap((c) => c.kinds);
+
+// ---------- Special abilities (v0.15.8, How to Play) ----------
+// The 16 enemies with a special ability: its name, its icon (ui_enemy_ability_<kind>, art-source/ui/; until that
+// picture exists the page shows the enemy's own picture in the same gold box) and one line on what it does. The
+// numbers come from CONFIG.enemies, so the text always says what the game does. The 8 plain troops have none.
+const E = (kind) => CONFIG.enemies[kind];
+const pct = (mult) => Math.round((mult - 1) * 100);
+const plural = (name) => (/[^aeiou]y$/i.test(name) ? `${name.slice(0, -1)}ies` : `${name}s`); // (Neegy -> Neegies)
+export const ENEMY_ABILITIES = {
+  thief: { name: 'Unseen Heist', text: (c) => `Unseen until he hops a wall or attacks; ${c.preferredDamageMultiplier}x damage to Mines and Storages.` },
+  breaker: { name: 'Wall Breaker', text: (c) => `Blows up at your walls: ${c.preferredDamageMultiplier}x damage to walls in ${c.blastRadius} tiles.` },
+  babycar: { name: 'Hall Rammer', text: (c) => `Rams through to your Village Hall; bursts into ${c.deathSpawn.base}+ troops when destroyed.` },
+  toilet: { name: 'Tunnel Under', text: () => 'Tunnels under walls to a building; only F.L.O.C.K Towers see it underground.' },
+  balloon: { name: 'Troop Drop', text: (c) => `Drops ${c.perDrop} ${plural(E(c.drops).name)} every ${c.dropInterval} s, and ${c.deathDrop} more when it falls.` },
+  pork: { name: 'Silencing Call', text: (c) => `Spotted, he calls: F.L.O.C.K Towers within ${c.call.radius} tiles go silent for ${c.call.seconds} s.` },
+  skeleton: { name: 'Raise the Dead', text: (c) => `Raises ${c.summon.count} ${plural(E(c.summon.kind).name)} every ${c.summon.cooldown} s (up to ${c.summon.maxAlive} at once).` },
+  vaca: { name: 'Bouncing Boulder', text: (c) => `Boulders bounce on ${c.bounce.count} times, ${Math.round(c.bounce.falloff * 100)}% weaker each bounce.` },
+  yahu: { name: 'Missile Strike', text: (c) => `A missile every ${c.attackInterval} s from ${c.attackRange} tiles away, on one marked building.` },
+  lirili: { name: 'Earthquake', text: (c) => `Every ${c.quake.every} s: ${c.quake.damage} damage to all within ${c.quake.radius} tiles; walls take ${c.quake.wallMult}x.` },
+  patapim: { name: 'Jungle Call', text: (c) => `Drops a ${E(c.spawn.kind).name} every ${c.spawn.every} s (up to ${c.spawn.maxAlive} at once).` },
+  bicus: { name: 'Legion Armor', text: (c) => `${c.armor} armor cuts damage ${Math.round(c.armorReduction * 100)}% and soaks hits until it breaks.` },
+  frigo: { name: 'Freezing Aura', text: (c) => `Defenses and the Brisket King within ${c.chillAura.radius} tiles attack ${c.chillAura.slowPct}% slower.` },
+  bombo: { name: 'Fire Breath', text: (c) => `Burns a building and deals ${c.breath.splashPct}% to the buildings next to it.` },
+  quandale: { name: 'Stunning Dash', text: (c) => `Dashes at a building: a ${c.dash.impactMult}x hit and a ${c.dash.stunSeconds} s stun. Walls stop it.` },
+  grimace: { name: 'Rage Goo', text: (c) => `His goo makes troops ${pct(c.goo.speedMult)}% faster and ${pct(c.goo.damageMult)}% stronger; a big puddle when he falls.` }
+};
+
+/** An enemy's special ability for How to Play: { name, icon, text } (numbers from CONFIG), or null for a plain troop. */
+export function enemyAbility(kind) {
+  const a = ENEMY_ABILITIES[kind];
+  if (!a || !CONFIG.enemies[kind]) return null;
+  return { name: a.name, icon: `ui_enemy_ability_${kind}`, text: a.text(CONFIG.enemies[kind]) };
+}

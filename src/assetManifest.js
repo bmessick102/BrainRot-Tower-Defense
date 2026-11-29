@@ -481,6 +481,7 @@ export const AUDIO_FILES = [
   { key: 'sfx_pork_call', path: 'assets/audio/sfx_pork_call.mp3' },
   { key: 'sfx_quandale_dash', path: 'assets/audio/sfx_quandale_dash.mp3' },
   { key: 'sfx_quandale_voice', path: 'assets/audio/sfx_quandale_voice.mp3' },
+  { key: 'sfx_queen_encore', path: 'assets/audio/sfx_queen_encore.mp3' },
   { key: 'sfx_queen_select', path: 'assets/audio/sfx_queen_select.mp3' },
   { key: 'sfx_ra_beam', path: 'assets/audio/sfx_ra_beam.mp3' },
   { key: 'sfx_ra_heat_up', path: 'assets/audio/sfx_ra_heat_up.mp3' },

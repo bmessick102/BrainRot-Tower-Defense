@@ -15,6 +15,7 @@ import { IMAGE_FILES } from '../assetManifest.js';
 import { playMusic, playSfx } from '../audio.js';
 import { drawWindow, drawHudPill, fitIcon } from '../objects/uiDraw.js';
 import { animateDots } from '../objects/waitingDots.js';
+import { defaultVillageName } from '../logic/villageName.js';
 import { SettingsWindow } from '../objects/SettingsWindow.js';
 import { PatchNotesWindow, patchNotesSeen, markPatchNotesSeen } from '../objects/PatchNotesWindow.js';
 import { nightWaveNumber } from '../logic/waves.js';
@@ -262,7 +263,7 @@ export class TitleScene extends Phaser.Scene {
     promptDialog(this, {
       title: 'Your First Village',
       label: 'Name',
-      value: `${session.user.username}'s Village`.slice(0, BASE_NAME_MAX),
+      value: defaultVillageName(session.user.username, BASE_NAME_MAX), // ("Home Village" when "<name>'s Village" won't fit: v0.15.8)
       maxLength: BASE_NAME_MAX,
       confirmLabel: 'Create & Play',
       note: 'You can have several villages: manage them from Villages.',

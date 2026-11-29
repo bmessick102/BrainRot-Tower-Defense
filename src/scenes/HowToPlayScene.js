@@ -27,7 +27,7 @@ import { buildingTextureKey, artTier } from '../objects/BuildingView.js';
 import { TEX, enemyKey, buildingLevelKey } from '../assetKeys.js';
 import { ASSETS_ADDED } from '../assetLoader.js';
 import { drawWindow, drawShowcaseCard, drawCardStrip, drawStatBar, drawTag, drawGlossy, fitWidth, fitIcon, addHeroBadge, heroKindOf } from '../objects/uiDraw.js';
-import { ENEMY_DESCRIPTIONS, ENEMY_CATEGORIES, ENEMY_ORDER } from '../enemyText.js';
+import { ENEMY_DESCRIPTIONS, ENEMY_CATEGORIES, ENEMY_ORDER, enemyAbility } from '../enemyText.js';
 import { BUILDING_DESCRIPTIONS } from '../buildingText.js';
 import { COLORS, bodyStyle, textStyle, RP_COLOR } from '../theme.js';
 import { rpText } from '../logic/researchPoints.js';
@@ -782,17 +782,7 @@ export class HowToPlayScene extends Phaser.Scene {
     }
     // Mergeable defenses: what two top-level ones become (the gear, its name, its ability in one line).
     const merge = CONFIG.merges && CONFIG.merges[type];
-    if (merge) {
-      let mx = detailX;
-      if (this.textures.exists(MERGE_GEAR)) { p.add(fitIcon(this.add.image(detailX + 13, y + 14, MERGE_GEAR), 26)); mx += 32; }
-      mx += drawTag(this, p, mx, y, `Merge 2 x Level ${top}: ${merge.name}`, 0xd9a21b, textStyle(14)) + 10;
-      p.add(abilityIcon(this, merge.abilityIcon, mx + 20, y + 14, 40));
-      mx += 46;
-      const line = this.add.text(mx, y + 14, `${merge.ability}: ${merge.abilityShort}`, bodyStyle(14, COLORS.ink, { fontStyle: 'bold' })).setOrigin(0, 0.5);
-      fitWidth(line, RX + RW - mx);
-      p.add(line);
-      y += 32;
-    }
+    if (merge) y = this.abilityRow(p, detailX, y, { gear: true, tag: `Merge 2 x Level ${top}: ${merge.name}`, icon: merge.abilityIcon, line: `${merge.ability}: ${merge.abilityShort}` });
     if (type === 'fuelStation') {
       // Its six spells, in even columns: the item's picture, its name and (under it) its effect.
       const colW = detailW / SPELL_KINDS.length, textW = colW - 44;
@@ -811,6 +801,23 @@ export class HowToPlayScene extends Phaser.Scene {
     }
     p.add(this.add.text(detailX, y, `Stats · Level 1 → Level ${top}`, bodyStyle(14, COLORS.inkDim)));
     this.statGrid(g, p, buildingStats(type), y + 20);
+  }
+
+  /**
+   * One special-ability row (the merged defenses' since v0.8.2; the special enemies' too since v0.15.8): an optional
+   * merge gear, a gold tag, the ability's icon in its gold box (abilityIcon) and "Name: what it does" in one line
+   * (shrunk to the right edge if it has to). Returns the y below it.
+   */
+  abilityRow(p, x, y, { gear = false, tag, icon, line }) {
+    let mx = x;
+    if (gear && this.textures.exists(MERGE_GEAR)) { p.add(fitIcon(this.add.image(x + 13, y + 14, MERGE_GEAR), 26)); mx += 32; }
+    mx += drawTag(this, p, mx, y, tag, 0xd9a21b, textStyle(14)) + 10;
+    p.add(abilityIcon(this, icon, mx + 20, y + 14, 40));
+    mx += 46;
+    const t = this.add.text(mx, y + 14, line, bodyStyle(14, COLORS.ink, { fontStyle: 'bold' })).setOrigin(0, 0.5);
+    fitWidth(t, RIGHT - mx);
+    p.add(t);
+    return y + 32;
   }
 
   // ---------- Enemies ----------
@@ -879,6 +886,13 @@ export class HowToPlayScene extends Phaser.Scene {
     // Under the card, across the whole detail area: which defenses can hit it (building icons with a green check
     // or red cross; hover shows the name), then the stats.
     y = ENEMY_CARD.y + ENEMY_CARD.h + 16;
+    // The 16 special enemies (v0.15.8): their ability, drawn like a merged defense's (abilityRow). Its icon is
+    // ui_enemy_ability_<kind> once that picture is installed (README), else the enemy's own picture in the same box.
+    const ability = enemyAbility(kind);
+    if (ability) {
+      const icon = this.textures.exists(ability.icon) ? ability.icon : enemyKey(kind);
+      y = this.abilityRow(p, DX, y - 4, { tag: 'Special ability', icon, line: `${ability.name}: ${ability.text}` }) + 4;
+    }
     const hits = ATTACKERS.filter((d) => defenseHitsEnemy(d, kind)).length;
     const baseLabel = `Hit by ${hits} of ${ATTACKERS.length} defenses${cfg.invisibleUntilJump ? ' once revealed' : ''}`;
     const hitLabel = this.add.text(DX, y, baseLabel, bodyStyle(14, COLORS.inkDim));

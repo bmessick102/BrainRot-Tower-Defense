@@ -231,3 +231,10 @@ v0.8 drops (the Hatsune Queen):
 | `Merge Building Sound.mov` | `art-source/audio/sfx_merge.mp3` (v0.8.0, audio extracted with ffmpeg; plays when two buildings merge) |
 | `New Perk Unlocked sound.mp3` | `art-source/audio/sfx_ability_unlocked.mp3` (v0.8.0, replaces the old perk-researched sound) |
 | `sfx_ability_unlocked_v1.mp3` | the old perk-researched sound it replaced (kept for reference) |
+
+v0.15.8 drops:
+
+| Dropped file | Installed as |
+| --- | --- |
+| `nani-hatsune-miku_MbslAPr.mp3` | `art-source/audio/sfx_queen_encore.mp3` (the Hatsune Queen's Encore Cloak sound, supplied by Brady) |
+| `Intro jingle V2.mp3` | `art-source/audio/music_startup_jingle.mp3` (the startup jingle, replacing the v0.15.0 one; copied as supplied) |

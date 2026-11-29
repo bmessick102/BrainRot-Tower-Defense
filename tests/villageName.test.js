@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ownedVillageName } from '../src/logic/villageName.js';
+import { ownedVillageName, defaultVillageName } from '../src/logic/villageName.js';
 
 describe("a visited village's title (v0.15.7: no doubled owner name)", () => {
   it('puts the owner in front of a plain name', () => {
@@ -24,5 +24,31 @@ describe("a visited village's title (v0.15.7: no doubled owner name)", () => {
     expect(ownedVillageName('Kim', '')).toBe("Kim's village");
     expect(ownedVillageName('', 'Farm')).toBe('Farm');
     expect(ownedVillageName(null, null)).toBe('Village');
+  });
+});
+
+describe("a new account's first village name (v0.15.8: never a cut word)", () => {
+  it('"<username>\'s Village" when it fits in 20 characters', () => {
+    expect(defaultVillageName('Kim')).toBe("Kim's Village");
+    expect(defaultVillageName('Kebahon')).toBe("Kebahon's Village");
+  });
+
+  it('exactly 20 characters still fits; one over becomes "Home Village"', () => {
+    expect(defaultVillageName('ABCDEFGHIJ')).toBe("ABCDEFGHIJ's Village"); // 10 + 10 = 20
+    expect("ABCDEFGHIJ's Village".length).toBe(20);
+    expect(defaultVillageName('ABCDEFGHIJK')).toBe('Home Village'); // 21: was "ABCDEFGHIJK's Villag"
+  });
+
+  it('a very long username (16, the most allowed) gets "Home Village", which visits as "<owner>\'s Home Village"', () => {
+    expect(defaultVillageName('BrainrotBoss')).toBe('Home Village'); // was "BrainrotBoss's Villa"
+    expect(defaultVillageName('ABCDEFGHIJKLMNOP')).toBe('Home Village');
+    expect(ownedVillageName('BrainrotBoss', defaultVillageName('BrainrotBoss'))).toBe("BrainrotBoss's Home Village");
+    expect(ownedVillageName('Kim', defaultVillageName('Kim'))).toBe("Kim's Village");
+  });
+
+  it('respects another limit, and copes with no name', () => {
+    expect(defaultVillageName('Kim', 12)).toBe('Home Village');
+    expect(defaultVillageName('Kim', 13)).toBe("Kim's Village");
+    expect(defaultVillageName('')).toBe('Home Village');
   });
 });

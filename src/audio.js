@@ -5,7 +5,7 @@
 import { requestAudio } from './assetLoader.js';
 import { audioPath } from './assetPlan.js';
 import { clamp01, scaleVolume, musicTrackVolume, ambienceVolumes } from './logic/volume.js';
-import { SFX, MUSIC } from './assetKeys.js';
+import { SFX, MUSIC, SPELL_SFX } from './assetKeys.js';
 import { HERO_TYPES } from './logic/buildings.js';
 
 // Music sits under sound effects so it never drowns them out.
@@ -118,6 +118,18 @@ export function keepAudioAlive(scene) {
   const ctx = mgr && mgr.context;
   if (!ctx || mgr.locked || ctx.state === 'running' || ctx.state === 'closed') return;
   try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch { /* not allowed yet */ }
+}
+
+/**
+ * The Hatsune Queen's Encore Cloak (v0.15.8): her own sound (sfx_queen_encore, supplied by Brady), one at a time, at the
+ * effects volume. Before it loads (or if it's missing) the Invisibility spell's sound she used before, else the upgrade
+ * sound. Returns the key it asked for.
+ */
+export function playQueenEncore(scene) {
+  const has = (k) => scene.cache.audio.exists(k);
+  const key = has(SFX.queenEncore) ? SFX.queenEncore : has(SPELL_SFX.invisibility) ? SPELL_SFX.invisibility : SFX.upgrade;
+  playSfxCapped(scene, key, 1);
+  return key;
 }
 
 export function playBuildingSelect(scene, type) {

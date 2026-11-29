@@ -1,0 +1,41 @@
+// v0.15.8 (FS-35): How to Play shows each special enemy's ability (name, icon, one line) like a merged defense's.
+import { describe, it, expect } from 'vitest';
+import { enemyAbility, ENEMY_ABILITIES, ENEMY_ORDER } from '../src/enemyText.js';
+import { CONFIG } from '../src/config.js';
+
+const SPECIAL = ['thief', 'breaker', 'babycar', 'toilet', 'balloon', 'pork', 'skeleton', 'vaca', 'yahu', 'lirili', 'patapim', 'bicus', 'frigo', 'bombo', 'quandale', 'grimace'];
+const PLAIN = ['grunt', 'slinger', 'tank', 'bomber', 'shark', 'bones', 'neegy', 'chimp'];
+
+describe('special enemy abilities (How to Play)', () => {
+  it('the 16 special enemies have one each, the 8 plain troops none, and every enemy is one or the other', () => {
+    expect(Object.keys(ENEMY_ABILITIES).sort()).toEqual([...SPECIAL].sort());
+    for (const k of PLAIN) expect(enemyAbility(k)).toBe(null);
+    expect([...SPECIAL, ...PLAIN].sort()).toEqual([...ENEMY_ORDER].sort());
+  });
+
+  it('each has a name, its icon key and a one-line text', () => {
+    const names = new Set();
+    for (const k of SPECIAL) {
+      const a = enemyAbility(k);
+      expect(a.icon).toBe(`ui_enemy_ability_${k}`);
+      expect(a.name.length).toBeGreaterThan(3);
+      expect(a.text).toMatch(/\.$/);
+      expect(a.text).not.toMatch(/undefined|NaN/);
+      expect(`${a.name}: ${a.text}`.length).toBeLessThanOrEqual(92); // one line on the page, barely shrunk
+      names.add(a.name);
+    }
+    expect(names.size).toBe(SPECIAL.length);
+  });
+
+  it('the numbers come from the config, so the text follows the game', () => {
+    const e = CONFIG.enemies;
+    expect(enemyAbility('frigo').text).toContain(`${e.frigo.chillAura.slowPct}% slower`);
+    expect(enemyAbility('lirili').text).toContain(`walls take ${e.lirili.quake.wallMult}x`);
+    expect(enemyAbility('pork').text).toContain(`silent for ${e.pork.call.seconds} s`);
+    expect(enemyAbility('bombo').text).toContain(`${e.bombo.breath.splashPct}%`);
+    expect(enemyAbility('quandale').text).toContain(`${e.quandale.dash.stunSeconds} s stun`);
+    expect(enemyAbility('bicus').text).toContain(`${e.bicus.armor} armor`);
+    expect(enemyAbility('balloon').text).toContain('Neegies');
+    expect(enemyAbility('thief').text).toContain(`${e.thief.preferredDamageMultiplier}x damage`);
+  });
+});

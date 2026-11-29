@@ -132,6 +132,7 @@ export const SFX = {
   heroFeast: 'sfx_hero_feast',           // Brisket Feast goes off
   heroSnore: 'sfx_hero_snore',           // looping softly while the Brisket King is asleep (HeroView's SnoreLoop)
   queenSelect: 'sfx_queen_select',       // clicking the Hatsune Queen or her altar (her voice; never talks over itself)
+  queenEncore: 'sfx_queen_encore',       // the Hatsune Queen's Encore Cloak goes off (v0.15.8: Brady's "nani" clip; was the Invisibility spell's sound)
   mageAttack: 'sfx_mage_attack',         // the Locklair Mage's staff zap (v0.12; one at a time)
   heroKnockedOut: 'sfx_hero_knocked_out', // the King, the Queen or the Mage is knocked out (v0.12.4)
   heroReady: 'sfx_hero_ready',            // a hero is ready again or gets back up (Second Wind, Curtain Call, waking up)
