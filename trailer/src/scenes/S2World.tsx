@@ -1,0 +1,117 @@
+// Scene 2 (3.9 - 12 s, the title theme "Bomboclat Wallahi"): the title world in full daylight. A wide dolly over the
+// whole picture, a truck across the enemy crowd with their in-game names popping on the beat, then the three heroes.
+import React from 'react';
+import { AbsoluteFill, Img, interpolate, Sequence, useCurrentFrame } from 'remotion';
+import { TitleWorld, Cam } from '../components/TitleWorld';
+import { Embers, Flash, Vignette } from '../components/fx';
+import { NamePlate, g, GameText } from '../components/ui';
+import { C, E, clamp } from '../theme';
+import { FPS, H, SCENES, TITLE_BEATS, W, f } from '../timing';
+
+const START = SCENES.world[0];
+const lf = (t: number) => f(t) - f(START); // trailer seconds -> local frame
+
+/** Where a title-world point (trailer px, enemy layer p = 0.92) lands on screen under camera c. */
+const onScreen = (c: Cam, x: number, y: number, p = 0.92) => {
+  const z = 1 + (c.z - 1) * p;
+  const fx = W / 2 + (c.x - W / 2) * p, fy = H / 2 + (c.y - H / 2) * p;
+  return { x: (x - fx) * z + W / 2, y: (y - fy) * z + H / 2 };
+};
+
+const WIDE_END = lf(TITLE_BEATS[7]);
+const CROWD_END = lf(TITLE_BEATS[13]);
+const HEROES_END = lf(12.0);
+
+export const S2World: React.FC = () => {
+  const frame = useCurrentFrame();
+  return (
+    <AbsoluteFill style={{ background: '#000' }}>
+      <Sequence durationInFrames={CROWD_END} name="World + crowd">
+        <WorldShots />
+      </Sequence>
+      <Sequence from={CROWD_END} durationInFrames={HEROES_END - CROWD_END} name="Heroes">
+        <Heroes />
+      </Sequence>
+      <Flash at={0} len={12} peak={0.5} />
+      <Flash at={CROWD_END} len={10} peak={0.45} />
+      {frame < 0 && null}
+    </AbsoluteFill>
+  );
+};
+
+const WorldShots: React.FC = () => {
+  const frame = useCurrentFrame();
+  // 1) wide: from a little in, out to the whole title picture; 2) truck right across the crowd, tighter
+  const wide = frame < WIDE_END;
+  const cam: Cam = wide
+    ? { x: interpolate(frame, [0, WIDE_END], [1000, 960], clamp), y: interpolate(frame, [0, WIDE_END], [560, 540], clamp), z: interpolate(frame, [0, WIDE_END], [1.22, 1.04], { ...clamp, easing: E.punch }) }
+    : { x: interpolate(frame, [WIDE_END, CROWD_END], [1390, 1250], { ...clamp, easing: E.inOut }), y: 740, z: interpolate(frame, [WIDE_END, CROWD_END], [1.7, 1.6], clamp) };
+  // crowd names on the title theme's beats (the in-game names, from the game's config.js)
+  const names = [
+    { name: 'Brr Brr Patapim', x: 985, y: 606 - 300, t: TITLE_BEATS[8] },
+    { name: 'John Pork', x: 1072, y: 690 - 250, t: TITLE_BEATS[10] },
+    { name: 'Tralalero Tralala', x: 1130, y: 716 - 200, t: TITLE_BEATS[12] }
+  ];
+  return (
+    <AbsoluteFill>
+      <TitleWorld cam={cam} fireAt={null} vacaAt={f(0.3)} planeAt={[f(0.2)]} />
+      {!wide && names.map((n, i) => {
+        // one name at a time, centered over that character's head (kept inside the frame)
+        const next = names[i + 1] ? lf(names[i + 1].t) : CROWD_END;
+        if (frame >= next) return null;
+        const p = onScreen(cam, n.x * 1.5, n.y * 1.5);
+        return <NamePlate key={i} name={n.name} at={lf(n.t)} x={Math.min(Math.max(p.x, 340), W - 340)} y={Math.max(70, p.y - 40)} size={58} anchor="center" />;
+      })}
+      {wide && (
+        <div style={{ position: 'absolute', left: 0, right: 0, top: 70, display: 'flex', justifyContent: 'center',
+          opacity: interpolate(frame, [lf(TITLE_BEATS[2]), lf(TITLE_BEATS[2]) + 10, WIDE_END - 10, WIDE_END], [0, 1, 1, 0], clamp) }}>
+          <GameText size={64} color={C.gold} style={{ scale: `${interpolate(frame, [lf(TITLE_BEATS[2]), lf(TITLE_BEATS[2]) + 14], [1.4, 1], { ...clamp, easing: E.punch })}` }}>
+            Welcome to the village
+          </GameText>
+        </div>
+      )}
+    </AbsoluteFill>
+  );
+};
+
+const HEROES = [
+  { src: 'heroes/hero_brisket.png', name: 'Brisket King', h: 560, x: 470, t: TITLE_BEATS[13] },
+  { src: 'heroes/hero_queen.png', name: 'Hatsune Queen', h: 560, x: 960, t: TITLE_BEATS[15] },
+  { src: 'heroes/bld_mageAltar_lv5.png', name: 'Locklair Mage', h: 600, x: 1450, t: TITLE_BEATS[17] }
+];
+
+/** The three heroes step in one by one on the beat, over the title landscape (soft focus), each with its name. */
+const Heroes: React.FC = () => {
+  const frame = useCurrentFrame();
+  const base = f(TITLE_BEATS[13]);
+  const push = interpolate(frame, [0, f(12.0) - base], [1, 1.08], clamp);
+  const out = interpolate(frame, [f(TITLE_BEATS[21]) - base, f(12.0) - base], [0, 1], { ...clamp, easing: E.in });
+  return (
+    <AbsoluteFill style={{ background: '#000' }}>
+      <AbsoluteFill style={{ scale: `${push * (1 + out * 0.25)}`, opacity: 1 - out * 0.85 }}>
+        <Img src={g('title/title_bg.png')} style={{ position: 'absolute', inset: -40, width: W + 80, height: H + 80, filter: 'blur(7px) brightness(0.62) saturate(1.1)' }} />
+        <AbsoluteFill style={{ background: 'radial-gradient(ellipse at 50% 85%, rgba(255,214,120,0.35), transparent 60%)' }} />
+        <Embers count={50} seed="hero" />
+        {HEROES.map((h, i) => {
+          const t = frame - (f(h.t) - base);
+          if (t < 0) return null;
+          const y = interpolate(t, [0, 16], [140, 0], { ...clamp, easing: E.punch });
+          const s = interpolate(t, [0, 10, 18], [0.7, 1.05, 1], { ...clamp, easing: E.punch });
+          const breathe = 1 + 0.025 * (0.5 - 0.5 * Math.cos((frame / (1.3 * FPS)) * Math.PI * 2 + i));
+          return (
+            <React.Fragment key={h.name}>
+              <div style={{ position: 'absolute', left: h.x - 230, top: 880, width: 460, height: 60, borderRadius: '50%', background: 'radial-gradient(rgba(0,0,0,0.55), transparent 70%)', opacity: interpolate(t, [0, 10], [0, 1], clamp) }} />
+              <Img src={g(h.src)} style={{ position: 'absolute', left: h.x, top: 905 - h.h + y, height: h.h, translate: '-50% 0', scale: `${s} ${s * breathe}`, transformOrigin: '50% 100%',
+                opacity: interpolate(t, [0, 5], [0, 1], clamp), filter: 'drop-shadow(0 0 30px rgba(255,220,140,0.35))' }} />
+              <NamePlate name={h.name} at={f(h.t) - base + 6} x={h.x} y={930} size={54} anchor="center" />
+            </React.Fragment>
+          );
+        })}
+        <div style={{ position: 'absolute', left: 0, right: 0, top: 80, display: 'flex', justifyContent: 'center', opacity: interpolate(frame, [0, 10], [0, 1], clamp) }}>
+          <GameText size={72} color={C.gold}>Heroes</GameText>
+        </div>
+        <Vignette strength={0.6} />
+      </AbsoluteFill>
+    </AbsoluteFill>
+  );
+};

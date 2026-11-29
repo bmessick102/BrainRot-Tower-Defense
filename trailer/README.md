@@ -1,0 +1,139 @@
+# Italian Brainrot Tower Defense: trailer
+
+An 89.1-second cinematic trailer for the game, built with [Remotion](https://www.remotion.dev) (React) from the game's
+own art, music, sound effects and recorded gameplay. It is a separate project: its own `package.json` and
+`node_modules`, nothing shared with the game. Output: 1920 x 1080, 60 fps, H.264 MP4 with AAC audio.
+
+The game's look and sound, as documented for the trailer: [GAME_VISUAL_REFERENCE.md](GAME_VISUAL_REFERENCE.md).
+
+## The final video
+
+`out/iBTD_Trailer.mp4` (copied to `submission/iBTD_Trailer.mp4`), rendered Nov 29, 2026 with `npm run render` after
+Brady approved the preview:
+
+- 89.13 s, 1920 x 1080, 60 fps (5,347 frames), H.264 High (CRF 18, about 42 Mbit/s), AAC stereo 48 kHz at 320 kbps,
+  470 MB.
+- Checked: the format with ffprobe; the music's placement in the render's own audio against the source tracks
+  (`scripts/check_sync.py`: every point within 4 ms); the mix's peak (-1.60 dBFS, nothing above -1 dBFS); frames
+  from every scene, from the team logo over the opening to the Play Now card; and the end card's QR code, decoded
+  from a frame of the video (https://bmessick102.github.io/BrainRot-Tower-Defense/).
+- The presentation deck embeds a lighter copy on its slide 2: `out/iBTD_Trailer_deck.mp4` (same 1920 x 1080 at 60 fps,
+  re-encoded with H.264 CRF 25 and AAC 192 kbps, about 119 MB; the command is in
+  `docs/presentation/build/embed_trailer.py`).
+
+## Preview and edit
+
+```bash
+cd trailer
+npm install          # once
+npm run dev          # copies the game's assets into public/game/, then opens Remotion Studio
+```
+
+In the Studio, `iBTD-Trailer` is the whole trailer; the `Scenes` folder has every scene as its own composition
+(S1 Opening ... S9 Play Now), so each one can be previewed and edited on its own. Edits to `src/` show up live.
+
+- `src/timing.ts` is the one timeline: the music layout, the beat lists (from `analysis/beat_data.json`), and every
+  scene's start and end in seconds. Moving a scene or a cut means changing it there.
+- `src/scenes/*.tsx` are the scenes; `src/components/` the shared parts (`TitleWorld` rebuilds the game's title
+  screen from its own layout numbers; `ui.tsx` has the game-styled text, caption, name plate, button and clip
+  player; `fx.tsx` the embers, flashes, shake, rays and particle bursts; `QR.tsx` the QR code).
+- `src/Soundtrack.tsx` places the music (levels in `src/levels.ts`); `src/sfx.ts` is the sound-effect cue table. Every
+  cue lasts its file's full length (`src/audioMeta.json`, measured by `scripts/measure_audio.py`), so no effect is
+  ever cut; `npx tsx scripts/sfx-table.ts` prints the table (start, length, end, gain, peak).
+- `src/enemies.ts` holds the 24 enemies' names and lines and where each line comes from.
+- `src/theme.ts` holds the game's colors, Lilita One and the outline / shadow text style.
+
+## Render
+
+```bash
+npm run draft        # quick check: out/draft/iBTD_Trailer_draft.mp4 (960 x 540, 60 fps)
+npm run render       # final: out/iBTD_Trailer.mp4 (1920 x 1080, 60 fps, H.264 CRF 18, AAC 320 kbps)
+npm run stills       # QA stills and a contact sheet in out/qa/ (scripts/qa-stills.mjs)
+```
+
+`out/` and `node_modules/` are not committed (gitignored).
+
+## The recorded gameplay (public/clips/)
+
+The gameplay clips were recorded from the game itself by `scripts/capture/` and are not committed (about 30-50 MB
+each; `public/clips/` is gitignored). To make them again:
+
+1. From the repo root, start the game's dev server without a file watcher:
+   `npx vite --config trailer/scripts/capture/vite.capture.config.mjs --port 5350 --strictPort`
+2. From `trailer/`: `node scripts/capture/run.mjs start` starts a **muted** headless Chrome (`--mute-audio`, port
+   9350); its profile and the raw frames go outside the repo (`CAPTURE_DIR`, default `<temp>/ibtd-trailer-capture`).
+3. Run the steps in order with `node scripts/capture/run.mjs <step>`: `steps/01_open.mjs` (a local in-browser
+   account, `?backend=local`: no server, no real account, no address on screen), `steps/02_village.mjs`,
+   `steps/03_build.mjs` (the test village: Village Hall 20, two wall rings, every defense at its top level, one
+   merged copy of each mergeable defense), then for each session `steps/10_reset.mjs` (`PHASE=day` or
+   `PHASE=night`) followed by `steps/20_sessionA.mjs` (daytime boss wave: countdown, battle, raid boss, the three
+   heroes' abilities, spells, DJ), `steps/21_sessionB.mjs` (the boss wave at night), `steps/22_sessionC.mjs`
+   (Edit Mode, the upgrade window, a merge, the Info panel; run `03_build.mjs` again before repeating it),
+   `steps/23_sessionD.mjs` (collecting from a Bitcoin Mine and a Shake Collector, the gnomes at the mines, a Village
+   Hall upgrade 4 -> 5), `steps/24_sessionE.mjs` (each of the 16 special enemies on its own, spawned by the game's
+   `spawnEnemy()` with spawning paused, its ability on camera), `steps/25_sessionF.mjs` (the RV Lab: a perk researched;
+   the Fuel Station: two spells brewed) and `steps/26_sessionG.mjs` (night: the Great Pyramid of Rah close up).
+4. `node scripts/capture/run.mjs stop`, then `node scripts/encode-clips.mjs` writes `public/clips/*.mp4`.
+
+How it stays smooth: the capture stops the game's own animation loop and steps it by hand, exactly 1/60 s per frame
+(with `Date.now` / `performance.now` following the same virtual clock), and screenshots every step. However slow the
+browser is, every recorded frame is one game frame, so the clips play back perfectly smooth at 60 fps.
+
+## Music sync
+
+`scripts/analyze_music.py` (librosa) writes `analysis/beat_data.json`: beat times, kick / snare onsets and the energy
+curve of the three tracks. The cuts and hits are placed on those beats (`ATTACK_BEATS`, `TITLE_BEATS`, `JINGLE` in
+`src/timing.ts`).
+
+| Time | Music |
+| --- | --- |
+| 0 - 4.0 s | `music_startup_jingle.mp3` (Brady's V2), whole and unaltered (the mortar fires on its hit, 1.02 s) |
+| 4.05 - 15 s | `music_title.mp3` ("Bomboclat Wallahi" by TR3N TEN), crossfading out over 12 - 15 s |
+| 12 - 31.2 s | `music_attack.mp3` from 30.0 s into the track; it fades out as its own quiet break starts (30.85 s) |
+| 30.75 - 34.70 s | Da Baby Car's voice line (`sfx_babycar_voice.mp3`) in the break, cut right after its last bass hit (3.855 s into the file) with a 0.05 s fade |
+| 34.59 - 80.5 s | `music_attack.mp3` again from 51.02 s into the track: its drop lands on the scene change at 34.655 s, right after the line's last bass hit; it fades out through its last break from 79.2 s |
+| 80.52 - 84.5 s | `music_startup_jingle.mp3` again, whole: the logo's three bounces land on its hit and the two notes after it (81.54, 82.01, 82.23 s) |
+| 83.5 - 89.1 s | `ambient_day.mp3` (the game's day ambience), soft, under the end card, and Brady's "Play Now" voice at 84.0 s |
+
+The tracks are used as they are (only volume fades; the attack music is used in two stretches, cut inside its own
+quiet break); the output audio is AAC at 320 kbps.
+
+**The mix** (`src/levels.ts`, `src/sfx.ts`; `npx tsx scripts/sfx-table.ts` prints it): every music track plays at one
+steady gain for its whole run (no ducking; only crossfades and fades): jingle x1.0, title theme x0.75, attack music
+x0.5, ambience x0.3, then a master trim of x0.76 on everything. Each effect is brought to the music's own loudness in
+its part of the trailer (its loudness while it sounds, active RMS, matched to the music's), or 2-6 dB under it for
+small or busy sounds, with its own peak never above -4.5 dBFS before the master trim. So no effect is louder than
+the music. The rendered mix peaks at about -1.6 dBFS (`scripts/check_sync.py` prints the levels of a render).
+
+## Assets and sounds used, with their sources
+
+Everything on screen and every sound is the game's own (this repository); two sounds were supplied by Brady Messick
+for the trailer and the game (below). Nothing comes from outside the project.
+
+- **Art** (copied by `scripts/copy-assets.mjs` from `art-source/` and `public/assets/`): the logo, the title-screen
+  pictures (`title_bg`, `title_wizard`, `title_archer`, `title_mortar_fire`, `title_flyer`, `title_flyer_pose`), the
+  Level 4 mortar, the worker gnome, `ui_start_button`, the hero ability icons (`ui_feast_ready`, `ui_encore_ready`,
+  `ui_aegis_ready`, `ui_beat_ready`), the 16 special enemies' ability icons (`ui_enemy_ability_<kind>`, v0.15.9), the heroes (`hero_brisket`, `hero_brisket_attack`, `hero_queen`, `hero_queen_attack`,
+  `bld_mageAltar_lv5`), the enemies' standing pictures and the Lilita One font (SIL Open Font License).
+- **Team logo:** `docs/branding/Tung_Tung_Tung_Team_Logo.png`, centered over the opening while the mortar fires
+  (copied as `public/game/title/team_logo.png`).
+- **Recorded gameplay:** the game itself (v0.15.5 to v0.15.9 over the capture sessions), on a local test village (see above).
+- **Music:** `music_startup_jingle.mp3` (Brady's V2 jingle, supplied by Brady Messick, installed in the game in v0.15.8), `music_title.mp3` ("Bomboclat Wallahi" by TR3N TEN, credited on the end
+  card), `music_attack.mp3`, `ambient_day.mp3`.
+- **Sound effects** (all from `public/assets/audio/`, the game's own; the game credits Supercell and Pixabay for its
+  sound effects, see `src/credits.js`): `sfx_mortar_fire`, `sfx_ui_click`, `sfx_mortar_impact`,
+  `sfx_building_placed`, `sfx_upgrade`, `sfx_merge`, `sfx_babycar_voice`, `sfx_hero_feast`, `sfx_queen_select`,
+  `sfx_mage_attack`, `sfx_spell_lightning`, `sfx_spell_freeze`, `sfx_beat_drop`, `sfx_enemy_big_hit`, `sfx_coin_collect`,
+  `sfx_shake_collect`, `sfx_ability_unlocked`, `sfx_spell_brewed`, `sfx_breaker_blast`, `sfx_toilet_surface`,
+  `sfx_balloon_died`, `sfx_pork_call`, `sfx_skeleton_rage`, `sfx_vaca_impact`, `sfx_patapim_quake`,
+  `sfx_bicus_armor_break`, `sfx_quandale_dash`; and `sfx_queen_encore` (the Hatsune Queen's Encore Cloak sound,
+  supplied by Brady Messick, installed in the game in v0.15.8).
+- **Trailer-only sound:** `Play Now Voice Trailer Sound Effect.mp3` (repo root), the "Play Now" voice on the end card,
+  supplied by Brady Messick (copied as `public/game/audio/play_now_voice.mp3`).
+- **Non-game sounds from elsewhere:** none. (The video-shotcraft library's music and sound effects were not used.)
+
+## Credits on screen
+
+"Created by Tung Tung Tung Team" with "Members: Brady, Cole, Rob, Nathan" (title reveal and end card) and the menu-music
+credit on the end card. The end card's QR
+code opens https://bmessick102.github.io/BrainRot-Tower-Defense/ (checked by decoding a rendered still).

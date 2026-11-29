@@ -1,0 +1,268 @@
+{
+ "ambient_day.mp3": {
+  "duration": 212.9763,
+  "onset": 0.18,
+  "peakDb": 0.43,
+  "soundEnd": 212.9651,
+  "activeRmsDb": -22.92
+ },
+ "music_attack.mp3": {
+  "duration": 165.552,
+  "onset": 1.1842,
+  "peakDb": 1.88,
+  "soundEnd": 162.7912,
+  "activeRmsDb": -11.04
+ },
+ "music_startup_jingle.mp3": {
+  "duration": 3.9889,
+  "onset": 0.2496,
+  "peakDb": -1.81,
+  "soundEnd": 3.9889,
+  "activeRmsDb": -18.56
+ },
+ "music_title.mp3": {
+  "duration": 43.136,
+  "onset": 0.0755,
+  "peakDb": -3.33,
+  "soundEnd": 43.136,
+  "activeRmsDb": -18.87
+ },
+ "play_now_voice.mp3": {
+  "duration": 1.0198,
+  "onset": 0.2786,
+  "peakDb": -2.15,
+  "soundEnd": 0.9715,
+  "activeRmsDb": -16.6
+ },
+ "sfx_ability_unlocked.mp3": {
+  "duration": 1.0721,
+  "onset": 0.0232,
+  "peakDb": -3.47,
+  "soundEnd": 1.0006,
+  "activeRmsDb": -17.95
+ },
+ "sfx_babycar_voice.mp3": {
+  "duration": 4.2841,
+  "onset": 0.714,
+  "peakDb": 0.06,
+  "soundEnd": 4.2652,
+  "activeRmsDb": -7.56
+ },
+ "sfx_balloon_died.mp3": {
+  "duration": 1.1131,
+  "onset": 0.0213,
+  "peakDb": -5.17,
+  "soundEnd": 1.1038,
+  "activeRmsDb": -15.93
+ },
+ "sfx_beat_drop.mp3": {
+  "duration": 3.5,
+  "onset": 0.18,
+  "peakDb": -0.67,
+  "soundEnd": 2.0549,
+  "activeRmsDb": -19.43
+ },
+ "sfx_bicus_armor_break.mp3": {
+  "duration": 1.698,
+  "onset": 0.0813,
+  "peakDb": 0.31,
+  "soundEnd": 1.0625,
+  "activeRmsDb": -17.7
+ },
+ "sfx_breaker_blast.ogg": {
+  "duration": 0.945,
+  "onset": 0.0,
+  "peakDb": 2.36,
+  "soundEnd": 0.9269,
+  "activeRmsDb": -9.9
+ },
+ "sfx_building_placed.mp3": {
+  "duration": 1.224,
+  "onset": 0.0693,
+  "peakDb": -0.18,
+  "soundEnd": 1.0009,
+  "activeRmsDb": -14.1
+ },
+ "sfx_coin_collect.mp3": {
+  "duration": 1.967,
+  "onset": 0.0,
+  "peakDb": -3.72,
+  "soundEnd": 1.8753,
+  "activeRmsDb": -19.98
+ },
+ "sfx_enemy_big_hit.mp3": {
+  "duration": 1.152,
+  "onset": 0.5493,
+  "peakDb": -2.74,
+  "soundEnd": 1.0745,
+  "activeRmsDb": -19.16
+ },
+ "sfx_enemy_frozen.mp3": {
+  "duration": 2.4323,
+  "onset": 0.0,
+  "peakDb": 0.62,
+  "soundEnd": 2.382,
+  "activeRmsDb": -13.68
+ },
+ "sfx_grunt_voice.mp3": {
+  "duration": 6.0343,
+  "onset": 0.1974,
+  "peakDb": -0.22,
+  "soundEnd": 6.0259,
+  "activeRmsDb": -11.14
+ },
+ "sfx_hero_feast.mp3": {
+  "duration": 2.6311,
+  "onset": 0.0427,
+  "peakDb": -3.49,
+  "soundEnd": 2.584,
+  "activeRmsDb": -17.32
+ },
+ "sfx_lirili_voice.mp3": {
+  "duration": 3.0,
+  "onset": 0.0,
+  "peakDb": 0.17,
+  "soundEnd": 2.9971,
+  "activeRmsDb": -15.61
+ },
+ "sfx_mage_attack.mp3": {
+  "duration": 2.112,
+  "onset": 0.016,
+  "peakDb": 0.05,
+  "soundEnd": 2.1027,
+  "activeRmsDb": -14.01
+ },
+ "sfx_merge.mp3": {
+  "duration": 2.2927,
+  "onset": 0.2148,
+  "peakDb": -1.89,
+  "soundEnd": 2.2927,
+  "activeRmsDb": -19.76
+ },
+ "sfx_mortar_fire.mp3": {
+  "duration": 4.776,
+  "onset": 0.032,
+  "peakDb": 1.75,
+  "soundEnd": 4.4669,
+  "activeRmsDb": -14.01
+ },
+ "sfx_mortar_impact.mp3": {
+  "duration": 5.496,
+  "onset": 0.1333,
+  "peakDb": -0.66,
+  "soundEnd": 3.9456,
+  "activeRmsDb": -11.82
+ },
+ "sfx_patapim_quake.mp3": {
+  "duration": 2.5,
+  "onset": 0.256,
+  "peakDb": -0.6,
+  "soundEnd": 2.4955,
+  "activeRmsDb": -12.97
+ },
+ "sfx_pork_call.mp3": {
+  "duration": 3.8,
+  "onset": 0.4528,
+  "peakDb": -0.79,
+  "soundEnd": 3.7763,
+  "activeRmsDb": -13.25
+ },
+ "sfx_quandale_dash.mp3": {
+  "duration": 0.7456,
+  "onset": 0.0232,
+  "peakDb": -2.59,
+  "soundEnd": 0.5729,
+  "activeRmsDb": -15.51
+ },
+ "sfx_queen_encore.mp3": {
+  "duration": 0.949,
+  "onset": 0.016,
+  "peakDb": -13.2,
+  "soundEnd": 0.9489,
+  "activeRmsDb": -26.27
+ },
+ "sfx_queen_select.mp3": {
+  "duration": 0.709,
+  "onset": 0.2613,
+  "peakDb": -14.75,
+  "soundEnd": 0.6524,
+  "activeRmsDb": -24.12
+ },
+ "sfx_shake_collect.mp3": {
+  "duration": 1.236,
+  "onset": 0.0213,
+  "peakDb": -1.84,
+  "soundEnd": 1.0349,
+  "activeRmsDb": -11.04
+ },
+ "sfx_shark_voice.mp3": {
+  "duration": 3.5228,
+  "onset": 0.3193,
+  "peakDb": -3.54,
+  "soundEnd": 3.256,
+  "activeRmsDb": -10.38
+ },
+ "sfx_skeleton_rage.mp3": {
+  "duration": 2.8,
+  "onset": 0.416,
+  "peakDb": -0.52,
+  "soundEnd": 2.3913,
+  "activeRmsDb": -13.6
+ },
+ "sfx_spell_brewed.mp3": {
+  "duration": 2.808,
+  "onset": 0.128,
+  "peakDb": -2.04,
+  "soundEnd": 1.8888,
+  "activeRmsDb": -23.26
+ },
+ "sfx_spell_freeze.mp3": {
+  "duration": 3.0302,
+  "onset": 0.0813,
+  "peakDb": -8.71,
+  "soundEnd": 2.1862,
+  "activeRmsDb": -28.32
+ },
+ "sfx_spell_lightning.mp3": {
+  "duration": 1.0971,
+  "onset": 0.1335,
+  "peakDb": 0.21,
+  "soundEnd": 0.9091,
+  "activeRmsDb": -17.77
+ },
+ "sfx_toilet_surface.mp3": {
+  "duration": 0.5727,
+  "onset": 0.0,
+  "peakDb": 0.02,
+  "soundEnd": 0.5182,
+  "activeRmsDb": -10.55
+ },
+ "sfx_ui_click.mp3": {
+  "duration": 0.3918,
+  "onset": 0.0639,
+  "peakDb": -6.07,
+  "soundEnd": 0.2121,
+  "activeRmsDb": -27.89
+ },
+ "sfx_upgrade.mp3": {
+  "duration": 2.4787,
+  "onset": 0.0,
+  "peakDb": -2.92,
+  "soundEnd": 2.3711,
+  "activeRmsDb": -15.93
+ },
+ "sfx_vaca_impact.mp3": {
+  "duration": 2.112,
+  "onset": 0.016,
+  "peakDb": 0.57,
+  "soundEnd": 1.529,
+  "activeRmsDb": -8.62
+ },
+ "sfx_wave_countdown.mp3": {
+  "duration": 2.4816,
+  "onset": 0.1045,
+  "peakDb": -3.65,
+  "soundEnd": 2.427,
+  "activeRmsDb": -20.24
+ }
+}

@@ -1,0 +1,13 @@
+node_modules
+dist
+.DS_Store
+.env
+
+# Renders, drafts, raw capture frames and the capture browser's profile.
+out
+
+# Generated copy of the game's own assets (npm run assets copies them from the repo).
+public/game
+
+# Recorded gameplay clips (~30-50 MB each; made by scripts/capture and scripts/encode-clips.mjs, see README).
+public/clips
