@@ -20,14 +20,13 @@ Columns: 13. Cards: 123.
 | BL-07 | Internal names still say gold, rp and researchPoints while players see Bitcoin and Shakes | As a developer, I want code names that match what players read, so that the code is easier to follow. | - | Not scheduled | Technical debt; Deliberate (saves and database untouched, CHANGELOG 0.14.0 and 0.15.0) |
 | BL-08 | Older game versions cannot read the version 9 save format | As a player, I want saves to work on any version, so that I never lose a village. | - | Not scheduled | Known limitation (CHANGELOG 0.13.0) |
 
-## Final Sprint: To Do (4)
+## Final Sprint: To Do (3)
 
 | Id | Title | User story | Version | Sprint | Labels |
 | --- | --- | --- | --- | --- | --- |
 | FS-04 | Confirm the live database has the v0.15.0 migrations applied | As a player, I want my village achievements to save online, so that my progress is kept. | 0.15.x | Final Sprint | Phase 3; P1; achievements migration run by Brady (Nov 27); Halls 16-20 migration still to confirm |
 | FS-05 | Demo path check on the live site (title, sign-in, build, upgrade, wave, hero, merge, save, visit) | As a presenter, I want the whole demo route to work on the live site, so that the demo does not fail in front of the class. | 0.15.x | Final Sprint | Phase 3; P1; Stability |
 | FS-06 | Startup jingle and Tap to start check (changed three times on Nov 27) | As a player, I want the game to start cleanly on first load and on refresh, so that the first screen never hangs. | 0.15.x | Final Sprint | Phase 3; P1; Stability |
-| FS-12 | Final project ZIP | As a grader, I want one ZIP with source, docs, configuration and history, so that I can review everything. | - | Final Sprint | Phase 3; Submission |
 
 ## Final Sprint: In Progress (1)
 
@@ -42,10 +41,11 @@ Columns: 13. Cards: 123.
 | FS-08 | Repository cleanup and README setup instructions | As a grader, I want to install and run the project from the README alone, so that I can evaluate it. | - | Final Sprint | Phase 3; Documentation; Done (agent-run): README quick start, secrets scan, clean-copy install, test and build verified; see CLEANUP_REPORT.md |
 | FS-18 | One device at a time per account (newest login wins) | As a player, I want my account open on only one device at a time, so that two devices never overwrite my village. | 0.15.4 | Final Sprint | Phase 3; Brady request; New feature; Database migration 2026-11-28-single-session to run after deploy; Done in v0.15.4 (agent-run checks) |
 
-## Done - Final Sprint (39)
+## Done - Final Sprint (40)
 
 | Id | Title | User story | Version | Sprint | Labels |
 | --- | --- | --- | --- | --- | --- |
+| FS-12 | Final project ZIP (submission/iBTD_Final_Project.zip, 1,738 MB, built from commit 4830f31 with the full .git history) | As a grader, I want one ZIP with source, docs, configuration and history, so that I can review everything. | - | Final Sprint | Phase 3; Submission |
 | FS-23 | Fix: an unreadable village save opened a fresh village with no message | As a player, I want to be told when my saved village cannot be read and keep a backup, so that I never silently lose a village. | 0.15.5 | Final Sprint | Phase 3; Testing; Found by the testing workstream (agent-run); Bug fix; Fixed in v0.15.5: the save is kept and never replaced without Start Fresh (asked twice), a game-styled window explains it; agent-run: unit tests for each of the 7 corrupt forms, browser check of each form |
 | FS-01 | Animated dots on the connecting screen | As a player, I want the "Connecting..." message to animate its dots, so that I can tell the game is still working while it waits. | 0.15.4 | Final Sprint | Phase 3; Brady request; P1; Change; Done in v0.15.4 (agent-run checks); Verified again by agent 7 (agent-run, local backend, screenshots checked) |
 | FS-03 | Hero altars too big and off-center in the upgrade window | As a player, I want each hero altar centered on the grass tile at a sensible size in the upgrade window, so that the preview matches how it looks in my village. | 0.15.4 | Final Sprint | Phase 3; Brady request; P1; Bug fix; Done in v0.15.4 (agent-run checks); Verified again by agent 7 (agent-run, local backend, screenshots checked) |
