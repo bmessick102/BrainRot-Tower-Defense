@@ -2,6 +2,24 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.15.10
+
+The Arcane Aegis ready icon floats over the Locklair Mage (FS-37). No save format or database change.
+
+### Changes
+
+- **Arcane Aegis ready icon over the Locklair Mage** (FS-37, Brady's request). `MageFx` now has a `readyIcon` made the
+  way `HeroView` makes the Brisket King's and the Hatsune Queen's (`ui_aegis_ready` through `ensureAegisTexture`,
+  bottom-center origin, depth 5002, 32 px wide like Encore's) and bobs it the same way (`sin(time * 0.006) * 3`), its
+  bottom 20 px over his health bar's center (`READY_ICON_UP`, HeroView's `barUp` with the bar showing). The bar's spot
+  comes from `BuildingView` (new `heroBarAt`, set where his statue's crown bar is drawn), so the icon sits above the
+  bar and crown badge, never on them. It shows while `checkAegis` is ok (in a wave, awake, not knocked out, not
+  active, a charge left) and he isn't asleep or knocked out, so it hides during Aegis and once it's used, and before
+  a wave, like the other two. Visits draw no MageFx, so it never shows there (nor do the others). Checked in a muted
+  browser: hidden before the wave; shown in the wave beside DJ Babyface's beat icon without overlapping it; hidden
+  during Aegis, after it was used, and while he slept. No unit test: the King's and Queen's icons have none either
+  (they're Phaser drawing; the rule itself is `checkAegis`, tested in tests/mage.test.js).
+
 ## 0.15.9
 
 New ability icons (FS-36): Brady's 16 enemy ability icons and redesigned Brisket Feast, Encore Cloak, Arcane Aegis and

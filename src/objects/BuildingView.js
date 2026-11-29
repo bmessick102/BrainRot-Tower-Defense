@@ -443,6 +443,7 @@ export class BuildingView {
     const gearW = merged && this.scene.textures.exists(MERGE_GEAR) ? GEAR_SIZE + GEAR_GAP : 0;
     if (b.type === 'mageAltar') {
       this.drawHeroBar(b, front.x, rowY, max, picks, labels && hasPips);
+      this.heroBarAt = { x: front.x, y: rowY - this.hpBar.height / 2 }; // (MageFx stands his Aegis-ready icon over it)
     } else if (damaged) {
       // [health bar][pips], centered together.
       const barW = this.hpBar.width, gap = labels && pipsW ? 6 : 0, shown = labels ? pipsW : 0;

@@ -19,8 +19,8 @@ const allEntries = (release) => release.sections.flatMap((s) => s.entries);
 
 export const PATCH_NOTES = {
   release: '0.15',
-  version: '0.15.9',
-  title: "What's New in v0.15.9",
+  version: '0.15.10',
+  title: "What's New in v0.15.10",
   sections: [
     { type: 'feature', entries: [
       { version: '0.15.0', icon: { building: 'cannon', level: 9 }, title: 'Upgrade windows: see the next level before you buy',
@@ -83,6 +83,8 @@ export const PATCH_NOTES = {
         text: 'The jingle plays while the game loads whenever your browser allows sound right away (for example when the game is installed as an app). Otherwise loading goes straight to the menu, and a tap never starts it late.' },
       { version: '0.15.0', icon: { building: 'dj', level: 5 }, title: 'A startup jingle',
         text: 'The game plays a short jingle as it loads. If your browser keeps sound off until you tap, the loading screen asks for a tap first.' },
+      { version: '0.15.10', icon: { texture: 'ui_aegis_ready' }, title: 'Arcane Aegis shows when it\'s ready',
+        text: 'In a wave, the Arcane Aegis icon now bobs over the Locklair Mage while it\'s ready to use, like the icons over the Brisket King and the Hatsune Queen.' },
       { version: '0.15.8', icon: { building: 'queenAltar', level: 9 }, title: 'Encore Cloak has a new sound',
         text: 'The Hatsune Queen\'s Encore Cloak has a new sound. Tapping her or her altar sounds the same as before.' },
       { version: '0.15.5', icon: { texture: 'ui_settings_button' }, title: 'Save and Quit',

@@ -5,6 +5,9 @@
 //   - Arcane Aegis: while it lasts, a shimmering golden-violet dome over the aura;
 //   - asleep (a nap or the night): "Z" letters drifting up from his head; knocked out (his building destroyed): his
 //     statue stays (greyed by BuildingView) with three stars circling over it;
+//   - Arcane Aegis ready (v0.15.10): its icon (ui_aegis_ready) bobs over his health bar, like the Feast icon over the
+//     Brisket King and the Encore icon over the Hatsune Queen (HeroView: same size, offset and bob), whenever
+//     checkAegis says it can be used (in a wave, awake, not knocked out, not active, a charge left);
 //   - always: a faint white ring on the ground at the edge of his range (zap, aura and Aegis share it since v0.12.2),
 //     gently pulsing (v0.12.1 drew it around his tile). Selected, the buildings inside it are tinted gold by
 //     GameScene.updateDjHighlight (v0.12.1's gold outline of the aura is gone: the white ring marks it).
@@ -13,12 +16,15 @@ import { TEX } from '../assetKeys.js';
 import { gridToScreen, rangeEllipse } from '../logic/iso.js';
 import { footprintCenter } from '../logic/grid.js';
 import { isWaveActive } from '../logic/util.js';
-import { getMageAltar, mageStats } from '../logic/mage.js';
+import { getMageAltar, mageStats, checkAegis } from '../logic/mage.js';
+import { ensureAegisTexture } from './AegisIcon.js';
 import { textStyle } from '../theme.js';
 
 const VIOLET = 0xb46bff, AEGIS_GOLD = 0xffd98a, STAFF_GLOW = 0xd36bff;
 const PULSE_MS = 1600;
 const ZZZ_MS = 1800;
+const READY_ICON_W = 32;   // the Aegis-ready icon's width (HeroView: the Feast's 30, Encore's 32)
+const READY_ICON_UP = 20;  // its bottom this far over his health bar's center (HeroView's barUp with the bar showing)
 
 export class MageFx {
   constructor(scene) {
@@ -27,6 +33,11 @@ export class MageFx {
     this.over = scene.add.graphics().setDepth(2640).setBlendMode('ADD');   // faint aura over buildings, Aegis dome and stars
     this.glow = scene.add.image(0, 0, TEX.light).setBlendMode('ADD').setDepth(2645).setVisible(false);
     this.zzz = scene.add.text(0, 0, 'Z', textStyle(16, '#e9d8ff')).setOrigin(0.5).setDepth(2646).setVisible(false);
+    // Arcane Aegis ready: the same icon set-up as HeroView's readyIcon (bottom-center origin, depth 5002, 32 px wide).
+    const aegisKey = ensureAegisTexture(scene);
+    this.readyIcon = scene.textures.exists(aegisKey)
+      ? scene.add.image(0, 0, aegisKey).setOrigin(0.5, 1).setDepth(5002).setVisible(false) : null;
+    if (this.readyIcon) this.readyIcon.setScale(READY_ICON_W / this.readyIcon.frame.width);
   }
 
   update(time) {
@@ -37,7 +48,7 @@ export class MageFx {
     const position = this.scene.mageDisplayPosition(committed);
     const altar = position && { ...committed, ...position };
     const bv = altar && this.scene.views.buildings.get(altar.id);
-    if (!altar || !h) { this.glow.setVisible(false); this.zzz.setVisible(false); return; }
+    if (!altar || !h) { this.glow.setVisible(false); this.zzz.setVisible(false); this.readyIcon?.setVisible(false); return; }
     const st = mageStats(altar);
     const c = footprintCenter(altar), sc = gridToScreen(c.x, c.y), { rx, ry } = rangeEllipse(st.auraRadius, c.x, c.y);
     const down = altar.destroyed;
@@ -50,6 +61,7 @@ export class MageFx {
     if (!bv?.sprite || this.scene.placement?.id === altar.id) {
       this.glow.setVisible(false);
       this.zzz.setVisible(false);
+      this.readyIcon?.setVisible(false);
       return;
     }
     const asleep = !down && (h.status === 'asleep' || h.status === 'waking' || h.resting);
@@ -93,6 +105,13 @@ export class MageFx {
       const p = (time % ZZZ_MS) / ZZZ_MS;
       this.zzz.setVisible(true).setPosition(head.x + 10 + p * 14, head.y + 6 - p * 26).setScale(0.7 + p * 0.6).setAlpha(1 - p);
     } else this.zzz.setVisible(false);
+    // Arcane Aegis ready: its icon bobs over his health bar (hidden asleep, knocked out, while it lasts, once used).
+    if (this.readyIcon) {
+      const bar = bv.heroBarAt;
+      const ready = !down && !asleep && !!bar && checkAegis(gs).ok;
+      this.readyIcon.setVisible(ready);
+      if (ready) this.readyIcon.setPosition(bar.x, bar.y - READY_ICON_UP + Math.sin(time * 0.006) * 3);
+    }
     if (down) {
       for (let i = 0; i < 3; i++) {
         const a = time * 0.004 + (i * Math.PI * 2) / 3;
@@ -101,7 +120,7 @@ export class MageFx {
     }
   }
 
-  destroy() { this.ground.destroy(); this.over.destroy(); this.glow.destroy(); this.zzz.destroy(); }
+  destroy() { this.ground.destroy(); this.over.destroy(); this.glow.destroy(); this.zzz.destroy(); this.readyIcon?.destroy(); }
 }
 
 /** A small five-pointed star. */
