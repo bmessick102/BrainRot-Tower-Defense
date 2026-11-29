@@ -21,6 +21,8 @@ SR = 22050
 
 # Part 2 of the attack music starts here (src/timing.ts ATTACK2.at = 30.75 + 3.855 + 0.05 - 0.0639).
 A2 = 30.75 + 3.855 + 0.05 - (51.0839 - 51.02)
+# The team-logo card before the opening (src/timing.ts INTRO): every planned time is that much later.
+INTRO = 1.0
 # (label, file, where it should start in the trailer (s), offset into the file (s), how long to compare (s))
 PLAN = [
     ('jingle at 0 s', 'music_startup_jingle.mp3', 0.0, 0.0, 3.0),
@@ -37,6 +39,7 @@ def main(video):
     subprocess.run([FFMPEG, '-y', '-loglevel', 'error', '-i', video, '-vn', '-ac', '1', '-ar', str(SR), wav], check=True)
     mix, _ = librosa.load(wav, sr=SR, mono=True)
     for label, f, at, off, dur in PLAN:
+        at += INTRO
         src, _ = librosa.load(os.path.join(AUDIO, f), sr=SR, mono=True, offset=off, duration=dur)
         lo = int(max(0, (at - 0.5)) * SR)
         seg = mix[lo:lo + len(src) + SR]

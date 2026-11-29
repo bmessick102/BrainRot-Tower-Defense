@@ -1,6 +1,6 @@
 # Italian Brainrot Tower Defense: trailer
 
-An 89.1-second cinematic trailer for the game, built with [Remotion](https://www.remotion.dev) (React) from the game's
+A 90.1-second cinematic trailer for the game, built with [Remotion](https://www.remotion.dev) (React) from the game's
 own art, music, sound effects and recorded gameplay. It is a separate project: its own `package.json` and
 `node_modules`, nothing shared with the game. Output: 1920 x 1080, 60 fps, H.264 MP4 with AAC audio.
 
@@ -11,14 +11,15 @@ The game's look and sound, as documented for the trailer: [GAME_VISUAL_REFERENCE
 `out/iBTD_Trailer.mp4` (copied to `submission/iBTD_Trailer.mp4`), rendered Nov 29, 2026 with `npm run render` after
 Brady approved the preview:
 
-- 89.13 s, 1920 x 1080, 60 fps (5,347 frames), H.264 High (CRF 18, about 42 Mbit/s), AAC stereo 48 kHz at 320 kbps,
-  470 MB.
+- 90.13 s, 1920 x 1080, 60 fps (5,407 frames), H.264 High (CRF 18, about 41 Mbit/s), AAC stereo 48 kHz at 320 kbps,
+  470 MB. It opens on a 1-second card (the Tung Tung Tung Team logo on black, silent); the opening scene fades in behind
+  the logo, which stays put and fades out as the camera follows the mortar's flyer.
 - Checked: the format with ffprobe; the music's placement in the render's own audio against the source tracks
-  (`scripts/check_sync.py`: every point within 4 ms); the mix's peak (-1.60 dBFS, nothing above -1 dBFS); frames
-  from every scene, from the team logo over the opening to the Play Now card; and the end card's QR code, decoded
+  (`scripts/check_sync.py`: every point within 4 ms); the mix's peak (-1.55 dBFS, nothing above -1 dBFS); frames
+  from every scene, from the logo card and the fade into the opening to the Play Now card; and the end card's QR code, decoded
   from a frame of the video (https://bmessick102.github.io/BrainRot-Tower-Defense/).
 - The presentation deck embeds a lighter copy on its slide 2: `out/iBTD_Trailer_deck.mp4` (same 1920 x 1080 at 60 fps,
-  re-encoded with H.264 CRF 25 and AAC 192 kbps, about 119 MB; the command is in
+  re-encoded with H.264 CRF 25 and AAC 192 kbps, 119 MB; PowerPoint reports it as 90,134 ms; the command is in
   `docs/presentation/build/embed_trailer.py`).
 
 ## Preview and edit
@@ -83,17 +84,19 @@ browser is, every recorded frame is one game frame, so the clips play back perfe
 
 `scripts/analyze_music.py` (librosa) writes `analysis/beat_data.json`: beat times, kick / snare onsets and the energy
 curve of the three tracks. The cuts and hits are placed on those beats (`ATTACK_BEATS`, `TITLE_BEATS`, `JINGLE` in
-`src/timing.ts`).
+`src/timing.ts`; its times count from the opening scene, and `INTRO` (1.0 s, the silent logo card) shifts the whole
+trailer, picture and sound, in `src/Trailer.tsx`). Times below are in the finished video.
 
 | Time | Music |
 | --- | --- |
-| 0 - 4.0 s | `music_startup_jingle.mp3` (Brady's V2), whole and unaltered (the mortar fires on its hit, 1.02 s) |
-| 4.05 - 15 s | `music_title.mp3` ("Bomboclat Wallahi" by TR3N TEN), crossfading out over 12 - 15 s |
-| 12 - 31.2 s | `music_attack.mp3` from 30.0 s into the track; it fades out as its own quiet break starts (30.85 s) |
-| 30.75 - 34.70 s | Da Baby Car's voice line (`sfx_babycar_voice.mp3`) in the break, cut right after its last bass hit (3.855 s into the file) with a 0.05 s fade |
-| 34.59 - 80.5 s | `music_attack.mp3` again from 51.02 s into the track: its drop lands on the scene change at 34.655 s, right after the line's last bass hit; it fades out through its last break from 79.2 s |
-| 80.52 - 84.5 s | `music_startup_jingle.mp3` again, whole: the logo's three bounces land on its hit and the two notes after it (81.54, 82.01, 82.23 s) |
-| 83.5 - 89.1 s | `ambient_day.mp3` (the game's day ambience), soft, under the end card, and Brady's "Play Now" voice at 84.0 s |
+| 0 - 1.0 s | Silence: the team logo card |
+| 1.0 - 5.0 s | `music_startup_jingle.mp3` (Brady's V2), whole and unaltered (the mortar fires on its hit, 2.02 s) |
+| 5.05 - 16 s | `music_title.mp3` ("Bomboclat Wallahi" by TR3N TEN), crossfading out over 13 - 16 s |
+| 13 - 32.2 s | `music_attack.mp3` from 30.0 s into the track; it fades out as its own quiet break starts (31.85 s) |
+| 31.75 - 35.70 s | Da Baby Car's voice line (`sfx_babycar_voice.mp3`) in the break, cut right after its last bass hit (3.855 s into the file) with a 0.05 s fade |
+| 35.59 - 81.5 s | `music_attack.mp3` again from 51.02 s into the track: its drop lands on the scene change at 35.655 s, right after the line's last bass hit; it fades out through its last break from 80.2 s |
+| 81.52 - 85.5 s | `music_startup_jingle.mp3` again, whole: the logo's three bounces land on its hit and the two notes after it (82.54, 83.01, 83.23 s) |
+| 84.5 - 90.1 s | `ambient_day.mp3` (the game's day ambience), soft, under the end card, and Brady's "Play Now" voice at 85.0 s |
 
 The tracks are used as they are (only volume fades; the attack music is used in two stretches, cut inside its own
 quiet break); the output audio is AAC at 320 kbps.
@@ -115,7 +118,8 @@ for the trailer and the game (below). Nothing comes from outside the project.
   Level 4 mortar, the worker gnome, `ui_start_button`, the hero ability icons (`ui_feast_ready`, `ui_encore_ready`,
   `ui_aegis_ready`, `ui_beat_ready`), the 16 special enemies' ability icons (`ui_enemy_ability_<kind>`, v0.15.9), the heroes (`hero_brisket`, `hero_brisket_attack`, `hero_queen`, `hero_queen_attack`,
   `bld_mageAltar_lv5`), the enemies' standing pictures and the Lilita One font (SIL Open Font License).
-- **Team logo:** `docs/branding/Tung_Tung_Tung_Team_Logo.png`, centered over the opening while the mortar fires
+- **Team logo:** `docs/branding/Tung_Tung_Tung_Team_Logo.png`, on the 1-second black card at the start and centered
+  over the opening while the mortar fires
   (copied as `public/game/title/team_logo.png`).
 - **Recorded gameplay:** the game itself (v0.15.5 to v0.15.9 over the capture sessions), on a local test village (see above).
 - **Music:** `music_startup_jingle.mp3` (Brady's V2 jingle, supplied by Brady Messick, installed in the game in v0.15.8), `music_title.mp3` ("Bomboclat Wallahi" by TR3N TEN, credited on the end

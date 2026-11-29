@@ -63,7 +63,9 @@ def main():
                     if k in (qn('r:embed'), qn('r:link'), qn('r:id'))}
             sh._element.getparent().remove(sh._element)
             for rid in rids:
-                slide.part.drop_rel(rid)
+                # An embedded movie carries an empty link (r:link=""); skip ids the slide doesn't have.
+                if rid and rid in slide.part.rels:
+                    slide.part.drop_rel(rid)
     movie = slide.shapes.add_movie(a.mp4, screen.left, screen.top, screen.width, screen.height,
                                    poster_frame_image=poster, mime_type='video/mp4')
     movie.name = 'Trailer video'

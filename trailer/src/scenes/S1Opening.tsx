@@ -10,7 +10,8 @@ import { Flash, Rays } from '../components/fx';
 import { E, clamp } from '../theme';
 import { FPS, JINGLE, f } from '../timing';
 
-export const S1Opening: React.FC = () => {
+/** `fromCard`: the trailer opens on the team-logo card (TeamCard), so the logo is already in place at frame 0. */
+export const S1Opening: React.FC<{ fromCard?: boolean }> = ({ fromCard = false }) => {
   const frame = useCurrentFrame();
   const fire = f(JINGLE.hit);
   // camera: tight on the mortar, a slow push; after the shot, pull back and tilt up to the sky, following the arc
@@ -35,7 +36,7 @@ export const S1Opening: React.FC = () => {
         </TitleWorld>
       </AbsoluteFill>
       <Flash at={fire} len={10} peak={0.35} color="#fff3d0" />
-      <TeamLogo fire={fire} />
+      <TeamLogo fire={fire} fromCard={fromCard} />
     </AbsoluteFill>
   );
 };
@@ -44,19 +45,33 @@ export const S1Opening: React.FC = () => {
  *  first 0.3 s, holds through the shot, and fades out as the camera starts to follow the flying man. A soft dark glow
  *  behind it keeps it readable over the painting. */
 const TEAM_AR = 1093 / 1216; // the trimmed picture
-const TeamLogo: React.FC<{ fire: number }> = ({ fire }) => {
+const TeamLogo: React.FC<{ fire: number; fromCard: boolean }> = ({ fire, fromCard }) => {
   const frame = useCurrentFrame();
-  const inK = interpolate(frame, [f(0.05), f(0.35)], [0, 1], { ...clamp, easing: E.punch });
+  const inK = fromCard ? 1 : interpolate(frame, [f(0.05), f(0.35)], [0, 1], { ...clamp, easing: E.punch });
   const out = interpolate(frame, [fire + f(0.25), fire + f(0.6)], [0, 1], { ...clamp, easing: E.in });
   const a = inK * (1 - out);
   if (a <= 0) return null;
   const h = 780;
-  const s = (0.86 + 0.14 * inK) * (1 + 0.04 * out) * (1 + 0.015 * interpolate(frame, [f(0.35), fire + f(0.25)], [0, 1], clamp));
+  const s = (0.86 + 0.14 * inK) * (1 + 0.04 * out) * (1 + 0.015 * interpolate(frame, [fromCard ? 0 : f(0.35), fire + f(0.25)], [0, 1], clamp));
   return (
     <AbsoluteFill style={{ opacity: a, pointerEvents: 'none' }}>
       <AbsoluteFill style={{ background: 'radial-gradient(ellipse 34% 46% at 50% 50%, rgba(0,0,0,0.62), rgba(0,0,0,0.38) 55%, rgba(0,0,0,0) 100%)' }} />
       <Img src={g('title/team_logo.png')} style={{ position: 'absolute', left: 960 - (h * TEAM_AR) / 2, top: 540 - h / 2, height: h, width: h * TEAM_AR, scale: `${s}`,
         filter: 'drop-shadow(0 10px 30px rgba(0,0,0,0.7))' }} />
+    </AbsoluteFill>
+  );
+};
+
+/** The 1-second card before the opening: the team logo, centered on black, at exactly the size and place the opening's
+ *  overlay starts with, so it stays put while the opening fades in behind it. Silent. */
+export const TeamCard: React.FC = () => {
+  const frame = useCurrentFrame();
+  const a = interpolate(frame, [0, f(0.3)], [0, 1], { ...clamp, easing: E.punch });
+  const h = 780;
+  return (
+    <AbsoluteFill style={{ background: '#000' }}>
+      <Img src={g('title/team_logo.png')} style={{ position: 'absolute', left: 960 - (h * TEAM_AR) / 2, top: 540 - h / 2, height: h, width: h * TEAM_AR, opacity: a,
+        scale: `${0.94 + 0.06 * a}`, filter: 'drop-shadow(0 10px 30px rgba(0,0,0,0.7))' }} />
     </AbsoluteFill>
   );
 };

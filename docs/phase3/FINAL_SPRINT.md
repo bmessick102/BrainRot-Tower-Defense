@@ -64,7 +64,7 @@ Every player-visible change follows CLAUDE.md: a new patch version (0.15.4 and u
 | FS-01 to FS-03, FS-07, FS-15 to FS-17, FS-19 to FS-37 (Brady's requests, the testing fixes, v0.15.4 to v0.15.10) | Done (agent-run checks; see TEST_SUMMARY.md) |
 | FS-09 final report | Done (agent-run): `docs/phase3/report/iBTD_Final_Report.md` built with `build-report.js` into `submission/iBTD_Final_Report.docx` and `.pdf` (23 pages, v0.15.10, every page checked as an image) |
 | FS-10 presentation deck | Done (agent-run): `docs/presentation/Italian_Brainrot_TD_v0.15.10.pptx` (24 slides, the trailer embedded on slide 2; build scripts in `docs/presentation/build/`), copy in `submission/` |
-| FS-11 trailer | Done (agent-run render, approved by Brady): `trailer/out/iBTD_Trailer.mp4` (89.13 s, 1920 x 1080, 60 fps, 470 MB), copied to `submission/` |
+| FS-11 trailer | Done (agent-run render, approved by Brady): `trailer/out/iBTD_Trailer.mp4` (90.13 s, 1920 x 1080, 60 fps, 470 MB; opens on a 1-second team-logo card), copied to `submission/` |
 | FS-13 demo checklist | Done (agent-run): `DEMO_CHECKLIST.md` for v0.15.10, with the trailer on slide 2 in the script; the rehearsal is the team's |
 | FS-12 submission ZIP | Done: submission/iBTD_Final_Project.zip, 1,738 MB, built from the final commit of main by `scripts/make-submission-zip.mjs` (source, resources, configuration, documentation and the whole .git history); unzipped into a fresh folder, `npm install`, `npm test` (89 files, 948 tests), `npm run build` and the dev server all worked |
 | FS-14 sprint plan, user stories and Kanban board | In Progress (this document set, kept up to date to the end) |

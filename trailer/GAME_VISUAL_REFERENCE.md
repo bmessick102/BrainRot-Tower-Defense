@@ -85,9 +85,9 @@ a drop shadow of size / 12 at 65% black. Paragraphs on light windows use a bold 
 
 | File | Length | Use in the game | Use in the trailer |
 | --- | --- | --- | --- |
-| `music_startup_jingle.mp3` (Brady's V2 since v0.15.9; 3.74 s before) | 4.02 s | Once as the page loads | 0-4.0 s, whole; again at 80.52 s under the logo |
-| `music_title.mp3` ("Bomboclat Wallahi" by TR3N TEN) | 43.1 s | Title screen | 4.05-15 s (crossfade out 12-15 s) |
-| `music_attack.mp3` | 165.6 s | During a wave | 12-31.2 s from 30.0 s into the track, then 34.59-80.5 s from 51.02 s (its own break, with Da Baby Car's line, in between) |
+| `music_startup_jingle.mp3` (Brady's V2 since v0.15.9; 3.74 s before) | 4.02 s | Once as the page loads | 1.0-5.0 s, whole (after the 1 s silent logo card); again at 81.52 s under the logo |
+| `music_title.mp3` ("Bomboclat Wallahi" by TR3N TEN) | 43.1 s | Title screen | 5.05-16 s (crossfade out 13-16 s) |
+| `music_attack.mp3` | 165.6 s | During a wave | 13-32.2 s from 30.0 s into the track, then 35.59-81.5 s from 51.02 s (its own break, with Da Baby Car's line, in between) |
 | `music_planning.mp3`, `music_village.mp3`, `ambient_day.mp3`, `ambient_night.mp3` | | Countdown, between waves | `ambient_day.mp3` under the end card |
 | `sfx_queen_encore.mp3` (supplied by Brady, v0.15.9) | 0.95 s | Encore Cloak | the Encore Cloak shot |
 | 90+ `sfx_*.mp3` | | Every tower, enemy, hero, spell and UI action | The game's own effects on matching moments (see `trailer/README.md`) |

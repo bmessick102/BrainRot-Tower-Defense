@@ -79,7 +79,10 @@ export const SCENES = {
 export type SceneKey = keyof typeof SCENES;
 export const sceneFrom = (k: SceneKey) => f(SCENES[k][0]);
 export const sceneLen = (k: SceneKey) => f(SCENES[k][1]) - f(SCENES[k][0]);
-export const TOTAL = f(TOTAL_SEC);
+/** The team-logo card before the opening (silent): everything else, picture and sound, starts INTRO seconds later
+ *  in the full trailer (Trailer.tsx shifts it all); the times in this file are counted from the opening's start. */
+export const INTRO = 1.0;
+export const TOTAL = f(TOTAL_SEC) + f(INTRO);
 
 /** Shot boundaries inside the scenes, in trailer seconds (on beats of the attack music). */
 export const SHOTS = {

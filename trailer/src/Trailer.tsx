@@ -2,7 +2,7 @@
 // own composition in Root.tsx (the "Scenes" folder), so it can be previewed and edited on its own in the Studio.
 import React from 'react';
 import { AbsoluteFill, Sequence } from 'remotion';
-import { S1Opening } from './scenes/S1Opening';
+import { S1Opening, TeamCard } from './scenes/S1Opening';
 import { S2World } from './scenes/S2World';
 import { S3Battle } from './scenes/S3Battle';
 import { S4Hush, S4Reveal } from './scenes/S4Reveal';
@@ -11,9 +11,9 @@ import { S6Enemies } from './scenes/S6Enemies';
 import { S6Climax } from './scenes/S6Climax';
 import { S7Title, S8PlayNow } from './scenes/S7Title';
 import { Soundtrack } from './Soundtrack';
-import { SceneKey, sceneFrom, sceneLen } from './timing';
+import { INTRO, SceneKey, TOTAL, f, sceneFrom, sceneLen } from './timing';
 
-export const SCENE_LIST: { key: SceneKey; id: string; component: React.FC }[] = [
+export const SCENE_LIST: { key: SceneKey; id: string; component: React.FC<any> }[] = [
   { key: 'opening', id: 'S1-Opening', component: S1Opening },
   { key: 'world', id: 'S2-Enter-The-World', component: S2World },
   { key: 'battle', id: 'S3-Into-Battle', component: S3Battle },
@@ -28,11 +28,17 @@ export const SCENE_LIST: { key: SceneKey; id: string; component: React.FC }[] = 
 
 export const Trailer: React.FC = () => (
   <AbsoluteFill style={{ background: '#000' }}>
-    {SCENE_LIST.map(({ key, id, component: Scene }) => (
-      <Sequence key={key} from={sceneFrom(key)} durationInFrames={sceneLen(key)} name={id} premountFor={60}>
-        <Scene />
-      </Sequence>
-    ))}
-    <Soundtrack />
+    <Sequence durationInFrames={f(INTRO)} name="Team logo card">
+      <TeamCard />
+    </Sequence>
+    {/* everything else, picture and sound, starts after the card */}
+    <Sequence from={f(INTRO)} durationInFrames={TOTAL - f(INTRO)} name="Trailer">
+      {SCENE_LIST.map(({ key, id, component: Scene }) => (
+        <Sequence key={key} from={sceneFrom(key)} durationInFrames={sceneLen(key)} name={id} premountFor={60}>
+          {key === 'opening' ? <S1Opening fromCard /> : <Scene />}
+        </Sequence>
+      ))}
+      <Soundtrack />
+    </Sequence>
   </AbsoluteFill>
 );

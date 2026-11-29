@@ -35,7 +35,7 @@ current one.
 | No. | Title | What is on it | Numbers and their sources |
 | --- | --- | --- | --- |
 | 1 | Title | Game logo over the title art, tagline "Memes are coming for your village.", the Tung Tung Tung Team logo on a dark gold-rimmed card beside "Created by Tung Tung Tung Team", "CSC 3070 Software Engineering" and the four team names (the logo and the three lines are centered as one group between the two cut-outs). | Logo: `docs/branding/Tung_Tung_Tung_Team_Logo.png` (white lettering with black outlines, hence the dark card). |
-| 2 | Trailer | The trailer, embedded in the 16:9 gold frame (shape `TrailerScreen`, video shape `Trailer video`), with a poster frame from 12 s in (the enemy line-up). It plays on click. | 89.13 s, 1920 x 1080, 60 fps: a lighter copy of the final trailer (see "Embedding the trailer"). PowerPoint (COM) reports one embedded movie of 89,131 ms at 1920 x 1080. |
+| 2 | Trailer | The trailer, embedded in the 16:9 gold frame (shape `TrailerScreen`, video shape `Trailer video`), with a poster frame from 8 s in (the enemy crowd on the title art). It plays on click. | 90.13 s, 1920 x 1080, 60 fps: a lighter copy of the final trailer (see "Embedding the trailer"). PowerPoint (COM) reports one embedded movie of 90,134 ms at 1920 x 1080. |
 | 3 | Build a village. Survive the brainrot. | What it is, what it solves, who it is for (three icon rows), and a framed screenshot of a fully built Village Hall 20 village on the whole map. | Audience wording matches the report's Target audience section. |
 | 4 | From plan to v0.15.10 | Scope table: Charter / First commit (MVP) / v0.15.10 for Village Halls, enemy types, building types, levels per building, defenses and traps, heroes, online accounts, automated tests. Subtitle: every addition came from the original backlog (the team's statement). | Charter: `docs/BUILD_CHARTER.md`. First commit: `docs/phase3/MVP_BASELINE.md` (commit be87335: 10 halls, 9 enemies, 14 building types, 275 tests). v0.15.10: counted from `src/config.js` (20 halls, 24 enemies, 24 building types, 11 defenses, 10 merges), `src/logic/achievements.js` (29), `npx vitest run` (89 files, 948 tests, agent-run Nov 29). Matches the report's Table 3. |
 | 5 | Build defenses. Stop the brainrot. | Four enemy cards (red) and four defense cards (green) with cut-outs; credit line for enemy ideas, building ideas and art. | 24 enemy types and 11 defenses and traps: `src/config.js`. |
@@ -103,13 +103,13 @@ overflow and overlap, and decode the QR code from the rendered last slide.
 
 ## Embedding the trailer
 
-The final trailer (`trailer/out/iBTD_Trailer.mp4`: 89.13 s, 1920 x 1080, 60 fps, H.264 CRF 18, AAC 320 kbps, 470 MB) is
+The final trailer (`trailer/out/iBTD_Trailer.mp4`: 90.13 s, 1920 x 1080, 60 fps, H.264 CRF 18, AAC 320 kbps, 470 MB) is
 too heavy to embed, so the deck holds a lighter copy, `trailer/out/iBTD_Trailer_deck.mp4`: the same 1920 x 1080 at 60 fps,
 re-encoded with the repository's `ffmpeg-static` (H.264 High CRF 25, AAC 192 kbps; about 119 MB; the command is at the
 top of `embed_trailer.py`). The full-quality file stays the separate submission video (`submission/iBTD_Trailer.mp4`).
 `embed_trailer.py` finds the shape named `TrailerScreen` on slide 2, adds the MP4 exactly over it with a poster frame
-grabbed at 12 s (the enemy line-up; no game clock on screen), removes the `TrailerHint-*` shapes, and saves; running it
-again replaces the video. PowerPoint (COM) opened the result and reported one embedded movie on slide 2, 89,131 ms long,
+grabbed at the `--poster-at` time (the deck uses 8 s: the enemy crowd on the title art; no game clock on screen), removes the `TrailerHint-*` shapes, and saves; running it
+again replaces the video. PowerPoint (COM) opened the result and reported one embedded movie on slide 2, 90,134 ms long,
 1920 x 1080, and rendered the poster frame inside the gold frame. The video plays on click; set "Start: Automatically" in
 PowerPoint's Playback tab if the team prefers. With the video the deck is about 143 MB (about 23 MB without it, the copy in docs/presentation/). That is over
 GitHub's 100 MB limit for a single file, so the embedded deck cannot be pushed to GitHub as it is (see the final-pass

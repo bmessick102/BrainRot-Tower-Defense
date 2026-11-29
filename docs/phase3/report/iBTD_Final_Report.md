@@ -176,7 +176,7 @@ Brady Messick's requests after the freeze became Kanban cards (FS-01 to FS-03, F
 - **Testing:** a full rerun of the automated tests, browser walkthroughs of the major workflows and edge cases (agent-run), the test summary, and a 130-case manual checklist for the team. A flaky test that timed out on a busy machine was found and fixed.
 - **Cleanup:** a scan of the files and the full git history for secrets (none found), a new Quick start section in the README with install, configuration and deployment steps, and a check that a clean copy installs, tests and builds from the README alone.
 - **Documentation:** the sprint history, the final sprint plan, the user stories, the Kanban board and this report.
-- **Presentation and submission:** the presentation deck with the trailer embedded, the 89-second trailer made from the game's own art, music and recorded gameplay, the live demonstration checklist, and the submission archive, which is included in the submission.
+- **Presentation and submission:** the presentation deck with the trailer embedded, the 90-second trailer made from the game's own art, music and recorded gameplay, the live demonstration checklist, and the submission archive, which is included in the submission.
 
 ### Unfinished work
 
