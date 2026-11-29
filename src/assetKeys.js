@@ -43,6 +43,8 @@ export const buildingKey = (type) => `bld_${type}`;
 export const buildingLevelKey = (type, level) => `bld_${type}_lv${level}`;
 export const buildingDestroyedKey = (type) => `bld_${type}_destroyed`;
 export const enemyKey = (kind) => `enemy_${kind}`;
+// A special enemy's ability icon on its How to Play page (v0.15.8; the 16 pictures installed in v0.15.9: art-source/ui/).
+export const enemyAbilityIconKey = (kind) => `ui_enemy_ability_${kind}`;
 /** A Fuel Station spell's icon art (art-source/spells/ui_spell_<kind>.png), e.g. ui_spell_rage (Karuba Coffee). */
 export const spellArtKey = (kind) => `ui_spell_${kind}`;
 

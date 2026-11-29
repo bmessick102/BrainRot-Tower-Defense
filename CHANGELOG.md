@@ -2,6 +2,27 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.15.9
+
+New ability icons (FS-36): Brady's 16 enemy ability icons and redesigned Brisket Feast, Encore Cloak, Arcane Aegis and
+Drop the Beat icons. No code change in how they're drawn; no save format or database change.
+
+### Changes
+
+- **New ability icons for enemies and heroes** (FS-36, art by Brady, 1254 x 1254 transparent PNGs). The 16
+  `ui_enemy_ability_<kind>.png` went into `art-source/ui/`, and `npm run prepare-art` made the game copies
+  (`public/assets/images/ui/*.webp`, 192 px box like `ui_ability_*`, the v0.15.8 target) and added them to
+  `src/assetManifest.js`; they load with the core pictures (not deferred), so the How to Play ability rows now show
+  them instead of the enemy's picture (the fallback stays for a missing file). New `enemyAbilityIconKey(kind)` in
+  `src/assetKeys.js` (used by `enemyAbility`). `ui_feast_ready`, `ui_encore_ready`, `ui_aegis_ready` (192 px) and
+  `ui_beat_ready` (128 px) were overwritten in `art-source/ui/` and `public/assets/images/ui/` (the old pictures are
+  only in git history). `ensureEncoreTextures` / `ensureAegisTexture` only draw a stand-in when the file is missing,
+  so they use the new art as is; checked in a wave: the hotbar's four slots ready and then used (greyed with their
+  meters empty), the Feast icon over the Brisket King, the Encore icon over the Hatsune Queen and the beat icon over
+  DJ Babyface. (The Locklair Mage has no floating ready icon, as before.) The root drops are recorded in
+  `unused-assets/README.md`. Test: tests/enemyAbilities.test.js checks every icon is in the manifest and not
+  deferred.
+
 ## 0.15.8
 
 Enemy abilities in How to Play (FS-35), a new startup jingle (FS-34), a new Encore Cloak sound for the Hatsune Queen

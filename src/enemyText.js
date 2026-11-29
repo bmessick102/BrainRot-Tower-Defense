@@ -1,4 +1,5 @@
 import { CONFIG } from './config.js';
+import { enemyAbilityIconKey } from './assetKeys.js';
 // Player-facing enemy descriptions shown on the How to Play enemy profiles. Names and stats live in config.js.
 // Keep each to two short sentences so it fits its box.
 export const ENEMY_DESCRIPTIONS = {
@@ -41,8 +42,8 @@ export const ENEMY_CATEGORIES = [
 export const ENEMY_ORDER = ENEMY_CATEGORIES.flatMap((c) => c.kinds);
 
 // ---------- Special abilities (v0.15.8, How to Play) ----------
-// The 16 enemies with a special ability: its name, its icon (ui_enemy_ability_<kind>, art-source/ui/; until that
-// picture exists the page shows the enemy's own picture in the same gold box) and one line on what it does. The
+// The 16 enemies with a special ability: its name, its icon (ui_enemy_ability_<kind>, art-source/ui/, installed in
+// v0.15.9; if one is ever missing the page shows the enemy's own picture in the same gold box) and one line on what it does. The
 // numbers come from CONFIG.enemies, so the text always says what the game does. The 8 plain troops have none.
 const E = (kind) => CONFIG.enemies[kind];
 const pct = (mult) => Math.round((mult - 1) * 100);
@@ -70,5 +71,5 @@ export const ENEMY_ABILITIES = {
 export function enemyAbility(kind) {
   const a = ENEMY_ABILITIES[kind];
   if (!a || !CONFIG.enemies[kind]) return null;
-  return { name: a.name, icon: `ui_enemy_ability_${kind}`, text: a.text(CONFIG.enemies[kind]) };
+  return { name: a.name, icon: enemyAbilityIconKey(kind), text: a.text(CONFIG.enemies[kind]) };
 }

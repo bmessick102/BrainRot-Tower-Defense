@@ -2,6 +2,8 @@
 import { describe, it, expect } from 'vitest';
 import { enemyAbility, ENEMY_ABILITIES, ENEMY_ORDER } from '../src/enemyText.js';
 import { CONFIG } from '../src/config.js';
+import { IMAGE_FILES } from '../src/assetManifest.js';
+import { isDeferredImage } from '../src/assetPlan.js';
 
 const SPECIAL = ['thief', 'breaker', 'babycar', 'toilet', 'balloon', 'pork', 'skeleton', 'vaca', 'yahu', 'lirili', 'patapim', 'bicus', 'frigo', 'bombo', 'quandale', 'grimace'];
 const PLAIN = ['grunt', 'slinger', 'tank', 'bomber', 'shark', 'bones', 'neegy', 'chimp'];
@@ -37,5 +39,14 @@ describe('special enemy abilities (How to Play)', () => {
     expect(enemyAbility('bicus').text).toContain(`${e.bicus.armor} armor`);
     expect(enemyAbility('balloon').text).toContain('Neegies');
     expect(enemyAbility('thief').text).toContain(`${e.thief.preferredDamageMultiplier}x damage`);
+  });
+
+  it('every icon is installed (v0.15.9) and loads with the game, so no enemy picture stands in', () => {
+    for (const k of SPECIAL) {
+      const key = enemyAbility(k).icon;
+      const file = IMAGE_FILES.find((f) => f.key === key);
+      expect(file && file.path).toBe(`assets/images/ui/${key}.webp`);
+      expect(isDeferredImage(key)).toBe(false);
+    }
   });
 });

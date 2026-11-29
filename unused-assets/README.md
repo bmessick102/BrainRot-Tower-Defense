@@ -238,3 +238,10 @@ v0.15.8 drops:
 | --- | --- |
 | `nani-hatsune-miku_MbslAPr.mp3` | `art-source/audio/sfx_queen_encore.mp3` (the Hatsune Queen's Encore Cloak sound, supplied by Brady) |
 | `Intro jingle V2.mp3` | `art-source/audio/music_startup_jingle.mp3` (the startup jingle, replacing the v0.15.0 one; copied as supplied) |
+
+v0.15.9 drops (Brady's icons; moved straight into `art-source/ui/`, so no copy is left here):
+
+| Dropped file | Installed as |
+| --- | --- |
+| `ui_enemy_ability_<kind>.png` (16: babycar, balloon, bicus, bombo, breaker, frigo, grimace, lirili, patapim, pork, quandale, skeleton, thief, toilet, vaca, yahu) | `art-source/ui/ui_enemy_ability_<kind>.png` (the special enemies' ability icons, How to Play) |
+| `ui_feast_ready.png`, `ui_encore_ready.png`, `ui_aegis_ready.png`, `ui_beat_ready.png` | the same names in `art-source/ui/`, replacing the old hero and DJ icons (the old ones are only in git history) |

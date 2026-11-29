@@ -19,8 +19,8 @@ const allEntries = (release) => release.sections.flatMap((s) => s.entries);
 
 export const PATCH_NOTES = {
   release: '0.15',
-  version: '0.15.8',
-  title: "What's New in v0.15.8",
+  version: '0.15.9',
+  title: "What's New in v0.15.9",
   sections: [
     { type: 'feature', entries: [
       { version: '0.15.0', icon: { building: 'cannon', level: 9 }, title: 'Upgrade windows: see the next level before you buy',
@@ -57,6 +57,8 @@ export const PATCH_NOTES = {
         text: 'Shift, Select Row, the buttons for what you\'re carrying, Remove All, Cancel and Save now sit in one straight row just above the hotbar, with the tip on a slim line above. Shift is four small arrows side by side.' },
       { version: '0.15.0', icon: { building: 'townHall', level: 14 }, title: 'New Village Hall and Shake Storage pictures',
         text: 'Village Halls 13 to 20 have new artwork, and Shake Storages have new pictures for Levels 13 to 16.' },
+      { version: '0.15.9', icon: { texture: 'ui_feast_ready' }, title: 'New ability icons for enemies and heroes',
+        text: 'Every enemy ability in How to Play has its own icon now, and Brisket Feast, Encore Cloak, Arcane Aegis and Drop the Beat have new pictures on the ability bar and over the heroes and the DJ booth.' },
       { version: '0.15.8', icon: { enemy: 'quandale' }, title: 'Enemy abilities in How to Play',
         text: 'Every enemy with a special ability now shows it on its How to Play page, like a merged defense\'s: its name, an icon and what it does, with the game\'s real numbers.' },
       { version: '0.15.0', icon: { building: 'rvlab' }, title: 'Bigger RV Lab and How to Play',
