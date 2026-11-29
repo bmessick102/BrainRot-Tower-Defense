@@ -66,7 +66,7 @@ Every player-visible change follows CLAUDE.md: a new patch version (0.15.4 and u
 | FS-10 presentation deck | Done (agent-run): `docs/presentation/Italian_Brainrot_TD_v0.15.10.pptx` (24 slides, the trailer embedded on slide 2; build scripts in `docs/presentation/build/`), copy in `submission/` |
 | FS-11 trailer | Done (agent-run render, approved by Brady): `trailer/out/iBTD_Trailer.mp4` (89.13 s, 1920 x 1080, 60 fps, 470 MB), copied to `submission/` |
 | FS-13 demo checklist | Done (agent-run): `DEMO_CHECKLIST.md` for v0.15.10, with the trailer on slide 2 in the script; the rehearsal is the team's |
-| FS-12 submission ZIP | Done: submission/iBTD_Final_Project.zip, 1,738 MB, built from commit 4830f31 by `scripts/make-submission-zip.mjs` (source, resources, configuration, documentation and the whole .git history); unzipped into a fresh folder, `npm install`, `npm test` (89 files, 948 tests), `npm run build` and the dev server all worked |
+| FS-12 submission ZIP | Done: submission/iBTD_Final_Project.zip, 1,738 MB, built from the final commit of main by `scripts/make-submission-zip.mjs` (source, resources, configuration, documentation and the whole .git history); unzipped into a fresh folder, `npm install`, `npm test` (89 files, 948 tests), `npm run build` and the dev server all worked |
 | FS-14 sprint plan, user stories and Kanban board | In Progress (this document set, kept up to date to the end) |
 | FS-08 repository cleanup and README setup | Testing (agent-run checks in CLEANUP_REPORT.md) |
 | FS-18 one device at a time (v0.15.4) | Testing: done and agent-run checked on the browser-only backend; Brady ran both database updates on the live database; the two-device check on the live site is in the manual checklist (group M) |
