@@ -2,6 +2,21 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.15.11
+
+Credits the Da Baby Car's voice line and the Hatsune Queen's voice effects in the game. No save format or database change.
+
+### Changes
+
+- **"Suge" credit** (`src/credits.js`, Audio section): a second credits line, "Da Baby Car voice line: from 'Suge' by
+  DaBaby (2019)." for `sfx_babycar_voice.mp3`. Also credited in the README, the final report's acknowledgements and the
+  trailer README.
+- **Hatsune Miku credit** (same section): "Hatsune Queen voice effects: Hatsune Miku (Crypton Future Media)." for the
+  Hatsune Queen's voice sounds (her select line and the v0.15.8 Encore Cloak sound).
+- **Credits tab fit** (`SettingsWindow.buildCredits`): two tighter layout tries (`f` 0.74 / 0.7, smaller gaps, starting a
+  little higher, `top`), so the three Audio lines and the Supercell notice stay inside the window on desktop and phone (the
+  last try used to run past the window's bottom margin).
+
 ## 0.15.10
 
 The Arcane Aegis ready icon floats over the Locklair Mage (FS-37). No save format or database change.

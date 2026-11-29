@@ -19,8 +19,8 @@ const allEntries = (release) => release.sections.flatMap((s) => s.entries);
 
 export const PATCH_NOTES = {
   release: '0.15',
-  version: '0.15.10',
-  title: "What's New in v0.15.10",
+  version: '0.15.11',
+  title: "What's New in v0.15.11",
   sections: [
     { type: 'feature', entries: [
       { version: '0.15.0', icon: { building: 'cannon', level: 9 }, title: 'Upgrade windows: see the next level before you buy',
@@ -89,6 +89,8 @@ export const PATCH_NOTES = {
         text: 'The Hatsune Queen\'s Encore Cloak has a new sound. Tapping her or her altar sounds the same as before.' },
       { version: '0.15.5', icon: { texture: 'ui_settings_button' }, title: 'Save and Quit',
         text: 'The pause menu\'s Quit to Title button is now called Save and Quit, because it saves your village before going back to the title screen (except during a wave).' },
+      { version: '0.15.11', icon: { enemy: 'babycar' }, title: 'New audio credits',
+        text: 'The Credits tab now credits the Da Baby Car voice line (from "Suge" by DaBaby, 2019) and the Hatsune Queen voice effects (Hatsune Miku, Crypton Future Media).' },
       { version: '0.15.5', icon: { texture: 'ui_achievement' }, title: 'Team credits for Brady and Nathan',
         text: 'Brady is credited as the creator (concept and design, front-end and back-end design, building and enemy ideas), and Nathan for testing and business analysis (Settings, Credits tab).' },
       { version: '0.15.4', icon: { texture: 'ui_achievement' }, title: 'Updated team credits',

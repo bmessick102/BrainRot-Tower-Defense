@@ -15,7 +15,7 @@ Brady approved the preview:
   470 MB. It opens on a 1-second card (the Tung Tung Tung Team logo on black, silent); the opening scene fades in behind
   the logo, which stays put and fades out as the camera follows the mortar's flyer.
 - Checked: the format with ffprobe; the music's placement in the render's own audio against the source tracks
-  (`scripts/check_sync.py`: every point within 4 ms); the mix's peak (-1.55 dBFS, nothing above -1 dBFS); frames
+  (`scripts/check_sync.py`: every point within 4 ms); the mix's peak (-1.55 dBFS overall, -2.05 dBFS in the boss break; nothing above -1 dBFS); frames
   from every scene, from the logo card and the fade into the opening to the Play Now card; and the end card's QR code, decoded
   from a frame of the video (https://bmessick102.github.io/BrainRot-Tower-Defense/).
 - The presentation deck embeds a lighter copy on its slide 2: `out/iBTD_Trailer_deck.mp4` (same 1920 x 1080 at 60 fps,
@@ -106,7 +106,8 @@ steady gain for its whole run (no ducking; only crossfades and fades): jingle x1
 x0.5, ambience x0.3, then a master trim of x0.76 on everything. Each effect is brought to the music's own loudness in
 its part of the trailer (its loudness while it sounds, active RMS, matched to the music's), or 2-6 dB under it for
 small or busy sounds, with its own peak never above -4.5 dBFS before the master trim. So no effect is louder than
-the music. The rendered mix peaks at about -1.6 dBFS (`scripts/check_sync.py` prints the levels of a render).
+the music, except Da Baby Car's voice line, raised to x0.45 (-6.9 dB, about 2.7 dB above the battle music's
+loudness) because it is the focus of the boss break, where the music itself is in its quiet section. The rendered mix peaks at about -1.6 dBFS (`scripts/check_sync.py` prints the levels of a render).
 
 ## Assets and sounds used, with their sources
 
@@ -126,14 +127,17 @@ for the trailer and the game (below). Nothing comes from outside the project.
   card), `music_attack.mp3`, `ambient_day.mp3`.
 - **Sound effects** (all from `public/assets/audio/`, the game's own; the game credits Supercell and Pixabay for its
   sound effects, see `src/credits.js`): `sfx_mortar_fire`, `sfx_ui_click`, `sfx_mortar_impact`,
-  `sfx_building_placed`, `sfx_upgrade`, `sfx_merge`, `sfx_babycar_voice`, `sfx_hero_feast`, `sfx_queen_select`,
+  `sfx_building_placed`, `sfx_upgrade`, `sfx_merge`, `sfx_babycar_voice` (Da Baby Car's voice line, from "Suge" by
+  DaBaby, 2019), `sfx_hero_feast`, `sfx_queen_select`,
   `sfx_mage_attack`, `sfx_spell_lightning`, `sfx_spell_freeze`, `sfx_beat_drop`, `sfx_enemy_big_hit`, `sfx_coin_collect`,
   `sfx_shake_collect`, `sfx_ability_unlocked`, `sfx_spell_brewed`, `sfx_breaker_blast`, `sfx_toilet_surface`,
   `sfx_balloon_died`, `sfx_pork_call`, `sfx_skeleton_rage`, `sfx_vaca_impact`, `sfx_patapim_quake`,
   `sfx_bicus_armor_break`, `sfx_quandale_dash`; and `sfx_queen_encore` (the Hatsune Queen's Encore Cloak sound,
   supplied by Brady Messick, installed in the game in v0.15.8).
-- **Trailer-only sound:** `trailer/assets/play_now_voice.mp3` (Brady's "Play Now Voice Trailer Sound Effect.mp3"), the "Play Now" voice on the end card,
-  supplied by Brady Messick (copied as `public/game/audio/play_now_voice.mp3`).
+- **Hatsune Queen voice effects** (`sfx_queen_select` and `sfx_queen_encore`): Hatsune Miku (Crypton Future Media).
+- **Trailer-only sound:** `trailer/assets/play_now_voice.mp3` (Brady's "Play Now Voice Trailer Sound Effect.mp3"), the "Play Now" voice on the end card:
+  'Play Now' voice: generated with ElevenLabs text-to-speech, supplied by Brady Messick (copied as
+  `public/game/audio/play_now_voice.mp3`).
 - **Non-game sounds from elsewhere:** none. (The video-shotcraft library's music and sound effects were not used.)
 
 ## Credits on screen

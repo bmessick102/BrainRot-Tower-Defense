@@ -434,6 +434,8 @@ The game's Credits tab lists these third-party resources:
 - **Pixabay:** sound effects (pixabay.com).
 - **ChatGPT:** AI-generated images.
 - **Menu music:** "Bomboclat Wallahi" by TR3N TEN (produced by Tren Tenovic).
+- **Da Baby Car voice line:** from "Suge" by DaBaby (2019).
+- **Hatsune Queen voice effects:** Hatsune Miku (Crypton Future Media).
 - **Font:** Lilita One by Juan Montoreano, under the SIL Open Font License.
 - **Engine:** made with Phaser.
 

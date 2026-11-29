@@ -150,7 +150,8 @@ export class SettingsWindow {
    */
   buildCredits() {
     const fits = [
-      { f: 1, g: 1 }, { f: 1, g: 0.7 }, { f: 0.95, g: 0.55 }, { f: 0.9, g: 0.45 }, { f: 0.84, g: 0.35 }, { f: 0.78, g: 0.25 }
+      { f: 1, g: 1 }, { f: 1, g: 0.7 }, { f: 0.95, g: 0.55 }, { f: 0.9, g: 0.45 }, { f: 0.84, g: 0.35 }, { f: 0.78, g: 0.25 },
+      { f: 0.74, g: 0.12, top: 5 }, { f: 0.7, g: 0, top: 18 } // (v0.15.11: three audio lines) a little higher, gaps closed
     ];
     const limit = this.py + H - 16;
     for (let i = 0; i < fits.length; i++) {
@@ -161,11 +162,11 @@ export class SettingsWindow {
   }
 
   /** One try at the credits layout: f scales the text, g the gaps. Returns the objects and their bottom edge. */
-  layoutCredits({ f, g }) {
+  layoutCredits({ f, g, top = 0 }) {
     const s = this.scene, cx = VIEW.width / 2, objs = [];
     const size = (n) => Math.max(11, Math.round(n * f)), gap = (n) => Math.round(n * g);
     const text = (x, y, str, style) => { const t = s.add.text(x, y, str, style); objs.push(t); return t; };
-    let y = this.py + 126;
+    let y = this.py + 126 - top; // `top`: the tightest tries start a little closer to the tabs
     const title = text(cx, y, 'Italian Brainrot Tower Defense', bodyStyle(size(21), COLORS.inkAccent)).setOrigin(0.5, 0);
     y += title.height + gap(8);
 

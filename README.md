@@ -615,4 +615,4 @@ Logged in, each village's save and checkpoint live in Supabase (`bases` table) w
 | Cole Martin | Game art, sound effects, UI/UX |
 | Nathan DiCarlo | Testing and business analysis (Jira) |
 
-Third-party credits (Supercell for inspiration and sound effects, Pixabay sound effects, ChatGPT-generated images, the Lilita One font, Phaser, and the menu music "Bomboclat Wallahi" by TR3N TEN) are in [src/credits.js](src/credits.js), shown in the game's Credits tab.
+Third-party credits (Supercell for inspiration and sound effects, Pixabay sound effects, ChatGPT-generated images, the Lilita One font, Phaser, the menu music "Bomboclat Wallahi" by TR3N TEN, the Da Baby Car voice line from "Suge" by DaBaby (2019), and the Hatsune Queen's voice effects (Hatsune Miku, Crypton Future Media)) are in [src/credits.js](src/credits.js), shown in the game's Credits tab.

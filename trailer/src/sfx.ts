@@ -64,7 +64,7 @@ export const SFX: Cue[] = [
   cue('Bitcoin collected', 'sfx_coin_collect.mp3', ct(R.collect, CLIP_FRAMES.mineTap), T.battle),
   cue('Shakes collected', 'sfx_shake_collect.mp3', ct(R.collect, CLIP_FRAMES.collectorTap), T.battle),
   // the break: Da Baby Car's own voice line, cut right after its last bass hit, where the music drops back in
-  cue('Da Baby Car voice line', 'sfx_babycar_voice.mp3', BABYCAR.start + 0.714, T.battle + 1, { cut: BABYCAR.cut, fade: BABYCAR.cut - BABYCAR.lastBassHit - 0.05 }),
+  cue('Da Baby Car voice line', 'sfx_babycar_voice.mp3', BABYCAR.start + 0.714, T.battle + 5, { cut: BABYCAR.cut, fade: BABYCAR.cut - BABYCAR.lastBassHit - 0.05 }),
   // the drop
   cue('The drop: Da Baby Car crashes in', 'sfx_mortar_impact.mp3', A.boss, T.under),
   cue('RV Lab: Research', 'sfx_ui_click.mp3', ct(A.rvlab, 15), T.under),

@@ -21,7 +21,11 @@ export const CREDITS_SECTIONS = [
       { name: 'Supercell', role: 'Sound effects' },
       { name: 'Pixabay', role: 'Sound effects (pixabay.com)' }
     ],
-    lines: ["Menu Music: 'Bomboclat Wallahi' by TR3N TEN (Produced by Tren Tenovic)."]
+    lines: [
+      "Menu Music: 'Bomboclat Wallahi' by TR3N TEN (Produced by Tren Tenovic).",
+      "Da Baby Car voice line: from 'Suge' by DaBaby (2019).",
+      "Hatsune Queen voice effects: Hatsune Miku (Crypton Future Media)."
+    ]
   },
   {
     title: 'Assets',
