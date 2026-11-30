@@ -22,6 +22,23 @@ Brady approved the preview:
   offline backup (`submission/iBTD_Trailer.mp4`). `docs/presentation/build/embed_trailer.py` is an optional leftover from an
   earlier draft that embedded a lighter copy.
 
+## Shot list (times in the finished video)
+
+| Time (s) | Scene | What's on screen |
+| --- | --- | --- |
+| 0 - 1.0 | Team logo card | The Tung Tung Tung Team logo on black (silent) |
+| 1.0 - 5.1 | S1 Opening | The V2 jingle; the title world before dawn; the logo stays as the scene fades in; the mortar fires on the jingle's hit and the camera follows its flyer |
+| 5.1 - 9.8 | S2 Enter the world | The title screen rebuilt: a wide dolly ("Welcome to the village"), then the enemy crowd with name plates on the beat |
+| 9.8 - 13.0 | S2 The title-screen characters | Litman, Gandolf, Locklair and the Blade Gnome pop in one per beat (9.85, 10.2, 10.55, 10.9 s), each with its name and a line from the game's building text (Litman Mortar, Gandolf Tower, Locklair Tower, Villager House) and its own game sound |
+| 13.0 - 16.2 | S3 Into battle | The START GAME button pressed; the recorded countdown; "DEFEND THE VILLAGE" |
+| 16.2 - 31.9 | S4 Gameplay reveal | Recorded: build (Edit Mode), upgrade a defense, upgrade the Village Hall, merge, collect Bitcoin and Shakes, the gnomes at work, defend |
+| 31.9 - 35.7 | Boss break | Da Baby Car in slow motion, "BOSS WAVE", its voice line |
+| 35.7 - 53.9 | S5 Action | The drop; the RV Lab; Brisket Feast, Encore Cloak, Arcane Aegis; the Fuel Station; two spells; Drop the Beat; night raids |
+| 53.9 - 72.9 | S6 Enemies | The 8 normal enemies on one screen, then the 16 special ones in four split screens, each with its recorded ability, icon and line |
+| 72.9 - 80.2 | S7 Climax | The Great Pyramid of Rah close up, "HOLD THE LINE", the pull-out at 4x |
+| 80.2 - 85.1 | S8 Title reveal | The jingle again; the logo drop on its notes; "Created by Tung Tung Tung Team" |
+| 85.1 - 90.1 | S9 Play Now | The "Play Now" voice, the address, the QR code, the credits |
+
 ## Preview and edit
 
 ```bash
@@ -128,13 +145,13 @@ for the trailer and the game (below). Nothing comes from outside the project.
 - **Sound effects** (all from `public/assets/audio/`, the game's own; the game credits Supercell and Pixabay for its
   sound effects, see `src/credits.js`): `sfx_mortar_fire`, `sfx_ui_click`, `sfx_mortar_impact`,
   `sfx_building_placed`, `sfx_upgrade`, `sfx_merge`, `sfx_babycar_voice` (Da Baby Car's voice line, from "Suge" by
-  DaBaby, 2019), `sfx_hero_feast`, `sfx_queen_select`,
+  DaBaby, 2019), `sfx_hero_feast`, `sfx_wizard_voice_1` (Gandolf's voice), `sfx_arrow_fire`,
   `sfx_mage_attack`, `sfx_spell_lightning`, `sfx_spell_freeze`, `sfx_beat_drop`, `sfx_enemy_big_hit`, `sfx_coin_collect`,
   `sfx_shake_collect`, `sfx_ability_unlocked`, `sfx_spell_brewed`, `sfx_breaker_blast`, `sfx_toilet_surface`,
   `sfx_balloon_died`, `sfx_pork_call`, `sfx_skeleton_rage`, `sfx_vaca_impact`, `sfx_patapim_quake`,
   `sfx_bicus_armor_break`, `sfx_quandale_dash`; and `sfx_queen_encore` (the Hatsune Queen's Encore Cloak sound,
   supplied by Brady Messick, installed in the game in v0.15.8).
-- **Hatsune Queen voice effects** (`sfx_queen_select` and `sfx_queen_encore`): Hatsune Miku (Crypton Future Media).
+- **Hatsune Queen voice effects** (`sfx_queen_encore`, her Encore Cloak shot): Hatsune Miku (Crypton Future Media).
 - **Trailer-only sound:** `trailer/assets/play_now_voice.mp3` (Brady's "Play Now Voice Trailer Sound Effect.mp3"), the "Play Now" voice on the end card:
   'Play Now' voice: generated with ElevenLabs text-to-speech, supplied by Brady Messick (copied as
   `public/game/audio/play_now_voice.mp3`).

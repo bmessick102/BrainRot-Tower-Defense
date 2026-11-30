@@ -47,8 +47,11 @@ const TILE_SFX: Record<string, string> = {
 export const SFX: Cue[] = [
   // opening: the mortar fires on the jingle's hit (well under the jingle)
   cue('Mortar fires (opening)', 'sfx_mortar_fire.mp3', JINGLE.hit, T.jingle - 6),
-  // the Hatsune Queen steps in (her in-game interact sound), under the title theme
-  cue('Hatsune Queen steps in', 'sfx_queen_select.mp3', TITLE_BEATS[15] + 0.1, T.title - 3),
+  // the four title-screen characters step in (scene 2), each with its own game sound, under the title theme
+  cue('Litman steps in (the mortar fires)', 'sfx_mortar_fire.mp3', TITLE_BEATS[13] + 0.05, T.title - 3),
+  cue('Gandolf steps in (his voice)', 'sfx_wizard_voice_1.mp3', TITLE_BEATS[14] + 0.05, T.title - 2),
+  cue('Locklair steps in (an arrow)', 'sfx_arrow_fire.mp3', TITLE_BEATS[15] + 0.05, T.title - 3),
+  cue('Blade Gnome steps in (Bitcoin collected)', 'sfx_coin_collect.mp3', TITLE_BEATS[16] + 0.05, T.title - 3),
   // into battle
   cue('START GAME pressed', 'sfx_ui_click.mp3', SCENES.battle[0] + 0.58, T.title),
   cue('Village: first hit', 'sfx_mortar_impact.mp3', SCENES.battle[0] + 2.12, T.under),

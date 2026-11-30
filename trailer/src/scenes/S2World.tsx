@@ -5,7 +5,7 @@ import { AbsoluteFill, Img, interpolate, Sequence, useCurrentFrame } from 'remot
 import { TitleWorld, Cam } from '../components/TitleWorld';
 import { Embers, Flash, Vignette } from '../components/fx';
 import { NamePlate, g, GameText } from '../components/ui';
-import { C, E, clamp } from '../theme';
+import { C, E, clamp, gameText } from '../theme';
 import { FPS, H, SCENES, TITLE_BEATS, W, f } from '../timing';
 
 const START = SCENES.world[0];
@@ -29,7 +29,7 @@ export const S2World: React.FC = () => {
       <Sequence durationInFrames={CROWD_END} name="World + crowd">
         <WorldShots />
       </Sequence>
-      <Sequence from={CROWD_END} durationInFrames={HEROES_END - CROWD_END} name="Heroes">
+      <Sequence from={CROWD_END} durationInFrames={HEROES_END - CROWD_END} name="Title-screen characters">
         <Heroes />
       </Sequence>
       <Flash at={0} len={12} peak={0.5} />
@@ -74,13 +74,18 @@ const WorldShots: React.FC = () => {
   );
 };
 
-const HEROES = [
-  { src: 'heroes/hero_brisket.png', name: 'Brisket King', h: 560, x: 470, t: TITLE_BEATS[13] },
-  { src: 'heroes/hero_queen.png', name: 'Hatsune Queen', h: 560, x: 960, t: TITLE_BEATS[15] },
-  { src: 'heroes/bld_mageAltar_lv5.png', name: 'Locklair Mage', h: 600, x: 1450, t: TITLE_BEATS[17] }
+/** The four characters of the game's title screen, each with a line from the game's own description of its building
+ *  (src/buildingText.js): Litman (the man the Litman Mortar fires), Gandolf (Gandolf Tower), Locklair (Locklair Tower)
+ *  and the Blade Gnome (the worker gnome; Villager House). They step in one per beat of the title theme. */
+export const CREW = [
+  { src: 'title/title_flyer_pose.png', name: 'Litman', line: 'Litman Mortar: lobs shells that splash ground enemies far away.', h: 380, x: 300, t: TITLE_BEATS[13] },
+  { src: 'title/title_wizard.png', name: 'Gandolf', line: 'Gandolf Tower: throws fireballs that burst on impact.', h: 520, x: 745, t: TITLE_BEATS[14] },
+  { src: 'title/title_archer.png', name: 'Locklair', line: 'Locklair Tower: shoots fast arrows at ground and air enemies.', h: 470, x: 1185, t: TITLE_BEATS[15] },
+  { src: 'title/villager_gnome.png', name: 'Blade Gnome', line: 'Mines extra Bitcoin by day and repairs buildings during attacks.', h: 470, x: 1620, t: TITLE_BEATS[16] }
 ];
 
-/** The three heroes step in one by one on the beat, over the title landscape (soft focus), each with its name. */
+/** The title-screen characters step in one by one on the beat, over the title landscape (soft focus), each with its name
+ *  and its line. */
 const Heroes: React.FC = () => {
   const frame = useCurrentFrame();
   const base = f(TITLE_BEATS[13]);
@@ -92,24 +97,27 @@ const Heroes: React.FC = () => {
         <Img src={g('title/title_bg.png')} style={{ position: 'absolute', inset: -40, width: W + 80, height: H + 80, filter: 'blur(7px) brightness(0.62) saturate(1.1)' }} />
         <AbsoluteFill style={{ background: 'radial-gradient(ellipse at 50% 85%, rgba(255,214,120,0.35), transparent 60%)' }} />
         <Embers count={50} seed="hero" />
-        {HEROES.map((h, i) => {
+        {CREW.map((h, i) => {
           const t = frame - (f(h.t) - base);
           if (t < 0) return null;
           const y = interpolate(t, [0, 16], [140, 0], { ...clamp, easing: E.punch });
           const s = interpolate(t, [0, 10, 18], [0.7, 1.05, 1], { ...clamp, easing: E.punch });
           const breathe = 1 + 0.025 * (0.5 - 0.5 * Math.cos((frame / (1.3 * FPS)) * Math.PI * 2 + i));
+          const bob = i === 0 ? Math.sin((frame / (1.5 * FPS)) * Math.PI) * 10 : 0; // Litman hovers, as on the title screen
+          const foot = i === 0 ? 760 : 820;
           return (
             <React.Fragment key={h.name}>
-              <div style={{ position: 'absolute', left: h.x - 230, top: 880, width: 460, height: 60, borderRadius: '50%', background: 'radial-gradient(rgba(0,0,0,0.55), transparent 70%)', opacity: interpolate(t, [0, 10], [0, 1], clamp) }} />
-              <Img src={g(h.src)} style={{ position: 'absolute', left: h.x, top: 905 - h.h + y, height: h.h, translate: '-50% 0', scale: `${s} ${s * breathe}`, transformOrigin: '50% 100%',
+              <div style={{ position: 'absolute', left: h.x - 190, top: 800, width: 380, height: 50, borderRadius: '50%', background: 'radial-gradient(rgba(0,0,0,0.55), transparent 70%)', opacity: interpolate(t, [0, 10], [0, 1], clamp) }} />
+              <Img src={g(h.src)} style={{ position: 'absolute', left: h.x, top: foot - h.h + y + bob, height: h.h, translate: '-50% 0', scale: `${s} ${s * breathe}`, transformOrigin: '50% 100%',
                 opacity: interpolate(t, [0, 5], [0, 1], clamp), filter: 'drop-shadow(0 0 30px rgba(255,220,140,0.35))' }} />
-              <NamePlate name={h.name} at={f(h.t) - base + 6} x={h.x} y={930} size={54} anchor="center" />
+              <NamePlate name={h.name} at={f(h.t) - base + 4} x={h.x} y={840} size={50} anchor="center" />
+              <div style={{ position: 'absolute', left: h.x - 200, top: 935, width: 400, display: 'flex', justifyContent: 'center',
+                opacity: interpolate(t, [10, 18], [0, 1], clamp) }}>
+                <div style={{ ...gameText(27, C.gold), whiteSpace: 'normal', textAlign: 'center', lineHeight: 1.15 }}>{h.line}</div>
+              </div>
             </React.Fragment>
           );
         })}
-        <div style={{ position: 'absolute', left: 0, right: 0, top: 80, display: 'flex', justifyContent: 'center', opacity: interpolate(frame, [0, 10], [0, 1], clamp) }}>
-          <GameText size={72} color={C.gold}>Heroes</GameText>
-        </div>
         <Vignette strength={0.6} />
       </AbsoluteFill>
     </AbsoluteFill>

@@ -41,6 +41,13 @@
   "soundEnd": 1.0006,
   "activeRmsDb": -17.95
  },
+ "sfx_arrow_fire.mp3": {
+  "duration": 1.0449,
+  "onset": 0.1625,
+  "peakDb": -0.89,
+  "soundEnd": 0.3664,
+  "activeRmsDb": -18.22
+ },
  "sfx_babycar_voice.mp3": {
   "duration": 4.2841,
   "onset": 0.714,
@@ -264,5 +271,12 @@
   "peakDb": -3.65,
   "soundEnd": 2.427,
   "activeRmsDb": -20.24
+ },
+ "sfx_wizard_voice_1.mp3": {
+  "duration": 1.04,
+  "onset": 0.1625,
+  "peakDb": -1.74,
+  "soundEnd": 1.0389,
+  "activeRmsDb": -17.44
  }
 }
