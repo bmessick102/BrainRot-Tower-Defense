@@ -9,7 +9,7 @@
 import META from './audioMeta.json';
 import { HIGHLIGHT_PAIRS, MERGES } from './enemies';
 import { MUSIC_RMS } from './levels';
-import { BABYCAR, CLIP_FRAMES, FPS, JINGLE, SCENES, SHOTS, TITLE_BEATS, beatsIn, f, secondBeat } from './timing';
+import { BABYCAR, CLIP_FRAMES, FPS, JINGLE, MERGE_IMPACTS, REVEAL_FROM as FROM, SCENES, SHOTS, TITLE_BEATS, beatsIn, f, secondBeat } from './timing';
 
 export type Cue = { name: string; src: string; at: number; from: number; len: number; volume: number; fadeOut: number; target: number; soundEnd: number };
 type Meta = { duration: number; onset: number; peakDb: number; soundEnd: number; activeRmsDb: number };
@@ -20,16 +20,19 @@ export const PEAK_CAP = -4.5;
 
 /**
  * A cue whose first hit lands at trailer time `at`. `target`: the loudness it is brought to (dB, active RMS);
- * `cut`: seconds into the file where it stops (with a `fade`-second fade), else it plays to its end.
+ * `cut`: seconds into the file where it stops (with a `fade`-second fade), else it plays to its end. `hit`: line up this
+ * point of the file (its impact, s) on `at` instead of its first onset.
  */
-const cue = (name: string, src: string, at: number, target: number, { cut, fade = 0 }: { cut?: number; fade?: number } = {}): Cue => {
+const cue = (name: string, src: string, at: number, target: number, { cut, fade = 0, hit }: { cut?: number; fade?: number; hit?: number } = {}): Cue => {
   const m = meta[src];
   if (!m) throw new Error('no audio meta for ' + src + ' (run scripts/measure_audio.py)');
-  const start = at - m.onset;
+  const start = at - (hit ?? m.onset); // `hit`: the file's impact (s), when it is not its first onset
   const volume = Math.min(Math.pow(10, (target - m.activeRmsDb) / 20), Math.pow(10, (PEAK_CAP - m.peakDb) / 20));
   const len = cut ? Math.round(cut * FPS) : Math.ceil(m.duration * FPS) + 2;
   return { name, src, at, from: f(start), len, volume, fadeOut: Math.round(fade * FPS), target, soundEnd: start + (cut ?? m.soundEnd) };
 };
+/** sfx_merge.mp3's impact: its strongest transient (onset-strength peak), 0.226 s in (its swell peaks later, at 0.57 s). */
+const MERGE_HIT = 0.226;
 /** Trailer time of frame `fr` of a clip that starts at shot time t0 with `from` frames trimmed. */
 const ct = (t0: number, fr: number, from = 0) => t0 + (fr - from) / FPS;
 
@@ -56,16 +59,18 @@ export const SFX: Cue[] = [
   cue('START GAME pressed', 'sfx_ui_click.mp3', SCENES.battle[0] + 0.58, T.title),
   cue('Village: first hit', 'sfx_mortar_impact.mp3', SCENES.battle[0] + 2.12, T.under),
   // gameplay reveal (clip frames from the capture sessions)
-  cue('Edit Mode: building dropped', 'sfx_building_placed.mp3', ct(R.build, CLIP_FRAMES.editDrop), T.battle),
-  cue('Upgrade button', 'sfx_ui_click.mp3', ct(R.upgrade, 12), T.under),
-  cue('Defense upgraded', 'sfx_upgrade.mp3', ct(R.upgrade, CLIP_FRAMES.upgradeBuy), T.battle),
+  cue('Edit Mode: building dropped', 'sfx_building_placed.mp3', ct(R.build, CLIP_FRAMES.editDrop, FROM.build), T.battle),
+  cue('Defense upgraded', 'sfx_upgrade.mp3', ct(R.upgrade, CLIP_FRAMES.upgradeBuy, FROM.upgrade), T.battle),
   cue('Village Hall: Upgrade button', 'sfx_ui_click.mp3', ct(R.hall, 12), T.under),
   cue('Village Hall upgraded', 'sfx_upgrade.mp3', ct(R.hall, CLIP_FRAMES.hallBuy), T.battle),
-  cue('Shop button', 'sfx_ui_click.mp3', ct(R.shop, CLIP_FRAMES.shopTap), T.under),
-  cue('Shop: Cannon card picked', 'sfx_ui_click.mp3', ct(R.shop, CLIP_FRAMES.cardTap), T.under),
-  cue('Shop: new Cannon placed (the game buy sound)', 'sfx_upgrade.mp3', ct(R.shop, CLIP_FRAMES.shopPlaced), T.battle),
-  cue('Bitcoin collected', 'sfx_coin_collect.mp3', ct(R.collect, CLIP_FRAMES.mineTap), T.battle),
-  cue('Shakes collected', 'sfx_shake_collect.mp3', ct(R.collect, CLIP_FRAMES.collectorTap), T.battle),
+  cue('Shop button', 'sfx_ui_click.mp3', ct(R.shop, CLIP_FRAMES.shopTap, FROM.shop), T.under),
+  cue('Shop: Cannon card picked', 'sfx_ui_click.mp3', ct(R.shop, CLIP_FRAMES.cardTap, FROM.shop), T.under),
+  cue('Shop: new Cannon placed (the game buy sound)', 'sfx_upgrade.mp3', ct(R.shop, CLIP_FRAMES.shopPlaced, FROM.shop), T.battle),
+  cue('Bitcoin collected', 'sfx_coin_collect.mp3', ct(R.collect, CLIP_FRAMES.mineTap, FROM.collect), T.battle),
+  cue('Shakes collected', 'sfx_shake_collect.mp3', ct(R.collect, CLIP_FRAMES.collectorTap, FROM.collect), T.battle),
+  // rank up: wave 160 cleared: the game plays its wave-clear fanfare and the toast's achievement chime together
+  cue('Rank up: wave 160 cleared (fanfare)', 'sfx_wave_clear.mp3', ct(R.rankup, CLIP_FRAMES.waveCleared, FROM.rankup), T.battle - 1.5),
+  cue('Rank up: "New league!" toast', 'sfx_achievement.mp3', ct(R.rankup, CLIP_FRAMES.waveCleared, FROM.rankup), T.battle - 6),
   // the break: Da Baby Car's own voice line, cut right after its last bass hit, where the music drops back in
   cue('Da Baby Car voice line', 'sfx_babycar_voice.mp3', BABYCAR.start + 0.714, T.battle + 5, { cut: BABYCAR.cut, fade: BABYCAR.cut - BABYCAR.lastBassHit - 0.05 }),
   // the drop
@@ -82,13 +87,13 @@ export const SFX: Cue[] = [
   cue('Lightning Strike', 'sfx_spell_lightning.mp3', ct(A.lightning, CLIP_FRAMES.lightning, CLIP_FRAMES.lightning - 10), T.battle),
   cue('Ice Bag: Freeze', 'sfx_spell_freeze.mp3', ct(A.freeze, CLIP_FRAMES.freeze, CLIP_FRAMES.freeze - 8), T.battle),
   cue('Drop the Beat', 'sfx_beat_drop.mp3', heroHit(A.dj, A.night), T.battle),
-  // the 5 wave enemies pop in on the beat (soft)
-  ...beatsIn(EN.normal, EN.merge1).slice(0, 5).map((b, i) => cue(`Enemy pops in ${i + 1}/5`, 'sfx_enemy_big_hit.mp3', b + 2 / FPS, T.under - 2)),
-  // MERGE YOUR TOWERS: the game's merge sound on each merge's flash (S6Enemies: the first on the shot's 2nd beat, the
-  // next two 14 frames into their shots; each grid tile flashes 14 frames after it pops, 1 frame after its beat)
-  ...[[EN.merge1, EN.merge2], [EN.merge2, EN.merge3], [EN.merge3, EN.grid]].map(([t0, t1], i) =>
-    cue(`Merge ${i + 1}: ${MERGES[i].name}`, 'sfx_merge.mp3', i === 0 ? t0 + secondBeat(t0, t1) / FPS : t0 + 14 / FPS, T.battle - 2)),
-  ...beatsIn(EN.grid, EN.pair1).slice(0, 7).map((b, i) => cue(`Merge ${i + 4}: ${MERGES[i + 3].name} (grid)`, 'sfx_merge.mp3', b + 15 / FPS, T.under - 4)),
+  // the 8 wave enemies pop in on the beat (soft)
+  ...beatsIn(EN.normal, EN.merge1).slice(0, 8).map((b, i) => cue(`Enemy pops in ${i + 1}/8`, 'sfx_enemy_big_hit.mp3', b + 2 / FPS, T.under - 2)),
+  // MERGE YOUR TOWERS: the 3 full-screen merges: the game's merge sound with its impact (MERGE_HIT, its strongest
+  // transient) on the strong beat the merge flash lands on (MERGE_IMPACTS); the 7 grid tiles: the enemy pop sound as
+  // each pops in, like the wave-enemy cards (S6Enemies: a tile pops 1 frame after its beat)
+  ...MERGE_IMPACTS.map((t, i) => cue(`Merge ${i + 1}: ${MERGES[i].name}`, 'sfx_merge.mp3', t, T.battle - 2, { hit: MERGE_HIT })),
+  ...beatsIn(EN.grid, EN.pair1).slice(0, 7).map((b, i) => cue(`Merge ${i + 4} pops in: ${MERGES[i + 3].name} (grid)`, 'sfx_enemy_big_hit.mp3', b + 1 / FPS, T.under - 2)),
   // the special-enemy pairs: as each panel pops in, its own sound from the game where it has one
   ...[[EN.pair1, EN.pair2], [EN.pair2, EN.pair3], [EN.pair3, EN.end]].flatMap(([t0, t1], q) => {
     const beats = beatsIn(t0, t1);

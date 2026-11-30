@@ -1,5 +1,5 @@
 // The enemies and merges shown in scene 6 (names are the game's src/config.js `name`).
-// - The 5 wave enemies: a short line from each one's How to Play description (ENEMY_DESCRIPTIONS, src/enemyText.js).
+// - The 8 wave enemies: a short line from each one's How to Play description (ENEMY_DESCRIPTIONS, src/enemyText.js).
 //   (The Skeleton, the Neegy and Chimpanzini Bananini are left out: other enemies spawn them.)
 // - The 10 merges: config.merges name, ability and ability icon; each recorded merging in the game (h_merge_<type>.mp4).
 // - 6 special enemies in 3 pairs: the ability line from docs/phase3/team/enemy-ability-icon-prompts.md ("Ability (as in
@@ -11,7 +11,10 @@ export const NORMAL_ENEMIES: Enemy[] = [
   { kind: 'slinger', name: 'Cappuccino Assasino', line: 'Stays back and throws stones at buildings.' },
   { kind: 'tank', name: 'Tripi Tropi Tropi Tripa', line: 'A slow, armored brute with lots of health.' },
   { kind: 'bomber', name: 'Bombadillo Crocadillo', line: 'Flies over walls and drops bombs.' },
-  { kind: 'shark', name: 'Tralalero Tralala', line: 'A fast runner that jumps over walls.' }
+  { kind: 'shark', name: 'Tralalero Tralala', line: 'A fast runner that jumps over walls.' },
+  { kind: 'bombo', name: 'Bombombini Gusini', line: 'Breathes fire on a building; the flames scorch the ones next to it.' },
+  { kind: 'balloon', name: 'Neegy Balloon', line: 'Floats over walls, dropping Neegies on your air defenses.' },
+  { kind: 'vaca', name: 'La Vaca Saturno', line: 'Throws boulders that bounce on behind the target.' }
 ];
 
 /** The 10 merges (all of config.merges): the type, the merged name, its ability and the ability's icon. The first

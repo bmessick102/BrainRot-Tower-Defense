@@ -55,7 +55,7 @@ for (const s of ['sfx_mortar_fire', 'sfx_mortar_impact', 'sfx_ui_click', 'sfx_up
   'sfx_hero_feast', 'sfx_spell_lightning', 'sfx_spell_freeze', 'sfx_beat_drop', 'sfx_enemy_big_hit', 'sfx_mage_attack',
   'sfx_coin_collect', 'sfx_shake_collect', 'sfx_shark_voice', 'sfx_lirili_voice', 'sfx_pork_call', 'sfx_balloon_died', 'sfx_spell_brewed',
   'sfx_ability_unlocked', 'sfx_bicus_armor_break', 'sfx_quandale_dash', 'sfx_patapim_quake', 'sfx_toilet_surface', 'sfx_skeleton_rage',
-  'sfx_vaca_impact', 'sfx_enemy_frozen', 'sfx_grunt_voice', 'sfx_wizard_voice_1', 'sfx_arrow_fire', 'sfx_guide_message', 'sfx_bomber_bomb_impact']) {
+  'sfx_vaca_impact', 'sfx_enemy_frozen', 'sfx_grunt_voice', 'sfx_wizard_voice_1', 'sfx_arrow_fire', 'sfx_guide_message', 'sfx_bomber_bomb_impact', 'sfx_wave_clear', 'sfx_achievement']) {
   FILES.push([`public/assets/audio/${s}.mp3`, `audio/${s}.mp3`]);
 }
 FILES.push(['public/assets/audio/sfx_breaker_blast.ogg', 'audio/sfx_breaker_blast.ogg']);

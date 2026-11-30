@@ -1,5 +1,5 @@
 // Scene 6 (53.4 - 72.4 s in trailer time, attack music):
-// 1. the 5 wave enemies on one screen, popping in one per beat with a short line each;
+// 1. the 8 wave enemies on one screen (two rows of four), popping in one per beat with a short line each;
 // 2. MERGE YOUR TOWERS: all 10 merges recorded in the game (h_merge_<type>.mp4: the partner tapped, the flash, the
 //    merged giant), the first three full screen with the merged name and its ability, then the other seven in a grid,
 //    one per beat;
@@ -12,7 +12,7 @@ import { Embers, Flash, Vignette } from '../components/fx';
 import { Clip, g, GameText } from '../components/ui';
 import { HIGHLIGHT_PAIRS, Highlight, MERGES, Merge, NORMAL_ENEMIES, Enemy } from '../enemies';
 import { C, E, clamp, gameText } from '../theme';
-import { CLIP_FRAMES, FPS, SCENES, SHOTS, beatsIn, f } from '../timing';
+import { CLIP_FRAMES, FPS, MERGE_IMPACTS, SCENES, SHOTS, beatsIn, f } from '../timing';
 
 const START = SCENES.enemies[0];
 const lf = (t: number) => f(t) - f(START);
@@ -23,14 +23,14 @@ const beatFrames = (t0: number, t1: number) => beatsIn(t0, t1).map((b) => f(b) -
 /** Every h_merge clip is 130 frames, the partner tapped on frame CLIP_FRAMES.mergeTap. */
 const MERGE_CLIP_LEN = 130;
 
-/** One of the 5 wave enemies: picture, name, line. */
+/** One of the 8 wave enemies: picture, name, line. */
 const Card: React.FC<{ e: Enemy; at: number; x: number; y: number; i: number }> = ({ e, at, x, y, i }) => {
   const frame = useCurrentFrame();
   const t = frame - at;
   if (t < 0) return null;
   const pop = interpolate(t, [0, 14], [0.3, 1], { ...clamp, easing: E.backOut });
   const bob = Math.sin(((frame + i * 17) / FPS) * Math.PI * 0.9) * 5;
-  const w = 430, h = 390;
+  const w = 435, h = 390;
   return (
     <div style={{ position: 'absolute', left: x - w / 2, top: y, width: w, height: h, opacity: interpolate(t, [0, 5], [0, 1], clamp) }}>
       <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 150, borderRadius: 20, border: `5px solid ${C.frame}`,
@@ -49,11 +49,11 @@ const Card: React.FC<{ e: Enemy; at: number; x: number; y: number; i: number }> 
   );
 };
 
-/** The 5 wave enemies: three on top, two under them. */
+/** The 8 wave enemies: two rows of four. */
 const NormalSlide: React.FC<{ len: number; beats: number[] }> = ({ len, beats }) => {
   const frame = useCurrentFrame();
   const head = interpolate(frame, [0, 12], [0, 1], { ...clamp, easing: E.punch });
-  const pos = [[960 - 445, 175], [960, 175], [960 + 445, 175], [960 - 222, 610], [960 + 222, 610]];
+  const pos = NORMAL_ENEMIES.map((_, i) => [960 + ((i % 4) - 1.5) * 455, 165 + Math.floor(i / 4) * 445]);
   return (
     <AbsoluteFill>
       <Clip name="b_front2" from={10} len={len} z0={1.12} z1={1.04} grade="brightness(0.38) saturate(0.7) blur(4px)" />
@@ -219,12 +219,12 @@ export const S6Enemies: React.FC = () => {
   const mergeBeats = beatFrames(S.merge1, S.grid);
   return (
     <AbsoluteFill style={{ background: '#000' }}>
-      <Sequence {...seq(S.normal, S.merge1)} name="5 wave enemies">
+      <Sequence {...seq(S.normal, S.merge1)} name="8 wave enemies">
         <NormalSlide len={f(S.merge1) - f(S.normal)} beats={beatFrames(S.normal, S.merge1).map((b) => b + 2)} />
       </Sequence>
       {full.map(([a, b], i) => (
         <Sequence key={i} {...seq(a, b)} name={`Merge ${i + 1}: ${MERGES[i].name}`}>
-          <FullMerge m={MERGES[i]} len={f(b) - f(a)} tapAt={i === 0 ? (beatFrames(a, b)[1] ?? 32) : 14} />
+          <FullMerge m={MERGES[i]} len={f(b) - f(a)} tapAt={f(MERGE_IMPACTS[i]) - f(a)} />
           <Flash at={0} len={8} peak={0.45} />
         </Sequence>
       ))}

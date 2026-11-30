@@ -47,8 +47,9 @@ export const Soundtrack: React.FC = () => {
         <Audio src={a('music_startup_jingle.mp3')} volume={MASTER * LEVELS.jingle} />
       </Sequence>
       {/* the end card: the village's day ambience, soft */}
+      {/* (it fades to silence exactly on the trailer's last frame: the audio ends cleanly at 1:30) */}
       <Sequence from={f(SCENES.playNow[0] - 0.6)} durationInFrames={f(TOTAL_SEC) - f(SCENES.playNow[0] - 0.6)} name="Ambience: day" layout="none">
-        <Audio src={a('ambient_day.mp3')} volume={(fr) => MASTER * LEVELS.ambience * interpolate(fr, [0, f(1.2), f(4.4), f(5.6)], [0, 1, 1, 0], clampOpts)} />
+        <Audio src={a('ambient_day.mp3')} volume={(fr) => MASTER * LEVELS.ambience * interpolate(fr, [0, f(1.2), f(TOTAL_SEC) - f(SCENES.playNow[0] - 0.6) - f(1.2), f(TOTAL_SEC) - f(SCENES.playNow[0] - 0.6) - 1], [0, 1, 1, 0], clampOpts)} />
       </Sequence>
       {SFX.map((s, i) => (
         <Sequence key={i} from={s.from} durationInFrames={s.len} name={`SFX: ${s.name}`} layout="none">

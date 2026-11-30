@@ -35,7 +35,7 @@
     "dev": "npm run assets && remotion studio",
     "studio": "npm run assets && remotion studio --port 3350 --no-open",
     "draft": "npm run assets && remotion render src/index.ts iBTD-Trailer out/draft/iBTD_Trailer_draft_v2.mp4 --scale=0.5 --crf=26 --audio-bitrate=192k",
-    "render": "npm run assets && remotion render src/index.ts iBTD-Trailer out/iBTD_Trailer.mp4 --codec=h264 --crf=18 --audio-codec=aac --audio-bitrate=320k",
+    "render": "npm run assets && remotion render src/index.ts iBTD-Trailer out/iBTD_Trailer_render.mp4 --codec=h264 --crf=18 --audio-codec=aac --audio-bitrate=320k && remotion render src/index.ts iBTD-Trailer out/iBTD_Trailer_audio.wav --codec=wav && node scripts/finalize.mjs",
     "stills": "node scripts/qa-stills.mjs",
     "lint": "eslint src && tsc"
   },

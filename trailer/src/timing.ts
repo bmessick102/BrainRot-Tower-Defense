@@ -37,7 +37,8 @@ export const atk = (trackSec: number) => (trackSec < 49.5 ? ATTACK1.at + trackSe
 /** The jingle again under the logo (the trailer's musical ending): its hit lands where the attack music would have
  *  come back from its last break (97.97 s in the track = 82.02 s). */
 export const REPRISE_AT = atk(97.97) - JINGLE.hit;
-export const TOTAL_SEC = Math.round((89.6 - EARLIER) * FPS) / FPS;
+/** The end of the Play Now card: the whole trailer is exactly 1:30 (5,400 frames) with the 1-second logo card (INTRO). */
+export const TOTAL_SEC = 89.0;
 
 /** Beats of music_attack.mp3 (librosa beat_track, track seconds) over the parts that are used, in trailer time. */
 export const ATTACK_BEATS = [
@@ -68,7 +69,7 @@ export const SCENES = {
   opening: [0, TITLE_AT + 0.093],                     // the jingle: the mortar launch
   world: [TITLE_AT + 0.093, ATTACK_AT],               // the title theme: the title world and its characters
   battle: [ATTACK_AT, A(33.1697)],                    // crossfade into the attack music: Start Game -> the countdown
-  reveal: [A(33.1697), atk(48.85)],                   // build, upgrade, Village Hall, the Shop, collect, defend
+  reveal: [A(33.1697), atk(48.85)],                   // build, upgrade, Village Hall, the Shop, collect, defend, rank up
   hush: [atk(48.85), A(51.0839)],                     // the music's break: the raid boss and its voice line
   action: [A(51.0839), A(69.3696)],                   // the drop: RV Lab, heroes, Fuel Station, spells, DJ, night
   enemies: [A(69.3696), A(88.3287)],                  // the 5 wave enemies, the 10 merges, 6 special enemies in pairs
@@ -84,20 +85,30 @@ export const sceneLen = (k: SceneKey) => f(SCENES[k][1]) - f(SCENES[k][0]);
 export const INTRO = 1.0;
 export const TOTAL = f(TOTAL_SEC) + f(INTRO);
 
+/** The 3 full-screen merges: the strong beats of the attack music their impact (the merge sound's hit and the merge
+ *  flash on screen) lands on: track 74.6173 s (beat 142, kick), 75.6971 s (beat 144, the bar's downbeat) and 76.7652 s
+ *  (beat 146, kick on the beat). MERGE_LEAD: frames from a cut to its merge's impact (2nd and 3rd merge). */
+export const MERGE_IMPACTS = [A(74.6173), A(75.6971), A(76.7652)];
+export const MERGE_LEAD = 14;
+
 /** Shot boundaries inside the scenes, in trailer seconds (on beats of the attack music). */
 export const SHOTS = {
-  reveal: { build: A(33.1697), upgrade: A(35.3524), hall: A(37.4654), shop: A(40.5885), collect: A(43.1659), gnomes: A(45.3137), defend: A(46.4167), end: atk(48.85) },
+  // (v0.15.11: build, upgrade, shop and collect a beat shorter each, the Village Hall too, to make room for the rank-up)
+  reveal: { build: A(33.1697), upgrade: A(34.7835), hall: A(36.4321), shop: A(39.0211), collect: A(41.1109), gnomes: A(42.6318), defend: A(43.6883), rankup: A(46.4167), leader: A(47.984), end: atk(48.85) },
   action: { boss: A(51.0839), rvlab: A(53.1505), feast: A(55.2171), encore: A(57.2256), aegis: A(59.2109), fuel: A(61.2542), lightning: A(63.1931), freeze: A(64.2032), dj: A(65.2365), night: A(67.2914), end: A(69.3696) },
-  // the 5 wave enemies; MERGE YOUR TOWERS (3 full-screen merges of 3, 2 and 2 beats, then the other 7 in a grid, one per
-  // beat, held 2 beats); then 6 special enemies in 3 side-by-side pairs of 4 beats each
-  enemies: { normal: A(69.3696), merge1: A(74.0833), merge2: A(75.6971), merge3: A(76.7652), grid: A(77.8101), pair1: A(82.3031), pair2: A(84.3581), pair3: A(86.3666), end: A(88.3287) },
-  climax: { rah: A(88.3287), front: A(90.3953), pull: A(92.4619), end: atk(95.65) }
+  // the 8 wave enemies; MERGE YOUR TOWERS (3 full-screen merges, each merge's impact on a strong beat (MERGE_IMPACTS), the
+  // 2nd and 3rd cut MERGE_LEAD frames before theirs; then the other 7 in a grid, one per beat, held 2 beats); then 6
+  // special enemies in 3 side-by-side pairs of 4 beats each
+  enemies: { normal: A(69.3696), merge1: A(74.0833), merge2: A(75.6971) - MERGE_LEAD / FPS, merge3: A(76.7652) - MERGE_LEAD / FPS, grid: A(77.8101), pair1: A(82.3031), pair2: A(84.3581), pair3: A(86.3666), end: A(88.3287) },
+  climax: { gnomes: A(88.3287), front: A(90.3953), pull: A(92.4619), end: atk(95.65) }
 };
 
 // ---------- moments inside the recorded clips (frame numbers in each clip, set by the capture sessions) ----------
 export const CLIP_FRAMES = {
-  editDrop: 93, upgradeBuy: 92, hallBuy: 125, shopTap: 8, cardTap: 54, shopPlaced: 104, mergeTap: 40, mineTap: 30, collectorTap: 100,
+  editDrop: 93, upgradeBuy: 92, hallBuy: 125, shopTap: 8, cardTap: 54, shopPlaced: 104, mergeTap: 40, waveCleared: 20, mineTap: 30, collectorTap: 100,
   perkBuy: 100, brew1: 85, brew2: 150, feast: 40, encore: 40, aegis: 40, lightning: 40, freeze: 30, beat: 30
 };
+/** Where each reveal clip starts (frames skipped), so its moment lands inside its (shorter, v0.15.11) shot. */
+export const REVEAL_FROM = { build: 30, upgrade: 25, shop: 8, collect: 20, rankup: 14 };
 /** The clip that starts at trailer time `at` (with `from` frames trimmed) shows its frame `fr` at this time. */
 export const clipTime = (at: number, fr: number, from = 0, rate = 1) => at + (fr - from) / rate / FPS;

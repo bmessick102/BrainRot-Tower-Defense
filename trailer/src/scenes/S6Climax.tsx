@@ -1,10 +1,9 @@
-// Scene 7 (72.4 - 79.7 s): the night battle builds. A close-up of the Great Pyramid of Rah (the merged Tower of Rah)
-// and its beam, the fight at the walls, then the camera pulls out over the whole village at 4x until the music breaks.
+// Scene 7 (72.4 - 79.7 s): the night battle builds. A close-up of the gnomes repairing the village during the attack, the fight at the walls, then the camera pulls out over the whole village at 4x until the music breaks.
 import React from 'react';
 import { AbsoluteFill, Sequence } from 'remotion';
 import { Flash } from '../components/fx';
-import { Caption, Clip, NamePlate } from '../components/ui';
-import { SCENES, SHOTS, f } from '../timing';
+import { Caption, Clip } from '../components/ui';
+import { SCENES, SHOTS, beatsIn, f } from '../timing';
 
 const START = SCENES.climax[0];
 const lf = (t: number) => f(t) - f(START);
@@ -13,9 +12,10 @@ const seq = (a: number, b: number) => ({ from: lf(a), durationInFrames: f(b) - f
 
 export const S6Climax: React.FC = () => (
   <AbsoluteFill style={{ background: '#000' }}>
-    <Sequence {...seq(S.rah, S.front)} name="Great Pyramid of Rah (close-up)">
-      <Clip name="g_rah_close" from={30} len={f(S.front) - f(S.rah)} z0={1.0} z1={1.12} />
-      <NamePlate name="Great Pyramid of Rah" sub="Two Towers of Rah, merged" at={8} x={120} y={110} size={56} />
+    <Sequence {...seq(S.gnomes, S.front)} name="Gnomes repair the base (night, close-up)">
+      <Clip name="i_gnomes" from={20} len={f(S.front) - f(S.gnomes)} z0={1.12} z1={1.2} ox={66} oy={36} />
+      <AbsoluteFill style={{ background: 'linear-gradient(90deg, rgba(0,0,0,0.55), transparent 55%)' }} />
+      <Caption words={['GNOMES', 'REPAIR', 'YOUR', 'BASE']} at={beatsIn(S.gnomes, S.front).map((b) => f(b) - f(S.gnomes) + 4)} out={999} kicker="During attacks, gnomes repair damaged buildings" y={620} size={104} />
     </Sequence>
     <Sequence {...seq(S.front, S.pull)} name="Night battle">
       <Clip name="b_front" from={40} len={f(S.pull) - f(S.front)} z0={1.06} z1={1.0} />
