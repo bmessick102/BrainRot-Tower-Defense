@@ -34,6 +34,10 @@ const FILES = [
   ['art-source/title/title_flyer_pose.png', 'title/title_flyer_pose.png'],
   ['art-source/buildings/bld_mortar_lv4_r.png', 'title/bld_mortar_lv4_r.png'],
   ['art-source/villagers/villager_gnome.png', 'title/villager_gnome.png'],
+  ['art-source/buildings/bld_mortar_lv5.png', 'title/bld_mortar_lv5.png'],
+  ['art-source/buildings/bld_wizard_lv5.png', 'title/bld_wizard_lv5.png'],
+  ['art-source/buildings/bld_archer_lv5.png', 'title/bld_archer_lv5.png'],
+  ['art-source/buildings/bld_mine_lv5.png', 'title/bld_mine_lv5.png'],
   ['art-source/ui/ui_start_button.png', 'ui/ui_start_button.png'],
   ['art-source/ui/ui_feast_ready.png', 'ui/ui_feast_ready.png'],
   ['art-source/ui/ui_encore_ready.png', 'ui/ui_encore_ready.png'],
@@ -51,7 +55,7 @@ for (const s of ['sfx_mortar_fire', 'sfx_mortar_impact', 'sfx_ui_click', 'sfx_up
   'sfx_hero_feast', 'sfx_spell_lightning', 'sfx_spell_freeze', 'sfx_beat_drop', 'sfx_enemy_big_hit', 'sfx_mage_attack',
   'sfx_coin_collect', 'sfx_shake_collect', 'sfx_shark_voice', 'sfx_lirili_voice', 'sfx_pork_call', 'sfx_balloon_died', 'sfx_spell_brewed',
   'sfx_ability_unlocked', 'sfx_bicus_armor_break', 'sfx_quandale_dash', 'sfx_patapim_quake', 'sfx_toilet_surface', 'sfx_skeleton_rage',
-  'sfx_vaca_impact', 'sfx_enemy_frozen', 'sfx_grunt_voice', 'sfx_wizard_voice_1', 'sfx_arrow_fire']) {
+  'sfx_vaca_impact', 'sfx_enemy_frozen', 'sfx_grunt_voice', 'sfx_wizard_voice_1', 'sfx_arrow_fire', 'sfx_guide_message', 'sfx_bomber_bomb_impact']) {
   FILES.push([`public/assets/audio/${s}.mp3`, `audio/${s}.mp3`]);
 }
 FILES.push(['public/assets/audio/sfx_breaker_blast.ogg', 'audio/sfx_breaker_blast.ogg']);
@@ -72,6 +76,11 @@ const NO_TRIM = new Set(['art-source/title/title_bg.png', 'art-source/ui/ui_star
 for (const k of ['thief', 'breaker', 'babycar', 'toilet', 'balloon', 'pork', 'skeleton', 'vaca', 'yahu', 'lirili', 'patapim', 'bicus',
   'frigo', 'bombo', 'quandale', 'grimace']) {
   FILES.push([`art-source/ui/ui_enemy_ability_${k}.png`, `ui/ui_enemy_ability_${k}.png`]);
+}
+// the 10 merges' ability icons (config.merges abilityIcon), for the merge shots
+for (const k of ['rolling_thunder', 'ballista_bolt', 'triple_strike', 'sky_net', 'shall_not_pass', 'triple_zap', 'reel_in', 'shatter',
+  'barrel_burst', 'solar_lance']) {
+  FILES.push([`art-source/ui/ui_ability_${k}.png`, `ui/ui_ability_${k}.png`]);
 }
 
 let copied = 0, kept = 0;

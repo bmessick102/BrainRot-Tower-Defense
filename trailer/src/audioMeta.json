@@ -76,6 +76,13 @@
   "soundEnd": 1.0625,
   "activeRmsDb": -17.7
  },
+ "sfx_bomber_bomb_impact.mp3": {
+  "duration": 7.5755,
+  "onset": 0.0464,
+  "peakDb": -1.19,
+  "soundEnd": 6.5465,
+  "activeRmsDb": -17.54
+ },
  "sfx_breaker_blast.ogg": {
   "duration": 0.945,
   "onset": 0.0,
@@ -117,6 +124,13 @@
   "peakDb": -0.22,
   "soundEnd": 6.0259,
   "activeRmsDb": -11.14
+ },
+ "sfx_guide_message.mp3": {
+  "duration": 2.7148,
+  "onset": 0.1227,
+  "peakDb": -8.47,
+  "soundEnd": 2.7148,
+  "activeRmsDb": -19.3
  },
  "sfx_hero_feast.mp3": {
   "duration": 2.6311,
@@ -166,6 +180,13 @@
   "peakDb": -0.6,
   "soundEnd": 2.4955,
   "activeRmsDb": -12.97
+ },
+ "sfx_patapim_voice.mp3": {
+  "duration": 10.5651,
+  "onset": 0.0348,
+  "peakDb": -4.37,
+  "soundEnd": 10.4468,
+  "activeRmsDb": -20.23
  },
  "sfx_pork_call.mp3": {
   "duration": 3.8,

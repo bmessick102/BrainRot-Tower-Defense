@@ -9,7 +9,7 @@ import { director } from '../director.mjs';
 const KINDS = [
   { k: 'thief', mult: 10 }, { k: 'breaker', mult: 4 }, { k: 'babycar', mult: 0.6, frames: 330 }, { k: 'toilet', mult: 14, dist: 4 },
   { k: 'balloon', mult: 5 }, { k: 'pork', mult: 16, dist: 3 }, { k: 'skeleton', mult: 16 }, { k: 'vaca', mult: 6, dist: 7 },
-  { k: 'yahu', mult: 8, dist: 8 }, { k: 'lirili', mult: 6 }, { k: 'patapim', mult: 8 }, { k: 'bicus', mult: 3 },
+  { k: 'yahu', mult: 8, dist: 8 }, { k: 'lirili', mult: 6 }, { k: 'patapim', mult: 8, dist: 6, frames: 330 }, { k: 'bicus', mult: 3 },
   { k: 'frigo', mult: 8 }, { k: 'bombo', mult: 5 }, { k: 'quandale', mult: 12 }, { k: 'grimace', mult: 8 }
 ];
 /** Zoom for the special-enemy tiles (they are shown at half size, so closer than the other shots). */

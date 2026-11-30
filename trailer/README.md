@@ -11,11 +11,13 @@ The game's look and sound, as documented for the trailer: [GAME_VISUAL_REFERENCE
 `out/iBTD_Trailer.mp4` (copied to `submission/iBTD_Trailer.mp4`), rendered Nov 29, 2026 with `npm run render` after
 Brady approved the preview:
 
-- 90.13 s, 1920 x 1080, 60 fps (5,407 frames), H.264 High (CRF 18, about 41 Mbit/s), AAC stereo 48 kHz at 320 kbps,
-  470 MB. It opens on a 1-second card (the Tung Tung Tung Team logo on black, silent); the opening scene fades in behind
+- 90.13 s, 1920 x 1080, 60 fps (5,407 frames), H.264 High (CRF 18, about 39 Mbit/s), AAC stereo 48 kHz at 320 kbps,
+  441 MB. It opens on a 1-second card (the Tung Tung Tung Team logo on black, silent); the opening scene fades in behind
   the logo, which stays put and fades out as the camera follows the mortar's flyer.
 - Checked: the format with ffprobe; the music's placement in the render's own audio against the source tracks
-  (`scripts/check_sync.py`: every point within 4 ms); the mix's peak (-1.55 dBFS overall, -2.05 dBFS in the boss break; nothing above -1 dBFS); frames
+  (`scripts/check_sync.py`: every point within 4 ms, except its track-75 s point, which falls on the merge sounds (one per
+  beat) and locks one beat off; the same music clip measures within 7 ms just before and after the merges, at track 70, 83.5
+  and 88 s); the mix's peak (-2.05 dBFS overall, at the boss break; nothing above -1 dBFS); frames
   from every scene, from the logo card and the fade into the opening to the Play Now card; and the end card's QR code, decoded
   from a frame of the video (https://bmessick102.github.io/BrainRot-Tower-Defense/).
 - The trailer is not embedded in the presentation deck: it is played separately from YouTube, with this file as the
@@ -29,12 +31,14 @@ Brady approved the preview:
 | 0 - 1.0 | Team logo card | The Tung Tung Tung Team logo on black (silent) |
 | 1.0 - 5.1 | S1 Opening | The V2 jingle; the title world before dawn; the logo stays as the scene fades in; the mortar fires on the jingle's hit and the camera follows its flyer |
 | 5.1 - 9.8 | S2 Enter the world | The title screen rebuilt: a wide dolly ("Welcome to the village"), then the enemy crowd with name plates on the beat |
-| 9.8 - 13.0 | S2 The title-screen characters | Litman, Gandolf, Locklair and the Blade Gnome pop in one per beat (9.85, 10.2, 10.55, 10.9 s), each with its name and a line from the game's building text (Litman Mortar, Gandolf Tower, Locklair Tower, Villager House) and its own game sound |
+| 9.8 - 13.0 | S2 The intro cards | Five cards pop in one per beat (9.85, 10.2, 10.55, 10.9, 11.25 s): Litman, Gandolf and Locklair as their Level 5 towers (Litman Mortar, Gandolf Tower, Locklair Tower), the Blade Gnome, and the Bitcoin Mine the gnomes work. Each has its name, a line from the game's building text and its own game sound (the mortar firing, the wizard's voice, an arrow, the guide's message pop-up, the coin collect) |
 | 13.0 - 16.2 | S3 Into battle | The START GAME button pressed; the recorded countdown; "DEFEND THE VILLAGE" |
-| 16.2 - 31.9 | S4 Gameplay reveal | Recorded: build (Edit Mode), upgrade a defense, upgrade the Village Hall, merge, collect Bitcoin and Shakes, the gnomes at work, defend |
+| 16.2 - 31.9 | S4 Gameplay reveal | Recorded: build (Edit Mode), upgrade a defense, upgrade the Village Hall, open the Shop and buy a new Cannon ("BUILD NEW DEFENSES", 23.6 - 26.2 s), collect Bitcoin and Shakes, the gnomes at work, defend |
 | 31.9 - 35.7 | Boss break | Da Baby Car in slow motion, "BOSS WAVE", its voice line |
 | 35.7 - 53.9 | S5 Action | The drop; the RV Lab; Brisket Feast, Encore Cloak, Arcane Aegis; the Fuel Station; two spells; Drop the Beat; night raids |
-| 53.9 - 72.9 | S6 Enemies | The 8 normal enemies on one screen, then the 16 special ones in four split screens, each with its recorded ability, icon and line |
+| 53.9 - 58.7 | S6 Enemies | The 5 wave enemies on one screen (Tung Tung Tung Sahur, Cappuccino Assasino, Tripi Tropi Tropi Tripa, Bombadillo Crocadillo, Tralalero Tralala), one per beat |
+| 58.7 - 66.9 | S6 Merge your towers | All 10 merges recorded in the game: Mega Cannon, Gandolf the Grand and Litman Triple Mortar full screen (the partner tapped, the flash, the merged giant, its name, ability and icon), then the other 7 in a grid, one per beat |
+| 66.9 - 72.9 | S6 Special enemies | Three side-by-side pairs, each with its recorded ability, icon and line: Skibidi Toilet + Brr Brr Patapim, Quandale Dingle + Grimace Golem, Rahhh Skeleton + Big Yahu |
 | 72.9 - 80.2 | S7 Climax | The Great Pyramid of Rah close up, "HOLD THE LINE", the pull-out at 4x |
 | 80.2 - 85.1 | S8 Title reveal | The jingle again; the logo drop on its notes; "Created by Tung Tung Tung Team" |
 | 85.1 - 90.1 | S9 Play Now | The "Play Now" voice, the address, the QR code, the credits |
@@ -58,7 +62,8 @@ In the Studio, `iBTD-Trailer` is the whole trailer; the `Scenes` folder has ever
 - `src/Soundtrack.tsx` places the music (levels in `src/levels.ts`); `src/sfx.ts` is the sound-effect cue table. Every
   cue lasts its file's full length (`src/audioMeta.json`, measured by `scripts/measure_audio.py`), so no effect is
   ever cut; `npx tsx scripts/sfx-table.ts` prints the table (start, length, end, gain, peak).
-- `src/enemies.ts` holds the 24 enemies' names and lines and where each line comes from.
+- `src/enemies.ts` holds the 5 wave enemies, the 10 merges (names, abilities and icons from config.merges) and the 6
+  highlighted special enemies, with where each line comes from.
 - `src/theme.ts` holds the game's colors, Lilita One and the outline / shadow text style.
 
 ## Render
@@ -90,7 +95,12 @@ each; `public/clips/` is gitignored). To make them again:
    `steps/23_sessionD.mjs` (collecting from a Bitcoin Mine and a Shake Collector, the gnomes at the mines, a Village
    Hall upgrade 4 -> 5), `steps/24_sessionE.mjs` (each of the 16 special enemies on its own, spawned by the game's
    `spawnEnemy()` with spawning paused, its ability on camera), `steps/25_sessionF.mjs` (the RV Lab: a perk researched;
-   the Fuel Station: two spells brewed) and `steps/26_sessionG.mjs` (night: the Great Pyramid of Rah close up).
+   the Fuel Station: two spells brewed), `steps/26_sessionG.mjs` (night: the Great Pyramid of Rah close up), and
+   `steps/28_prep_merges.mjs` + `10_reset.mjs` + `steps/29_sessionH.mjs` (the Shop: a Cannon bought and placed,
+   `h_shop`; all 10 merges, `h_merge_<type>`: the game's merge pick started on one top-level copy, then its glowing
+   partner clicked on screen). `28_prep_merges.mjs` places and levels a second top-level copy of any mergeable defense
+   that has only one left. `24_sessionE.mjs` was run again for Brr Brr Patapim (`ONLY=patapim`, further out, 5.5 s) so
+   his Chimpanzini drops show.
 4. `node scripts/capture/run.mjs stop`, then `node scripts/encode-clips.mjs` writes `public/clips/*.mp4`.
 
 How it stays smooth: the capture stops the game's own animation loop and steps it by hand, exactly 1/60 s per frame
@@ -124,7 +134,7 @@ x0.5, ambience x0.3, then a master trim of x0.76 on everything. Each effect is b
 its part of the trailer (its loudness while it sounds, active RMS, matched to the music's), or 2-6 dB under it for
 small or busy sounds, with its own peak never above -4.5 dBFS before the master trim. So no effect is louder than
 the music, except Da Baby Car's voice line, raised to x0.45 (-6.9 dB, about 2.7 dB above the battle music's
-loudness) because it is the focus of the boss break, where the music itself is in its quiet section. The rendered mix peaks at about -1.6 dBFS (`scripts/check_sync.py` prints the levels of a render).
+loudness) because it is the focus of the boss break, where the music itself is in its quiet section. The rendered mix peaks at about -2.1 dBFS (`scripts/check_sync.py` prints the levels of a render).
 
 ## Assets and sounds used, with their sources
 
@@ -133,8 +143,9 @@ for the trailer and the game (below). Nothing comes from outside the project.
 
 - **Art** (copied by `scripts/copy-assets.mjs` from `art-source/` and `public/assets/`): the logo, the title-screen
   pictures (`title_bg`, `title_wizard`, `title_archer`, `title_mortar_fire`, `title_flyer`, `title_flyer_pose`), the
-  Level 4 mortar, the worker gnome, `ui_start_button`, the hero ability icons (`ui_feast_ready`, `ui_encore_ready`,
-  `ui_aegis_ready`, `ui_beat_ready`), the 16 special enemies' ability icons (`ui_enemy_ability_<kind>`, v0.15.9), the heroes (`hero_brisket`, `hero_brisket_attack`, `hero_queen`, `hero_queen_attack`,
+  Level 4 mortar, the Level 5 Litman Mortar, Gandolf Tower, Locklair Tower and Bitcoin Mine (`bld_mortar_lv5`, `bld_wizard_lv5`,
+  `bld_archer_lv5`, `bld_mine_lv5`, the intro cards), the worker gnome, `ui_start_button`, the hero ability icons (`ui_feast_ready`, `ui_encore_ready`,
+  `ui_aegis_ready`, `ui_beat_ready`), the special enemies' ability icons (`ui_enemy_ability_<kind>`, v0.15.9), the 10 merges' ability icons (`ui_ability_<ability>`), the heroes (`hero_brisket`, `hero_brisket_attack`, `hero_queen`, `hero_queen_attack`,
   `bld_mageAltar_lv5`), the enemies' standing pictures and the Lilita One font (SIL Open Font License).
 - **Team logo:** `docs/branding/Tung_Tung_Tung_Team_Logo.png`, on the 1-second black card at the start and centered
   over the opening while the mortar fires
@@ -144,12 +155,12 @@ for the trailer and the game (below). Nothing comes from outside the project.
   card), `music_attack.mp3`, `ambient_day.mp3`.
 - **Sound effects** (all from `public/assets/audio/`, the game's own; the game credits Supercell and Pixabay for its
   sound effects, see `src/credits.js`): `sfx_mortar_fire`, `sfx_ui_click`, `sfx_mortar_impact`,
-  `sfx_building_placed`, `sfx_upgrade`, `sfx_merge`, `sfx_babycar_voice` (Da Baby Car's voice line, from "Suge" by
-  DaBaby, 2019), `sfx_hero_feast`, `sfx_wizard_voice_1` (Gandolf's voice), `sfx_arrow_fire`,
-  `sfx_mage_attack`, `sfx_spell_lightning`, `sfx_spell_freeze`, `sfx_beat_drop`, `sfx_enemy_big_hit`, `sfx_coin_collect`,
-  `sfx_shake_collect`, `sfx_ability_unlocked`, `sfx_spell_brewed`, `sfx_breaker_blast`, `sfx_toilet_surface`,
-  `sfx_balloon_died`, `sfx_pork_call`, `sfx_skeleton_rage`, `sfx_vaca_impact`, `sfx_patapim_quake`,
-  `sfx_bicus_armor_break`, `sfx_quandale_dash`; and `sfx_queen_encore` (the Hatsune Queen's Encore Cloak sound,
+  `sfx_building_placed`, `sfx_upgrade`, `sfx_merge` (each of the 10 merges), `sfx_babycar_voice` (Da Baby Car's voice line, from "Suge" by
+  DaBaby, 2019), `sfx_hero_feast`, `sfx_wizard_voice_1` (Gandolf's voice), `sfx_arrow_fire`, `sfx_guide_message` (the Blade Gnome's pop-in; `sfx_coin_collect` is the Bitcoin Mine's), `sfx_bomber_bomb_impact` (Big Yahu's missile),
+  `sfx_mage_attack`, `sfx_spell_lightning`, `sfx_spell_freeze`, `sfx_beat_drop`, `sfx_enemy_big_hit`,
+  `sfx_shake_collect`, `sfx_ability_unlocked`, `sfx_spell_brewed`, and the highlighted special enemies' own sounds
+  `sfx_toilet_surface`, `sfx_quandale_dash`, `sfx_skeleton_rage` (Brr Brr Patapim's only sound is a 10.5 s chant and
+  Grimace Golem's ability has none, so their panels are quiet); and `sfx_queen_encore` (the Hatsune Queen's Encore Cloak sound,
   supplied by Brady Messick, installed in the game in v0.15.8).
 - **Hatsune Queen voice effects** (`sfx_queen_encore`, her Encore Cloak shot): Hatsune Miku (Crypton Future Media).
 - **Trailer-only sound:** `trailer/assets/play_now_voice.mp3` (Brady's "Play Now Voice Trailer Sound Effect.mp3"), the "Play Now" voice on the end card:

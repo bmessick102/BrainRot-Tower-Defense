@@ -1,5 +1,5 @@
 // Scene 2 (3.9 - 12 s, the title theme "Bomboclat Wallahi"): the title world in full daylight. A wide dolly over the
-// whole picture, a truck across the enemy crowd with their in-game names popping on the beat, then the three heroes.
+// whole picture, a truck across the enemy crowd with their in-game names popping on the beat, then the intro cards (three towers, the Blade Gnome, the Bitcoin Mine).
 import React from 'react';
 import { AbsoluteFill, Img, interpolate, Sequence, useCurrentFrame } from 'remotion';
 import { TitleWorld, Cam } from '../components/TitleWorld';
@@ -29,7 +29,7 @@ export const S2World: React.FC = () => {
       <Sequence durationInFrames={CROWD_END} name="World + crowd">
         <WorldShots />
       </Sequence>
-      <Sequence from={CROWD_END} durationInFrames={HEROES_END - CROWD_END} name="Title-screen characters">
+      <Sequence from={CROWD_END} durationInFrames={HEROES_END - CROWD_END} name="Intro cards">
         <Heroes />
       </Sequence>
       <Flash at={0} len={12} peak={0.5} />
@@ -74,46 +74,52 @@ const WorldShots: React.FC = () => {
   );
 };
 
-/** The four characters of the game's title screen, each with a line from the game's own description of its building
- *  (src/buildingText.js): Litman (the man the Litman Mortar fires), Gandolf (Gandolf Tower), Locklair (Locklair Tower)
- *  and the Blade Gnome (the worker gnome; Villager House). They step in one per beat of the title theme. */
+/** The intro cards after the crowd: Litman, Gandolf and Locklair shown as their towers (the top normal level, Level 5),
+ *  the Blade Gnome (the worker gnome) and the Bitcoin Mine the gnomes work. Each line is from the game's own building
+ *  text (src/buildingText.js). They pop in one per beat of the title theme. `ar` is the trimmed picture's width / height:
+ *  each picture fits a BOX_W x BOX_H box, so the towers stand about as tall as one another. */
 export const CREW = [
-  { src: 'title/title_flyer_pose.png', name: 'Litman', line: 'Litman Mortar: lobs shells that splash ground enemies far away.', h: 380, x: 300, t: TITLE_BEATS[13] },
-  { src: 'title/title_wizard.png', name: 'Gandolf', line: 'Gandolf Tower: throws fireballs that burst on impact.', h: 520, x: 745, t: TITLE_BEATS[14] },
-  { src: 'title/title_archer.png', name: 'Locklair', line: 'Locklair Tower: shoots fast arrows at ground and air enemies.', h: 470, x: 1185, t: TITLE_BEATS[15] },
-  { src: 'title/villager_gnome.png', name: 'Blade Gnome', line: 'Mines extra Bitcoin by day and repairs buildings during attacks.', h: 470, x: 1620, t: TITLE_BEATS[16] }
+  { src: 'title/bld_mortar_lv5.png', ar: 1240 / 1254, name: 'Litman', line: 'Litman Mortar: lobs shells that splash ground enemies far away.', t: TITLE_BEATS[13] },
+  { src: 'title/bld_wizard_lv5.png', ar: 976 / 1508, name: 'Gandolf', line: 'Gandolf Tower: throws fireballs that burst on impact.', t: TITLE_BEATS[14] },
+  { src: 'title/bld_archer_lv5.png', ar: 1006 / 1461, name: 'Locklair', line: 'Locklair Tower: shoots fast arrows at ground and air enemies.', t: TITLE_BEATS[15] },
+  { src: 'title/villager_gnome.png', ar: 486 / 1231, name: 'Blade Gnome', line: 'Mines extra Bitcoin by day and repairs buildings during attacks.', t: TITLE_BEATS[16], hMax: 360 },
+  { src: 'title/bld_mine_lv5.png', ar: 1365 / 1149, name: 'Bitcoin Mine', line: 'Makes Bitcoin all the time. Click it when its Bitcoin shows to collect.', t: TITLE_BEATS[17], wMax: 365 }
 ];
+const SLOT = 372; // card spacing: five cards centered in the frame
+const BOX_W = 330, BOX_H = 400, FOOT = 815;
 
-/** The title-screen characters step in one by one on the beat, over the title landscape (soft focus), each with its name
- *  and its line. */
+/** The cards pop in one by one on the beat, over the title landscape (soft focus), each with its name and its line. */
 const Heroes: React.FC = () => {
   const frame = useCurrentFrame();
   const base = f(TITLE_BEATS[13]);
   const push = interpolate(frame, [0, f(12.0) - base], [1, 1.08], clamp);
   const out = interpolate(frame, [f(TITLE_BEATS[21]) - base, f(12.0) - base], [0, 1], { ...clamp, easing: E.in });
+  const cardPush = 1 + (push - 1) * 0.35; // the cards drift in less than the background, so the outer ones stay inside
   return (
     <AbsoluteFill style={{ background: '#000' }}>
       <AbsoluteFill style={{ scale: `${push * (1 + out * 0.25)}`, opacity: 1 - out * 0.85 }}>
         <Img src={g('title/title_bg.png')} style={{ position: 'absolute', inset: -40, width: W + 80, height: H + 80, filter: 'blur(7px) brightness(0.62) saturate(1.1)' }} />
         <AbsoluteFill style={{ background: 'radial-gradient(ellipse at 50% 85%, rgba(255,214,120,0.35), transparent 60%)' }} />
         <Embers count={50} seed="hero" />
+      </AbsoluteFill>
+      <AbsoluteFill style={{ scale: `${cardPush * (1 + out * 0.25)}`, opacity: 1 - out * 0.85 }}>
         {CREW.map((h, i) => {
           const t = frame - (f(h.t) - base);
           if (t < 0) return null;
+          const x = W / 2 + (i - (CREW.length - 1) / 2) * SLOT;
+          const ph = Math.min(h.hMax ?? BOX_H, (h.wMax ?? BOX_W) / h.ar);
           const y = interpolate(t, [0, 16], [140, 0], { ...clamp, easing: E.punch });
           const s = interpolate(t, [0, 10, 18], [0.7, 1.05, 1], { ...clamp, easing: E.punch });
-          const breathe = 1 + 0.025 * (0.5 - 0.5 * Math.cos((frame / (1.3 * FPS)) * Math.PI * 2 + i));
-          const bob = i === 0 ? Math.sin((frame / (1.5 * FPS)) * Math.PI) * 10 : 0; // Litman hovers, as on the title screen
-          const foot = i === 0 ? 760 : 820;
+          const breathe = 1 + 0.02 * (0.5 - 0.5 * Math.cos((frame / (1.3 * FPS)) * Math.PI * 2 + i));
           return (
             <React.Fragment key={h.name}>
-              <div style={{ position: 'absolute', left: h.x - 190, top: 800, width: 380, height: 50, borderRadius: '50%', background: 'radial-gradient(rgba(0,0,0,0.55), transparent 70%)', opacity: interpolate(t, [0, 10], [0, 1], clamp) }} />
-              <Img src={g(h.src)} style={{ position: 'absolute', left: h.x, top: foot - h.h + y + bob, height: h.h, translate: '-50% 0', scale: `${s} ${s * breathe}`, transformOrigin: '50% 100%',
+              <div style={{ position: 'absolute', left: x - 170, top: FOOT - 25, width: 340, height: 50, borderRadius: '50%', background: 'radial-gradient(rgba(0,0,0,0.55), transparent 70%)', opacity: interpolate(t, [0, 10], [0, 1], clamp) }} />
+              <Img src={g(h.src)} style={{ position: 'absolute', left: x, top: FOOT - ph + y, height: ph, translate: '-50% 0', scale: `${s} ${s * breathe}`, transformOrigin: '50% 100%',
                 opacity: interpolate(t, [0, 5], [0, 1], clamp), filter: 'drop-shadow(0 0 30px rgba(255,220,140,0.35))' }} />
-              <NamePlate name={h.name} at={f(h.t) - base + 4} x={h.x} y={840} size={50} anchor="center" />
-              <div style={{ position: 'absolute', left: h.x - 200, top: 935, width: 400, display: 'flex', justifyContent: 'center',
+              <NamePlate name={h.name} at={f(h.t) - base + 4} x={x} y={840} size={44} anchor="center" />
+              <div style={{ position: 'absolute', left: x - 172, top: 930, width: 344, display: 'flex', justifyContent: 'center',
                 opacity: interpolate(t, [10, 18], [0, 1], clamp) }}>
-                <div style={{ ...gameText(27, C.gold), whiteSpace: 'normal', textAlign: 'center', lineHeight: 1.15 }}>{h.line}</div>
+                <div style={{ ...gameText(25, C.gold), whiteSpace: 'normal', textAlign: 'center', lineHeight: 1.15 }}>{h.line}</div>
               </div>
             </React.Fragment>
           );

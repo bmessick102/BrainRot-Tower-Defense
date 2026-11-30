@@ -7,7 +7,7 @@
 // loudness while it sounds (its active RMS) sits at the music's loudness in that part of the trailer, or a little
 // under it, and its peak never above PEAK_CAP. Each file's first hit (`onset`) is lined up on its moment.
 import META from './audioMeta.json';
-import { SPECIAL_GROUPS } from './enemies';
+import { HIGHLIGHT_PAIRS, MERGES } from './enemies';
 import { MUSIC_RMS } from './levels';
 import { BABYCAR, CLIP_FRAMES, FPS, JINGLE, SCENES, SHOTS, TITLE_BEATS, beatsIn, f, secondBeat } from './timing';
 
@@ -37,21 +37,21 @@ const R = SHOTS.reveal, A = SHOTS.action, EN = SHOTS.enemies;
 const heroHit = (t0: number, t1: number) => t0 + secondBeat(t0, t1) / FPS;
 /** Loudness targets: the music's own loudness in each part (levels.ts), and a little under it for small sounds. */
 const T = { jingle: MUSIC_RMS.jingle, title: MUSIC_RMS.title, battle: MUSIC_RMS.attack, under: MUSIC_RMS.attack - 3 };
-/** The game's own sound for each special enemy's ability (src/assetKeys.js), where it has one. */
-const TILE_SFX: Record<string, string> = {
-  lirili: 'sfx_patapim_quake.mp3', toilet: 'sfx_toilet_surface.mp3', pork: 'sfx_pork_call.mp3', quandale: 'sfx_quandale_dash.mp3',
-  balloon: 'sfx_balloon_died.mp3', vaca: 'sfx_vaca_impact.mp3', bicus: 'sfx_bicus_armor_break.mp3', skeleton: 'sfx_skeleton_rage.mp3',
-  breaker: 'sfx_breaker_blast.ogg'
+/** The game's own sound for each highlighted special enemy's ability (src/assetKeys.js), where it has one. (Brr Brr
+ *  Patapim's only sound is his 10.5 s chant and Grimace Golem's ability has none: both panels stay quiet.) */
+const PAIR_SFX: Record<string, string> = {
+  toilet: 'sfx_toilet_surface.mp3', quandale: 'sfx_quandale_dash.mp3', skeleton: 'sfx_skeleton_rage.mp3', yahu: 'sfx_bomber_bomb_impact.mp3'
 };
 
 export const SFX: Cue[] = [
   // opening: the mortar fires on the jingle's hit (well under the jingle)
   cue('Mortar fires (opening)', 'sfx_mortar_fire.mp3', JINGLE.hit, T.jingle - 6),
-  // the four title-screen characters step in (scene 2), each with its own game sound, under the title theme
+  // the intro cards pop in (scene 2): three towers, the Blade Gnome, the Bitcoin Mine, each with its own game sound, under the title theme
   cue('Litman steps in (the mortar fires)', 'sfx_mortar_fire.mp3', TITLE_BEATS[13] + 0.05, T.title - 3),
   cue('Gandolf steps in (his voice)', 'sfx_wizard_voice_1.mp3', TITLE_BEATS[14] + 0.05, T.title - 2),
   cue('Locklair steps in (an arrow)', 'sfx_arrow_fire.mp3', TITLE_BEATS[15] + 0.05, T.title - 3),
-  cue('Blade Gnome steps in (Bitcoin collected)', 'sfx_coin_collect.mp3', TITLE_BEATS[16] + 0.05, T.title - 3),
+  cue('Blade Gnome steps in (the message pop-up)', 'sfx_guide_message.mp3', TITLE_BEATS[16] + 0.05, T.title - 3),
+  cue('Bitcoin Mine pops in (Bitcoin collected)', 'sfx_coin_collect.mp3', TITLE_BEATS[17] + 0.05, T.title - 3),
   // into battle
   cue('START GAME pressed', 'sfx_ui_click.mp3', SCENES.battle[0] + 0.58, T.title),
   cue('Village: first hit', 'sfx_mortar_impact.mp3', SCENES.battle[0] + 2.12, T.under),
@@ -61,9 +61,9 @@ export const SFX: Cue[] = [
   cue('Defense upgraded', 'sfx_upgrade.mp3', ct(R.upgrade, CLIP_FRAMES.upgradeBuy), T.battle),
   cue('Village Hall: Upgrade button', 'sfx_ui_click.mp3', ct(R.hall, 12), T.under),
   cue('Village Hall upgraded', 'sfx_upgrade.mp3', ct(R.hall, CLIP_FRAMES.hallBuy), T.battle),
-  cue('Merge button', 'sfx_ui_click.mp3', ct(R.merge, 10), T.under),
-  cue('Merge confirmed', 'sfx_ui_click.mp3', ct(R.merge, 60), T.under),
-  cue('Merged', 'sfx_merge.mp3', ct(R.merge, CLIP_FRAMES.mergeTap), T.battle),
+  cue('Shop button', 'sfx_ui_click.mp3', ct(R.shop, CLIP_FRAMES.shopTap), T.under),
+  cue('Shop: Cannon card picked', 'sfx_ui_click.mp3', ct(R.shop, CLIP_FRAMES.cardTap), T.under),
+  cue('Shop: new Cannon placed (the game buy sound)', 'sfx_upgrade.mp3', ct(R.shop, CLIP_FRAMES.shopPlaced), T.battle),
   cue('Bitcoin collected', 'sfx_coin_collect.mp3', ct(R.collect, CLIP_FRAMES.mineTap), T.battle),
   cue('Shakes collected', 'sfx_shake_collect.mp3', ct(R.collect, CLIP_FRAMES.collectorTap), T.battle),
   // the break: Da Baby Car's own voice line, cut right after its last bass hit, where the music drops back in
@@ -82,13 +82,17 @@ export const SFX: Cue[] = [
   cue('Lightning Strike', 'sfx_spell_lightning.mp3', ct(A.lightning, CLIP_FRAMES.lightning, CLIP_FRAMES.lightning - 10), T.battle),
   cue('Ice Bag: Freeze', 'sfx_spell_freeze.mp3', ct(A.freeze, CLIP_FRAMES.freeze, CLIP_FRAMES.freeze - 8), T.battle),
   cue('Drop the Beat', 'sfx_beat_drop.mp3', heroHit(A.dj, A.night), T.battle),
-  // the 8 normal enemies pop in on the beat (soft)
-  ...beatsIn(EN.normal, EN.quad1).slice(0, 8).map((b, i) => cue(`Enemy pops in ${i + 1}/8`, 'sfx_enemy_big_hit.mp3', b + 2 / FPS, T.under - 2)),
-  // the 16 special enemies: as each tile pops in, its own sound from the game where it has one
-  ...[EN.quad1, EN.quad2, EN.quad3, EN.quad4].flatMap((t0, q) => {
-    const t1 = [EN.quad2, EN.quad3, EN.quad4, EN.end][q];
+  // the 5 wave enemies pop in on the beat (soft)
+  ...beatsIn(EN.normal, EN.merge1).slice(0, 5).map((b, i) => cue(`Enemy pops in ${i + 1}/5`, 'sfx_enemy_big_hit.mp3', b + 2 / FPS, T.under - 2)),
+  // MERGE YOUR TOWERS: the game's merge sound on each merge's flash (S6Enemies: the first on the shot's 2nd beat, the
+  // next two 14 frames into their shots; each grid tile flashes 14 frames after it pops, 1 frame after its beat)
+  ...[[EN.merge1, EN.merge2], [EN.merge2, EN.merge3], [EN.merge3, EN.grid]].map(([t0, t1], i) =>
+    cue(`Merge ${i + 1}: ${MERGES[i].name}`, 'sfx_merge.mp3', i === 0 ? t0 + secondBeat(t0, t1) / FPS : t0 + 14 / FPS, T.battle - 2)),
+  ...beatsIn(EN.grid, EN.pair1).slice(0, 7).map((b, i) => cue(`Merge ${i + 4}: ${MERGES[i + 3].name} (grid)`, 'sfx_merge.mp3', b + 15 / FPS, T.under - 4)),
+  // the special-enemy pairs: as each panel pops in, its own sound from the game where it has one
+  ...[[EN.pair1, EN.pair2], [EN.pair2, EN.pair3], [EN.pair3, EN.end]].flatMap(([t0, t1], q) => {
     const beats = beatsIn(t0, t1);
-    return SPECIAL_GROUPS[q].flatMap((e, i) => (TILE_SFX[e.kind] ? [cue(`${e.name} (tile)`, TILE_SFX[e.kind], (beats[i] ?? beats[0]) + 3 / FPS, T.under)] : []));
+    return HIGHLIGHT_PAIRS[q].flatMap((e, i) => (PAIR_SFX[e.kind] ? [cue(`${e.name} (pair panel)`, PAIR_SFX[e.kind], (beats[i] ?? beats[0]) + 1 / FPS, T.under)] : []));
   }),
   // the end card: the "Play Now" voice as the card appears
   cue('"Play Now" voice', 'play_now_voice.mp3', SCENES.playNow[0] + 4 / FPS + 0.08, T.battle)

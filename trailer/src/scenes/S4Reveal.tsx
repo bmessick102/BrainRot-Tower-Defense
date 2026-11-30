@@ -1,6 +1,6 @@
 // Scene 4 (15.2 - 30.9 s, attack music): the core loop in recorded gameplay, one idea per shot, cut on the beat:
 // build (Edit Mode), upgrade a defense, upgrade the Village Hall (its window lists what the next level unlocks),
-// merge, collect Bitcoin and Shakes (and the gnomes who work the mines), defend. Then the music's break (30.9 -
+// buy a new building in the Shop, collect Bitcoin and Shakes (and the gnomes who work the mines), defend. Then the music's break (30.9 -
 // 35.1 s): the raid boss rolls in, in slow motion, while its own voice line plays to the end.
 import React from 'react';
 import { AbsoluteFill, interpolate, Sequence, useCurrentFrame } from 'remotion';
@@ -44,11 +44,11 @@ export const S4Reveal: React.FC = () => (
     <Sequence {...seq(S.upgrade, S.hall)} name="Upgrade a defense">
       <Band clip="c_upgrade" words={['UPGRADE', 'EVERY', 'DEFENSE']} t0={S.upgrade} t1={S.hall} kicker="Up to Level 10" />
     </Sequence>
-    <Sequence {...seq(S.hall, S.merge)} name="Upgrade the Village Hall">
-      <Band clip="d_hall" words={['UPGRADE', 'YOUR', 'VILLAGE', 'HALL']} t0={S.hall} t1={S.merge} kicker="Unlock new buildings and higher levels" />
+    <Sequence {...seq(S.hall, S.shop)} name="Upgrade the Village Hall">
+      <Band clip="d_hall" words={['UPGRADE', 'YOUR', 'VILLAGE', 'HALL']} t0={S.hall} t1={S.shop} kicker="Unlock new buildings and higher levels" />
     </Sequence>
-    <Sequence {...seq(S.merge, S.collect)} name="Merge">
-      <Band clip="c_merge" words={['MERGE', 'YOUR', 'TOWERS']} t0={S.merge} t1={S.collect} kicker="Two Level 10s become one" />
+    <Sequence {...seq(S.shop, S.collect)} name="The Shop: buy a new building">
+      <Band clip="h_shop" words={['BUILD', 'NEW', 'DEFENSES']} t0={S.shop} t1={S.collect} kicker="Open the Shop" />
     </Sequence>
     <Sequence {...seq(S.collect, S.gnomes)} name="Collect Bitcoin and Shakes">
       <Shot clip="d_collect" z0={1.1} z1={1.02} ox={60} oy={35} words={['COLLECT', 'BITCOIN', 'AND', 'SHAKES']} t0={S.collect} t1={S.gnomes} kicker="Bitcoin Mines and Shake Collectors" />
@@ -60,7 +60,7 @@ export const S4Reveal: React.FC = () => (
     <Sequence {...seq(S.defend, S.end)} name="Defend">
       <Shot clip="a_battle1" from={20} words={['SURVIVE', 'ENDLESS', 'WAVES']} t0={S.defend} t1={S.end} z0={1.0} z1={1.08} ox={60} oy={60} />
     </Sequence>
-    {[S.upgrade, S.hall, S.merge, S.collect, S.defend].map((t) => <Flash key={t} at={lf(t)} len={7} peak={0.35} />)}
+    {[S.upgrade, S.hall, S.shop, S.collect, S.defend].map((t) => <Flash key={t} at={lf(t)} len={7} peak={0.35} />)}
   </AbsoluteFill>
 );
 

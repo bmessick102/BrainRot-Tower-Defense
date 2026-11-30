@@ -516,3 +516,17 @@ Begin by analyzing the repository. Proceed through each production phase, and ac
 - **Kept:** the jingle reprise ending, the on-screen lines, the game's top bar in gameplay shots, and the recorded
   clips staying out of git and the ZIP.
 - A new draft and preview go to Brady for approval again before the final render.
+
+## Brady's restructure (2026-11-30)
+
+- **Scene-2 intro:** five cards instead of the heroes: Litman (top-level mortar with him in the barrel), Gandolf (top-level
+  Gandolf Tower), Locklair (top-level Locklair Tower), Blade Gnome (the gnome, message pop-up sound), Bitcoin Mine
+  (top-level mine, coin sound). Each with its name and a line from the game.
+- **Early merge shot (~23 s):** replaced by opening the shop and buying a new building.
+- **Normal enemies screen:** the 5 wave enemies only (Tung Tung Tung Sahur, Cappuccino Assasino, Tripi Tropi Tropi Tripa,
+  Bombardillo Crocadillo, Tralalero Tralala); the spawned Skeleton, Neegy and Chimpanzini are left out.
+- **The 16 special-enemy tiles are replaced by:** "MERGE YOUR TOWERS", all 10 merges (the first 3 full-screen, two maxed
+  towers flashing into the giant with its name and ability; then the other 7 in a quick grid, one per beat), then 6
+  enemy highlights in 3 side-by-side pairs (Skibidi Toilet, Brr Brr Patapim, Quandale Dingle, Grimace Golem, Rahhh
+  Skeleton, Big Yahu), each with recorded gameplay of its ability, its ability icon and line.
+- Length stays about 90 s, with the music and its beats unchanged.
