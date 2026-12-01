@@ -4,11 +4,11 @@
 // (wave 160 cleared: the WarLord league's toast and the Leaderboard). Then the music's break (30.9 -
 // 35.1 s): the raid boss rolls in, in slow motion, while its own voice line plays to the end.
 import React from 'react';
-import { AbsoluteFill, interpolate, Sequence, useCurrentFrame } from 'remotion';
+import { AbsoluteFill, Freeze, interpolate, Sequence, useCurrentFrame } from 'remotion';
 import { Flash, Vignette } from '../components/fx';
 import { BandShot, Caption, Clip, GameText, NamePlate } from '../components/ui';
 import { C, E, clamp } from '../theme';
-import { REVEAL_FROM, SCENES, SHOTS, beatsIn, f } from '../timing';
+import { RANKUP_SYNC, REVEAL_FROM, SCENES, SHOTS, beatsIn, f } from '../timing';
 
 const START = SCENES.reveal[0];
 const lf = (t: number) => f(t) - f(START);
@@ -33,20 +33,30 @@ const Shot: React.FC<{ clip: string; from?: number; words: string[]; t0: number;
 const seq = (a: number, b: number) => ({ from: lf(a), durationInFrames: f(b) - f(a) });
 const FROM = REVEAL_FROM;
 
+const RANK_Z = 2.15, RANK_OY = 37;
 /** Clearing wave 160: the game's "New league!" toast for the WarLord league (zoomed on it), then the Leaderboard. */
 const RankUp: React.FC = () => {
   const lenA = f(S.leader) - f(S.rankup), lenB = f(S.end) - f(S.leader);
+  const hold = Math.max(0, -FROM.rankup);
   return (
     <AbsoluteFill>
-      <Sequence durationInFrames={lenA} name="New league! toast">
-        <Clip name="i_rankup" from={FROM.rankup} len={lenA} z0={1.55} z1={1.68} ox={50} oy={24} />
+      {/* Framed on the toast: at 2.15x around 37% of the height the game's top banner is entirely above the frame (the
+          wave was cleared by removing its enemies, so the banner's reward would read +0: it is never shown). The clip is
+          held on its first frame (before the clear) for `hold` frames so the toast's first visible frame lands on beat
+          88's frame. */}
+      <Sequence durationInFrames={hold} name="(held: before the clear)">
+        <Freeze frame={0}><Clip name="i_rankup" from={0} len={lenA} z0={RANK_Z} z1={RANK_Z} ox={50} oy={RANK_OY} /></Freeze>
+      </Sequence>
+      <Sequence from={hold} durationInFrames={lenA - hold} name="New league! toast">
+        <Clip name="i_rankup" from={Math.max(0, FROM.rankup)} len={lenA - hold} z0={RANK_Z} z1={RANK_Z} ox={50} oy={RANK_OY} />
       </Sequence>
       <Sequence from={lenA} durationInFrames={lenB} name="Leaderboard">
         <Clip name="i_leader" from={10} len={lenB} z0={1.45} z1={1.52} ox={50} oy={27} />
         <Flash at={0} len={6} peak={0.3} />
       </Sequence>
       <AbsoluteFill style={{ background: 'linear-gradient(transparent 62%, rgba(0,0,0,0.7))' }} />
-      <Caption words={['CLIMB', 'THE', 'LEAGUES']} at={halfBeats(S.rankup, S.end, 3)} out={lenA + lenB + 30} kicker="WarLord League: wave 160" align="center" x={0} y={850} size={104} />
+      {/* (a word shows from the frame after its `at`: each lands on its beat's frame) */}
+      <Caption words={['CLIMB', 'THE', 'LEAGUES']} at={[RANKUP_SYNC.climb, RANKUP_SYNC.the, RANKUP_SYNC.leagues].map((t) => f(t) - f(S.rankup) - 1)} out={lenA + lenB + 30} kicker="WarLord League: wave 160" align="center" x={0} y={850} size={104} />
     </AbsoluteFill>
   );
 };

@@ -74,19 +74,24 @@ const WorldShots: React.FC = () => {
   );
 };
 
-/** The intro cards after the crowd: Litman, Gandolf and Locklair shown as their towers (the top normal level, Level 5),
- *  the Blade Gnome (the worker gnome) and the Bitcoin Mine the gnomes work. Each line is from the game's own building
- *  text (src/buildingText.js). They pop in one per beat of the title theme. `ar` is the trimmed picture's width / height:
- *  each picture fits a BOX_W x BOX_H box, so the towers stand about as tall as one another. */
+/** The intro cards after the crowd, in two rows: the Litman Mortar, Gandolf Tower and Locklair Tower (named as in the
+ *  game, at their top normal level, Level 5) on top; the Bitcoin Mine and the Blade Gnome (the worker gnome who works it)
+ *  centered under them. Each line is from the game's own building text (src/buildingText.js). They pop in one per beat
+ *  of the title theme, towers first. `ar` is the trimmed picture's width / height: each picture fits its row's box
+ *  (ROWS), so the towers stand about as tall as one another. */
 export const CREW = [
-  { src: 'title/bld_mortar_lv5.png', ar: 1240 / 1254, name: 'Litman', line: 'Litman Mortar: lobs shells that splash ground enemies far away.', t: TITLE_BEATS[13] },
-  { src: 'title/bld_wizard_lv5.png', ar: 976 / 1508, name: 'Gandolf', line: 'Gandolf Tower: throws fireballs that burst on impact.', t: TITLE_BEATS[14] },
-  { src: 'title/bld_archer_lv5.png', ar: 1006 / 1461, name: 'Locklair', line: 'Locklair Tower: shoots fast arrows at ground and air enemies.', t: TITLE_BEATS[15] },
-  { src: 'title/villager_gnome.png', ar: 486 / 1231, name: 'Blade Gnome', line: 'Mines extra Bitcoin by day and repairs buildings during attacks.', t: TITLE_BEATS[16], hMax: 360 },
-  { src: 'title/bld_mine_lv5.png', ar: 1365 / 1149, name: 'Bitcoin Mine', line: 'Makes Bitcoin all the time. Click it when its Bitcoin shows to collect.', t: TITLE_BEATS[17], wMax: 365 }
+  { src: 'title/bld_mortar_lv5.png', ar: 1240 / 1254, name: 'Litman Mortar', line: 'Lobs shells that splash ground enemies far away.', t: TITLE_BEATS[13], row: 0, x: 960 - 560 },
+  { src: 'title/bld_wizard_lv5.png', ar: 976 / 1508, name: 'Gandolf Tower', line: 'Throws fireballs that burst on impact.', t: TITLE_BEATS[14], row: 0, x: 960 },
+  { src: 'title/bld_archer_lv5.png', ar: 1006 / 1461, name: 'Locklair Tower', line: 'Shoots fast arrows at ground and air enemies.', t: TITLE_BEATS[15], row: 0, x: 960 + 560 },
+  { src: 'title/bld_mine_lv5.png', ar: 1365 / 1149, name: 'Bitcoin Mine', line: 'Makes Bitcoin all the time. Click it when its Bitcoin shows to collect.', t: TITLE_BEATS[16], row: 1, x: 960 - 300 },
+  { src: 'title/villager_gnome.png', ar: 486 / 1231, name: 'Blade Gnome', line: 'Mines extra Bitcoin by day and repairs buildings during attacks.', t: TITLE_BEATS[17], row: 1, x: 960 + 300 }
 ];
-const SLOT = 372; // card spacing: five cards centered in the frame
-const BOX_W = 330, BOX_H = 400, FOOT = 815;
+/** Per row: the picture box (w x h, standing on `foot`), the name plate's top and the line's top. */
+const ROWS = [
+  { w: 420, h: 330, foot: 367, plate: 376, line: 462 },
+  { w: 400, h: 320, foot: 860, plate: 869, line: 955 }
+];
+const PLATE = 48, LINE = 28, LINE_W = 520;
 
 /** The cards pop in one by one on the beat, over the title landscape (soft focus), each with its name and its line. */
 const Heroes: React.FC = () => {
@@ -106,20 +111,20 @@ const Heroes: React.FC = () => {
         {CREW.map((h, i) => {
           const t = frame - (f(h.t) - base);
           if (t < 0) return null;
-          const x = W / 2 + (i - (CREW.length - 1) / 2) * SLOT;
-          const ph = Math.min(h.hMax ?? BOX_H, (h.wMax ?? BOX_W) / h.ar);
+          const R = ROWS[h.row], x = h.x;
+          const ph = Math.min(R.h, R.w / h.ar);
           const y = interpolate(t, [0, 16], [140, 0], { ...clamp, easing: E.punch });
           const s = interpolate(t, [0, 10, 18], [0.7, 1.05, 1], { ...clamp, easing: E.punch });
           const breathe = 1 + 0.02 * (0.5 - 0.5 * Math.cos((frame / (1.3 * FPS)) * Math.PI * 2 + i));
           return (
             <React.Fragment key={h.name}>
-              <div style={{ position: 'absolute', left: x - 170, top: FOOT - 25, width: 340, height: 50, borderRadius: '50%', background: 'radial-gradient(rgba(0,0,0,0.55), transparent 70%)', opacity: interpolate(t, [0, 10], [0, 1], clamp) }} />
-              <Img src={g(h.src)} style={{ position: 'absolute', left: x, top: FOOT - ph + y, height: ph, translate: '-50% 0', scale: `${s} ${s * breathe}`, transformOrigin: '50% 100%',
+              <div style={{ position: 'absolute', left: x - 170, top: R.foot - 25, width: 340, height: 50, borderRadius: '50%', background: 'radial-gradient(rgba(0,0,0,0.55), transparent 70%)', opacity: interpolate(t, [0, 10], [0, 1], clamp) }} />
+              <Img src={g(h.src)} style={{ position: 'absolute', left: x, top: R.foot - ph + y, height: ph, translate: '-50% 0', scale: `${s} ${s * breathe}`, transformOrigin: '50% 100%',
                 opacity: interpolate(t, [0, 5], [0, 1], clamp), filter: 'drop-shadow(0 0 30px rgba(255,220,140,0.35))' }} />
-              <NamePlate name={h.name} at={f(h.t) - base + 4} x={x} y={840} size={44} anchor="center" />
-              <div style={{ position: 'absolute', left: x - 172, top: 930, width: 344, display: 'flex', justifyContent: 'center',
+              <NamePlate name={h.name} at={f(h.t) - base + 4} x={x} y={R.plate} size={PLATE} anchor="center" />
+              <div style={{ position: 'absolute', left: x - LINE_W / 2, top: R.line, width: LINE_W, display: 'flex', justifyContent: 'center',
                 opacity: interpolate(t, [10, 18], [0, 1], clamp) }}>
-                <div style={{ ...gameText(25, C.gold), whiteSpace: 'normal', textAlign: 'center', lineHeight: 1.15 }}>{h.line}</div>
+                <div style={{ ...gameText(LINE, C.gold), whiteSpace: 'normal', textAlign: 'center', lineHeight: 1.15 }}>{h.line}</div>
               </div>
             </React.Fragment>
           );

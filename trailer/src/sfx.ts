@@ -9,7 +9,7 @@
 import META from './audioMeta.json';
 import { HIGHLIGHT_PAIRS, MERGES } from './enemies';
 import { MUSIC_RMS } from './levels';
-import { BABYCAR, CLIP_FRAMES, FPS, JINGLE, MERGE_IMPACTS, REVEAL_FROM as FROM, SCENES, SHOTS, TITLE_BEATS, beatsIn, f, secondBeat } from './timing';
+import { BABYCAR, CLIP_FRAMES, FPS, JINGLE, MERGE_IMPACTS, RANKUP_SYNC, REVEAL_FROM as FROM, SCENES, SHOTS, TITLE_BEATS, beatsIn, f, secondBeat } from './timing';
 
 export type Cue = { name: string; src: string; at: number; from: number; len: number; volume: number; fadeOut: number; target: number; soundEnd: number };
 type Meta = { duration: number; onset: number; peakDb: number; soundEnd: number; activeRmsDb: number };
@@ -49,12 +49,12 @@ const PAIR_SFX: Record<string, string> = {
 export const SFX: Cue[] = [
   // opening: the mortar fires on the jingle's hit (well under the jingle)
   cue('Mortar fires (opening)', 'sfx_mortar_fire.mp3', JINGLE.hit, T.jingle - 6),
-  // the intro cards pop in (scene 2): three towers, the Blade Gnome, the Bitcoin Mine, each with its own game sound, under the title theme
-  cue('Litman steps in (the mortar fires)', 'sfx_mortar_fire.mp3', TITLE_BEATS[13] + 0.05, T.title - 3),
-  cue('Gandolf steps in (his voice)', 'sfx_wizard_voice_1.mp3', TITLE_BEATS[14] + 0.05, T.title - 2),
-  cue('Locklair steps in (an arrow)', 'sfx_arrow_fire.mp3', TITLE_BEATS[15] + 0.05, T.title - 3),
-  cue('Blade Gnome steps in (the message pop-up)', 'sfx_guide_message.mp3', TITLE_BEATS[16] + 0.05, T.title - 3),
-  cue('Bitcoin Mine pops in (Bitcoin collected)', 'sfx_coin_collect.mp3', TITLE_BEATS[17] + 0.05, T.title - 3),
+  // the intro cards pop in (scene 2): three towers, then the Bitcoin Mine and the Blade Gnome, each with its own game sound, under the title theme
+  cue('Litman Mortar pops in (the mortar fires)', 'sfx_mortar_fire.mp3', TITLE_BEATS[13] + 0.05, T.title - 3),
+  cue('Gandolf Tower pops in (the wizard\'s voice)', 'sfx_wizard_voice_1.mp3', TITLE_BEATS[14] + 0.05, T.title - 2),
+  cue('Locklair Tower pops in (an arrow)', 'sfx_arrow_fire.mp3', TITLE_BEATS[15] + 0.05, T.title - 3),
+  cue('Bitcoin Mine pops in (Bitcoin collected)', 'sfx_coin_collect.mp3', TITLE_BEATS[16] + 0.05, T.title - 3),
+  cue('Blade Gnome steps in (the message pop-up)', 'sfx_guide_message.mp3', TITLE_BEATS[17] + 0.05, T.title - 3),
   // into battle
   cue('START GAME pressed', 'sfx_ui_click.mp3', SCENES.battle[0] + 0.58, T.title),
   cue('Village: first hit', 'sfx_mortar_impact.mp3', SCENES.battle[0] + 2.12, T.under),
@@ -68,9 +68,10 @@ export const SFX: Cue[] = [
   cue('Shop: new Cannon placed (the game buy sound)', 'sfx_upgrade.mp3', ct(R.shop, CLIP_FRAMES.shopPlaced, FROM.shop), T.battle),
   cue('Bitcoin collected', 'sfx_coin_collect.mp3', ct(R.collect, CLIP_FRAMES.mineTap, FROM.collect), T.battle),
   cue('Shakes collected', 'sfx_shake_collect.mp3', ct(R.collect, CLIP_FRAMES.collectorTap, FROM.collect), T.battle),
-  // rank up: wave 160 cleared: the game plays its wave-clear fanfare and the toast's achievement chime together
-  cue('Rank up: wave 160 cleared (fanfare)', 'sfx_wave_clear.mp3', ct(R.rankup, CLIP_FRAMES.waveCleared, FROM.rankup), T.battle - 1.5),
-  cue('Rank up: "New league!" toast', 'sfx_achievement.mp3', ct(R.rankup, CLIP_FRAMES.waveCleared, FROM.rankup), T.battle - 6),
+  // rank up: wave 160 cleared: the game plays its wave-clear fanfare and the toast's achievement chime together; both
+  // attacks (0.122 s and 0.191 s into the files) on beat 88, with the toast's first visible frame (RANKUP_SYNC)
+  cue('Rank up: wave 160 cleared (fanfare)', 'sfx_wave_clear.mp3', RANKUP_SYNC.clear, T.battle - 1.5, { hit: 0.122 }),
+  cue('Rank up: "New league!" toast', 'sfx_achievement.mp3', RANKUP_SYNC.clear, T.battle - 6, { hit: 0.191 }),
   // the break: Da Baby Car's own voice line, cut right after its last bass hit, where the music drops back in
   cue('Da Baby Car voice line', 'sfx_babycar_voice.mp3', BABYCAR.start + 0.714, T.battle + 5, { cut: BABYCAR.cut, fade: BABYCAR.cut - BABYCAR.lastBassHit - 0.05 }),
   // the drop

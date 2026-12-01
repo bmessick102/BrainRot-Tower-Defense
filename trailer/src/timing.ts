@@ -105,10 +105,17 @@ export const SHOTS = {
 
 // ---------- moments inside the recorded clips (frame numbers in each clip, set by the capture sessions) ----------
 export const CLIP_FRAMES = {
-  editDrop: 93, upgradeBuy: 92, hallBuy: 125, shopTap: 8, cardTap: 54, shopPlaced: 104, mergeTap: 40, waveCleared: 20, mineTap: 30, collectorTap: 100,
+  editDrop: 93, upgradeBuy: 92, hallBuy: 125, shopTap: 8, cardTap: 54, shopPlaced: 104, mergeTap: 40, toastShown: 21, mineTap: 30, collectorTap: 100,
   perkBuy: 100, brew1: 85, brew2: 150, feast: 40, encore: 40, aegis: 40, lightning: 40, freeze: 30, beat: 30
 };
 /** Where each reveal clip starts (frames skipped), so its moment lands inside its (shorter, v0.15.11) shot. */
-export const REVEAL_FROM = { build: 30, upgrade: 25, shop: 8, collect: 20, rankup: 14 };
+/** The rank-up shot on the attack music: wave 160's clear (the fanfare's attack, the toast's first visible frame and its
+ *  chime) on beat 88 (track 46.9507 s, the bar's downbeat); "CLIMB" on beat 89, "THE" on the half beat after it,
+ *  "LEAGUES" and the cut to the Leaderboard on beat 90 (track 47.984 s). */
+export const RANKUP_SYNC = { clear: A(46.9507), climb: A(47.4616), the: (A(47.4616) + A(47.984)) / 2, leagues: A(47.984) };
+export const REVEAL_FROM = { build: 30, upgrade: 25, shop: 8, collect: 20,
+  // the i_rankup clip starts so the toast's first visible frame (clip frame 21: the wave clears on frame 19, the toast
+  // starts fading in on 21) lands on beat 88's frame (negative: S4Reveal holds the clip's first frame that long)
+  rankup: CLIP_FRAMES.toastShown - (f(RANKUP_SYNC.clear) - f(SHOTS.reveal.rankup)) };
 /** The clip that starts at trailer time `at` (with `from` frames trimmed) shows its frame `fr` at this time. */
 export const clipTime = (at: number, fr: number, from = 0, rate = 1) => at + (fr - from) / rate / FPS;

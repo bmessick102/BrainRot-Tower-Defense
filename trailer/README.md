@@ -8,7 +8,7 @@ The game's look and sound, as documented for the trailer: [GAME_VISUAL_REFERENCE
 
 ## The final video
 
-`out/iBTD_Trailer.mp4` (copied to `submission/iBTD_Trailer.mp4`), rendered Nov 30, 2026 with `npm run render` after
+`out/iBTD_Trailer.mp4` (copied to `submission/iBTD_Trailer.mp4`), rendered Nov 30, 2026 (evening) with `npm run render` after
 Brady approved the preview:
 
 - 90.000 s (exactly 1:30), 1920 x 1080, 60 fps (5,400 frames), H.264 High (CRF 18, about 38 Mbit/s), AAC stereo 48 kHz at
@@ -18,7 +18,7 @@ Brady approved the preview:
 - Checked: the format with ffprobe (5,400 frames; both streams 90.000 s); the music's placement in the render's own audio
   against the source tracks (`scripts/check_sync.py`: every point within 4 ms); the three full-screen merges (each
   merge sound's impact 4-8 ms after its beat, as placed on whole frames, and the merge flash on the beat's frame, within
-  5 ms); the mix's peak (-1.80 dBFS overall; nothing above -1 dBFS); frames from every scene, from the logo card to the
+  5 ms); the mix's peak (-1.98 dBFS overall; nothing above -1 dBFS); the rank-up on the beat (toast, fanfare, chime, caption and cut each within 8 ms of its beat); frames from every scene, from the logo card to the
   last frame of the Play Now card; and the end card's QR code, decoded
   from a frame of the video (https://bmessick102.github.io/BrainRot-Tower-Defense/).
 - The trailer is not embedded in the presentation deck: it is played separately from YouTube, with this file as the
@@ -32,10 +32,10 @@ Brady approved the preview:
 | 0 - 1.0 | Team logo card | The Tung Tung Tung Team logo on black (silent) |
 | 1.0 - 5.1 | S1 Opening | The V2 jingle; the title world before dawn; the logo stays as the scene fades in; the mortar fires on the jingle's hit and the camera follows its flyer |
 | 5.1 - 9.8 | S2 Enter the world | The title screen rebuilt: a wide dolly ("Welcome to the village"), then the enemy crowd with name plates on the beat |
-| 9.8 - 13.0 | S2 The intro cards | Five cards pop in one per beat (9.85, 10.2, 10.55, 10.9, 11.25 s): Litman, Gandolf and Locklair as their Level 5 towers (Litman Mortar, Gandolf Tower, Locklair Tower), the Blade Gnome, and the Bitcoin Mine the gnomes work. Each has its name, a line from the game's building text and its own game sound (the mortar firing, the wizard's voice, an arrow, the guide's message pop-up, the coin collect) |
+| 9.8 - 13.0 | S2 The intro cards | Five cards in two rows, popping in one per beat (9.85, 10.2, 10.55, 10.9, 11.25 s): the Litman Mortar, Gandolf Tower and Locklair Tower (their Level 5 pictures, named as in the game) on top, then the Bitcoin Mine and the Blade Gnome below. Each has its name, a line from the game's building text and its own game sound (the mortar firing, the wizard's voice, an arrow, the coin collect, the guide's message pop-up) |
 | 13.0 - 16.2 | S3 Into battle | The START GAME button pressed; the recorded countdown; "DEFEND THE VILLAGE" |
 | 16.2 - 29.4 | S4 Gameplay reveal | Recorded, one shot per idea, cut on the beat: build (Edit Mode, 16.2), upgrade a defense (17.8), upgrade the Village Hall (19.4), open the Shop and buy a new Cannon ("BUILD NEW DEFENSES", 22.0), collect Bitcoin and Shakes (24.1), the gnomes at the mines (25.6), "SURVIVE ENDLESS WAVES" (26.7) |
-| 29.4 - 31.9 | S4 Rank up | Recorded: wave 160 cleared, the game's "New league!" toast for the WarLord League (29.4), then the Leaderboard with the WarLord badge at wave 160 (31.0); "CLIMB THE LEAGUES" |
+| 29.4 - 31.9 | S4 Rank up | Recorded: wave 160 cleared and the game's "New league!" toast for the WarLord League, framed on the toast (the game's top banner is kept out of frame: the wave was cleared by removing its enemies, so its reward would read +0); then the Leaderboard with the WarLord badge at wave 160 (31.0); "CLIMB THE LEAGUES". On the music: the toast, the fanfare and the chime on beat 88 (29.95 s), CLIMB on beat 89, LEAGUES and the cut on beat 90 |
 | 31.9 - 35.7 | Boss break | Da Baby Car in slow motion, "BOSS WAVE", its voice line |
 | 35.7 - 53.9 | S5 Action | The drop; the RV Lab; Brisket Feast, Encore Cloak, Arcane Aegis; the Fuel Station; two spells; Drop the Beat; night raids |
 | 53.9 - 58.7 | S6 Enemies | The 8 wave enemies on one screen, two rows of four, one per beat: Tung Tung Tung Sahur, Cappuccino Assasino, Tripi Tropi Tropi Tripa, Bombadillo Crocadillo, Tralalero Tralala, Bombombini Gusini, Neegy Balloon, La Vaca Saturno |
@@ -108,8 +108,9 @@ each; `public/clips/` is gitignored). To make them again:
    partner clicked on screen). `28_prep_merges.mjs` places and levels a second top-level copy of any mergeable defense
    that has only one left. `24_sessionE.mjs` was run again for Brr Brr Patapim (`ONLY=patapim`, further out, 5.5 s) so
    his Chimpanzini drops show. `steps/30_sessionI.mjs`: `ONLY=i_rankup` after `PHASE=day 10_reset.mjs` (the account's
-   furthest wave set to 159, wave 160 started and cleared, so the game shows its "New league!" toast for the WarLord
-   league, `i_rankup`; then its Leaderboard window, `i_leader`), and `ONLY=i_gnomes` after `PHASE=night 10_reset.mjs`
+   furthest wave set to 159, wave 160 started and cleared by emptying it, so the game shows its "New league!" toast for
+   the WarLord league, `i_rankup`; a real win at 4x was tried, but the capture browser's page crashed both times with
+   150+ enemies on the map, so the trailer frames out the banner instead; then its Leaderboard window, `i_leader`), and `ONLY=i_gnomes` after `PHASE=night 10_reset.mjs`
    (a wave on with its spawning paused, three buildings by a Villager House hurt, the camera close on a gnome repairing,
    `i_gnomes`).
 4. `node scripts/capture/run.mjs stop`, then `node scripts/encode-clips.mjs` writes `public/clips/*.mp4`.
@@ -145,7 +146,7 @@ x0.5, ambience x0.3, then a master trim of x0.76 on everything. Each effect is b
 its part of the trailer (its loudness while it sounds, active RMS, matched to the music's), or 2-6 dB under it for
 small or busy sounds, with its own peak never above -4.5 dBFS before the master trim. So no effect is louder than
 the music, except Da Baby Car's voice line, raised to x0.45 (-6.9 dB, about 2.7 dB above the battle music's
-loudness) because it is the focus of the boss break, where the music itself is in its quiet section. The rendered mix peaks at about -1.8 dBFS (`scripts/check_sync.py` prints the levels of a render).
+loudness) because it is the focus of the boss break, where the music itself is in its quiet section. The rendered mix peaks at about -2.0 dBFS (`scripts/check_sync.py` prints the levels of a render).
 
 ## Assets and sounds used, with their sources
 
