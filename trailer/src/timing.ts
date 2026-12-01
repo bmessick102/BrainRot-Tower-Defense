@@ -94,7 +94,8 @@ export const MERGE_LEAD = 14;
 /** Shot boundaries inside the scenes, in trailer seconds (on beats of the attack music). */
 export const SHOTS = {
   // (v0.15.11: build, upgrade, shop and collect a beat shorter each, the Village Hall too, to make room for the rank-up)
-  reveal: { build: A(33.1697), upgrade: A(34.7835), hall: A(36.4321), shop: A(39.0211), collect: A(41.1109), gnomes: A(42.6318), defend: A(43.6883), rankup: A(46.4167), leader: A(47.984), end: atk(48.85) },
+  // (the daytime gnome shot is gone: defend moves up; then the rank-up, the Leaderboard and the boss-wave lead-in)
+  reveal: { build: A(33.1697), upgrade: A(34.7835), hall: A(36.4321), shop: A(39.0211), collect: A(41.1109), defend: A(42.6318), rankup: A(44.7565), leader: A(46.4167), leadin: A(47.4616), end: atk(48.85) },
   action: { boss: A(51.0839), rvlab: A(53.1505), feast: A(55.2171), encore: A(57.2256), aegis: A(59.2109), fuel: A(61.2542), lightning: A(63.1931), freeze: A(64.2032), dj: A(65.2365), night: A(67.2914), end: A(69.3696) },
   // the 8 wave enemies; MERGE YOUR TOWERS (3 full-screen merges, each merge's impact on a strong beat (MERGE_IMPACTS), the
   // 2nd and 3rd cut MERGE_LEAD frames before theirs; then the other 7 in a grid, one per beat, held 2 beats); then 6
@@ -105,17 +106,22 @@ export const SHOTS = {
 
 // ---------- moments inside the recorded clips (frame numbers in each clip, set by the capture sessions) ----------
 export const CLIP_FRAMES = {
-  editDrop: 93, upgradeBuy: 92, hallBuy: 125, shopTap: 8, cardTap: 54, shopPlaced: 104, mergeTap: 40, toastShown: 21, mineTap: 30, collectorTap: 100,
+  editDrop: 93, upgradeBuy: 92, hallBuy: 125, shopTap: 8, cardTap: 54, shopPlaced: 104, mergeTap: 40, toastShown: 21, leadinOpen: 39, mineTap: 30, collectorTap: 100,
   perkBuy: 100, brew1: 85, brew2: 150, feast: 40, encore: 40, aegis: 40, lightning: 40, freeze: 30, beat: 30
 };
 /** Where each reveal clip starts (frames skipped), so its moment lands inside its (shorter, v0.15.11) shot. */
 /** The rank-up shot on the attack music: wave 160's clear (the fanfare's attack, the toast's first visible frame and its
- *  chime) on beat 88 (track 46.9507 s, the bar's downbeat); "CLIMB" on beat 89, "THE" on the half beat after it,
- *  "LEAGUES" and the cut to the Leaderboard on beat 90 (track 47.984 s). */
-export const RANKUP_SYNC = { clear: A(46.9507), climb: A(47.4616), the: (A(47.4616) + A(47.984)) / 2, leagues: A(47.984) };
+ *  chime) on beat 85 (track 45.3137 s); "CLIMB" on beat 86, "THE" on the half beat after it, "LEAGUES" and the cut to
+ *  the Leaderboard on beat 87 (track 46.4167 s). */
+export const RANKUP_SYNC = { clear: A(45.3137), climb: A(45.8594), the: (A(45.8594) + A(46.4167)) / 2, leagues: A(46.4167) };
+/** The boss-wave lead-in: the push-in starts on beat 89 (track 47.4616 s), the new side's warning (the marker's "!"
+ *  and the game's horn) on beat 90 (track 47.984 s, the strongest kick here). */
+export const LEADIN_SYNC = { push: A(47.4616), horn: A(47.984) };
 export const REVEAL_FROM = { build: 30, upgrade: 25, shop: 8, collect: 20,
   // the i_rankup clip starts so the toast's first visible frame (clip frame 21: the wave clears on frame 19, the toast
-  // starts fading in on 21) lands on beat 88's frame (negative: S4Reveal holds the clip's first frame that long)
-  rankup: CLIP_FRAMES.toastShown - (f(RANKUP_SYNC.clear) - f(SHOTS.reveal.rankup)) };
+  // starts fading in on 21) lands on beat 85's frame (negative: S4Reveal holds the clip's first frame that long)
+  rankup: CLIP_FRAMES.toastShown - (f(RANKUP_SYNC.clear) - f(SHOTS.reveal.rankup)),
+  // the j_leadin clip starts so the side opening (clip frame 39) lands on beat 90's frame
+  leadin: CLIP_FRAMES.leadinOpen - (f(LEADIN_SYNC.horn) - f(SHOTS.reveal.leadin)) };
 /** The clip that starts at trailer time `at` (with `from` frames trimmed) shows its frame `fr` at this time. */
 export const clipTime = (at: number, fr: number, from = 0, rate = 1) => at + (fr - from) / rate / FPS;

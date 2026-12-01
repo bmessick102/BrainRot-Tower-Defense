@@ -9,7 +9,7 @@
 import META from './audioMeta.json';
 import { HIGHLIGHT_PAIRS, MERGES } from './enemies';
 import { MUSIC_RMS } from './levels';
-import { BABYCAR, CLIP_FRAMES, FPS, JINGLE, MERGE_IMPACTS, RANKUP_SYNC, REVEAL_FROM as FROM, SCENES, SHOTS, TITLE_BEATS, beatsIn, f, secondBeat } from './timing';
+import { BABYCAR, CLIP_FRAMES, FPS, JINGLE, LEADIN_SYNC, MERGE_IMPACTS, RANKUP_SYNC, REVEAL_FROM as FROM, SCENES, SHOTS, TITLE_BEATS, beatsIn, f, secondBeat } from './timing';
 
 export type Cue = { name: string; src: string; at: number; from: number; len: number; volume: number; fadeOut: number; target: number; soundEnd: number };
 type Meta = { duration: number; onset: number; peakDb: number; soundEnd: number; activeRmsDb: number };
@@ -72,6 +72,9 @@ export const SFX: Cue[] = [
   // attacks (0.122 s and 0.191 s into the files) on beat 88, with the toast's first visible frame (RANKUP_SYNC)
   cue('Rank up: wave 160 cleared (fanfare)', 'sfx_wave_clear.mp3', RANKUP_SYNC.clear, T.battle - 1.5, { hit: 0.122 }),
   cue('Rank up: "New league!" toast', 'sfx_achievement.mp3', RANKUP_SYNC.clear, T.battle - 6, { hit: 0.191 }),
+  // the boss-wave lead-in: a new side opens with the game's horn (its attack, 0.087 s in, on beat 90); under the music
+  // (its louder second blast falls in the boss break, well under Da Baby Car's line)
+  cue('Boss lead-in: a new side opens (the game horn)', 'sfx_wave_countdown.mp3', LEADIN_SYNC.horn, T.under - 4, { hit: 0.087 }),
   // the break: Da Baby Car's own voice line, cut right after its last bass hit, where the music drops back in
   cue('Da Baby Car voice line', 'sfx_babycar_voice.mp3', BABYCAR.start + 0.714, T.battle + 5, { cut: BABYCAR.cut, fade: BABYCAR.cut - BABYCAR.lastBassHit - 0.05 }),
   // the drop

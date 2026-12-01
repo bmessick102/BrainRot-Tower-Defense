@@ -1,14 +1,14 @@
 // Scene 4 (15.2 - 30.9 s, attack music): the core loop in recorded gameplay, one idea per shot, cut on the beat:
 // build (Edit Mode), upgrade a defense, upgrade the Village Hall (its window lists what the next level unlocks),
-// buy a new building in the Shop, collect Bitcoin and Shakes (and the gnomes who work the mines), defend, then rank up
-// (wave 160 cleared: the WarLord league's toast and the Leaderboard). Then the music's break (30.9 -
+// buy a new building in the Shop, collect Bitcoin and Shakes, defend, then rank up (wave 160 cleared: the WarLord
+// league's toast and the Leaderboard), and the boss wave gathering at an entrance as a new side opens. Then the music's break (30.9 -
 // 35.1 s): the raid boss rolls in, in slow motion, while its own voice line plays to the end.
 import React from 'react';
 import { AbsoluteFill, Freeze, interpolate, Sequence, useCurrentFrame } from 'remotion';
 import { Flash, Vignette } from '../components/fx';
 import { BandShot, Caption, Clip, GameText, NamePlate } from '../components/ui';
 import { C, E, clamp } from '../theme';
-import { RANKUP_SYNC, REVEAL_FROM, SCENES, SHOTS, beatsIn, f } from '../timing';
+import { LEADIN_SYNC, RANKUP_SYNC, REVEAL_FROM, SCENES, SHOTS, beatsIn, f } from '../timing';
 
 const START = SCENES.reveal[0];
 const lf = (t: number) => f(t) - f(START);
@@ -34,9 +34,25 @@ const seq = (a: number, b: number) => ({ from: lf(a), durationInFrames: f(b) - f
 const FROM = REVEAL_FROM;
 
 const RANK_Z = 2.15, RANK_OY = 37;
+/** The boss wave gathering: a slow push-in on the entrance where a new side opens (the game's "!" marker, showing the
+ *  Da Baby Car, and its horn on beat 90), the picture darkening as the music settles into its break. */
+const LeadIn: React.FC = () => {
+  const frame = useCurrentFrame();
+  const len = f(S.end) - f(S.leadin);
+  const horn = f(LEADIN_SYNC.horn) - f(S.leadin);
+  const dark = interpolate(frame, [0, len], [0, 0.38], clamp);
+  return (
+    <AbsoluteFill>
+      <Clip name="j_leadin" from={FROM.leadin} len={len} z0={1.12} z1={1.32} ox={47} oy={74} />
+      <AbsoluteFill style={{ background: `rgba(0,0,0,${dark})` }} />
+      <Vignette strength={0.5 + dark} />
+      <Caption words={['BOSS', 'WAVE', 'INCOMING']} at={[2, Math.round(horn / 2), horn - 1]} out={len + 30} color={C.textBad} kicker="Led by the raid boss" align="center" x={0} y={110} size={112} />
+    </AbsoluteFill>
+  );
+};
 /** Clearing wave 160: the game's "New league!" toast for the WarLord league (zoomed on it), then the Leaderboard. */
 const RankUp: React.FC = () => {
-  const lenA = f(S.leader) - f(S.rankup), lenB = f(S.end) - f(S.leader);
+  const lenA = f(S.leader) - f(S.rankup), lenB = f(S.leadin) - f(S.leader);
   const hold = Math.max(0, -FROM.rankup);
   return (
     <AbsoluteFill>
@@ -86,18 +102,17 @@ export const S4Reveal: React.FC = () => (
     <Sequence {...seq(S.shop, S.collect)} name="The Shop: buy a new building">
       <Band clip="h_shop" from={FROM.shop} words={['BUILD', 'NEW', 'DEFENSES']} t0={S.shop} t1={S.collect} kicker="Open the Shop" />
     </Sequence>
-    <Sequence {...seq(S.collect, S.gnomes)} name="Collect Bitcoin and Shakes">
-      <Shot clip="d_collect" from={FROM.collect} z0={1.1} z1={1.02} ox={60} oy={35} words={['COLLECT', 'BITCOIN', 'AND', 'SHAKES']} t0={S.collect} t1={S.gnomes} kicker="Bitcoin Mines and Shake Collectors" wordBeats={halfBeats(S.collect, S.gnomes, 4)} />
-    </Sequence>
-    <Sequence {...seq(S.gnomes, S.defend)} name="Gnomes at work">
-      <Clip name="d_gnomes" from={20} len={f(S.defend) - f(S.gnomes)} z0={1.0} z1={1.06} />
-      <Caption words={['COLLECT', 'BITCOIN', 'AND', 'SHAKES']} at={[-99, -99, -99, -99]} out={999} kicker="Gnomes work the mines" y={620} size={96} />
+    <Sequence {...seq(S.collect, S.defend)} name="Collect Bitcoin and Shakes">
+      <Shot clip="d_collect" from={FROM.collect} z0={1.1} z1={1.02} ox={60} oy={35} words={['COLLECT', 'BITCOIN', 'AND', 'SHAKES']} t0={S.collect} t1={S.defend} kicker="Bitcoin Mines and Shake Collectors" wordBeats={halfBeats(S.collect, S.defend, 4)} />
     </Sequence>
     <Sequence {...seq(S.defend, S.rankup)} name="Defend">
       <Shot clip="a_battle1" from={20} words={['SURVIVE', 'ENDLESS', 'WAVES']} t0={S.defend} t1={S.rankup} z0={1.0} z1={1.08} ox={60} oy={60} />
     </Sequence>
-    <Sequence {...seq(S.rankup, S.end)} name="Rank up: a new league">
+    <Sequence {...seq(S.rankup, S.leadin)} name="Rank up: a new league">
       <RankUp />
+    </Sequence>
+    <Sequence {...seq(S.leadin, S.end)} name="Boss wave lead-in">
+      <LeadIn />
     </Sequence>
     {[S.upgrade, S.hall, S.shop, S.collect, S.defend, S.rankup].map((t) => <Flash key={t} at={lf(t)} len={7} peak={0.35} />)}
   </AbsoluteFill>

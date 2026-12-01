@@ -18,7 +18,7 @@ Brady approved the preview:
 - Checked: the format with ffprobe (5,400 frames; both streams 90.000 s); the music's placement in the render's own audio
   against the source tracks (`scripts/check_sync.py`: every point within 4 ms); the three full-screen merges (each
   merge sound's impact 4-8 ms after its beat, as placed on whole frames, and the merge flash on the beat's frame, within
-  5 ms); the mix's peak (-1.98 dBFS overall; nothing above -1 dBFS); the rank-up on the beat (toast, fanfare, chime, caption and cut each within 8 ms of its beat); frames from every scene, from the logo card to the
+  5 ms); the mix's peak (-1.98 dBFS overall; nothing above -1 dBFS); the rank-up and the boss lead-in on the beat (each event within 8 ms of its beat); frames from every scene, from the logo card to the
   last frame of the Play Now card; and the end card's QR code, decoded
   from a frame of the video (https://bmessick102.github.io/BrainRot-Tower-Defense/).
 - The trailer is not embedded in the presentation deck: it is played separately from YouTube, with this file as the
@@ -34,8 +34,9 @@ Brady approved the preview:
 | 5.1 - 9.8 | S2 Enter the world | The title screen rebuilt: a wide dolly ("Welcome to the village"), then the enemy crowd with name plates on the beat |
 | 9.8 - 13.0 | S2 The intro cards | Five cards in two rows, popping in one per beat (9.85, 10.2, 10.55, 10.9, 11.25 s): the Litman Mortar, Gandolf Tower and Locklair Tower (their Level 5 pictures, named as in the game) on top, then the Bitcoin Mine and the Blade Gnome below. Each has its name, a line from the game's building text and its own game sound (the mortar firing, the wizard's voice, an arrow, the coin collect, the guide's message pop-up) |
 | 13.0 - 16.2 | S3 Into battle | The START GAME button pressed; the recorded countdown; "DEFEND THE VILLAGE" |
-| 16.2 - 29.4 | S4 Gameplay reveal | Recorded, one shot per idea, cut on the beat: build (Edit Mode, 16.2), upgrade a defense (17.8), upgrade the Village Hall (19.4), open the Shop and buy a new Cannon ("BUILD NEW DEFENSES", 22.0), collect Bitcoin and Shakes (24.1), the gnomes at the mines (25.6), "SURVIVE ENDLESS WAVES" (26.7) |
-| 29.4 - 31.9 | S4 Rank up | Recorded: wave 160 cleared and the game's "New league!" toast for the WarLord League, framed on the toast (the game's top banner is kept out of frame: the wave was cleared by removing its enemies, so its reward would read +0); then the Leaderboard with the WarLord badge at wave 160 (31.0); "CLIMB THE LEAGUES". On the music: the toast, the fanfare and the chime on beat 88 (29.95 s), CLIMB on beat 89, LEAGUES and the cut on beat 90 |
+| 16.2 - 27.8 | S4 Gameplay reveal | Recorded, one shot per idea, cut on the beat: build (Edit Mode, 16.2), upgrade a defense (17.8), upgrade the Village Hall (19.4), open the Shop and buy a new Cannon ("BUILD NEW DEFENSES", 22.0), collect Bitcoin and Shakes (24.1), "SURVIVE ENDLESS WAVES" (25.6) |
+| 27.8 - 30.5 | S4 Rank up | Recorded: wave 160 cleared and the game's "New league!" toast for the WarLord League, framed on the toast (the game's top banner is kept out of frame: the wave was cleared by removing its enemies, so its reward would read +0); then the Leaderboard with the WarLord badge at wave 160 (29.4); "CLIMB THE LEAGUES". On the music: the toast, the fanfare and the chime on beat 85 (28.31 s), CLIMB on beat 86, LEAGUES and the cut on beat 87 |
+| 30.5 - 31.9 | S4 Boss wave lead-in | Recorded: a slow push-in on the boss wave's next entrance as it opens: the game's red "!" marker showing the Da Baby Car and its horn (on beat 90, 30.98 s), the picture darkening into the break; "BOSS WAVE INCOMING", "Led by the raid boss" |
 | 31.9 - 35.7 | Boss break | Da Baby Car in slow motion, "BOSS WAVE", its voice line |
 | 35.7 - 53.9 | S5 Action | The drop; the RV Lab; Brisket Feast, Encore Cloak, Arcane Aegis; the Fuel Station; two spells; Drop the Beat; night raids |
 | 53.9 - 58.7 | S6 Enemies | The 8 wave enemies on one screen, two rows of four, one per beat: Tung Tung Tung Sahur, Cappuccino Assasino, Tripi Tropi Tropi Tripa, Bombadillo Crocadillo, Tralalero Tralala, Bombombini Gusini, Neegy Balloon, La Vaca Saturno |
@@ -99,7 +100,7 @@ each; `public/clips/` is gitignored). To make them again:
    `PHASE=night`) followed by `steps/20_sessionA.mjs` (daytime boss wave: countdown, battle, raid boss, the three
    heroes' abilities, spells, DJ), `steps/21_sessionB.mjs` (the boss wave at night), `steps/22_sessionC.mjs`
    (Edit Mode, the upgrade window, a merge, the Info panel; run `03_build.mjs` again before repeating it),
-   `steps/23_sessionD.mjs` (collecting from a Bitcoin Mine and a Shake Collector, the gnomes at the mines, a Village
+   `steps/23_sessionD.mjs` (collecting from a Bitcoin Mine and a Shake Collector, the gnomes at the mines (no longer in the trailer), a Village
    Hall upgrade 4 -> 5), `steps/24_sessionE.mjs` (each of the 16 special enemies on its own, spawned by the game's
    `spawnEnemy()` with spawning paused, its ability on camera), `steps/25_sessionF.mjs` (the RV Lab: a perk researched;
    the Fuel Station: two spells brewed), `steps/26_sessionG.mjs` (night: the Great Pyramid of Rah close up; no longer in the trailer), and
@@ -112,7 +113,9 @@ each; `public/clips/` is gitignored). To make them again:
    the WarLord league, `i_rankup`; a real win at 4x was tried, but the capture browser's page crashed both times with
    150+ enemies on the map, so the trailer frames out the banner instead; then its Leaderboard window, `i_leader`), and `ONLY=i_gnomes` after `PHASE=night 10_reset.mjs`
    (a wave on with its spawning paused, three buildings by a Villager House hurt, the camera close on a gnome repairing,
-   `i_gnomes`).
+   `i_gnomes`). `steps/31_sessionJ.mjs` (`PHASE=day 10_reset.mjs` first): the boss wave (wave 30) started, its second
+   Da Baby Car moved to lead the next entrance's queue, and that side's opening timed for the shot, `j_leadin` (the game's
+   marker and horn, the car leading its troops in).
 4. `node scripts/capture/run.mjs stop`, then `node scripts/encode-clips.mjs` writes `public/clips/*.mp4`.
 
 How it stays smooth: the capture stops the game's own animation loop and steps it by hand, exactly 1/60 s per frame
@@ -171,6 +174,7 @@ for the trailer and the game (below). Nothing comes from outside the project.
   DaBaby, 2019), `sfx_hero_feast`, `sfx_wizard_voice_1` (Gandolf's voice), `sfx_arrow_fire`, `sfx_guide_message` (the Blade Gnome's pop-in; `sfx_coin_collect` is the Bitcoin Mine's), `sfx_bomber_bomb_impact` (Big Yahu's missile),
   `sfx_mage_attack`, `sfx_spell_lightning`, `sfx_spell_freeze`, `sfx_beat_drop`, `sfx_enemy_big_hit` (each wave-enemy card and each merge-grid tile as it pops in),
   `sfx_wave_clear` and `sfx_achievement` (wave 160 cleared and the "New league!" toast, as the game plays them),
+  `sfx_wave_countdown` (the horn a new side opens with, in the boss-wave lead-in),
   `sfx_shake_collect`, `sfx_ability_unlocked`, `sfx_spell_brewed`, and the highlighted special enemies' own sounds
   `sfx_toilet_surface`, `sfx_quandale_dash`, `sfx_skeleton_rage` (Brr Brr Patapim's only sound is a 10.5 s chant and
   Grimace Golem's ability has none, so their panels are quiet); and `sfx_queen_encore` (the Hatsune Queen's Encore Cloak sound,
