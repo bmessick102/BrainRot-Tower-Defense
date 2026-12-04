@@ -1100,6 +1100,9 @@ export const CONFIG = {
       lance: { stage: 2, halfWidth: 0.5, mult: 0.5, bossShare: 0.5, slowLinger: 0.25 },
       mastery: {
         ...masteryPrices,
+        // v0.16: the only merge open at Village Hall 8 (Shake cap 5,750), so its Tiers 4-5 are trimmed to fit it, like the
+        // Hatsune Queen's Levels 7-8 (4,750, 5,000); every other merge's are 6,300 and 8,400.
+        costs: [1800, 3000, 4500, 4750, 5000],
         tiers: [
           { name: 'Early Lance', desc: 'The lance starts at x3 heat instead of full heat.', fx: { lanceStage: 1 } },
           { name: 'Wide Lance', desc: "The lance is twice as wide and deals 75% of the beam's damage.", fx: { lanceHalfWidth: 1, lanceMult: 0.75 } },

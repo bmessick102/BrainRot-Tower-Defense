@@ -48,14 +48,17 @@ function place(state, type, level = 1) {
 const activeWave = (s) => { s.wave = { ...s.wave, phase: 'active', number: 3 }; };
 
 describe('Shakes: the name and the buildings', () => {
-  it('raises storage room at every level and fits more than two benchmark night raids at Hall 20', () => {
-    const before = [500, 700, 1000, 1300, 1700, 2100, 2600, 3000, 3400, 3800, 4200, 4800];
-    for (let i = 0; i < before.length; i++) {
-      expect(shakeStorageCapacity(i + 1)).toBeGreaterThan(before[i]);
-      if (i) expect(shakeStorageCapacity(i + 1)).toBeGreaterThan(shakeStorageCapacity(i));
+  it('v0.16 (1 Shake = 10 Bitcoin): a Shake Storage holds a same-level Bitcoin Storage / 10, growing every level', () => {
+    for (let l = 1; l <= maxLevel('shakeStorage'); l++) {
+      expect(shakeStorageCapacity(l), `Lv${l}`).toBe(levelStats('storage', l).capacity / 10);
+      if (l > 1) expect(shakeStorageCapacity(l)).toBeGreaterThan(shakeStorageCapacity(l - 1));
     }
-    expect(shakeCapAt(20)).toBe(34_500); // 2,000 (the hall) + 2 x 16,250 (v0.15.6; was 27,000)
-    expect(shakeCapAt(20)).toBeGreaterThan(2 * 7_730); // Wave 60 night bounty, clear reward, and three-star bonus
+    expect(CONFIG.shakeStorage.levels.map((x) => x.capacity)).toEqual([100, 200, 350, 550, 800, 1200, 1800, 2700, 4050, 6100, 7300, 8500, 9700, 10900, 12100, 13300]);
+    expect(shakeCapAt(20)).toBe(27_550); // 950 (the hall) + 2 x 13,300 (v0.15.6: 34,500)
+  });
+
+  it('v0.16: Shakes are worth 10 Bitcoin (rebuilding a Shake-priced level counts each Shake as 10)', () => {
+    expect(CONFIG.rules.shakeGoldValue).toBe(10);
   });
 
   it('players read Shakes', () => {
@@ -96,13 +99,13 @@ describe('Shakes: the name and the buildings', () => {
     expect(checkUpgrade(s, c)).toMatchObject({ ok: true, currency: 'gold', cost: levelStats('shakeCollector', 4).cost });
   });
 
-  it('a Collector produces less than half the value of a Bitcoin Mine of the same level (at 15 gold a Shake), Level 1 under 60%', () => {
-    // v0.15.6 (Shakes x1.3, Brady's request): Level 1 makes 0.078 a second, 1.17 gold of value against the Mine's 2
-    // (58.5%); every other level stays under half (Level 2: 43.9%).
+  it('v0.16: a Collector makes and holds exactly a same-level Bitcoin Mine / 10 (production and stock)', () => {
     for (let l = 1; l <= 10; l++) {
-      const shakeValue = levelStats('shakeCollector', l).production * CONFIG.rules.shakeGoldValue;
-      expect(shakeValue).toBeLessThan(levelStats('mine', l).production * (l === 1 ? 0.6 : 0.5));
+      expect(levelStats('shakeCollector', l).production, `Lv${l}`).toBeCloseTo(levelStats('mine', l).production / 10, 10);
+      expect(levelStats('shakeCollector', l).stockCap, `Lv${l}`).toBe(levelStats('mine', l).stockCap / 10);
     }
+    expect(CONFIG.shakeCollector.levels.map((x) => x.production)).toEqual([0.2, 0.4, 0.6, 0.9, 1.2, 1.8, 2.4, 3.1, 3.9, 4.8]);
+    expect(CONFIG.shakeCollector.levels.map((x) => x.stockCap)).toEqual([12, 30, 54, 90, 144, 242, 361, 522, 736, 1015]);
   });
 });
 
@@ -110,8 +113,8 @@ describe('Shake Collectors: production and collecting', () => {
   it('fills its stock at its rate up to the cap, not while destroyed', () => {
     const s = makeStateWithTownHall({}, 5);
     const c = addBuilding(s, 'shakeCollector', 5, 5, 3);
-    produceShakeCollectors(s, 100);
-    expect(c.stock).toBeCloseTo(levelStats('shakeCollector', 3).production * 100, 6);
+    produceShakeCollectors(s, 50);
+    expect(c.stock).toBeCloseTo(levelStats('shakeCollector', 3).production * 50, 6);
     produceShakeCollectors(s, 1e6);
     expect(c.stock).toBe(collectorStockCap(c));
     c.stock = 0; c.destroyed = true;
@@ -207,14 +210,14 @@ describe('Shake Collectors: production and collecting', () => {
   it('its stock is saved and comes back (clamped to its cap)', () => {
     const gs = village(5);
     const c = place(gs, 'shakeCollector', 2);
-    c.stock = 33.333;
+    c.stock = 23.333;
     const saved = serializeGame(gs);
-    expect(saved.buildings.find((b) => b.type === 'shakeCollector').stock).toBe(33.33);
+    expect(saved.buildings.find((b) => b.type === 'shakeCollector').stock).toBe(23.33);
     const p = parseSave(JSON.stringify(saved));
     expect(p.status).toBe('ok');
     const back = new GameState({ storage: memoryStorage() });
     back.loadFromSave(p.data);
-    expect(back.buildings.find((b) => b.type === 'shakeCollector').stock).toBe(33.33);
+    expect(back.buildings.find((b) => b.type === 'shakeCollector').stock).toBe(23.33);
     // A stock on a building that has none is a broken save.
     saved.buildings.find((b) => b.type === 'townHall').stock = 5;
     expect(parseSave(JSON.stringify(saved)).status).not.toBe('ok');
@@ -224,8 +227,10 @@ describe('Shake Collectors: production and collecting', () => {
 describe('the Village Hall makes a trickle of Shakes (like its gold)', () => {
   it('pays its rate in batches straight into the balance, day and night; nothing from the ruin', () => {
     expect(hallShakeRate(0)).toBe(0);
-    expect(hallShakeRate(1) * 60).toBeCloseTo(1, 6);
-    expect(hallShakeRate(20) * 60).toBeCloseTo(10.5, 6);
+    // v0.16: the hall's Bitcoin income / 10, per second (0.1 at Village Hall 1, 1.05 at 20; was 1 to 10.5 a minute).
+    for (let l = 1; l <= 20; l++) expect(hallShakeRate(l)).toBeCloseTo(1 / 10 + (0.5 / 10) * (l - 1), 10);
+    expect(hallShakeRate(1)).toBeCloseTo(0.1, 10);
+    expect(hallShakeRate(20)).toBeCloseTo(1.05, 10);
     const s = makeStateWithTownHall({ researchPoints: 0 }, 5);
     produceHallShakes(s, 600);
     expect(s.researchPoints).toBe(Math.floor(hallShakeRate(5) * 600));
@@ -237,8 +242,8 @@ describe('the Village Hall makes a trickle of Shakes (like its gold)', () => {
 
   it('runs in the simulation, and stops at the cap (no "lost" notes)', () => {
     const s = makeStateWithTownHall({ researchPoints: 0, clock: { phase: 'day', t: 0 } }, 3);
-    for (let i = 0; i < 605; i++) simulate(s, 0.1); // a minute (and a bit) at Village Hall 3: 2 Shakes
-    expect(s.researchPoints).toBe(2);
+    for (let i = 0; i < 605; i++) simulate(s, 0.1); // a minute (and a bit) at Village Hall 3: 0.2 a second, 12 Shakes
+    expect(s.researchPoints).toBe(12);
     s.researchPoints = rpCap(s);
     const before = s.events.length;
     for (let i = 0; i < 1200; i++) simulate(s, 0.1);
@@ -248,18 +253,20 @@ describe('the Village Hall makes a trickle of Shakes (like its gold)', () => {
 });
 
 describe('the Shake cap: the Village Hall\'s store plus every Shake Storage', () => {
-  it('the hall holds 100 x its level; each Storage adds its capacity; the RV Lab adds nothing', () => {
+  it('the hall holds its Bitcoin capacity / 10 (v0.16); each Storage adds its capacity; the RV Lab adds nothing', () => {
     expect(CONFIG.rules.rpCaps).toBeUndefined();
-    for (let l = 1; l <= 20; l++) expect(hallShakeCapacity(l)).toBe(100 * l);
+    for (let l = 1; l <= 20; l++) expect(hallShakeCapacity(l)).toBe(CONFIG.townHall.levels[l - 1].capacity / 10);
+    expect(hallShakeCapacity(0)).toBe(50); // the ruin: 500 Bitcoin / 10
+    expect([1, 2, 3, 4, 5, 10, 20].map(hallShakeCapacity)).toEqual([50, 75, 100, 150, 200, 450, 950]);
     const s = makeStateWithTownHall({}, 8);
-    expect(rpCap(s)).toBe(800);
+    expect(rpCap(s)).toBe(350);
     addBuilding(s, 'rvlab', 30, 30, 5);
-    expect(rpCap(s)).toBe(800);
+    expect(rpCap(s)).toBe(350);
     const a = addBuilding(s, 'shakeStorage', 5, 5, 4);
     const b = addBuilding(s, 'shakeStorage', 9, 5, 8);
-    expect(rpCap(s)).toBe(800 + shakeStorageCapacity(4) + shakeStorageCapacity(8));
+    expect(rpCap(s)).toBe(350 + shakeStorageCapacity(4) + shakeStorageCapacity(8));
     a.destroyed = true; // ruins still count, so a raid never shrinks the cap
-    expect(rpCap(s)).toBe(800 + shakeStorageCapacity(4) + shakeStorageCapacity(8));
+    expect(rpCap(s)).toBe(350 + shakeStorageCapacity(4) + shakeStorageCapacity(8));
     expect(b.level).toBe(8);
   });
 
@@ -311,10 +318,13 @@ describe('balance: the biggest Shake price open at each Village Hall fits its Sh
     expect(misses).toEqual([]);
   });
 
-  it('the helper sees the real prices (hero levels to 10,000, merges, perks, the Fuel Station) and the real cap', () => {
+  it('the helper sees the real prices (hero levels to 15,000, merges, perks, the Fuel Station) and the real cap', () => {
     expect(maxShakePriceAt(2)).toBe(CONFIG.fuelStation.spells.rage.brewCost);
-    expect(maxShakePriceAt(8)).toBe(5600); // highest Tower of Rah Mastery
-    expect(maxShakePriceAt(15)).toBe(10000);
+    expect(maxShakePriceAt(8)).toBe(5000); // RV Lab Level 5, Hatsune Queen Level 8, Tower of Rah Mastery 5 (v0.16)
+    expect(maxShakePriceAt(15)).toBe(15000);
+    // The largest Shake cap per hall (design doc v0.16 section 9).
+    expect([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map(shakeCapAt))
+      .toEqual([450, 700, 1000, 1450, 2100, 5750, 8500, 12650, 15100, 17550, 20000, 22450, 24900]);
     expect(shakePricesAt(10).map(([w]) => w)).toEqual(expect.arrayContaining(['merge cannon', 'perk tier 5', 'path reset', 'mageAltar Lv10']));
     // shakeCapAt matches what rpCap gives a village built that way.
     for (const vh of [3, 7, 8, 12, 20]) {
@@ -329,24 +339,45 @@ describe('balance: the biggest Shake price open at each Village Hall fits its Sh
   });
 });
 
-describe('older saves: a balance over the new cap stays', () => {
-  it('loads with every Shake, can be spent, and takes no income until it drops below the cap', () => {
-    // A Village Hall 12 village from v0.13 with a Level 5 RV Lab (cap 10,000 then) and no Shake Storage yet.
-    const gs = village(12);
-    place(gs, 'rvlab', 5);
-    gs.researchPoints = 9500;
+describe('older saves (v0.16): Shakes and Collector stock are cut to the new caps on load', () => {
+  it('a balance over the new cap is cut to it; one under it loads as it was', () => {
+    // A Village Hall 10 village from v0.15 (cap 1,000 + 2 x 9,100 = 19,200 then): 19,000 Shakes, two Level 10 Shake Storages.
+    const gs = village(10);
+    place(gs, 'shakeStorage', 10);
+    place(gs, 'shakeStorage', 10);
+    gs.researchPoints = 19000;
     const p = parseSave(JSON.stringify(serializeGame(gs)));
     expect(p.status).toBe('ok');
     const back = new GameState({ storage: memoryStorage() });
     back.loadFromSave(p.data);
-    expect(rpCap(back)).toBe(1200);
-    expect(back.researchPoints).toBe(9500);
-    expect(addResearchPoints(back, 100)).toBe(0); // income stops...
-    expect(back.researchPoints).toBe(9500);       // ...but nothing is taken away
+    expect(rpCap(back)).toBe(12650); // 450 + 2 x 6,100
+    expect(back.researchPoints).toBe(12650);
+    gs.researchPoints = 4000;
+    const under = new GameState({ storage: memoryStorage() });
+    under.loadFromSave(parseSave(JSON.stringify(serializeGame(gs))).data);
+    expect(under.researchPoints).toBe(4000);
+  });
+
+  it('a v0.15-style save object (Collector stock and Shakes from the old, bigger caps) loads cut to the new ones', () => {
+    const gs = village(12);
+    place(gs, 'rvlab', 5);
+    const c = place(gs, 'shakeCollector', 10);
+    const saved = serializeGame(gs);
+    saved.researchPoints = 9500;                                       // v0.13/v0.15: under the old cap, over the new
+    saved.buildings.find((b) => b.id === c.id).stock = 1460;          // a full v0.15 Level 10 Collector
+    const p = parseSave(JSON.stringify(saved));
+    expect(p.status).toBe('ok');
+    const back = new GameState({ storage: memoryStorage() });
+    back.loadFromSave(p.data);
+    expect(rpCap(back)).toBe(550);                                     // just the Village Hall 12's own store now
+    expect(back.researchPoints).toBe(550);
+    expect(back.buildings.find((b) => b.id === c.id).stock).toBe(collectorStockCap(back.buildings.find((b) => b.id === c.id)));
+    expect(back.buildings.find((b) => b.id === c.id).stock).toBe(1015);
+    expect(addResearchPoints(back, 100)).toBe(0); // full: no income
+    expect(spendResearchPoints(back, 500)).toBe(true);
+    expect(addResearchPoints(back, 100)).toBe(100);
     produceHallShakes(back, 3600);
-    expect(back.researchPoints).toBe(9500);
-    expect(spendResearchPoints(back, 9000)).toBe(true); // still spendable
-    expect(addResearchPoints(back, 100)).toBe(100);     // and once under the cap, Shakes come in again
+    expect(back.researchPoints).toBe(550);
   });
 });
 
