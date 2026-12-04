@@ -56,6 +56,7 @@ import { openResearchWindow, abilitySummary } from '../objects/AbilityWindow.js'
 import { currentTip } from '../logic/tips.js';
 import { isLabGuideVisible, labGuideStep, labGuideText } from '../logic/labGuide.js';
 import { isFuelGuideVisible, fuelGuideCurrent, fuelGuideText } from '../logic/fuelGuide.js';
+import { GUIDE_BUBBLE, TUTORIAL_SIZES, GUIDE_SIZES, layoutGuide } from '../logic/guideFit.js';
 import { Modal } from '../objects/Modal.js';
 import { openUpgradeWindow, statIconFor } from '../objects/UpgradeWindow.js';
 import { openMergeWindow } from '../objects/MergeWindow.js';
@@ -711,6 +712,7 @@ export class UIScene extends Phaser.Scene {
    * In edit mode they're the middle of the edit row instead (layoutEditRow).
    */
   showPlacementButtons(d) {
+    this.placementData = d; // (laid out again when the guide bubble changes height)
     const active = !!(d && d.active);
     const rotate = active && d.type === 'wall' && CONFIG.walls.segmentLength > 1; // single-tile walls don't turn
     const touch = active && this.world.touchMode;
@@ -2399,13 +2401,14 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
   // ---------- tutorial guide ----------
   buildGuide() {
     const c = this.add.container(16, 0).setDepth(700);
-    // The guide character: a bust standing on the bottom of the bubble area.
-    const portrait = this.add.image(62, 158, TEX.guide).setOrigin(0.5, 1);
+    // The guide character: a bust standing on the bottom of the bubble area (moved with the bubble's height).
+    const portrait = this.guidePortrait = this.add.image(62, 158, TEX.guide).setOrigin(0.5, 1);
     portrait.setScale(150 / portrait.frame.height);
     this.guideBubble = this.add.graphics();
     this.guideBlocker = this.add.zone(0, 0, 640, 160).setOrigin(0).setInteractive();
-    this.guideText = this.add.text(146, 18, '', bodyStyle(18, COLORS.ink, { wordWrap: { width: 440 }, lineSpacing: 4 }));
-    this.guideProgress = this.add.text(146, 92, '', bodyStyle(16, COLORS.inkAccent));
+    this.guideText = this.add.text(GUIDE_BUBBLE.textX, GUIDE_BUBBLE.textY, '', bodyStyle(18, COLORS.ink, { wordWrap: { width: GUIDE_BUBBLE.textW }, lineSpacing: GUIDE_BUBBLE.lineSpacing }));
+    this.guideProgress = this.add.text(GUIDE_BUBBLE.textX, 92, '', bodyStyle(16, COLORS.inkAccent));
+    this.guideArea = 160; // the guide area's height (bubble + margin): sized to the text in refreshGuide (v0.16.0)
     // (The same bubble shows the RV Lab guide once the first tutorial is over.)
     // (It also shows first-time tips (tips.js) when neither guide has anything to say: "Got it" / "No more tips".)
     this.guideNext = new Button(this, 540, 124, 110, 40, 'Next', () => {
@@ -2424,9 +2427,9 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     this.guide = c;
   }
 
-  /** Screen rect of the guide bubble (portrait + speech bubble) while it shows, else null. */
+  /** Screen rect of the guide bubble (portrait + speech bubble) while it shows, else null (its height fits its text). */
   guideRect() {
-    return this.guide && this.guide.visible && this.guide.y < 1000 ? { x: 16, y: this.guide.y, w: 612, h: 160 } : null;
+    return this.guide && this.guide.visible && this.guide.y < 1000 ? { x: 16, y: this.guide.y, w: 612, h: this.guideArea } : null;
   }
 
   /**
@@ -2456,48 +2459,62 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     // First-time tips take the bubble when neither guide is using it (not behind a window).
     const tip = !isGuideVisible(gs) && !lab && !Modal.isOpen(this) ? currentTip(gs) : null;
     this.tipShown = !!tip;
-    const y = this.shopOpen ? SHOP_OPEN_Y - 176 : 720 - 170;
+    const shown = isGuideVisible(gs) || lab || !!tip;
+    // What the bubble says: its text, the progress line (the tutorial's "Collect Bitcoin..."), which buttons show.
+    let text = '', progress = '', next = false, skip = false, sizes = GUIDE_SIZES, step = null;
+    if (tip) { text = tip.text; next = true; skip = true; }
+    else if (shown) {
+      step = lab ? side.step : currentStep(gs);
+      text = lab ? side.text : step.text;
+      sizes = lab ? GUIDE_SIZES : TUTORIAL_SIZES;
+      const need = lab ? 0 : goldNeeded(gs);
+      progress = need && isWaitingForGold(gs) ? `Collect Bitcoin from your mine: ${formatGold(gs.gold)} / ${formatGold(need)}` : '';
+      next = !!step.showNext;
+      skip = lab ? !step.showNext : canSkipTutorial(gs); // the guide's last step just has Next
+    }
+    // v0.16.0: the bubble grows to fit the text (min 152, max 300 px), the buttons go under the text, and the font
+    // only steps down if it still doesn't fit (src/logic/guideFit.js). Its bottom stays put; it grows upward.
+    const fit = this.fitGuide(text, sizes, !!progress, next || skip);
+    const resized = fit.areaH !== this.guideArea;
+    this.guideArea = fit.areaH;
+    const bottom = this.shopOpen ? SHOP_OPEN_Y - 16 : 720 - 10;
+    const y = bottom - fit.areaH;
     // A tall info panel (the Brisket King's Hero tab) that had to spread over the bubble's spot hides it until
     // it closes, like a window does.
     const panel = this.infoPanel && this.infoPanel.visible && this.infoPanel.x < SCREEN.w
       ? { x: this.infoPanel.x, y: this.infoPanel.y, w: INFO_W, h: this.infoH || 0 } : null;
-    const covered = !!panel && rectsOverlap({ x: 16, y, w: 612, h: 160 }, panel);
-    const visible = (isGuideVisible(gs) || lab || !!tip) && !covered;
+    const covered = !!panel && rectsOverlap({ x: 16, y, w: 612, h: fit.areaH }, panel);
+    const visible = shown && !covered;
     this.guide.setVisible(visible);
     this.guide.setY(visible ? y : 2000);
     if (this.editRowOn()) this.layoutEditRow(); // the edit row rises over the bubble while it's up
+    else if (resized && this.placeRow && this.placeRow.length) this.showPlacementButtons(this.placementData); // (they rise over it too)
     if (!visible) return;
-    if (tip) {
-      notifyGuideMessage(this, gs, `tip-${tip.key}`);
-      this.guideText.setText(tip.text).setFontSize(16);
-      this.guideProgress.setText('');
-      this.guideNext.setLabel('Got it').setVisible(true).setY(124);
-      this.guideSkip.setLabel('No more tips').setVisible(true).setY(124);
-      this.drawGuideBubble();
-      return;
-    }
-    this.guideNext.setLabel('Next');
-    const step = lab ? side.step : currentStep(gs);
-    notifyGuideMessage(this, gs, lab ? side.msg : `tutorial-${gs.tutorialStep}`);
-    this.guideText.setText(lab ? side.text : step.text).setFontSize(lab ? 16 : 18);
-    const need = lab ? 0 : goldNeeded(gs);
-    this.guideProgress.setText(need && isWaitingForGold(gs) ? `Collect Bitcoin from your mine: ${formatGold(gs.gold)} / ${formatGold(need)}` : '');
-    this.guideProgress.setY(Math.max(70, 26 + this.guideText.height));
-    this.guideNext.setVisible(!!step.showNext).setY(step.showNext ? 124 : -1000);
-    const skip = lab ? !step.showNext : canSkipTutorial(gs); // the guide's last step just has Next
-    this.guideSkip.setLabel(lab ? 'Skip guide' : 'Skip tutorial');
-    this.guideSkip.setVisible(skip).setY(skip ? 124 : -1000);
-    this.drawGuideBubble();
+    notifyGuideMessage(this, gs, tip ? `tip-${tip.key}` : lab ? side.msg : `tutorial-${gs.tutorialStep}`);
+    this.guideProgress.setText(progress).setY(fit.progressY);
+    this.guideNext.setLabel(tip ? 'Got it' : 'Next').setVisible(next).setY(next ? fit.buttonY : -1000);
+    this.guideSkip.setLabel(tip ? 'No more tips' : lab ? 'Skip guide' : 'Skip tutorial').setVisible(skip).setY(skip ? fit.buttonY : -1000);
+    this.drawGuideBubble(fit.bubbleH);
   }
 
-  /** The guide's speech bubble, with its tail pointing at the guide. */
-  drawGuideBubble() {
-    const g = this.guideBubble;
+  /** Set the guide's text and lay the bubble out around it (layoutGuide, measuring the real text at each size). */
+  fitGuide(text, sizes, progress, buttons) {
+    const t = this.guideText.setText(text);
+    const fit = layoutGuide({ measure: (size) => t.setFontSize(size).height, sizes, progress, buttons });
+    t.setFontSize(fit.size);
+    return fit;
+  }
+
+  /** The guide's speech bubble (`h` tall, sized to its text), with its tail pointing at the guide. */
+  drawGuideBubble(h = GUIDE_BUBBLE.minH) {
+    const g = this.guideBubble, B = GUIDE_BUBBLE, area = h + B.margin, dy = area - 160; // (the tail and portrait keep to the bottom)
     g.clear();
-    drawWindow(g, 124, 4, 486, 152, { radius: 16, flat: true });
+    drawWindow(g, B.x, B.y, B.w, h, { radius: 16, flat: true });
     // Tail pointing at the guide: dark outline triangle, then the body color inside it.
-    g.fillStyle(COLORS.frame, 1).fillTriangle(126, 64, 126, 104, 100, 92);
-    g.fillStyle(COLORS.body, 1).fillTriangle(130, 70, 130, 98, 108, 91);
+    g.fillStyle(COLORS.frame, 1).fillTriangle(126, 64 + dy, 126, 104 + dy, 100, 92 + dy);
+    g.fillStyle(COLORS.body, 1).fillTriangle(130, 70 + dy, 130, 98 + dy, 108, 91 + dy);
+    this.guidePortrait.setY(area - 2);
+    this.guideBlocker.setSize(640, area);
   }
 
   /** What the RV Lab guide points at: the shop / RV Lab card, the RV Lab and its Research button, a defense and its Abilities button. */
