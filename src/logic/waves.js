@@ -10,6 +10,7 @@ import { isDark } from './clockLight.js';
 import { resetTraps } from './traps.js';
 import { addResearchPoints, waveResearchPoints } from './researchPoints.js';
 import { townHallLevel } from './buildings.js';
+import { bellAfterWave } from './bell.js';
 import { emit, random, round2 } from './util.js';
 import { isRestless, nightLootMult } from './enrage.js';
 import { countedBuildings, starsFor, starBonus } from './waveStars.js';
@@ -561,6 +562,7 @@ export function checkWaveCleared(state) {
   // Once per night: Last Stand; Spellsteal and Ready Rack start over. DJ Babyface's hype meter empties (v0.11.1, the
   // user's call: every wave starts from zero, so the meter never shows a charge between waves).
   for (const b of state.buildings) { b.lastStandUsed = false; b.lastStandT = 0; b.stealStacks = 0; b.rack = 0; b.djBoostT = 0; if (b.type === 'dj') b.hype = 0; }
+  bellAfterWave(state); // v0.16: the Village Bell can ring again
   // No working mine and too broke to rebuild one: the gnomes salvage the cheapest for free.
   const salvaged = salvageMine(state);
   if (salvaged) ruins--;

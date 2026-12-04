@@ -11,6 +11,7 @@ import { abilityFx } from './abilities.js';
 import { ABILITIES, PATH_KEYS } from '../abilityConfig.js';
 import { levelStats, maxHp } from './buildings.js';
 import { emit, isWaveActive } from './util.js';
+import { bellBoost } from './bell.js';
 import { addResearchPoints, researchPoints, rpCap, rpRoom, shakeStorageCapacity } from './researchPoints.js';
 
 // ---------- Shake Collectors ----------
@@ -25,9 +26,9 @@ export function maxCollectorStock(level) {
   return Math.round(levelStats('shakeCollector', level).stockCap * (1 + pct / 100));
 }
 
-/** Shakes per second a Shake Collector makes. */
-export function collectorProduction(b) {
-  return levelStats('shakeCollector', b.level).production * (1 + (abilityFx(b).productionPct || 0) / 100);
+/** Shakes per second a Shake Collector makes (`state`: with the Village Bell's ring boost, v0.16). */
+export function collectorProduction(b, state = null) {
+  return levelStats('shakeCollector', b.level).production * (1 + (abilityFx(b).productionPct || 0) / 100) * bellBoost(state);
 }
 
 /** Shake Collectors fill their stock up to its cap, day and night, waves too. Destroyed ones don't. */
@@ -38,7 +39,7 @@ export function produceShakeCollectors(state, dt) {
     const cap = collectorStockCap(b);
     const threshold = CONFIG.rules.mineCoinIconThreshold;
     const wasReady = (b.stock || 0) / cap >= threshold;
-    if ((b.stock || 0) < cap) b.stock = Math.min(cap, (b.stock || 0) + collectorProduction(b) * dt);
+    if ((b.stock || 0) < cap) b.stock = Math.min(cap, (b.stock || 0) + collectorProduction(b, state) * dt);
     if (Math.floor(b.stock) !== before || wasReady !== (b.stock / cap >= threshold)) emit(state, 'collectorStockChanged', { id: b.id, stock: b.stock });
   }
 }

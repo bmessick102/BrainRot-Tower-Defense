@@ -4,6 +4,7 @@ import { levelStats, buildCost, totalSpent, maxHp } from './buildings.js';
 import { emit, isWaveActive } from './util.js';
 import { abilityFx } from './abilities.js';
 import { isDark } from './clockLight.js';
+import { bellBoost } from './bell.js';
 import { footprintCenter, distanceToFootprint } from './grid.js';
 
 // ---------- economy perks (RV Lab trees of the Mine, Storage and House; see abilityConfig.js) ----------
@@ -36,7 +37,7 @@ export function mineProduction(state, b) {
       pct += abilityFx(o).pridePct || 0;
     }
   }
-  return levelStats('mine', b.level).production * (1 + pct / 100);
+  return levelStats('mine', b.level).production * (1 + pct / 100) * bellBoost(state); // (v0.16: x the Village Bell's ring)
 }
 
 /** Town hall built-in capacity + every storage the player owns (destroyed or not). */

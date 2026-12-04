@@ -1,6 +1,7 @@
 // One simulation step. GameScene calls this every frame with dt in seconds (capped).
 import { stepHeroes } from './heroes.js';
 import { stepDj } from './dj.js';
+import { stepBell, stepKnockFlash } from './bell.js';
 import { stepSpells } from './spells.js';
 import { stepEconomyPerks } from './econPerks.js';
 import { DEFENSE_TYPES } from './buildings.js';
@@ -50,6 +51,8 @@ export function simulate(state, dt, recoveryDt = dt) {
   stepSpecialEnemies(state, dt); // F.L.O.C.K Towers silenced by John Pork's call count down
   stepFlockTowers(state); // mark + reveal enemies in F.L.O.C.K Tower range before the defenses fire
   stepDj(state, dt, DEFENSE_TYPES); // DJ Babyface: boosts run down, light show, its perks (Auto-DJ, VIP Lounge...)
+  if (!state.gameOver) stepBell(state, dt); // v0.16: the Village Bell's ring boost runs down; in a wave, its pulses (bell.js)
+  stepKnockFlash(state, dt);
   if (!state.gameOver) stepSpells(state, dt); // Fuel Station spells in play: Rage, Heal, Freeze, Invisibility, Heat Field
   stepEconomyPerks(state, dt); // economy perks on a timer: mine Auto-Collect, house Garden and Militia
   if (!state.gameOver) stepDefenses(state, dt);
