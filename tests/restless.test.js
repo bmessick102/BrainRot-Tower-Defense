@@ -4,7 +4,7 @@ import { enrageFactor, isRestless, nightLootMult } from '../src/logic/enrage.js'
 import { damageEnemy } from '../src/logic/combat.js';
 import { stepWaveSpawning, checkWaveCleared } from '../src/logic/waves.js';
 import { waveResearchPoints } from '../src/logic/researchPoints.js';
-import { makeStateWithTownHall, addEnemy } from './helpers.js';
+import { makeStateWithTownHall, addEnemy, addBuilding } from './helpers.js';
 
 const N = CONFIG.rules.night;
 const attack = (phase, t = 0) => {
@@ -43,16 +43,18 @@ describe('restless nights', () => {
       const e = addEnemy(s, 'tank', 5, 5, { hp: 1, maxHp: 1 });
       damageEnemy(s, e, 10);
     }
-    const bounty = CONFIG.enemies.tank.bounty, rp = CONFIG.enemies.tank.researchPoints;
+    const bounty = CONFIG.enemies.tank.bounty, rp = bounty / 10; // v0.16: a kill pays bounty / 10 Shakes (2.5 for a tank)
     expect(day.gold).toBe(bounty);
     expect(night.gold).toBe(Math.round(bounty * (1 + N.lootBonus)));
-    expect(day.researchPoints).toBe(rp);
-    expect(night.researchPoints).toBe(Math.round(rp * (1 + N.lootBonus)));
+    expect(day.researchPoints).toBe(Math.floor(rp));                        // 2, and 0.5 waits for the next kill
+    expect(day.rpFrac).toBeCloseTo(rp - Math.floor(rp), 9);
+    expect(night.researchPoints).toBe(Math.floor(rp * (1 + N.lootBonus))); // 3.125 -> 3
   });
 
   it('beating a wave in the dark pays more research points too', () => {
     const s = attack('night');
     s.wave.startBuildings = 1; s.wave.lost = 1; // 1 star: no star bonus
+    addBuilding(s, 'shakeStorage', 5, 5, 3); // (room for it: Village Hall 3 alone holds 100 Shakes since v0.16)
     expect(checkWaveCleared(s)).toBe(true);
     expect(s.researchPoints).toBe(Math.round(waveResearchPoints(4) * (1 + N.lootBonus)));
   });

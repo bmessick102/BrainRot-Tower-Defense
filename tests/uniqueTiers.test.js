@@ -298,7 +298,8 @@ describe('F.L.O.C.K Tower', () => {
     expect(bal.airJammed).toBe(true);
     const rp0 = s.researchPoints || 0;
     damageEnemy(s, g, 5);
-    expect(s.researchPoints - rp0).toBe(CONFIG.enemies.grunt.researchPoints + 1);
+    expect(s.researchPoints - rp0).toBe(1); // v0.16: the grunt's 0.3 (bounty / 10) + Data Leech's whole 1; the 0.3 carries over
+    expect(s.rpFrac).toBeCloseTo(0.3, 9);
   });
 });
 

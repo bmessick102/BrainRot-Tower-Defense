@@ -139,7 +139,7 @@ describe('RV Lab', () => {
   });
 
   it('research costs research points, about twice the old research price', () => {
-    expect(ABILITY_COSTS.research).toEqual([80, 240, 600, 1400, 3000]);
+    expect(ABILITY_COSTS.research).toEqual([120, 360, 900, 1800, 4500]); // v0.16 (10:1): 1.5x, tier 4 trimmed
     const s = makeStateWithTownHall({ gold: 1e6, researchPoints: 10 }, 10);
     addBuilding(s, 'rvlab', 5, 5, 1);
     expect(checkResearch(s, 'cannon', 'a').reason).toBe(`Need ${ABILITY_COSTS.research[0] - 10} more Shakes`);

@@ -202,9 +202,12 @@ describe('his upgrades cost Shakes (research points), building the altar costs g
     for (let l = 2; l <= 10; l++) expect(levelStats('altar', l).costCurrency).toBe('rp');
     const s = makeStateWithTownHall({ gold: 1e6, researchPoints: 100, tutorialDone: true }, 4);
     const altar = addBuilding(s, 'altar', 10, 10, 1);
-    expect(checkUpgrade(s, altar)).toMatchObject({ ok: false, currency: 'rp', cost: 150, reason: 'Need 50 more Shakes' });
-    s.researchPoints = 150;
-    expect(checkUpgrade(s, altar)).toMatchObject({ ok: true, currency: 'rp', cost: 150 });
+    expect(checkUpgrade(s, altar)).toMatchObject({ ok: false, currency: 'rp', cost: 225, reason: 'Need 125 more Shakes' });
+    s.researchPoints = 225;
+    expect(checkUpgrade(s, altar)).toMatchObject({ ok: true, currency: 'rp', cost: 225 });
+    // v0.16 (1 Shake = 10 Bitcoin): 1.5x the v0.15 prices, Levels 5-7 trimmed to fit Village Halls 5-7.
+    expect(CONFIG.altar.levels.slice(1).map((l) => l.cost)).toEqual([225, 375, 600, 900, 1300, 1850, 3750, 6000, 9000, 10500,
+      11250, 12750, 13500, 15000, 15000, 15000, 15000, 15000, 15000]);
     altar.level = 4; // VH4: Level 5 needs VH5, and the locked button still names Shakes
     expect(checkUpgrade(s, altar)).toMatchObject({ ok: false, currency: 'rp', reason: 'Requires VH5' });
   });

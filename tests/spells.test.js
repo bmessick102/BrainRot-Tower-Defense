@@ -10,7 +10,7 @@ import { pickTarget, ensureTarget, stepEnemy } from '../src/logic/enemies.js';
 import { damageBuilding } from '../src/logic/combat.js';
 import { serializeGame, parseSave } from '../src/logic/save.js';
 import { GameState } from '../src/state/GameState.js';
-import { makeStateWithTownHall, addBuilding, addEnemy } from './helpers.js';
+import { makeStateWithTownHall, addBuilding, addEnemy, shakeCapAt } from './helpers.js';
 import { artTier } from '../src/objects/BuildingView.js';
 import { hotbarSlots } from '../src/logic/hotbar.js';
 import { FUEL_GUIDE, fuelGuideCurrent, fuelGuideHint, isFuelGuideVisible, isFuelGuideActive, isFreeBrew, validFuelGuide } from '../src/logic/fuelGuide.js';
@@ -33,7 +33,9 @@ describe('Fuel Station (building)', () => {
     expect([1, 2, 10].map((th) => limitFor('fuelStation', th))).toEqual([0, 1, 1]);
     expect(levelStats('fuelStation', 1).cost).toBeLessThanOrEqual(500);
     expect(CONFIG.fuelStation.levels.slice(1).every((l) => l.costCurrency === 'rp')).toBe(true);
-    expect(levelStats('fuelStation', 2).cost).toBeLessThanOrEqual(CONFIG.townHall.levels[2].shakeCapacity); // payable at VH3 with no Shake Storage yet
+    // v0.16: payable at VH3 with its Shake Storage (the hall alone holds 100 Shakes now, Level 2 costs 150).
+    expect(levelStats('fuelStation', 2).cost).toBeLessThanOrEqual(shakeCapAt(3));
+    expect(CONFIG.fuelStation.levels.slice(1).map((l) => l.cost)).toEqual([150, 300, 500, 900, 1500, 2700, 4500]);
     expect(maxLevel('fuelStation')).toBe(8);
     expect([1, 2, 3, 8].map((l) => artTier(l, 'fuelStation'))).toEqual([1, 1, 2, 4]);
     expect(CONFIG.fuelStation.levels.map((l) => l.townHall)).toEqual([2, 3, 4, 5, 6, 7, 8, 10]);
@@ -82,11 +84,12 @@ describe('spell names (items, with their effect under the name)', () => {
 });
 
 describe('spell slots and brewing', () => {
-  it('only Rage at Fuel Station level 1; Rage brews for 30-50 RP', () => {
+  it('only Rage at Fuel Station level 1; Rage brews for 60 Shakes (v0.16), within the Village Hall 2 cap', () => {
     const { s } = village({ vh: 2, level: 1 });
     expect(SPELL_KINDS.filter((k) => spellUnlocked(s, k))).toEqual(['rage']);
-    expect(brewCost(s, 'rage')).toBeGreaterThanOrEqual(30);
-    expect(brewCost(s, 'rage')).toBeLessThanOrEqual(50);
+    expect(brewCost(s, 'rage')).toBe(60);
+    expect(brewCost(s, 'rage')).toBeLessThanOrEqual(CONFIG.townHall.levels[1].shakeCapacity);
+    expect(SPELL_KINDS.map((k) => CONFIG.fuelStation.spells[k].brewCost)).toEqual([60, 75, 120, 150, 180, 270]);
     for (const k of SPELL_KINDS.slice(1)) expect(CONFIG.fuelStation.spells[k].level).toBeGreaterThan(1);
   });
 

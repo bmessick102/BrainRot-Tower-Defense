@@ -56,7 +56,10 @@ describe('the Hatsune Queen: her altar', () => {
     expect(CONFIG.queenAltar.levels.map((l) => l.townHall)).toEqual([8, 8, 8, 8, 8, 8, 8, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
     const s = makeStateWithTownHall({ gold: 1e6, researchPoints: 1e4, tutorialDone: true }, 8);
     const altar = addBuilding(s, 'queenAltar', 10, 10, 1);
-    expect(checkUpgrade(s, altar)).toMatchObject({ ok: true, currency: 'rp', cost: 1500 });
+    expect(checkUpgrade(s, altar)).toMatchObject({ ok: true, currency: 'rp', cost: 2250 });
+    // v0.16 (1 Shake = 10 Bitcoin): 1.5x the v0.15 prices, Levels 3-8 trimmed to the Village Hall 8 cap (5,750).
+    expect(CONFIG.queenAltar.levels.slice(1).map((l) => l.cost)).toEqual([2250, 2750, 3250, 3750, 4250, 4750, 5000, 7500, 8250,
+      9000, 10500, 12000, 13500, 15000, 15000, 15000, 15000, 15000, 15000]);
     altar.level = 8;
     expect(checkUpgrade(s, altar)).toMatchObject({ ok: false, currency: 'rp', reason: 'Requires VH9' });
     // The same top level as the Brisket King at every hall from 8 (his Level N needs Hall N too).

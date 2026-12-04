@@ -53,7 +53,7 @@ describe('Update 5.1 purchases and collection', () => {
     ruined.stock = 100;
     const foreign = addBuilding(gs, type === 'mine' ? 'shakeCollector' : 'mine', 18, 9);
     foreign.stock = 100;
-    source.stock = 7.5;
+    source.stock = 0.75;
     other.stock = 15.25;
     gs.gold = gs.capacity - 20;
     gs.researchPoints = rpCap(gs) - 20;
@@ -61,7 +61,7 @@ describe('Update 5.1 purchases and collection', () => {
     expect(gs.collectionStatus(source.id)).toEqual({ shakes: shake, amount: 0, reason: 'Wait for the ready icon' });
     expect(gs.collect(source.id).ok).toBe(false);
     expect(other.stock).toBe(15.25);
-    source.stock = 16.5; // (ready for both: a Level 1 Shake Collector holds 160 since v0.15.6, a Mine 120; the icon shows at 10%)
+    source.stock = 16.5; // (ready for both: a Level 1 Shake Collector holds 12 since v0.16, a Mine 120; the icon shows at 10%)
     expect(gs.collectionStatus(source.id).amount).toBe(20);
     expect(gs.collect(source.id).collected).toBe(20);
     expect(gs.collect(other.id).ok).toBe(false);
@@ -104,14 +104,14 @@ describe('Update 5.1 progression', () => {
     const collector = addBuilding(s, 'shakeCollector', 10, 10, 10);
     const storage = addBuilding(s, 'shakeStorage', 14, 10, 16);
     collector.picks = ['a', 'a', 'a', 'a', 'a'];
-    expect(collectorProduction(collector)).toBeCloseTo(0.663 * 1.85); // (Level 10 makes 0.663 a second since v0.15.6; was 0.51)
-    produceShakeCollectors(s, 240);
-    expect(collector.stock).toBeCloseTo(240 * 0.663 * 1.85);
+    expect(collectorProduction(collector)).toBeCloseTo(4.8 * 1.85); // (Level 10 makes 4.8 a second since v0.16: a Level 10 Mine / 10)
+    produceShakeCollectors(s, 60);
+    expect(collector.stock).toBeCloseTo(60 * 4.8 * 1.85);
     collector.picks = ['b', 'b', 'b', 'b', 'b'];
-    expect(collectorStockCap(collector)).toBe(2993); // 1,460 x 2.05 (v0.15.6; was 1,120 -> 2,296)
+    expect(collectorStockCap(collector)).toBe(2081); // 1,015 x 2.05 (v0.16; v0.15.6 was 1,460 -> 2,993)
     const baseCap = rpCap(s);
     storage.picks = ['a', 'a', 'a', 'a', 'a'];
-    expect(rpCap(s) - baseCap).toBe(9750); // 60% of Level 16's 16,250 (v0.15.6; was 12,500 -> 7,500)
+    expect(rpCap(s) - baseCap).toBe(7980); // 60% of Level 16's 13,300 (v0.16; v0.15.6 was 16,250 -> 9,750)
     storage.picks = [];
     const lost = shakeStorageDrainAmount(s, storage, maxHp(storage));
     storage.picks = ['b', 'b', 'b', 'b', 'b'];

@@ -4,6 +4,7 @@ import { createEnemy, stepEnemy, removeDeadEnemies, babyCarBurst } from '../src/
 import { damageEnemy } from '../src/logic/combat.js';
 import { babyCarCount, nextWaveComposition, buildSpawnQueues, themesAt, waveThemeKey, waveStage, debutKindsAt } from '../src/logic/waves.js';
 import { maxHp } from '../src/logic/buildings.js';
+import { killResearchPoints } from '../src/logic/researchPoints.js';
 import { makeStateWithTownHall, addBuilding } from './helpers.js';
 
 const CAR = CONFIG.enemies.babycar;
@@ -29,7 +30,7 @@ describe('Da Baby Car (raid boss)', () => {
     expect(CAR.type).toBe('ground');
     expect(CAR.hp).toBe(CONFIG.enemies.tank.hp * 6);
     expect(CAR.bounty).toBe(150);
-    expect(CAR.researchPoints).toBe(50); // Update 5.1 bounty
+    expect(killResearchPoints('babycar')).toBe(15); // v0.16: bounty / 10 (Update 5.1 had its own 50)
   });
 
   it('comes every 2nd wave from wave 18 (2 cars from wave 34), never in pure themed waves', () => {
