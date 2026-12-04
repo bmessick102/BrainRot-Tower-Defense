@@ -23,7 +23,7 @@ import { applyLayout } from '../logic/layout.js';
 import { dropTheBeat } from '../logic/dj.js';
 import { tipEvent, dismissTip, hideAllTips } from '../logic/tips.js';
 import { checkResearch, checkRespec, labPicks, syncAbilityPicks } from '../logic/abilities.js';
-import { rpRoom, spendResearchPoints } from '../logic/researchPoints.js';
+import { rpCap, rpRoom, spendResearchPoints } from '../logic/researchPoints.js';
 import { collectShakes, collectorShowsIcon } from '../logic/shakes.js';
 import { advanceLabGuide, startLabGuideIfDue, skipLabGuide } from '../logic/labGuide.js';
 import { brewSpell, discardSpell, castSpell } from '../logic/spells.js';
@@ -128,6 +128,7 @@ export class GameState {
     // Not saved, worked out as the game runs: nothing carries over from the village loaded before.
     this.sinceWaveCleared = undefined; // seconds since the last wave was beaten (quick starts, dayNight.js)
     this.hallIncomeCarry = 0;          // the Village Hall's gold trickle between payouts (economy.js)
+    this.rpFrac = 0;                   // a kill's Shakes below a whole one, waiting for the next kill (researchPoints.js)
     this._gardenGold = 0;              // the same for economy perks (econPerks.js)
     this._nav = null;                  // pathfinding cache (pathfinding.js)
     this._gnomes = null;               // this step's gnome jobs (simulate.js)
@@ -155,7 +156,8 @@ export class GameState {
     this.labGuideStep = data.labGuideStep;
     this.tipsSeen = data.tipsSeen;
     this.wavePlan = data.wavePlan || null;
-    this.researchPoints = data.researchPoints;
+    // v0.16 (1 Shake = 10 Bitcoin): the Shake cap is ~10x smaller, so a balance over it is cut to it on load, as gold is.
+    this.researchPoints = Math.min(data.researchPoints, rpCap(this));
     this.spells = data.spells || [];
     this.fuelGuide = data.fuelGuide || 0;
     this.wavesCleared = data.wavesCleared;

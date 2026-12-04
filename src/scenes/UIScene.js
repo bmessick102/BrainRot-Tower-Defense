@@ -1638,21 +1638,24 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     const pct = (f) => `${Math.round(f * 1000) / 10}%`; // 0.025 -> 2.5%
     if (b.type === 'house') {
       const gs = gnomeStats(b.level);
-      return [`Gnome level ${gnomeTier(b.level)}. By day: each mines +${pct(gs.mine)} of a mine's rate and carries it to storage (${V.maxPerMine} per mine)`,
+      return [`Gnome level ${gnomeTier(b.level)}. Between waves: each mines +${pct(gs.mine)} of a Mine's or Shake Collector's rate and carries it to storage (${V.maxPerMine} per building)`,
         `In attacks: each repairs ${pct(gs.repair)} of a building's HP per second`];
     }
     if (b.type === 'mine' && preview) return [];
-    if (b.type === 'mine') {
+    // Gnomes working a Mine or (v0.16) a Shake Collector: how many, and what they add on top of its own rate.
+    const gnomeLine = () => {
       const crew = (this.gs._gnomes ? [...this.gs._gnomes.values()] : []).filter((g) => g.task === 'mine' && g.targetId === b.id);
       const extra = crew.reduce((sum, g) => sum + gnomeStats(g.level).mine, 0);
-      return [`Bitcoin inside: ${formatGold(b.stock || 0)} / ${formatGold(Math.round(mineStockCap(b)))}`,
-        `Gnome workers: ${crew.length} / ${V.maxPerMine} (+${pct(extra)} carried to storage)`];
+      return `Gnome workers: ${crew.length} / ${V.maxPerMine} (+${pct(extra)} carried to storage)`;
+    };
+    if (b.type === 'mine') {
+      return [`Bitcoin inside: ${formatGold(b.stock || 0)} / ${formatGold(Math.round(mineStockCap(b)))}`, gnomeLine()];
     }
     if (b.type === 'shakeCollector') {
       const per = (n) => `${Math.round(n * 600) / 10} Shakes a minute`;
       if (preview) return [`Makes ${per(levelStats(b.type, 1).production)}`, 'Click it when the Shake shows (not in a wave)'];
       return [`Stock now ${formatGold(b.stock || 0)} / ${formatGold(collectorStockCap(b))} · ${per(collectorProduction(b))}`,
-        'Click it when the Shake shows (not in a wave). It stops when full.'];
+        'Click it when the Shake shows (not in a wave). It stops when full.', gnomeLine()];
     }
     if (b.type === 'shakeStorage') {
       const cap = rpCap(this.gs), have = this.gs.researchPoints || 0;

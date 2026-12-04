@@ -1,9 +1,10 @@
 // Gnome villagers on screen. What each gnome is doing is a game rule (src/logic/villagers.js: they
-// work mines by day and repair buildings during attacks); this file only acts it out. Enemies ignore
-// gnomes.
+// work Bitcoin Mines and Shake Collectors between waves and repair buildings during attacks); this file only acts it
+// out. Enemies ignore gnomes.
 //   - Each gnome lives in a Villager House and comes out of / goes into its door; the Village Hall is only
 //     a shelter while its house is destroyed.
-//   - Workers walk to a spot beside their mine (or the building they're repairing) and work there.
+//   - Workers walk to a spot beside their Mine or Shake Collector (or the building they're repairing) and work there,
+//     then carry a coin (a Shake from a Collector) to their drop-off.
 //   - Gnomes without a job wander, spreading out across the village: each favors its own direction from
 //     the hall (evenly spaced, reshuffled every morning) and picks spots away from the others.
 //   - When a wave starts everyone goes home; during an attack, repairers rush out and back.
@@ -167,6 +168,14 @@ export class Villagers {
       phase: Math.random() * Math.PI * 2, baseScale: sprite.scaleX, anim: 0, hop: 0,
       job: null, spot: null, faceX: null, sparkT: Math.random(), pose: 'stand'
     };
+  }
+
+  /** What a carrying gnome holds over its head: a coin, or a Shake from a Shake Collector (v0.16). */
+  setCarryIcon(g, shakes) {
+    const key = shakes && this.scene.textures.exists(TEX.researchPoint) ? TEX.researchPoint : TEX.coin;
+    if (g.coin.texture.key === key) return;
+    g.coin.setTexture(key);
+    g.coin.setScale(CARRY_COIN_PX / Math.max(g.coin.frame.width, g.coin.frame.height));
   }
 
   /** Walkable tiles, rebuilt only when buildings change (checked once per frame by update(), see refreshGrid). */
@@ -357,9 +366,10 @@ export class Villagers {
       return;
     }
 
-    // Working a mine (or carrying its gold to storage), or repairing a building.
+    // Working a mine or a Shake Collector (or carrying its gold / Shakes to storage), or repairing a building.
     const trip = a.task === 'mine' && this.gs._gnomeWork ? this.gs._gnomeWork.get(a.id) : null;
     g.carrying = !!trip && trip.phase === 'carrying';
+    if (g.carrying) this.setCarryIcon(g, !!trip.shakes);
     const target = g.carrying ? byId.get(trip.dropId) : byId.get(a.targetId);
     if (!target) return;
     // Under fire: wait a step back until the shooting stops, then move in and repair.

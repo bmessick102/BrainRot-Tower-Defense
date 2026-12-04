@@ -29,7 +29,7 @@ export class AchievementTracker {
     });
     on('waveQuickStarted', () => bump('early')); // Start Wave within rules.quickStartSeconds of the last clear
     on('mineCollected', (d) => bump('mined', d.amount || 0));
-    on('gnomeDelivered', (d) => bump('mined', d.added || 0));
+    on('gnomeDelivered', (d) => { if (!d.shakes) bump('mined', d.added || 0); }); // (Bitcoin only, not gnomes' Shakes)
     on('waveStarted', () => { this.lostTonight = 0; });
     on('buildingDestroyed', (d) => { if (d.type !== 'wall') this.lostTonight++; });
     on('waveCleared', (d) => {

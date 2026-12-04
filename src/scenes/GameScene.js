@@ -1894,13 +1894,14 @@ export class GameScene extends Phaser.Scene {
       // Gandolf says one of his lines as he throws (never over a line that's still playing).
       if (d.kind === 'wizard') playVoiceLine(this, SFX.wizardVoice);
     });
-    // A gnome drops off a sack of gold at a Storage / the Village Hall.
+    // A gnome drops off a sack of gold at a Storage / the Village Hall (or of Shakes from a Shake Collector, v0.16).
     on('gnomeDelivered', (d) => {
       const v = this.views.buildings.get(d.dropId);
       if (!v || !d.added) return;
       const top = v.topCenter();
-      floatText(this, top.x, top.y - 10, `+${d.added}`, COLORS.textGold, 18);
-      playSfx(this, SFX.coinCollect, { volume: 0.45 });
+      if (d.shakes) rpGainText(this, top.x, top.y - 10, d.added, 18);
+      else floatText(this, top.x, top.y - 10, `+${d.added}`, COLORS.textGold, 18);
+      playSfx(this, d.shakes && this.cache.audio.exists(SFX.shakeCollect) ? SFX.shakeCollect : SFX.coinCollect, { volume: 0.45 });
     });
     // The player paid to rebuild a destroyed building (dawn's free wall rebuilds stay quiet).
     on('buildingRepaired', (d) => { if (d.paid) playSfx(this, SFX.repair); });

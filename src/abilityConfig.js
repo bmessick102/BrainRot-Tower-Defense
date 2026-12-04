@@ -17,12 +17,12 @@
 
 /**
  * Prices per tier (index 0 = tier 1), in RESEARCH POINTS (RP), paid once per pick in the RV Lab (it then applies
- * to every building of that type). RP are earned by defeating enemies (CONFIG.enemies[kind].researchPoints) and
+ * to every building of that type). RP are earned by defeating enemies (bounty / 10 each, killResearchPoints) and
  * surviving nights (CONFIG.rules.researchPointsPerWave x the wave number); see src/logic/researchPoints.js.
  * Gold builds and upgrades the RV Lab itself.
  */
 export const ABILITY_COSTS = {
-  research: [80, 240, 600, 1400, 3000]
+  research: [120, 360, 900, 1800, 4500] // v0.16 (1 Shake = 10 Bitcoin): 1.5x, tier 4 trimmed to fit the VH7 cap; were 80, 240, 600, 1,400, 3,000
 };
 
 export const MAX_TIER = 5;

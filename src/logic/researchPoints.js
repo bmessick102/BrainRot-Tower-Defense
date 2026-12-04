@@ -1,7 +1,8 @@
 // Research points (RP; players see them as Shakes since v0.14, Burgers v0.5-v0.13, see RP_NAME): the currency for RV Lab
-// perks, hero levels, merges and spells. Earned by defeating enemies (CONFIG.enemies[kind].researchPoints each),
-// surviving nights (CONFIG.rules.researchPointsPerWave x the wave number), Shake Collectors and the Village Hall's own
-// trickle (shakes.js). Capped (rpCap: the Village Hall's Shake store plus every Shake Storage; extra is lost). Saved
+// perks, hero levels, merges and spells. 1 Shake = 10 Bitcoin (v0.16, rules.shakeGoldValue). Earned by defeating
+// enemies (each its Bitcoin bounty / 10, the fractions carried over: addKillResearchPoints), surviving nights
+// (CONFIG.rules.researchPointsPerWave x the wave number), Shake Collectors, the gnomes working them (villagers.js) and
+// the Village Hall's own trickle (shakes.js). Capped (rpCap: the Village Hall's Shake store plus every Shake Storage; extra is lost). Saved
 // with the village (state.researchPoints). RP pays for perks, path respecs and any building level with
 // `costCurrency: 'rp'` (the RV Lab's upgrades); gold builds buildings.
 import { CONFIG } from '../config.js';
@@ -58,8 +59,9 @@ export function rpRoom(state) {
 
 /**
  * Add RP up to the cap (and count what was kept toward tonight's total for the wave-cleared banner). RP beyond
- * the cap is lost: the 'researchPointsChanged' event says how much (`lost`). A balance already over the cap (an
- * older save, made when the RV Lab set it) is never cut: it just takes nothing more until it's spent below the cap.
+ * the cap is lost: the 'researchPointsChanged' event says how much (`lost`). A balance already over the cap (a merge's
+ * refund) isn't cut here: it just takes nothing more until it's spent below the cap. (Loading a village cuts its
+ * balance to the cap: GameState.loadFromSave, v0.16.)
  * `source` (optional) rides on the event: 'hall' (the Village Hall's trickle) and 'collector' (a Shake Collector) don't
  * count toward the wave's total (so not toward its star bonus either). Returns the amount actually added.
  */
@@ -85,9 +87,24 @@ export function spendResearchPoints(state, amount) {
   return true;
 }
 
-/** RP for defeating one enemy of this kind. */
+/**
+ * Shakes for defeating one enemy of this kind (v0.16): its Bitcoin bounty / 10 (1 Shake = 10 Bitcoin), often a
+ * fraction (a 3-Bitcoin grunt pays 0.3). The kinds' old researchPoints fields are not read any more.
+ */
 export function killResearchPoints(kind) {
-  return CONFIG.enemies[kind].researchPoints || 0;
+  const cfg = CONFIG.enemies[kind];
+  return cfg ? (cfg.bounty || 0) / 10 : 0;
+}
+
+/**
+ * Add a kill's Shakes, which can be a fraction: the fraction waits in state.rpFrac (not saved) until it makes up a
+ * whole Shake, so ten 0.3-Shake grunts pay 3. Returns the whole Shakes actually added (as addResearchPoints).
+ */
+export function addKillResearchPoints(state, amount) {
+  const total = (state.rpFrac || 0) + Math.max(0, amount || 0);
+  const whole = Math.floor(total + 1e-9);
+  state.rpFrac = Math.max(0, total - whole);
+  return whole > 0 ? addResearchPoints(state, whole) : 0;
 }
 
 /** RP for surviving the night of wave `n`. */

@@ -12,7 +12,7 @@ import { emit, nextId, random } from './util.js';
 import { enrageFactor, nightLootMult } from './enrage.js';
 import { addHype } from './dj.js';
 import { knockback, applySlow, applyStun } from './motion.js';
-import { addResearchPoints, killResearchPoints } from './researchPoints.js';
+import { addKillResearchPoints, killResearchPoints } from './researchPoints.js';
 import { shakeStorageDrainAmount, drainShakes } from './shakes.js';
 import { fireBoulderAt, fireMissileAt, stepEnemyShot, dropGoo } from './specialEnemies.js';
 import { harpoonDue, throwHarpoons, hookEnemy } from './harpoon.js';
@@ -611,7 +611,8 @@ export function damageEnemy(state, e, amount, source = null) {
     // F.L.O.C.K Bounty Hunter (marked enemies pay more gold) and Data Leech (+RP in range).
     const extraGold = e.markBounty > 0 ? addGold(state, Math.round(CONFIG.enemies[e.kind].bounty * e.markBounty)) : 0;
     if (extraGold && state.wave) state.wave.bountyEarned += extraGold;
-    const rp = addResearchPoints(state, Math.round((killResearchPoints(e.kind) + (e.leechRp || 0)) * loot)); // research points for the RV Lab
+    // Shakes: bounty / 10 (+1 for Data Leech), x the same loot; fractions carry over to the next kill (v0.16).
+    const rp = addKillResearchPoints(state, (killResearchPoints(e.kind) + (e.leechRp || 0)) * loot);
     emit(state, 'enemyKilled', { id: e.id, kind: e.kind, x: e.x, y: e.y, bounty: added + extraGold, rp });
     // Wall Breakers blow up however they die (shot down included), hitting everything around them.
     const cfg = CONFIG.enemies[e.kind];

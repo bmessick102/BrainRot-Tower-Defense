@@ -13,7 +13,7 @@ import { TILE_WORLD, FOOTPRINTS } from './gridConfig.js';
 // The grid's numbers (tile size, corners, the hall's and the usual footprint) live in src/gridConfig.js; a type's own
 // footprint is its `size` below.
 const masteryPrices = {
-  costs: [1200, 2000, 3000, 4200, 5600],
+  costs: [1800, 3000, 4500, 6300, 8400], // Shakes (v0.16: 1.5x, were 1,200 ... 5,600)
   goldCosts: [12000, 24000, 40000, 60000, 85000],
   labLevel: [3, 4, 5, 5, 5]
 };
@@ -36,7 +36,7 @@ export const CONFIG = {
     entrancesByStage: [1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 8, 8, 8],
     // Rebuilding is always paid in gold. A level bought with Burgers (RV Lab, Fuel Station, Brisket King) counts
     // as this much gold per Burger, so its rebuild price grows with the level like every other building's.
-    shakeGoldValue: 15,
+    shakeGoldValue: 10, // (v0.16: 1 Shake = 10 Bitcoin everywhere; was 15)
     // Safety net so a ruined economy can always recover: the Village Hall itself makes gold (base +
     // perLevel per level above 1; none while the starting hall is in ruins), paid in batches of `batch`.
     hallIncome: { base: 1, perLevel: 0.5, batch: 5 },
@@ -52,17 +52,19 @@ export const CONFIG = {
     // Starting the next wave within this many seconds of clearing the last counts as a quick start
     // (the "Bring It On" achievement).
     quickStartSeconds: 10,
-    // Research points (RV Lab abilities): each enemy's own researchPoints when it's defeated, plus this
-    // many x the wave number for surviving a night (src/logic/researchPoints.js).
-    researchPointsPerWave: 22, // A guaranteed share of each clear, in addition to enemy bounties.
+    // Research points (Shakes): each defeated enemy pays its bounty / 10 (v0.16, 1 Shake = 10 Bitcoin; fractions
+    // carry over, researchPoints.js killResearchPoints; each kind's own researchPoints field is no longer read), plus
+    // this many x the wave number for surviving a night (v0.16: 33, was 22: 22 at 15 Bitcoin a Shake, now at 10).
+    researchPointsPerWave: 33, // A guaranteed share of each clear, in addition to enemy bounties.
     // RP (shown as Shakes since v0.14) is a capped resource. The cap is the Village Hall's own Shake store (townHall
     // levels' shakeCapacity) plus every Shake Storage's capacity (shakeStorage levels); the RV Lab no longer sets it
     // (v0.5-v0.13: rpCaps [400, 700, 1500, 3500, 6500, 10000] by RV Lab level). Shakes earned beyond the cap are lost; a
     // balance already over it (an older save) stays and can be spent. tests/shakes.test.js checks that the biggest Shake
     // price open at every Village Hall fits the cap of that hall plus its allowed Shake Storages at their top level.
     // The Village Hall's own trickle of Shakes, like its gold (hallIncome): base + perLevel per level above 1, in Shakes
-    // per second (1 a minute at Village Hall 1, 10.5 at 20), paid straight into the balance in batches of `batch`.
-    hallShakeIncome: { base: 1 / 60, perLevel: 0.5 / 60, batch: 1 },
+    // per second, the hall's Bitcoin income / 10 (v0.16: 0.1 a second at Village Hall 1 = 6 a minute, 1.05 at 20; was
+    // 1 a minute to 10.5), paid straight into the balance in batches of `batch`.
+    hallShakeIncome: { base: 0.1, perLevel: 0.05, batch: 1 },
     // Resetting a type's path costs this share of what its picks cost to research (no refund of the picks).
     respecShare: 0.5,
     spawnInterval: 0.8,
@@ -135,36 +137,36 @@ export const CONFIG = {
     name: "Village Hall",
     // Every game starts with the hall in ruins (level 0): nothing can be built, no gnomes live there,
     // and the day/night clock waits until it's rebuilt (levels[0].upgradeCost).
-    // shakeCapacity (v0.14): the hall's own small Shake store (100 x its level; the ruin 100), part of the Shake cap with
+    // shakeCapacity (v0.14): the hall's own small Shake store (v0.16: its Bitcoin capacity / 10; was 100 x its level), part of the Shake cap with
     // every Shake Storage (researchPoints.js rpCap). The hall also makes a trickle of Shakes (rules.hallShakeIncome).
-    ruin: { hp: 600, capacity: 500, shakeCapacity: 100 },
+    ruin: { hp: 600, capacity: 500, shakeCapacity: 50 },
     levels: [
-      { upgradeCost: 100, hp: 1200, capacity: 500, shakeCapacity: 100 },
-      { upgradeCost: 300, hp: 1500, capacity: 750, shakeCapacity: 200 },
-      { upgradeCost: 1000, hp: 1875, capacity: 1000, shakeCapacity: 300 },
-      { upgradeCost: 2500, hp: 2344, capacity: 1500, shakeCapacity: 400 },
-      { upgradeCost: 5000, hp: 2930, capacity: 2000, shakeCapacity: 500 },
-      { upgradeCost: 10000, hp: 3663, capacity: 2500, shakeCapacity: 600 },
-      { upgradeCost: 20000, hp: 4579, capacity: 3000, shakeCapacity: 700 },
-      { upgradeCost: 40000, hp: 5724, capacity: 3500, shakeCapacity: 800 },
-      { upgradeCost: 80000, hp: 7155, capacity: 4000, shakeCapacity: 900 },
-      { upgradeCost: 160000, hp: 8944, capacity: 4500, shakeCapacity: 1000 },
+      { upgradeCost: 100, hp: 1200, capacity: 500, shakeCapacity: 50 },
+      { upgradeCost: 300, hp: 1500, capacity: 750, shakeCapacity: 75 },
+      { upgradeCost: 1000, hp: 1875, capacity: 1000, shakeCapacity: 100 },
+      { upgradeCost: 2500, hp: 2344, capacity: 1500, shakeCapacity: 150 },
+      { upgradeCost: 5000, hp: 2930, capacity: 2000, shakeCapacity: 200 },
+      { upgradeCost: 10000, hp: 3663, capacity: 2500, shakeCapacity: 250 },
+      { upgradeCost: 20000, hp: 4579, capacity: 3000, shakeCapacity: 300 },
+      { upgradeCost: 40000, hp: 5724, capacity: 3500, shakeCapacity: 350 },
+      { upgradeCost: 80000, hp: 7155, capacity: 4000, shakeCapacity: 400 },
+      { upgradeCost: 160000, hp: 8944, capacity: 4500, shakeCapacity: 450 },
       // v0.6: Village Hall 11. 250,000 fits in 5 top storages + the hall (309,500).
-      { upgradeCost: 250000, hp: 11180, capacity: 5000, shakeCapacity: 1100 },
+      { upgradeCost: 250000, hp: 11180, capacity: 5000, shakeCapacity: 500 },
       // v0.8: Village Halls 12-15 and v0.11: 16-20 (HP x1.25, capacity +500 per level). v0.13.1: upgrades cost more, to
       // match the bigger Storage Levels 11-20 (v0.13). Each one is about 89% of the gold the hall before it can hold with
       // its 6 Storages at its level, plus the hall: 400,000 of 443,000 (VH11), 460,000 / 515,500, 520,000 / 588,000,
       // 590,000 / 660,500, 650,000 / 733,000, 720,000 / 805,500, 780,000 / 878,000, 850,000 / 950,500, 920,000 / 1,023,000
       // (VH19). They were 300k, 340k, 380k, 410k, 450k, 480k, 520k, 550k, 600k.
-      { upgradeCost: 400000, hp: 13975, capacity: 5500, shakeCapacity: 1200 },
-      { upgradeCost: 460000, hp: 17469, capacity: 6000, shakeCapacity: 1300 },
-      { upgradeCost: 520000, hp: 21836, capacity: 6500, shakeCapacity: 1400 },
-      { upgradeCost: 590000, hp: 27295, capacity: 7000, shakeCapacity: 1500 },
-      { upgradeCost: 650000, hp: 34119, capacity: 7500, shakeCapacity: 1600 },
-      { upgradeCost: 720000, hp: 42649, capacity: 8000, shakeCapacity: 1700 },
-      { upgradeCost: 780000, hp: 53311, capacity: 8500, shakeCapacity: 1800 },
-      { upgradeCost: 850000, hp: 66639, capacity: 9000, shakeCapacity: 1900 },
-      { upgradeCost: 920000, hp: 83299, capacity: 9500, shakeCapacity: 2000 }
+      { upgradeCost: 400000, hp: 13975, capacity: 5500, shakeCapacity: 550 },
+      { upgradeCost: 460000, hp: 17469, capacity: 6000, shakeCapacity: 600 },
+      { upgradeCost: 520000, hp: 21836, capacity: 6500, shakeCapacity: 650 },
+      { upgradeCost: 590000, hp: 27295, capacity: 7000, shakeCapacity: 700 },
+      { upgradeCost: 650000, hp: 34119, capacity: 7500, shakeCapacity: 750 },
+      { upgradeCost: 720000, hp: 42649, capacity: 8000, shakeCapacity: 800 },
+      { upgradeCost: 780000, hp: 53311, capacity: 8500, shakeCapacity: 850 },
+      { upgradeCost: 850000, hp: 66639, capacity: 9000, shakeCapacity: 900 },
+      { upgradeCost: 920000, hp: 83299, capacity: 9500, shakeCapacity: 950 }
     ]
   },
   // v0.5: Levels 6-10 make 12-33% more (same fill time): late halls took 2-10 hours of full mines to max out.
@@ -216,51 +218,51 @@ export const CONFIG = {
     ]
   },
   // Shake Collector (src/logic/shakes.js): makes Shakes over time into its own stock, collected through Info.
-  // Production in Shakes per second (about 4.7 a minute at Level 1, 39.8 at Level 10; v0.15.6: production and stock
-  // x1.3, were 3.6 and 30.6). Stock fills in about 33-37 minutes.
+  // Production in Shakes per second. v0.16 (1 Shake = 10 Bitcoin): production and stock are a same-level Bitcoin Mine's
+  // / 10 (12 a minute at Level 1, 288 at Level 10; were 4.7 and 39.8), so the stock fills in 1-3.5 minutes like a
+  // mine's. Gnomes work Collectors too (src/logic/villagers.js).
   // Levels need the usual Village Hall. Count: limits.shakeCollector (1 at VH3, 2 at VH6, 3 at VH10, 4 at VH14).
   shakeCollector: {
     name: "Shake Collector",
     unlockTownHall: 3,
     levels: [
-      { cost: 1000, hp: 400, production: 0.078, stockCap: 160 },
-      { cost: 2000, hp: 500, production: 0.117, stockCap: 230 },
-      { cost: 4000, hp: 625, production: 0.156, stockCap: 310 },
-      { cost: 8000, hp: 781, production: 0.195, stockCap: 420 },
-      { cost: 15000, hp: 977, production: 0.254, stockCap: 550 },
-      { cost: 25000, hp: 1221, production: 0.312, stockCap: 680 },
-      { cost: 40000, hp: 1526, production: 0.39, stockCap: 830 },
-      { cost: 60000, hp: 1907, production: 0.468, stockCap: 1010 },
-      { cost: 90000, hp: 2384, production: 0.566, stockCap: 1220 },
-      { cost: 120000, hp: 2980, production: 0.663, stockCap: 1460 }
+      { cost: 1000, hp: 400, production: 0.2, stockCap: 12 },
+      { cost: 2000, hp: 500, production: 0.4, stockCap: 30 },
+      { cost: 4000, hp: 625, production: 0.6, stockCap: 54 },
+      { cost: 8000, hp: 781, production: 0.9, stockCap: 90 },
+      { cost: 15000, hp: 977, production: 1.2, stockCap: 144 },
+      { cost: 25000, hp: 1221, production: 1.8, stockCap: 242 },
+      { cost: 40000, hp: 1526, production: 2.4, stockCap: 361 },
+      { cost: 60000, hp: 1907, production: 3.1, stockCap: 522 },
+      { cost: 90000, hp: 2384, production: 3.9, stockCap: 736 },
+      { cost: 120000, hp: 2980, production: 4.8, stockCap: 1015 }
     ]
   },
   // Shake Storage (v0.14): raises the Shake cap by its capacity (researchPoints.js rpCap, with the Village Hall's own
   // shakeCapacity). 16 levels, a picture per 2 (bld_shakeStorage_lv1-8, each in 3 fills). Count: limits.shakeStorage
-  // (1 at VH3, 2 at VH8). Adds room above the original spending curve for one benchmark three-star night raid.
-  // v0.15.6: every level's capacity x1.3 (1,050 to 16,250; was 800 to 12,500), rounded to the nearest 50.
-  // Benchmark waves by level: 8, 10, 12, 15, 18, 21, 24, 40, 45, 48, 54, 60, split across two storages from L8.
+  // (1 at VH3, 2 at VH8). v0.16 (1 Shake = 10 Bitcoin): each level holds a same-level Bitcoin Storage's capacity / 10
+  // (100 to 13,300; v0.15.6 was 1,050 to 16,250).
   // Enemies that hit it drain Shakes, as a Storage drains gold.
   shakeStorage: {
     name: "Shake Storage",
     unlockTownHall: 3,
     levels: [
-      { cost: 150, hp: 600, capacity: 1050 },
-      { cost: 200, hp: 750, capacity: 1700 },
-      { cost: 300, hp: 940, capacity: 2100 },
-      { cost: 600, hp: 1170, capacity: 3250 },
-      { cost: 1200, hp: 1460, capacity: 4400 },
-      { cost: 2300, hp: 1830, capacity: 5050 },
-      { cost: 4500, hp: 2290, capacity: 6500 },
-      { cost: 9000, hp: 2860, capacity: 7000 },
-      { cost: 18000, hp: 3570, capacity: 7650 },
-      { cost: 36000, hp: 4470, capacity: 9100 },
-      { cost: 54000, hp: 5580, capacity: 10000 },
-      { cost: 72000, hp: 6980, capacity: 11300 },
-      { cost: 90000, hp: 8725, capacity: 12350 },
-      { cost: 108000, hp: 10906, capacity: 13650 },
-      { cost: 126000, hp: 13633, capacity: 14950 },
-      { cost: 144000, hp: 17041, capacity: 16250 }
+      { cost: 150, hp: 600, capacity: 100 },
+      { cost: 200, hp: 750, capacity: 200 },
+      { cost: 300, hp: 940, capacity: 350 },
+      { cost: 600, hp: 1170, capacity: 550 },
+      { cost: 1200, hp: 1460, capacity: 800 },
+      { cost: 2300, hp: 1830, capacity: 1200 },
+      { cost: 4500, hp: 2290, capacity: 1800 },
+      { cost: 9000, hp: 2860, capacity: 2700 },
+      { cost: 18000, hp: 3570, capacity: 4050 },
+      { cost: 36000, hp: 4470, capacity: 6100 },
+      { cost: 54000, hp: 5580, capacity: 7300 },
+      { cost: 72000, hp: 6980, capacity: 8500 },
+      { cost: 90000, hp: 8725, capacity: 9700 },
+      { cost: 108000, hp: 10906, capacity: 10900 },
+      { cost: 126000, hp: 13633, capacity: 12100 },
+      { cost: 144000, hp: 17041, capacity: 13300 }
     ]
   },
   // Each house is home to `gnomes` villagers. By day every gnome works a mine (more gold); during attacks
@@ -295,18 +297,18 @@ export const CONFIG = {
     unlockTownHall: 4,
     levels: [
       { cost: 4000, hp: 1000, townHall: 4 },
-      { cost: 300, costCurrency: 'rp', hp: 1250, townHall: 5 },
-      { cost: 800, costCurrency: 'rp', hp: 1563, townHall: 6 },
-      { cost: 2000, costCurrency: 'rp', hp: 1953, townHall: 7 },
-      { cost: 4000, costCurrency: 'rp', hp: 2441, townHall: 8 }
+      { cost: 450, costCurrency: 'rp', hp: 1250, townHall: 5 },
+      { cost: 1200, costCurrency: 'rp', hp: 1563, townHall: 6 },
+      { cost: 1800, costCurrency: 'rp', hp: 1953, townHall: 7 },
+      { cost: 5000, costCurrency: 'rp', hp: 2441, townHall: 8 }
     ]
   },
   // Fuel Station (src/logic/spells.js): an economy building from Village Hall 2 that brews spells with research
   // points in its window. Brewed spells wait on the hotbar; in a wave, click one, then the map, to cast it (each is
   // used up). Its level opens spell types (spells[kind].level: only Rage at level 1) and makes every spell
   // powerPerLevel stronger per level above 1. How many spells the village can carry: spellSlots[Village Hall level - 1].
-  // Level 1 costs gold; its upgrades cost RP (costCurrency: 'rp'), priced for the RP of that stage (no RV Lab: 400
-  // RP cap). radius in tiles, duration in s; brewCost in RP. The first Rage is free while the Fuel Station guide
+  // Level 1 costs gold; its upgrades cost RP (costCurrency: 'rp'), priced to fit the Shake cap of their Village Hall
+  // (tests/shakes.test.js). radius in tiles, duration in s; brewCost in RP. The first Rage is free while the Fuel Station guide
   // runs (fuelGuide in spells.js).
   fuelStation: {
     name: "Fuel Station",
@@ -317,23 +319,23 @@ export const CONFIG = {
     // 8 levels, a picture per 2; HP x1.25 per level; each level needs a Village Hall level (VH2 -> VH10).
     levels: [
       { cost: 400, hp: 500, townHall: 2 },
-      { cost: 100, costCurrency: 'rp', hp: 625, townHall: 3 },
-      { cost: 200, costCurrency: 'rp', hp: 781, townHall: 4 },
-      { cost: 350, costCurrency: 'rp', hp: 977, townHall: 5 },
-      { cost: 600, costCurrency: 'rp', hp: 1221, townHall: 6 },
-      { cost: 1000, costCurrency: 'rp', hp: 1526, townHall: 7 },
-      { cost: 1800, costCurrency: 'rp', hp: 1907, townHall: 8 },
-      { cost: 3000, costCurrency: 'rp', hp: 2384, townHall: 10 }
+      { cost: 150, costCurrency: 'rp', hp: 625, townHall: 3 },
+      { cost: 300, costCurrency: 'rp', hp: 781, townHall: 4 },
+      { cost: 500, costCurrency: 'rp', hp: 977, townHall: 5 },
+      { cost: 900, costCurrency: 'rp', hp: 1221, townHall: 6 },
+      { cost: 1500, costCurrency: 'rp', hp: 1526, townHall: 7 },
+      { cost: 2700, costCurrency: 'rp', hp: 1907, townHall: 8 },
+      { cost: 4500, costCurrency: 'rp', hp: 2384, townHall: 10 }
     ],
     // Each spell is an item (`name`, its title everywhere, with its icon art-source/spells/ui_spell_<kind>.png) with an
     // `effect` (shown under the name: "Karuba Coffee" / "Rage: defenses fire faster..."). Ids stay rage, heal, ...
     spells: {
-      rage: { name: 'Karuba Coffee', effect: 'Rage', level: 1, brewCost: 40, radius: 4, duration: 8, fireRatePct: 50, damagePct: 30 },
-      heal: { name: 'Donut', effect: 'Heal', level: 2, brewCost: 50, radius: 4, duration: 8, healPctPerSec: 4 },
-      freeze: { name: 'Ice Bag', effect: 'Freeze', level: 3, brewCost: 80, radius: 3, duration: 4, bossSlow: 0.5 },
-      heat: { name: 'Spicy Tornado', effect: 'Heat Field', level: 4, brewCost: 100, radius: 3, duration: 8, dps: 40 },
-      invisibility: { name: 'Chocolate Milk', effect: 'Invisibility', level: 5, brewCost: 120, radius: 3.5, duration: 6 },
-      lightning: { name: 'Energy Drink', effect: 'Lightning Strike', level: 7, brewCost: 180, radius: 3.5, duration: 0, targets: 3, damage: 600 }
+      rage: { name: 'Karuba Coffee', effect: 'Rage', level: 1, brewCost: 60, radius: 4, duration: 8, fireRatePct: 50, damagePct: 30 },
+      heal: { name: 'Donut', effect: 'Heal', level: 2, brewCost: 75, radius: 4, duration: 8, healPctPerSec: 4 },
+      freeze: { name: 'Ice Bag', effect: 'Freeze', level: 3, brewCost: 120, radius: 3, duration: 4, bossSlow: 0.5 },
+      heat: { name: 'Spicy Tornado', effect: 'Heat Field', level: 4, brewCost: 150, radius: 3, duration: 8, dps: 40 },
+      invisibility: { name: 'Chocolate Milk', effect: 'Invisibility', level: 5, brewCost: 180, radius: 3.5, duration: 6 },
+      lightning: { name: 'Energy Drink', effect: 'Lightning Strike', level: 7, brewCost: 270, radius: 3.5, duration: 0, targets: 3, damage: 600 }
     }
   },
   // DJ Babyface (src/logic/dj.js): a utility building. Gnomes working inside its range go gnomeBoostPct%
@@ -373,25 +375,25 @@ export const CONFIG = {
       // allowed Shake Storages at their top level, tests/shakes.test.js) at the Village Hall that level needs (Level N
       // needs VH N). Levels 11-20: x1.15 altar HP, x1.12 his health, x1.1 his damage per level; Levels 16-20 cost
       // 10,000, like Level 15 (the old top Burger cap).
-      { cost: 150, costCurrency: 'rp', hp: 1125, heroHp: 1320, heroDamage: 94 },
-      { cost: 250, costCurrency: 'rp', hp: 1406, heroHp: 1584, heroDamage: 111 },
-      { cost: 400, costCurrency: 'rp', hp: 1758, heroHp: 1901, heroDamage: 131 },
-      { cost: 650, costCurrency: 'rp', hp: 2197, heroHp: 2281, heroDamage: 155 },
-      { cost: 1000, costCurrency: 'rp', hp: 2747, heroHp: 2737, heroDamage: 183 },
-      { cost: 1600, costCurrency: 'rp', hp: 3433, heroHp: 3285, heroDamage: 216 },
-      { cost: 2500, costCurrency: 'rp', hp: 4292, heroHp: 3941, heroDamage: 255 },
-      { cost: 4000, costCurrency: 'rp', hp: 5364, heroHp: 4730, heroDamage: 301 },
-      { cost: 6000, costCurrency: 'rp', hp: 6706, heroHp: 5676, heroDamage: 355 },
-      { cost: 7000, costCurrency: 'rp', hp: 7712, heroHp: 6357, heroDamage: 391 },
-      { cost: 7500, costCurrency: 'rp', hp: 8869, heroHp: 7120, heroDamage: 430 },
-      { cost: 8500, costCurrency: 'rp', hp: 10199, heroHp: 7974, heroDamage: 473 },
-      { cost: 9000, costCurrency: 'rp', hp: 11729, heroHp: 8931, heroDamage: 520 },
-      { cost: 10000, costCurrency: 'rp', hp: 13488, heroHp: 10003, heroDamage: 572 },
-      { cost: 10000, costCurrency: 'rp', hp: 15511, heroHp: 11203, heroDamage: 629 },
-      { cost: 10000, costCurrency: 'rp', hp: 17838, heroHp: 12547, heroDamage: 692 },
-      { cost: 10000, costCurrency: 'rp', hp: 20514, heroHp: 14053, heroDamage: 761 },
-      { cost: 10000, costCurrency: 'rp', hp: 23591, heroHp: 15739, heroDamage: 837 },
-      { cost: 10000, costCurrency: 'rp', hp: 27130, heroHp: 17628, heroDamage: 921 }
+      { cost: 225, costCurrency: 'rp', hp: 1125, heroHp: 1320, heroDamage: 94 },
+      { cost: 375, costCurrency: 'rp', hp: 1406, heroHp: 1584, heroDamage: 111 },
+      { cost: 600, costCurrency: 'rp', hp: 1758, heroHp: 1901, heroDamage: 131 },
+      { cost: 900, costCurrency: 'rp', hp: 2197, heroHp: 2281, heroDamage: 155 },
+      { cost: 1300, costCurrency: 'rp', hp: 2747, heroHp: 2737, heroDamage: 183 },
+      { cost: 1850, costCurrency: 'rp', hp: 3433, heroHp: 3285, heroDamage: 216 },
+      { cost: 3750, costCurrency: 'rp', hp: 4292, heroHp: 3941, heroDamage: 255 },
+      { cost: 6000, costCurrency: 'rp', hp: 5364, heroHp: 4730, heroDamage: 301 },
+      { cost: 9000, costCurrency: 'rp', hp: 6706, heroHp: 5676, heroDamage: 355 },
+      { cost: 10500, costCurrency: 'rp', hp: 7712, heroHp: 6357, heroDamage: 391 },
+      { cost: 11250, costCurrency: 'rp', hp: 8869, heroHp: 7120, heroDamage: 430 },
+      { cost: 12750, costCurrency: 'rp', hp: 10199, heroHp: 7974, heroDamage: 473 },
+      { cost: 13500, costCurrency: 'rp', hp: 11729, heroHp: 8931, heroDamage: 520 },
+      { cost: 15000, costCurrency: 'rp', hp: 13488, heroHp: 10003, heroDamage: 572 },
+      { cost: 15000, costCurrency: 'rp', hp: 15511, heroHp: 11203, heroDamage: 629 },
+      { cost: 15000, costCurrency: 'rp', hp: 17838, heroHp: 12547, heroDamage: 692 },
+      { cost: 15000, costCurrency: 'rp', hp: 20514, heroHp: 14053, heroDamage: 761 },
+      { cost: 15000, costCurrency: 'rp', hp: 23591, heroHp: 15739, heroDamage: 837 },
+      { cost: 15000, costCurrency: 'rp', hp: 27130, heroHp: 17628, heroDamage: 921 }
     ]
   },
   // The Hatsune Queen's altar (src/logic/queen.js, v0.8): the second hero, a crossbow sniper. Her level is the
@@ -418,25 +420,25 @@ export const CONFIG = {
     },
     levels: [
       { cost: 25000, townHall: 8, hp: 2400, heroHp: 2400, heroDamage: 160 },
-      { cost: 1500, costCurrency: 'rp', townHall: 8, hp: 2760, heroHp: 2580, heroDamage: 171 },
-      { cost: 2000, costCurrency: 'rp', townHall: 8, hp: 3174, heroHp: 2774, heroDamage: 182 },
-      { cost: 2500, costCurrency: 'rp', townHall: 8, hp: 3650, heroHp: 2982, heroDamage: 195 },
-      { cost: 3000, costCurrency: 'rp', townHall: 8, hp: 4198, heroHp: 3205, heroDamage: 208 },
-      { cost: 3500, costCurrency: 'rp', townHall: 8, hp: 4827, heroHp: 3446, heroDamage: 222 },
-      { cost: 4000, costCurrency: 'rp', townHall: 8, hp: 5551, heroHp: 3704, heroDamage: 237 },
-      { cost: 4500, costCurrency: 'rp', townHall: 8, hp: 6384, heroHp: 3982, heroDamage: 253 },
-      { cost: 5000, costCurrency: 'rp', townHall: 9, hp: 7342, heroHp: 4281, heroDamage: 270 },
-      { cost: 5500, costCurrency: 'rp', townHall: 10, hp: 8443, heroHp: 4602, heroDamage: 288 },
-      { cost: 6000, costCurrency: 'rp', townHall: 11, hp: 9709, heroHp: 4947, heroDamage: 307 },
-      { cost: 7000, costCurrency: 'rp', townHall: 12, hp: 11165, heroHp: 5318, heroDamage: 328 },
-      { cost: 8000, costCurrency: 'rp', townHall: 13, hp: 12840, heroHp: 5717, heroDamage: 350 },
-      { cost: 9000, costCurrency: 'rp', townHall: 14, hp: 14766, heroHp: 6146, heroDamage: 373 },
-      { cost: 10000, costCurrency: 'rp', townHall: 15, hp: 16981, heroHp: 6607, heroDamage: 398 },
-      { cost: 10000, costCurrency: 'rp', townHall: 16, hp: 19528, heroHp: 7103, heroDamage: 425 },
-      { cost: 10000, costCurrency: 'rp', townHall: 17, hp: 22457, heroHp: 7636, heroDamage: 453 },
-      { cost: 10000, costCurrency: 'rp', townHall: 18, hp: 25826, heroHp: 8209, heroDamage: 483 },
-      { cost: 10000, costCurrency: 'rp', townHall: 19, hp: 29700, heroHp: 8825, heroDamage: 515 },
-      { cost: 10000, costCurrency: 'rp', townHall: 20, hp: 34155, heroHp: 9487, heroDamage: 550 }
+      { cost: 2250, costCurrency: 'rp', townHall: 8, hp: 2760, heroHp: 2580, heroDamage: 171 },
+      { cost: 2750, costCurrency: 'rp', townHall: 8, hp: 3174, heroHp: 2774, heroDamage: 182 },
+      { cost: 3250, costCurrency: 'rp', townHall: 8, hp: 3650, heroHp: 2982, heroDamage: 195 },
+      { cost: 3750, costCurrency: 'rp', townHall: 8, hp: 4198, heroHp: 3205, heroDamage: 208 },
+      { cost: 4250, costCurrency: 'rp', townHall: 8, hp: 4827, heroHp: 3446, heroDamage: 222 },
+      { cost: 4750, costCurrency: 'rp', townHall: 8, hp: 5551, heroHp: 3704, heroDamage: 237 },
+      { cost: 5000, costCurrency: 'rp', townHall: 8, hp: 6384, heroHp: 3982, heroDamage: 253 },
+      { cost: 7500, costCurrency: 'rp', townHall: 9, hp: 7342, heroHp: 4281, heroDamage: 270 },
+      { cost: 8250, costCurrency: 'rp', townHall: 10, hp: 8443, heroHp: 4602, heroDamage: 288 },
+      { cost: 9000, costCurrency: 'rp', townHall: 11, hp: 9709, heroHp: 4947, heroDamage: 307 },
+      { cost: 10500, costCurrency: 'rp', townHall: 12, hp: 11165, heroHp: 5318, heroDamage: 328 },
+      { cost: 12000, costCurrency: 'rp', townHall: 13, hp: 12840, heroHp: 5717, heroDamage: 350 },
+      { cost: 13500, costCurrency: 'rp', townHall: 14, hp: 14766, heroHp: 6146, heroDamage: 373 },
+      { cost: 15000, costCurrency: 'rp', townHall: 15, hp: 16981, heroHp: 6607, heroDamage: 398 },
+      { cost: 15000, costCurrency: 'rp', townHall: 16, hp: 19528, heroHp: 7103, heroDamage: 425 },
+      { cost: 15000, costCurrency: 'rp', townHall: 17, hp: 22457, heroHp: 7636, heroDamage: 453 },
+      { cost: 15000, costCurrency: 'rp', townHall: 18, hp: 25826, heroHp: 8209, heroDamage: 483 },
+      { cost: 15000, costCurrency: 'rp', townHall: 19, hp: 29700, heroHp: 8825, heroDamage: 515 },
+      { cost: 15000, costCurrency: 'rp', townHall: 20, hp: 34155, heroHp: 9487, heroDamage: 550 }
     ]
   },
   // The Locklair Mage (src/logic/mage.js, v0.12, the user's design): the third hero, unlocked at Village Hall 10. Unlike the
@@ -466,25 +468,25 @@ export const CONFIG = {
     },
     levels: [
       { cost: 120000, townHall: 10, hp: 4200, heroDamage: 420, heal: 30 },
-      { cost: 2000, costCurrency: 'rp', townHall: 10, hp: 4536, heroDamage: 445, heal: 32 },
-      { cost: 2500, costCurrency: 'rp', townHall: 10, hp: 4899, heroDamage: 472, heal: 34 },
-      { cost: 3000, costCurrency: 'rp', townHall: 10, hp: 5291, heroDamage: 500, heal: 36 },
-      { cost: 3500, costCurrency: 'rp', townHall: 10, hp: 5714, heroDamage: 530, heal: 39 },
-      { cost: 4000, costCurrency: 'rp', townHall: 10, hp: 6171, heroDamage: 562, heal: 42 },
-      { cost: 4500, costCurrency: 'rp', townHall: 10, hp: 6665, heroDamage: 596, heal: 45 },
-      { cost: 5000, costCurrency: 'rp', townHall: 10, hp: 7198, heroDamage: 632, heal: 48 },
-      { cost: 5500, costCurrency: 'rp', townHall: 10, hp: 7774, heroDamage: 670, heal: 51 },
-      { cost: 6000, costCurrency: 'rp', townHall: 10, hp: 8396, heroDamage: 710, heal: 55 },
-      { cost: 6500, costCurrency: 'rp', townHall: 11, hp: 9068, heroDamage: 753, heal: 59 },
-      { cost: 7000, costCurrency: 'rp', townHall: 12, hp: 9793, heroDamage: 798, heal: 63 },
-      { cost: 7500, costCurrency: 'rp', townHall: 13, hp: 10576, heroDamage: 846, heal: 67 },
-      { cost: 8000, costCurrency: 'rp', townHall: 14, hp: 11422, heroDamage: 897, heal: 72 },
-      { cost: 8500, costCurrency: 'rp', townHall: 15, hp: 12336, heroDamage: 951, heal: 77 },
-      { cost: 9000, costCurrency: 'rp', townHall: 16, hp: 13323, heroDamage: 1008, heal: 82 },
-      { cost: 9500, costCurrency: 'rp', townHall: 17, hp: 14389, heroDamage: 1068, heal: 88 },
-      { cost: 10000, costCurrency: 'rp', townHall: 18, hp: 15540, heroDamage: 1132, heal: 94 },
-      { cost: 10000, costCurrency: 'rp', townHall: 19, hp: 16783, heroDamage: 1200, heal: 101 },
-      { cost: 10000, costCurrency: 'rp', townHall: 20, hp: 18126, heroDamage: 1272, heal: 108 }
+      { cost: 3000, costCurrency: 'rp', townHall: 10, hp: 4536, heroDamage: 445, heal: 32 },
+      { cost: 3750, costCurrency: 'rp', townHall: 10, hp: 4899, heroDamage: 472, heal: 34 },
+      { cost: 4500, costCurrency: 'rp', townHall: 10, hp: 5291, heroDamage: 500, heal: 36 },
+      { cost: 5250, costCurrency: 'rp', townHall: 10, hp: 5714, heroDamage: 530, heal: 39 },
+      { cost: 6000, costCurrency: 'rp', townHall: 10, hp: 6171, heroDamage: 562, heal: 42 },
+      { cost: 6750, costCurrency: 'rp', townHall: 10, hp: 6665, heroDamage: 596, heal: 45 },
+      { cost: 7500, costCurrency: 'rp', townHall: 10, hp: 7198, heroDamage: 632, heal: 48 },
+      { cost: 8250, costCurrency: 'rp', townHall: 10, hp: 7774, heroDamage: 670, heal: 51 },
+      { cost: 9000, costCurrency: 'rp', townHall: 10, hp: 8396, heroDamage: 710, heal: 55 },
+      { cost: 9750, costCurrency: 'rp', townHall: 11, hp: 9068, heroDamage: 753, heal: 59 },
+      { cost: 10500, costCurrency: 'rp', townHall: 12, hp: 9793, heroDamage: 798, heal: 63 },
+      { cost: 11250, costCurrency: 'rp', townHall: 13, hp: 10576, heroDamage: 846, heal: 67 },
+      { cost: 12000, costCurrency: 'rp', townHall: 14, hp: 11422, heroDamage: 897, heal: 72 },
+      { cost: 12750, costCurrency: 'rp', townHall: 15, hp: 12336, heroDamage: 951, heal: 77 },
+      { cost: 13500, costCurrency: 'rp', townHall: 16, hp: 13323, heroDamage: 1008, heal: 82 },
+      { cost: 14250, costCurrency: 'rp', townHall: 17, hp: 14389, heroDamage: 1068, heal: 88 },
+      { cost: 15000, costCurrency: 'rp', townHall: 18, hp: 15540, heroDamage: 1132, heal: 94 },
+      { cost: 15000, costCurrency: 'rp', townHall: 19, hp: 16783, heroDamage: 1200, heal: 101 },
+      { cost: 15000, costCurrency: 'rp', townHall: 20, hp: 18126, heroDamage: 1272, heal: 108 }
     ]
   },
   // Gnome villagers all live in Villager Houses (house.levels[].gnomes; their stats come from the same
@@ -834,7 +836,7 @@ export const CONFIG = {
       abilityIcon: 'ui_ability_rolling_thunder',
       abilityShort: 'Shots roll on through every ground enemy in their path.',
       abilityText: 'Every shot is a huge cannonball that keeps rolling 4 tiles past its target, hitting every ground enemy in its path for full damage, then bursts at the end.',
-      cost: { gold: 76800, rp: 3000 },
+      cost: { gold: 76800, rp: 4500 },
       hpMult: 2, rangeAdd: 0.5, damageMult: 3.2, fireIntervalMult: 1.6,
       roll: { length: 4, speed: 7, hitRadius: 0.55, burstRadius: 1.25, burstDamage: 0.5, pierceLengthShare: 0.4, bossSlow: 0.5 },
       mastery: {
@@ -862,7 +864,7 @@ export const CONFIG = {
       abilityIcon: 'ui_ability_ballista_bolt',
       abilityShort: 'Every 5th shot is a 4x bolt that pins its target.',
       abilityText: 'Every 5th shot is a big ballista bolt: 4x damage, and it pins its target for 1 s (flyers too; bosses are only slowed). A pinned Quandale Dingle\'s dash ends.',
-      cost: { gold: 128000, rp: 3000 },
+      cost: { gold: 128000, rp: 4500 },
       hpMult: 2, rangeAdd: 0.5, damageMult: 2, fireIntervalMult: 1,
       bolt: { every: 5, mult: 4, pinSeconds: 1, bossSlow: 0.5, skewerLength: 3 },
       mastery: {
@@ -888,7 +890,7 @@ export const CONFIG = {
       abilityIcon: 'ui_ability_triple_strike',
       abilityShort: 'Fires three shells at once, at three enemies.',
       abilityText: 'Every volley fires three shells at once: one on its target, the others on the next enemies in range (or around the target), each at 67% damage with the full splash.',
-      cost: { gold: 204800, rp: 3000 },
+      cost: { gold: 204800, rp: 4500 },
       hpMult: 2, rangeAdd: 1, damageMult: 1, fireIntervalMult: 1,
       triple: { shells: 3, shellMult: 0.67, spread: 1.2, spreadApart: 1.1, sideShellDrops: ['cluster', 'bounce', 'crack', 'aftershock', 'craterSlow', 'fireRadius'] },
       mastery: {
@@ -915,7 +917,7 @@ export const CONFIG = {
       abilityIcon: 'ui_ability_sky_net',
       abilityShort: 'Every 6 s a net rocket pulls a group of flyers together and slows them.',
       abilityText: 'Every 6 s it also fires a net rocket at the biggest group of flyers in range: for 3 s the net pulls them together and slows them 50% (bosses are only slowed). With Ground Show it catches ground troops too.',
-      cost: { gold: 256000, rp: 3000 },
+      cost: { gold: 256000, rp: 4500 },
       hpMult: 2, rangeAdd: 0.5, damageMult: 2, fireIntervalMult: 1,
       net: { every: 6, flightTime: 0.5, radius: 1.5, seconds: 3, pull: 1.5, slow: 0.5, linger: 0.25, coreRadius: 0.2 },
       mastery: {
@@ -940,7 +942,7 @@ export const CONFIG = {
       abilityIcon: 'ui_ability_shall_not_pass',
       abilityShort: 'Every 10 s a magic wall stops ground enemies in their tracks.',
       abilityText: 'Every 10 s he slams his staff and raises a magic wall in front of the biggest group of ground enemies in range: for 3 s nothing on the ground gets through, so they pile up for his fireballs (bosses are only slowed; flyers go over).',
-      cost: { gold: 307200, rp: 3000 },
+      cost: { gold: 307200, rp: 4500 },
       hpMult: 2, rangeAdd: 0.5, damageMult: 2, fireIntervalMult: 1,
       wall: { every: 10, seconds: 3, length: 3, thickness: 0.45, ahead: 1, minFromTower: 1.5, linger: 0.2, bossSlow: 0.5 },
       mastery: {
@@ -965,7 +967,7 @@ export const CONFIG = {
       abilityShort: 'Zaps the 3 closest enemies at once, every second.',
       description: 'The F.L.O.C.K fights back. It still marks every enemy in its range so your defenses hit them harder, and reveals invisible ones, but now it zaps them too.',
       abilityText: 'The F.L.O.C.K fights back: every second it zaps the 3 closest enemies within 5.5 tiles at once (ground and air) for 60 damage each, and its own mark makes the zaps hit harder. It still marks enemies, a little stronger.',
-      cost: { gold: 150000, rp: 3000 },
+      cost: { gold: 150000, rp: 4500 },
       hpMult: 2, rangeAdd: 0.5, markAdd: 5,
       zap: { every: 1, range: 5.5, damage: 60, targets: 3, bossSlow: 0.5 },
       mastery: {
@@ -996,7 +998,7 @@ export const CONFIG = {
       abilityShort: 'Every 3rd throw harpoons the toughest enemy and drags it 3 tiles back.',
       description: 'Two Spear Throwers bolted into one giant ballista. Its spears hit twice as hard, and every few throws it harpoons the toughest enemy in range and hauls it back.',
       abilityText: 'Every 3rd throw is a harpoon aimed at the toughest enemy in range (ground or air): it drags it 3 tiles back the way it came, and walls stop the drag. Bosses are only slowed.',
-      cost: { gold: 280000, rp: 3000 },
+      cost: { gold: 280000, rp: 4500 },
       hpMult: 2, damageMult: 2, fireIntervalMult: 1, rangeAdd: 0.5,
       harpoon: { every: 3, pull: 3, pullSeconds: 0.4, bossSlow: 0.5, bossSlowSeconds: 2, dragRadius: 0.6 },
       mastery: {
@@ -1027,7 +1029,7 @@ export const CONFIG = {
       abilityShort: 'Enemies it chilled burst into ice shards when they die.',
       description: 'Two KSI Towers frozen into one fortress. Its bottles hit twice as hard, and anything it has chilled shatters into ice shards when it falls, hurting everything around it.',
       abilityText: 'Every enemy its bottles chill shatters if it dies while still chilled, whatever finishes it: ice shards hit every enemy within 1.5 tiles (ground and air) for a full bottle\'s damage. A shard kill on another chilled enemy shatters that one too.',
-      cost: { gold: 120000, rp: 3000 },
+      cost: { gold: 120000, rp: 4500 },
       hpMult: 2, damageMult: 2, fireIntervalMult: 1, rangeAdd: 0.5,
       shatter: { radius: 1.5, mult: 1 },
       mastery: {
@@ -1060,7 +1062,7 @@ export const CONFIG = {
       abilityShort: 'Its barrel bursts into oil jugs that splash all around.',
       description: 'Two Diddypults lashed into one siege engine. It hurls a giant barrel that hits twice as hard and bursts on impact, flinging oil jugs that cover the area in slick pools.',
       abilityText: "Every shot is a giant barrel. Where it lands it bursts and throws 4 oil jugs 2 tiles out, one each way: they land a moment later for half the barrel's hit and each leaves its own 1-tile oil pool with the same damage and slow. An enemy in several pools only takes one pool's damage.",
-      cost: { gold: 170000, rp: 3500 }, // gold: the Diddypult's own last upgrade, like every merge (the brief's 200,000 was 18% over)
+      cost: { gold: 170000, rp: 5250 }, // gold: the Diddypult's own last upgrade, like every merge (the brief's 200,000 was 18% over)
       hpMult: 2, damageMult: 2, fireIntervalMult: 1, rangeAdd: 0.5,
       barrelBurst: { jugs: 4, distance: 2, delay: 0.4, mult: 0.5, poolRadius: 1 },
       mastery: {
@@ -1093,7 +1095,7 @@ export const CONFIG = {
       abilityShort: 'At full heat its beam becomes a lance that burns everything in its path.',
       description: 'Two Towers of Rah raised into one great pyramid. Its beam burns twice as hot, and once it reaches full heat it becomes a solar lance that pierces through every enemy in a line.',
       abilityText: "Once its beam reaches top heat, it becomes a lance to the end of its range: every other enemy along it (ground and air) takes 50% of the beam's damage, and the target still takes full. A new target starts the beam cold, so the lance ends until it heats up again.",
-      cost: { gold: 50000, rp: 3000 }, // gold: the Tower of Rah's own last upgrade (Level 8), like every merge
+      cost: { gold: 50000, rp: 4500 }, // gold: the Tower of Rah's own last upgrade (Level 8), like every merge
       hpMult: 2, damageMult: 2, fireIntervalMult: 1, rangeAdd: 0.5,
       lance: { stage: 2, halfWidth: 0.5, mult: 0.5, bossShare: 0.5, slowLinger: 0.25 },
       mastery: {

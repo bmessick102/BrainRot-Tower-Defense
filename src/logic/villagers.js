@@ -1,8 +1,11 @@
 // Gnome villagers as a game rule: who lives where, and what each gnome is doing right now.
-//   By day (while they're out)   each gnome works a mine (up to maxPerMine per mine; extra gnomes wander),
-//                                mining its own extra gold (its house's gnomeMine x the mine's rate) into a sack. A
-//                                full sack is carried to the nearest Storage / Village Hall and added to
-//                                your gold there; the mine's own stock is still yours to click.
+//   Between waves (day or night) each gnome works a Bitcoin Mine or (v0.16) a Shake Collector (up to maxPerMine per
+//                                building; extra gnomes wander), mining its own extra Bitcoin / Shakes (its house's
+//                                gnomeMine x the building's base rate) into a sack. A full sack is carried to the
+//                                nearest Storage / Village Hall (a Collector's: the nearest Shake Storage / Village
+//                                Hall) and added to your Bitcoin / Shakes there; the building's own stock is still
+//                                yours to click. A Collector makes a same-level Mine's / 10, so its gnomes bring
+//                                exactly 1/10 of the Bitcoin they'd mine there (1 Shake = 10 Bitcoin).
 //   During an attack             gnomes come out and repair damaged buildings (not walls, not rubble):
 //                                its house's gnomeRepair x max HP per second each, up to maxRepairersPerBuilding.
 // A gnome's stats come from its house's level (CONFIG.house.levels: gnomeMine, gnomeRepair).
@@ -18,6 +21,7 @@ import { emit, isWaveActive } from './util.js';
 import { gnomeBoost } from './dj.js';
 import { abilityFx } from './abilities.js';
 import { addGold } from './economy.js';
+import { addResearchPoints } from './researchPoints.js';
 
 const V = () => CONFIG.villagers;
 
@@ -53,7 +57,7 @@ export function gnomeRoster(state) {
   return list;
 }
 
-/** 'repair' while enemies attack, 'work' while the gnomes are out by day, otherwise 'home'. */
+/** 'repair' while enemies attack, 'work' while the gnomes are out (between waves), otherwise 'home'. */
 export function villageMode(state) {
   if (isWaveActive(state)) return 'repair';
   return villagersShouldBeOut(state) ? 'work' : 'home';
@@ -93,7 +97,7 @@ export function gnomeShelters(state, roster = gnomeRoster(state)) {
 
 /**
  * What every gnome is doing: Map gnomeId -> { id, homeId, shelterId, task, targetId, slot }.
- * task: 'mine' / 'repair' (at targetId, work spot `slot`), 'wander', 'inside' (in its shelter), or
+ * task: 'mine' (at a Bitcoin Mine or a Shake Collector) / 'repair' (at targetId, work spot `slot`), 'wander', 'inside' (in its shelter), or
  * 'displaced' (its house is rubble: shelters in the Village Hall, targetId = the hall).
  * shelterId: where it sleeps (see gnomeShelters).
  * Jobs are handed out a round at a time (every target gets one gnome before any gets a second), each to
@@ -118,7 +122,7 @@ export function assignGnomes(state) {
     free.push(g);
   }
   if (mode === 'home') return out;
-  const targets = mode === 'work' ? state.buildings.filter((b) => b.type === 'mine' && !b.destroyed) : repairTargets(state);
+  const targets = mode === 'work' ? state.buildings.filter((b) => GNOME_WORKPLACES.includes(b.type) && !b.destroyed) : repairTargets(state);
   const perTarget = mode === 'work' ? V().maxPerMine : V().maxRepairersPerBuilding;
   for (let slot = 0; slot < perTarget; slot++) {
     for (const t of targets) {
@@ -136,6 +140,14 @@ export function assignGnomes(state) {
   return out;
 }
 
+/** Buildings gnomes work between waves (task 'mine'): Bitcoin Mines and, since v0.16, Shake Collectors. */
+export const GNOME_WORKPLACES = ['mine', 'shakeCollector'];
+
+/** Does a gnome working this building mine Shakes (a Shake Collector) rather than Bitcoin? */
+export function minesShakes(b) {
+  return !!b && b.type === 'shakeCollector';
+}
+
 /** How many gnomes are on each target: Map buildingId -> count (for one task). */
 export function workersPerTarget(assignments, task) {
   const counts = new Map();
@@ -143,17 +155,24 @@ export function workersPerTarget(assignments, task) {
   return counts;
 }
 
-/** Gold per second one gnome of this level mines into its sack at this mine. */
+/**
+ * Gold (at a Mine) or Shakes (at a Shake Collector) per second one gnome of this level mines into its sack there: the
+ * building's base production x its house's gnomeMine share.
+ */
 export function gnomeMiningRate(mine, gnomeLevel = 1) {
-  return levelStats('mine', mine.level).production * gnomeStats(gnomeLevel).mine;
+  return levelStats(minesShakes(mine) ? 'shakeCollector' : 'mine', mine.level).production * gnomeStats(gnomeLevel).mine;
 }
 
-/** Where a gnome takes a full sack from this mine: the nearest standing Storage or Village Hall. */
+/**
+ * Where a gnome takes a full sack from this mine: the nearest standing Storage or Village Hall (from a Shake Collector:
+ * the nearest standing Shake Storage or Village Hall).
+ */
 export function nearestDropoff(state, mine) {
   const c = footprintCenter(mine);
+  const store = minesShakes(mine) ? 'shakeStorage' : 'storage';
   let best = null, bestD = Infinity;
   for (const b of state.buildings) {
-    if (b.destroyed || (b.type !== 'storage' && b.type !== 'townHall')) continue;
+    if (b.destroyed || (b.type !== store && b.type !== 'townHall')) continue;
     const d = distanceToFootprint(b, c.x, c.y);
     if (d < bestD) { best = b; bestD = d; }
   }
@@ -185,10 +204,11 @@ function gnomeMinePerk(state, a, mine) {
 }
 
 /**
- * Gnome gold trips. Per gnome (state._gnomeWork, not saved): 'mining' fills its sack at its mine;
- * a full sack (sackSeconds of work) starts 'carrying' to the nearest drop-off, where the gold is added
- * ('gnomeDelivered'); then 'returning' to the mine. A gnome taken off its mine (evening, attack, mine
- * lost) drops the trip but keeps what's in its sack for next time.
+ * Gnome gold (and Shake) trips. Per gnome (state._gnomeWork, not saved): 'mining' fills its sack at its mine or
+ * Collector; a full sack (sackSeconds of work) starts 'carrying' to the nearest drop-off, where the gold / Shakes are
+ * added ('gnomeDelivered', `shakes` true for Shakes); then 'returning'. A gnome taken off its building (attack, building
+ * lost) drops the trip but keeps what's in its sack for next time, unless it next works the other kind (a sack of
+ * Bitcoin never turns into Shakes).
  */
 export function stepGnomeMining(state, dt, assignments) {
   const work = state._gnomeWork || (state._gnomeWork = new Map());
@@ -196,10 +216,12 @@ export function stepGnomeMining(state, dt, assignments) {
   const byId = new Map(state.buildings.map((b) => [b.id, b]));
   for (const a of assignments.values()) {
     let w = work.get(a.id);
-    if (!w) work.set(a.id, (w = { sack: 0, phase: 'mining', timer: 0, mineId: null, dropId: null }));
+    if (!w) work.set(a.id, (w = { sack: 0, phase: 'mining', timer: 0, mineId: null, dropId: null, shakes: false }));
     const mine = a.task === 'mine' ? byId.get(a.targetId) : null;
     if (!mine || mine.destroyed) { w.phase = 'mining'; w.timer = 0; w.mineId = null; w.dropId = null; continue; }
     if (w.mineId !== mine.id) { w.phase = 'mining'; w.timer = 0; w.mineId = mine.id; }
+    const shakes = minesShakes(mine);
+    if (!!w.shakes !== shakes) { w.sack = 0; w.shakes = shakes; } // (switched between a Mine and a Collector)
     const rate = gnomeMiningRate(mine, a.level) * gnomeBoost(state, mine) * gnomeMinePerk(state, a, mine); // DJ + perks
     const home = state.buildings.find((h) => h.id === a.homeId);
     const full = rate * V().sackSeconds * (1 + (home ? abilityFx(home).sackPct || 0 : 0) / 100); // Bigger Sacks
@@ -218,11 +240,13 @@ export function stepGnomeMining(state, dt, assignments) {
       }
       w.timer -= dt;
       if (w.timer <= 0) {
-        const amount = Math.floor(w.sack);
+        const amount = Math.floor(w.sack + 1e-9); // (a 1-Shake sack can come out at 0.9999...)
         // Loading Dock (a Storage perk): deliveries there are worth more.
-        const added = addGold(state, amount + Math.round(amount * (abilityFx(drop).dropBonusPct || 0) / 100));
-        w.sack -= amount;
-        emit(state, 'gnomeDelivered', { gnomeId: a.id, dropId: drop.id, amount, added });
+        const total = amount + Math.round(amount * (abilityFx(drop).dropBonusPct || 0) / 100);
+        // Shakes go in up to the Shake cap (as a Collector's own stock does: not counted toward a wave's total).
+        const added = shakes ? addResearchPoints(state, total, 'collector') : addGold(state, total);
+        w.sack = Math.max(0, w.sack - amount);
+        emit(state, 'gnomeDelivered', { gnomeId: a.id, dropId: drop.id, amount, added, ...(shakes ? { shakes: true } : {}) });
         w.phase = 'returning';
         w.timer = tripTime(mine, drop);
       }
