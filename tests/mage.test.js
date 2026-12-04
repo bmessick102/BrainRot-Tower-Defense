@@ -128,6 +128,15 @@ describe('the Locklair Mage in a raid', () => {
     expect(far.hp).toBe(100);
     expect(altar.hp).toBe(100);
     expect(king.hp).toBe(maxHp(king)); // (a building already at full health stays there)
+    // v0.16.0: what he just healed is marked (drawn heal green) for a moment; the mark runs out.
+    expect(near._auraHealT).toBeGreaterThan(0);
+    expect(hero._auraHealT).toBeGreaterThan(0);
+    expect(far._auraHealT || 0).toBe(0);
+    expect(king._auraHealT || 0).toBe(0);
+    near.hp = maxHp(near); hero.hp = hero.hpMax;
+    run(s, 1);
+    expect(near._auraHealT).toBe(0);
+    expect(hero._auraHealT).toBe(0);
   });
 
   it('Arcane Aegis: during a raid, once per wave; buildings in his aura (his own too) take no damage while it lasts', () => {

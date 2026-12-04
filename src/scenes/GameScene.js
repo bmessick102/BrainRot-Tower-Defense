@@ -27,6 +27,7 @@ import { getQueenAltar } from '../logic/queen.js';
 import { WallView, placeWallTile } from '../objects/WallView.js';
 import { ProjectileView } from '../objects/ProjectileView.js';
 import { PoolView, POOL_COLOR } from '../objects/PoolView.js';
+import { effectCss } from '../effectColors.js';
 import { RangeCircle } from '../objects/RangeCircle.js';
 import { DayNight } from '../objects/DayNight.js';
 import { GridOverlay } from '../objects/GridOverlay.js';
@@ -345,7 +346,7 @@ export class GameScene extends Phaser.Scene {
       glowAt(e, w * 3, LANCE.glow);
     };
     const waveOn = isWaveActive(this.gs);
-    // Diddypult Oil Moat: a pink slick around the catapult during attacks.
+    // Diddypult Oil Moat: an amber oil slick around the catapult during attacks.
     for (const b of this.gs.buildings) {
       if (b.type !== 'catapult' || b.destroyed || !waveOn) continue;
       const moat = abilityFx(b).moatRadius;
@@ -1519,8 +1520,8 @@ export class GameScene extends Phaser.Scene {
 
     on('enemyHit', (d) => {
       const v = this.views.enemies.get(d.id);
-      const tick = d.source === 'pool' || d.source === 'beam' || d.source === 'lance' || d.source === 'burn' || d.source === 'ring' || d.source === 'poison' || d.source === 'bleed';
-      if (v && !tick) v.flash(this.time.now); // pool / beam / burn ticks would keep them white
+      const tick = d.source === 'pool' || d.source === 'beam' || d.source === 'lance' || d.source === 'burn' || d.source === 'ring' || d.source === 'poison' || d.source === 'bleed' || d.source === 'heat';
+      if (v && !tick) v.flash(this.time.now); // pool / beam / burn / Spicy Tornado ticks would keep them white
       const s = enemyPos(d);
       if (d.source === 'beam') {
         this.beamText = this.beamText || new Map();
@@ -1545,10 +1546,25 @@ export class GameScene extends Phaser.Scene {
         if (fx.sparks++ < LANCE_SPARK_MAX) splashRing(this, s.x, s.y + lift, 0.22, 0xffd0d0, { duration: 220, depth: 2652 });
         return;
       }
+      if (d.source === 'heat') {
+        // Spicy Tornado (heat spell): it burns every step, so its damage adds up into one orange-red number per
+        // enemy every half second (no flash, no hit sound).
+        const heat = this.heatText || (this.heatText = new Map());
+        const h = heat.get(d.id) || { sum: 0, at: 0 };
+        h.sum += d.amount;
+        if (this.time.now - h.at >= 500) {
+          if (h.sum >= 0.5) floatText(this, s.x + Phaser.Math.Between(-6, 6), s.y - 16, `${Math.round(h.sum)}`, effectCss('burning'), 12);
+          h.sum = 0;
+          h.at = this.time.now;
+        }
+        heat.set(d.id, h);
+        if (heat.size > 300) heat.clear();
+        return;
+      }
       if (d.source === 'pool' || d.source === 'burn' || d.source === 'ring' || d.source === 'poison' || d.source === 'bleed' || d.source === 'shatter') {
-        // Damage over time: small numbers, no hit sound (they come every half second). Pink oil, orange fire,
+        // Damage over time: small numbers, no hit sound (they come every half second). Amber oil, orange-red fire,
         // green poison, red bleeding; KSI Frost Fortress ice shards in icy blue (their burst has its own sound).
-        const color = { pool: '#ff8fc8', poison: '#8be06b', bleed: '#ff6b6b', shatter: '#bfe9ff' }[d.source] || '#ffa04a';
+        const color = { pool: effectCss('oiled'), poison: effectCss('poison'), bleed: '#ff6b6b', shatter: '#bfe9ff', burn: effectCss('burning') }[d.source] || '#ffa04a';
         floatText(this, s.x + Phaser.Math.Between(-6, 6), s.y - 16, `${Math.round(d.amount)}`, color, 12);
         return;
       }
@@ -1743,7 +1759,7 @@ export class GameScene extends Phaser.Scene {
         splashRing(this, s.x, s.y, d.radius * 0.6, 0xffffff, { duration: 420, depth: 2710 });
         this.cameras.main.shake(120, 0.003);
       } else if (d.kind === 'catapult') {
-        // The bottle bursts: a pink splash ring and droplets; the pool itself is a PoolView.
+        // The bottle bursts: an amber splash ring and droplets; the pool itself is a PoolView.
         splashRing(this, s.x, s.y, d.radius, POOL_COLOR, { duration: 450, depth: 2710 });
         pinkSplash(this, s.x, s.y);
         playSfx(this, SFX.catapultImpact);
@@ -2153,7 +2169,7 @@ export class GameScene extends Phaser.Scene {
     on('defused', (d) => { const s = at(d); tag(s.x, s.y - 30, 'Defused!', '#9bf07a', 16); });
     on('celebrate', (d) => overBuilding(d.id, 'Celebrate!', '#ffe066'));
     on('cauterize', (d) => { const s = at(d); splashRing(this, s.x, s.y, d.radius, 0x9bf07a, { duration: 500, depth: 2710 }); });
-    on('oilTanker', (d) => overBuilding(d.id, 'Oil Tanker!', '#ff9fd0'));
+    on('oilTanker', (d) => overBuilding(d.id, 'Oil Tanker!', effectCss('oiled')));
     on('poisonSpread', (d) => {
       const s = gridToScreen(d.x, d.y);
       splashRing(this, s.x, s.y, d.radius, 0x7fe07f, { duration: 450, depth: 2710 });
@@ -2347,12 +2363,12 @@ export class GameScene extends Phaser.Scene {
   }
 }
 
-/** Droplets of pink oil flung up from a Catapult hit. */
+/** Droplets of amber oil flung up from a Catapult hit. */
 function pinkSplash(scene, x, y) {
   for (let i = 0; i < 10; i++) {
     const a = Phaser.Math.FloatBetween(Math.PI * 1.05, Math.PI * 1.95); // upward fan
     const v = Phaser.Math.Between(26, 56);
-    const drop = scene.add.circle(x, y - 4, Phaser.Math.Between(2, 4), i % 3 ? POOL_COLOR : 0xffc2e2, 0.95).setDepth(2720);
+    const drop = scene.add.circle(x, y - 4, Phaser.Math.Between(2, 4), i % 3 ? POOL_COLOR : 0xffe0a8, 0.95).setDepth(2720);
     const peak = y - 4 + Math.sin(a) * v * 0.6;
     scene.tweens.chain({
       targets: drop,

@@ -1,24 +1,26 @@
-// A Catapult pool: a pink puddle on the ground with bubbles popping in it. Fades in on landing and
+// A Catapult pool: an amber oil puddle on the ground with bubbles popping in it. Fades in on landing and
 // out over its last second. Drawn just above the map, under buildings and enemies.
 import Phaser from 'phaser';
 import { gridToScreen, rangeEllipse } from '../logic/iso.js';
 import { SFX } from '../assetKeys.js';
 import { sfxVolume } from '../audio.js';
+import { EFFECT_COLORS, mixColor } from '../effectColors.js';
 
-export const POOL_COLOR = 0xff4fa3;
-const POOL_EDGE = 0xff9fd0;
-// Pool looks by kind: the Catapult's pink oil (default), RV Lab fire patches (Mortar Incendiary, Gandolf
+// (v0.16.0) Pools share the effect colors (src/effectColors.js): oil amber, fire orange-red, goo magenta.
+export const POOL_COLOR = EFFECT_COLORS.oiled;
+const POOL_EDGE = mixColor(EFFECT_COLORS.oiled, 0xffffff, 0.4);
+// Pool looks by kind: the Catapult's amber oil (default), RV Lab fire patches (Mortar Incendiary, Gandolf
 // burning ground, Meteor) and Mousetrap glue. Glue is quiet; oil and fire sizzle.
 const POOL_STYLES = {
-  default: { color: POOL_COLOR, edge: POOL_EDGE, rim: 0xffd6ec, sizzle: true },
-  fire: { color: 0xff5a1a, edge: 0xffb02e, rim: 0xffe08a, sizzle: true },
+  default: { color: POOL_COLOR, edge: POOL_EDGE, rim: mixColor(EFFECT_COLORS.oiled, 0xffffff, 0.75), sizzle: true },
+  fire: { color: EFFECT_COLORS.burning, edge: 0xffb02e, rim: 0xffe08a, sizzle: true },
   glue: { color: 0xf3e6a8, edge: 0xfff7d6, rim: 0xffffff, sizzle: false },
   crater: { color: 0x6b4a2f, edge: 0x9a7a52, rim: 0xc9a97a, sizzle: false },   // Mortar Craters
   spikes: { color: 0x7a7f88, edge: 0xc9ced6, rim: 0xeef2f6, sizzle: false },   // Mousetrap Spike Trap
   crack: { color: 0x4a3626, edge: 0x7a5a3e, rim: 0xb08a5a, sizzle: false },     // Mortar Fault Line
   star: { color: 0xffd34a, edge: 0xfff2a0, rim: 0xffffff, sizzle: false },      // Firework Star Shells
   ice: { color: 0x8fd8ff, edge: 0xd8f2ff, rim: 0xffffff, sizzle: false },       // KSI Tower Frost Patch
-  goo: { color: 0x8a3fd1, edge: 0xc08cf2, rim: 0xe4c6ff, sizzle: false }         // Grimace Golem's goo
+  goo: { color: EFFECT_COLORS.goo, edge: mixColor(EFFECT_COLORS.goo, 0xffffff, 0.4), rim: mixColor(EFFECT_COLORS.goo, 0xffffff, 0.75), sizzle: false }         // Grimace Golem's goo
 };
 const POOL_DEPTH = -4200;     // above the map and selection outlines, below every building and enemy
 const FADE_OUT = 1;           // seconds of fade at the end of the pool's life
@@ -94,7 +96,7 @@ export class PoolView {
     }
   }
 
-  /** A small pink bubble that rises a little and pops. */
+  /** A small bubble in the pool's color that rises a little and pops. */
   bubble() {
     const a = Phaser.Math.FloatBetween(0, Math.PI * 2), d = Math.sqrt(Math.random()) * 0.8;
     const x = this.g.x + Math.cos(a) * this.rx * d, y = this.g.y + Math.sin(a) * this.ry * d;

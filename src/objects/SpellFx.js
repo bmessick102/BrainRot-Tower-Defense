@@ -1,7 +1,8 @@
 // Fuel Station spells on the map (src/logic/spells.js): the aiming ring while the player picks a spot (with the
 // spell's picture, see-through, under the cursor), a burst when a spell lands (its picture drops onto the spot, pops
-// a little bigger and fades out over about a second), the zones in play (a pulsing ring in the spell's color that fades out as it ends: rage sparks,
-// rising heal crosses, frost, a shimmer, heat haze), and Lightning Strike's bolts from the sky. Visual only.
+// a little bigger and fades out over about a second), the zones in play (v0.16.0: a glassy half-dome in the spell's color that
+// rises, pulses and sinks, src/domeFx.js; with rage sparks, rising heal crosses, frost, a shimmer, heat haze in the same
+// color), and Lightning Strike's bolts from the sky with a dome flash. Visual only.
 import Phaser from 'phaser';
 import { gridToScreen, rangeEllipse } from '../logic/iso.js';
 import { splashRing, floatText } from './Effects.js';
@@ -11,10 +12,11 @@ import { fitIcon } from './uiDraw.js';
 import { TEX, SFX, SPELL_SFX } from '../assetKeys.js';
 import { playSfx, playSfxClip } from '../audio.js';
 import { spellName } from '../logic/spells.js';
+import { SPELL_EFFECTS, effectCss } from '../effectColors.js';
+import { DOME, domeAnim, domeFlashAnim, domePoints } from '../domeFx.js';
 
 const ZONE_DEPTH = 4880;  // with the range circles: over the ground and buildings, under labels
 const AIM_DEPTH = 4950;
-const FADE_S = 0.6;       // a zone fades out over its last moments
 const AIM_ICON_ALPHA = 0.55;
 const DROP_MS = 260, POP_MS = 140, ICON_FADE_MS = 1000; // the cast picture: drop in, pop, fade out
 /** How big a spell's picture is drawn in a ring of this ellipse (world px): about the ring's height, within limits. */
@@ -25,6 +27,7 @@ export class SpellFx {
     this.scene = scene;
     this.gs = gs;
     this.zones = new Map(); // spell id -> { g, kind, nextPuff }
+    this.flashes = []; // Energy Drink dome flashes: { g, x, y, radius, color, age }
     this.aimGfx = scene.add.graphics().setDepth(AIM_DEPTH).setVisible(false);
     this.aimIcon = null; // the aimed spell's picture under the cursor (made on first aim)
     gs.on('spellCast', (d) => this.onCast(d), scene);
@@ -102,6 +105,7 @@ export class SpellFx {
       }
       if (!(d.targets || []).length) chainLightningFx(this.scene, [{ x: s.x, y: s.y - 360 }, { x: s.x, y: s.y }], TEX.light);
       this.scene.cameras.main.shake(200, 0.006);
+      this.flashes.push({ g: this.scene.add.graphics().setDepth(ZONE_DEPTH), x: s.x, y: s.y, radius: d.radius, color, born: this.scene.time.now });
       if (!this.castSound(d.kind)) playSfx(this.scene, SFX.mortarImpact);
       return;
     }
@@ -116,7 +120,7 @@ export class SpellFx {
     this.zones.delete(id);
   }
 
-  /** Every frame: redraw the zones in play (they pulse, and fade out as they end). */
+  /** Every frame: redraw the zones in play (domes that rise, pulse and sink) and Energy Drink's dome flashes. */
   update(time) {
     const active = this.gs.activeSpells || [];
     for (const [id, z] of this.zones) if (!active.some((s) => s.id === id)) this.endZone(id);
@@ -125,28 +129,57 @@ export class SpellFx {
       if (!z) continue;
       const c = gridToScreen(s.x, s.y), { rx, ry } = rangeEllipse(s.radius);
       const color = SPELL_COLORS[s.kind] || 0xffffff;
-      const fade = Math.min(1, s.t / FADE_S, (s.duration - s.t) / 0.2 + 0.3);
-      const k = 0.5 + 0.5 * Math.sin(time * (s.kind === 'heat' ? 0.02 : 0.006));
-      const g = z.g;
-      g.clear().setAlpha(Math.max(0, fade));
-      g.fillStyle(color, s.kind === 'freeze' ? 0.24 : 0.14 + 0.06 * k).fillEllipse(c.x, c.y, rx * 2, ry * 2);
-      g.lineStyle(3, color, 0.9).strokeEllipse(c.x, c.y, rx * 2 * (0.98 + 0.02 * k), ry * 2 * (0.98 + 0.02 * k));
-      g.lineStyle(1.5, 0xffffff, 0.35 + 0.3 * k).strokeEllipse(c.x, c.y, rx * 1.4, ry * 1.4);
-      // Little puffs inside the zone now and then: crosses, sparks, snowflakes, shimmer, heat.
-      if (time >= z.nextPuff && fade > 0.5) {
+      const anim = domeAnim(s.duration - s.t, s.t);
+      drawDome(z.g.clear(), c.x, c.y, rx, ry, color, anim);
+      // Little puffs inside the zone now and then, in the spell's color: crosses, sparks, snowflakes, shimmer, heat.
+      if (time >= z.nextPuff && anim.alpha > 0.5) {
         z.nextPuff = time + (s.kind === 'heat' ? 160 : 260);
         const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * 0.85;
         const px = c.x + Math.cos(a) * rx * r, py = c.y + Math.sin(a) * ry * r;
         const glyph = { heal: '+', rage: '!', freeze: '❄', invisibility: '✦', heat: '~' }[s.kind] || '•';
-        const ink = { heal: '#9bf07a', rage: '#ff8a7a', freeze: '#d8f4ff', invisibility: '#e2d6ff', heat: '#ffc06a' }[s.kind] || '#ffffff';
-        floatText(this.scene, px, py, glyph, ink, s.kind === 'heal' ? 20 : 16);
+        floatText(this.scene, px, py, glyph, effectCss(SPELL_EFFECTS[s.kind]), s.kind === 'heal' ? 20 : 16);
       }
     }
+    for (const f of this.flashes) {
+      const { rx, ry } = rangeEllipse(f.radius);
+      const anim = domeFlashAnim((time - f.born) / 1000);
+      drawDome(f.g.clear(), f.x, f.y, rx, ry, f.color, anim);
+      if (anim.done) { f.g.destroy(); f.g = null; }
+    }
+    this.flashes = this.flashes.filter((f) => f.g);
   }
 
   destroy() {
     for (const id of [...this.zones.keys()]) this.endZone(id);
+    for (const f of this.flashes) if (f.g) f.g.destroy();
+    this.flashes = [];
     this.aimGfx.destroy();
     if (this.aimIcon) this.aimIcon.destroy();
+  }
+}
+
+/**
+ * A glassy half-dome over the ground ellipse (cx, cy, rx, ry) in `color` (design doc section 11): the glass fill, 3
+ * inner shells stacked lower and lower (deepest at the ground, fading toward the top), the ground rim, the dome's
+ * outline and a white specular arc on its upper left. `rise` 0..1 = flat .. full height; `alpha` fades it all.
+ */
+function drawDome(g, cx, cy, rx, ry, color, { rise, alpha, fill }) {
+  if (!(alpha > 0)) return;
+  const h = rx * DOME.heightShare * rise;
+  g.fillStyle(color, fill * alpha).fillPoints(domePoints(cx, cy, rx, ry, h), true);
+  for (const k of DOME.shells) {
+    g.fillStyle(color, 0.05 * alpha).fillPoints(domePoints(cx, cy, rx * (0.55 + 0.45 * k), ry * (0.55 + 0.45 * k), h * k), true);
+    if (h > 4) g.lineStyle(1.5, color, 0.25 * alpha).strokePoints(domePoints(cx, cy, rx * (0.55 + 0.45 * k), ry, h * k, { front: false }), false);
+  }
+  // The ground rim: a dark line under the colored one, so it reads on grass and on paths.
+  g.lineStyle(5, 0x000000, 0.3 * alpha).strokeEllipse(cx, cy, rx * 2, ry * 2);
+  g.lineStyle(3, color, 0.9 * alpha).strokeEllipse(cx, cy, rx * 2, ry * 2);
+  if (h > 2) {
+    const arc = domePoints(cx, cy, rx, ry, h, { front: false });
+    g.lineStyle(2.5, color, 0.85 * alpha).strokePoints(arc, false);
+    g.lineStyle(1, 0xffffff, 0.35 * alpha).strokePoints(domePoints(cx, cy, rx - 3, ry, Math.max(0, h - 3), { front: false }), false);
+    // The specular highlight: a white arc on the upper left, and a small glint.
+    g.lineStyle(4, 0xffffff, 0.55 * alpha).strokePoints(domePoints(cx, cy, rx * 0.8, ry, h * 0.8, { front: false, from: 0.86 * Math.PI, to: 0.6 * Math.PI, steps: 10 }), false);
+    g.fillStyle(0xffffff, 0.45 * alpha).fillEllipse(cx - rx * 0.32, cy - h * 0.82, Math.max(4, rx * 0.1), Math.max(3, h * 0.07));
   }
 }

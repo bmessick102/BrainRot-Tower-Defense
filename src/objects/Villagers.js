@@ -17,6 +17,8 @@ import { MAP } from '../mapTiles.js';
 import { TEX } from '../assetKeys.js';
 import { groundDepth } from './depth.js';
 import { floatText } from './Effects.js';
+import { gnomeBoost } from '../logic/dj.js';
+import { effectTint } from '../effectColors.js';
 
 export { villagersShouldBeOut };
 
@@ -391,7 +393,19 @@ export class Villagers {
    * walking direction (or the building being worked on), shrink in/out at doors, and layer correctly
    * in front of / behind buildings.
    */
+  /** Is a gnome's job (task:buildingId:slot) at a building a DJ Babyface's range boosts? (`cache`: per frame.) */
+  boosted(job, cache) {
+    const id = job ? job.split(':')[1] : null;
+    if (!id) return false;
+    if (!cache.has(id)) {
+      const t = this.gs.buildings.find((b) => b.id === id);
+      cache.set(id, !!t && gnomeBoost(this.gs, t) > 1);
+    }
+    return cache.get(id);
+  }
+
   draw(time) {
+    const boosts = new Map(); // building id -> boosted by a DJ (worked out once a frame)
     for (const g of this.gnomes.values()) {
       const s = g.sprite;
       // Hidden while the layout editor rearranges the village (they'd walk the old layout).
@@ -425,7 +439,9 @@ export class Villagers {
         // The standing picture faces right, the working pose left.
         s.setFlipX(g.pose === 'work' ? g.faceX > p.x : g.faceX < p.x);
       }
-      s.setTint(this.scene.ambientTint ?? 0xffffff);
+      // Working at a building a DJ Babyface boosts (v0.16.0): the haste pink of Drop the Beat (src/effectColors.js).
+      const ambient = this.scene.ambientTint ?? 0xffffff;
+      s.setTint(working && this.boosted(g.job, boosts) ? effectTint('haste', { ambient, strength: 0.8 + 0.2 * Math.sin(time * 0.02 + g.phase) }) : ambient);
       g.coin.setVisible(g.carrying && g.anim > 0.5)
         .setPosition(p.x, p.y + bob - S_HEIGHT - 8 + Math.sin(time * 0.008 + g.phase) * 2)
         .setDepth(s.depth + 0.01).setTint(this.scene.ambientTint ?? 0xffffff);

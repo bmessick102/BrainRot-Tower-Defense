@@ -3,7 +3,7 @@ import { CONFIG } from '../src/config.js';
 import { checkBuy, checkUpgrade, limitFor, unlockTownHall, maxLevel, levelStats, createBuilding } from '../src/logic/buildings.js';
 import {
   SPELL_KINDS, spellSlots, checkBrew, brewSpell, discardSpell, brewCost, checkCast, castSpell, stepSpells, spellStats,
-  spellUnlocked, validSpells, serializeSpells, deserializeSpells, spellSummary, spellName, spellEffect, spellFullName, spellSubtext
+  spellUnlocked, validSpells, serializeSpells, deserializeSpells, spellSummary, spellName, spellEffect, spellFullName, spellSubtext, SHOCK_SECONDS
 } from '../src/logic/spells.js';
 import { towerFireInterval, towerDamageMult, ABILITIES } from '../src/logic/abilities.js';
 import { pickTarget, ensureTarget, stepEnemy } from '../src/logic/enemies.js';
@@ -231,6 +231,27 @@ describe('casting spells', () => {
     expect(es.map((e) => e.hp)).toEqual([300, 2000 - dmg, 1500 - dmg, 1000 - dmg, 900]);
     expect(outside.hp).toBe(5000);
     expect(s.activeSpells || []).toHaveLength(0);
+  });
+
+  it('v0.16.0: Energy Drink leaves the struck enemies shocked for 0.6 s; Spicy Tornado marks enemies burning while in it', () => {
+    const { s } = village({ wave: true });
+    const e = addEnemy(s, 'tank', 30, 30, { hp: 5000, maxHp: 5000 });
+    const missed = addEnemy(s, 'tank', 45, 45, { hp: 5000, maxHp: 5000 });
+    s.spells = ['lightning', 'heat'];
+    castSpell(s, 'lightning', 30, 30);
+    expect(e.shockT).toBe(SHOCK_SECONDS);
+    expect(SHOCK_SECONDS).toBe(0.6);
+    expect(missed.shockT || 0).toBe(0);
+    stepSpells(s, 0.4);
+    expect(e.shockT).toBeCloseTo(0.2);
+    stepSpells(s, 0.4);
+    expect(e.shockT).toBe(0);
+    castSpell(s, 'heat', 30, 30);
+    stepSpells(s, 0.1);
+    expect(e.heatT).toBeGreaterThan(0);
+    for (let i = 0; i < 200 && (s.activeSpells || []).length; i++) stepSpells(s, 0.1);
+    for (let i = 0; i < 5; i++) stepSpells(s, 0.1);
+    expect(e.heatT).toBe(0);
   });
 
   it('perks: stronger, longer, bigger, more lightning targets, RP back on a cast', () => {

@@ -35,6 +35,8 @@ import { isFreeBrew } from './fuelGuide.js';
 export const SPELL_KINDS = ['rage', 'heal', 'freeze', 'heat', 'invisibility', 'lightning'];
 /** Zone effects are refreshed every step for this long, so they end a moment after the zone does. */
 const REFRESH = 0.25;
+/** Energy Drink (lightning): how long a struck enemy shows as shocked (v0.16.0). */
+export const SHOCK_SECONDS = 0.6;
 /** The most brewed spells a save may hold (more than any slot count can reach). */
 const MAX_SAVED = 12;
 
@@ -258,7 +260,8 @@ export function castSpell(state, kind, x, y) {
   if (kind === 'lightning') {
     const hit = enemiesIn(state, x, y, s.radius).sort((a, b) => b.hp - a.hp).slice(0, s.targets);
     const points = hit.map((e) => ({ id: e.id, x: e.x, y: e.y }));
-    for (const e of hit) damageEnemy(state, e, s.damage, 'lightning');
+    for (const e of hit) { damageEnemy(state, e, s.damage, 'lightning'); e.shockT = SHOCK_SECONDS; } // shocked: a yellow flicker
+    if (hit.length) state._spellMarks = true; // (keeps stepSpells running the shock down)
     emit(state, 'spellCast', { ...spell, targets: points });
     return { ok: true, reason: '', spell };
   }
@@ -298,6 +301,7 @@ function applyZone(state, s, dt = 0) {
     if (!(dt > 0)) return;
     for (const e of enemiesIn(state, s.x, s.y, s.radius)) {
       areaDamage(state, e, st.dps * dt, 'heat');
+      e.heatT = REFRESH; // burning (drawn orange-red while it stands in the heat)
       if (st.slow && e.alive) applySlow(e, st.slow, REFRESH);
     }
   }
@@ -315,6 +319,10 @@ export function stepSpells(state, dt) {
     marks = marks || b.spellRageT > 0 || b.spellInvisT > 0 || b.spellHealT > 0;
   }
   for (const e of state.enemies) if (e.frozenT > 0) { e.frozenT = Math.max(0, e.frozenT - dt); marks = marks || e.frozenT > 0; }
+  for (const e of state.enemies) {
+    if (e.shockT > 0) { e.shockT = Math.max(0, e.shockT - dt); marks = marks || e.shockT > 0; }
+    if (e.heatT > 0) { e.heatT = Math.max(0, e.heatT - dt); marks = marks || e.heatT > 0; }
+  }
   state._spellMarks = marks;
   for (const s of active) {
     applyZone(state, s, Math.min(dt, s.t));

@@ -18,6 +18,7 @@ import { PATH_COLORS } from '../abilityConfig.js';
 import { facingToward, masteryLevel, masteryTierCount } from '../logic/merge.js';
 import { requestImages, imageRequested } from '../assetLoader.js';
 import { artGroup, isDeferredImage, ART_TIERS } from '../assetPlan.js';
+import { EFFECT_COLORS, BLEND_CAP, buildingEffects, topEffect, effectTint } from '../effectColors.js';
 
 const OVERLAY_DEPTH = 5000;
 // DJ Babyface's hype pill: width, and how far above the label row it sits when that row is showing.
@@ -499,21 +500,19 @@ export class BuildingView {
     if (this.flashUntil && time > this.flashUntil) this.flashUntil = 0;
     // Ground light pool, only once it's dark (fading in from there) and gently flickering.
     const night = darkness(this.scene.night || 0);
+    const fx = topEffect(buildingEffects(b, { defense: !!CONFIG.defenses[b.type], damaged: b.hp < maxHp(b) }));
+    this.drawFx(fx, time);
     if (!this.flashUntil) {
       const moon = this.scene.ambientTint ?? 0xffffff;
       if (b.sprung) this.sprite.setTint(0x7a7a7a); // a sprung trap looks spent until it resets
       else if (b.destroyed && STANDS_WHEN_DESTROYED.has(b.type)) this.sprite.setTint(0x7c7c8e); // the Locklair Mage knocked out: a grey statue
       // A copy you can merge with (picking the second building, GameScene.beginMergePick): a pulsing gold glow.
       else if (this.scene.mergeTargets && this.scene.mergeTargets.has(b.id)) this.sprite.setTint(lerpColor(0xffc040, 0xfff6d0, 0.5 + 0.5 * Math.sin(time * 0.008)));
-      else if (b.silencedT > 0 && !b.destroyed) this.sprite.setTint(0x8a8a8a); // silenced by John Pork: switched off, grey
-      else if (b.stunT > 0 && !b.destroyed) this.sprite.setTint(0xa8a8b8);       // stunned by Quandale's dash impact: dazed, grey
-      // Slowed by a Frigo Camillo's cold aura (v0.7): a frosty blue, gently shimmering.
-      else if (b.frigoSlow > 0 && !b.destroyed && CONFIG.defenses[b.type]) this.sprite.setTint(lerpColor(0x9fd8ff, 0xd6f0ff, 0.5 + 0.5 * Math.sin(time * 0.008)));
-      // Boosted by DJ Babyface's Drop the Beat: the defense pulses between pink and cyan party lights.
-      else if (b.djBoostT > 0 && !b.destroyed) this.sprite.setTint(Math.sin(time * 0.02) > 0 ? 0xffc8f4 : 0xc8f4ff);
-      // Under a Rage spell (spells.js): an angry red pulse. Healing: a soft green one.
-      else if (b.spellRageT > 0 && !b.destroyed) this.sprite.setTint(lerpColor(0xff6a5a, 0xffb0a0, 0.5 + 0.5 * Math.sin(time * 0.015)));
-      else if (b.spellHealT > 0 && !b.destroyed && b.hp < maxHp(b)) this.sprite.setTint(lerpColor(0xb8ffb0, 0xffffff, 0.5 + 0.5 * Math.sin(time * 0.01)));
+      // Effects (v0.16.0, src/effectColors.js): one color per effect, the highest in priority shows, blended at
+      // most 55% toward it: stunned yellow (its stars stay), Arcane Aegis white flashes (drawFx), hidden cocoa
+      // (see-through below), heal green while it heals, Frigo's chill, silenced grey (its badge stays), rage purple,
+      // Drop the Beat pink.
+      else if (fx && fx !== 'invincible') this.sprite.setTint(effectTint(fx, { ambient: moon, strength: 0.8 + 0.2 * Math.sin(time * (fx === 'haste' ? 0.02 : 0.01)) }));
       // In range of the selected DJ Babyface: a soft purple glow, gently pulsing, so it's clear what it reaches.
       else if (this.scene.djAffected && this.scene.djAffected.has(b.id)) {
         // (the Locklair Mage selected: the buildings his Arcane Aegis covers, in gold: scene.affectedTint)
@@ -528,7 +527,7 @@ export class BuildingView {
         this.sprite.setTint(top, top, bottom, bottom);
       } else this.sprite.setTint(standIn ? lerpColor(moon, 0xffd27a, 0.28) : moon); // moonlit at night (rubble has no light); a merged stand-in: golden
     }
-    // Invisibility spell: see-through while it lasts (enemies can't see it either).
+    // Invisibility spell: see-through while it lasts (enemies can't see it either), with its cocoa shimmer above.
     this.sprite.setAlpha(this.baseAlpha * this.fade * (b.spellInvisT > 0 && !b.destroyed ? 0.4 + 0.08 * Math.sin(time * 0.01) : 1));
     const lit = night > 0.01 && !b.destroyed;
     this.light.setVisible(lit);
@@ -802,6 +801,21 @@ export class BuildingView {
   }
 
   /**
+   * Arcane Aegis (invincible, v0.16.0): white flashes over the picture, a white copy of the sprite fading in and out
+   * (at most 55% toward white, so the building stays recognizable), about every 0.7 s while the aura protects it.
+   */
+  drawFx(fx, time) {
+    const on = fx === 'invincible' && !this.b.destroyed;
+    if (!on) { if (this.fxGlow) this.fxGlow.setVisible(false); return; }
+    if (!this.fxGlow) this.fxGlow = this.scene.add.image(0, 0, this.sprite.texture.key).setOrigin(0.5, 1);
+    const s = this.sprite, p = (time % 700) / 700;
+    const flash = p < 0.3 ? Math.sin((p / 0.3) * Math.PI) : 0;
+    this.fxGlow.setVisible(flash > 0).setTexture(s.texture.key, s.frame.name).setTintFill(EFFECT_COLORS.invincible)
+      .setOrigin(s.originX, s.originY).setFlipX(s.flipX).setScale(s.scaleX, s.scaleY).setPosition(s.x, s.y)
+      .setDepth(s.depth + 0.004).setAlpha(BLEND_CAP * flash * this.baseAlpha * this.fade);
+  }
+
+  /**
    * A merged building still waiting for its picture: a soft gold glow behind the (bigger, golden) max-level picture, a
    * gold-filled copy of the sprite a little larger, gently pulsing.
    */
@@ -849,5 +863,6 @@ export class BuildingView {
     if (this.silencedGfx) this.silencedGfx.destroy();
     if (this.stunGfx) this.stunGfx.destroy();
     if (this.mergeGlow) this.mergeGlow.destroy();
+    if (this.fxGlow) this.fxGlow.destroy();
   }
 }

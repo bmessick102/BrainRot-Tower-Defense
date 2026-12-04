@@ -19,6 +19,7 @@ import { textStyle } from '../theme.js';
 import { SFX, TEX, PROJECTILE_KEYS } from '../assetKeys.js';
 import { darkness } from './DayNight.js';
 import { sfxVolume } from '../audio.js';
+import { EFFECT_COLORS, mixColor, heroEffects, topEffect, effectTint } from '../effectColors.js';
 
 // Each hero's look. keys: the picture per pose; height: on-screen height of each pose; facesRight: which way each
 // picture faces (it's flipped to face where the hero is going / the enemy being hit); noFlip: poses never flipped.
@@ -52,13 +53,11 @@ const BOLT_LIFT = 34;           // px over the ground her bolts leave from when 
 // Her crossbow's tip in her shooting picture (hero_queen_attack, facing right; v0.8.6): x = share of the picture's width
 // right of its center, y = share of its height above her feet. Her bolts leave from here, on the side she faces.
 const CROSSBOW_TIP = { x: 0.37, y: 0.79 };
-const CLOAK_COLOR = 0x9ff7f0;   // her shimmer while Encore Cloak lasts
 const ATTACK_POSE_MS = 340;     // the attack picture shows this long after each swing
 const ZZZ_EVERY_MS = 1400;
 const HOP_HEIGHT = 16;          // px he rises while hopping a wall
 const STEP_BOUNCE = 3;          // px of bounce in his walk
 const SELECT_POSE_MS = 1600;    // his select pose (clicked) shows this long
-const RAGE_TINT = 0xff6a5a;     // red shade while Brisket Feast is active
 const NIGHT_GLOW_ALPHA = 0.75;  // his warm glow once it's dark (like the enemies')
 const NIGHT_GLOW_COLOR = 0xffb36b;
 const SLEEP_COLOR = 0x6fa8ff;   // his bar while he naps (it fills as he heals)
@@ -140,15 +139,15 @@ export class HeroView {
     this.selectUntil = 0;
     this.glow = scene.add.image(0, 0, TEX.light).setBlendMode('SCREEN').setTint(NIGHT_GLOW_COLOR).setVisible(false);
     this.stars = scene.add.graphics().setDepth(5002);
-    // Anger puffs while Brisket Feast is active.
+    // Anger puffs while Brisket Feast is active (in the rage color, v0.16.0).
     this.anger = scene.add.particles(0, 0, TEX.light, {
       lifespan: 650, frequency: 70, speedY: { min: -90, max: -40 }, speedX: { min: -35, max: 35 },
-      scale: { start: 0.22, end: 0 }, alpha: { start: 0.9, end: 0 }, tint: [0xff3b2a, 0xff7a3a], blendMode: 'ADD', emitting: false
+      scale: { start: 0.22, end: 0 }, alpha: { start: 0.9, end: 0 }, tint: [EFFECT_COLORS.rage, mixColor(EFFECT_COLORS.rage, 0xffffff, 0.45)], blendMode: 'ADD', emitting: false
     }).setDepth(5002);
-    // The Hatsune Queen's Encore Cloak: music notes floating up around her.
+    // The Hatsune Queen's Encore Cloak: music notes floating up around her (in the hidden effect's cocoa, v0.16.0).
     this.notes = spec.bolts && scene.textures.exists(NOTE_TEX) ? scene.add.particles(0, 0, NOTE_TEX, {
       lifespan: 1100, frequency: 110, speedY: { min: -70, max: -35 }, speedX: { min: -40, max: 40 }, rotate: { min: -25, max: 25 },
-      scale: { start: 0.75, end: 0.35 }, alpha: { start: 1, end: 0 }, tint: [0xffffff, 0x9ff7f0, 0xffb3e6], emitting: false
+      scale: { start: 0.75, end: 0.35 }, alpha: { start: 1, end: 0 }, tint: [0xffffff, mixColor(EFFECT_COLORS.hidden, 0xffffff, 0.55), mixColor(EFFECT_COLORS.hidden, 0xffffff, 0.3)], emitting: false
     }).setDepth(5002) : null;
     this.boltViews = new Map(); // her bolts in flight: id -> { img, startD, last, lift }
     this.snore = spec.snore ? new SnoreLoop(scene) : null;
@@ -214,7 +213,10 @@ export class HeroView {
     const tint = this.scene.ambientTint ?? 0xffffff;
     const raging = h.boostT > 0;
     const cloaked = h.cloakT > 0;
-    this.sprite.setTint(raging ? mulTint(tint, RAGE_TINT) : cloaked ? mulTint(tint, CLOAK_COLOR) : tint); // Brisket Feast: red shade
+    // Effects (v0.16.0, src/effectColors.js): Brisket Feast rage purple, Encore Cloak cocoa shimmer (see-through below),
+    // Sanctuary Aura heal green, Frigo's chill; the highest in priority shows, blended at most 55% toward it.
+    const fx = topEffect(heroEffects(h));
+    this.sprite.setTint(fx ? effectTint(fx, { ambient: tint, strength: 0.8 + 0.2 * Math.sin(time * 0.01) }) : tint);
     // Encore Cloak: she shimmers, half see-through, with music notes floating up around her.
     this.sprite.setAlpha(cloaked ? 0.55 + 0.15 * Math.sin(time * 0.012) : 1);
     if (this.notes) {
@@ -353,12 +355,6 @@ export class HeroView {
     this.boltViews.clear();
     if (this.snore) this.snore.destroy();
   }
-}
-
-/** Multiply two 0xRRGGBB colors (a tint stays a tint). */
-function mulTint(a, b) {
-  const c = (sh) => Math.round((((a >> sh) & 255) * ((b >> sh) & 255)) / 255);
-  return (c(16) << 16) | (c(8) << 8) | c(0);
 }
 
 /** A little 5-point star (the knocked-out stars). */
