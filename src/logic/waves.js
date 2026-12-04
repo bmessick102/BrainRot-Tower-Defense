@@ -30,36 +30,84 @@ export function entrancesForStage(stage) {
 /** The stage a later enemy kind joins in (the stage of its fromWave). */
 const joinStage = (cfg) => waveStage(cfg.fromWave);
 
-/**
- * Enemy counts, HP multiplier, and spawn path count (the stage's most entrances) for stage `stage`'s base wave, as
- * fought at wave `n` (a later kind only from its own fromWave; leave n out for the whole stage).
- */
-export function waveComposition(stage, n = Infinity) {
-  return { ...withLateKinds(baseComposition(stage), stage, n), spawnPaths: entrancesForStage(stage) };
+/** The wave capacity (Space) one enemy of this kind takes (CONFIG.enemies[kind].space, v0.16). */
+export const enemySpace = (kind) => CONFIG.enemies[kind].space || 1;
+
+/** Total Space of a composition's enemies (Da Baby Cars included when it has them). */
+export function waveSpace(comp) {
+  return ENEMY_KINDS.reduce((sum, k) => sum + (comp[k] || 0) * enemySpace(k), 0);
+}
+
+/** A wave stage's base capacity (rules.waveCapacity; past its end, the last). */
+export function stageCapacity(stage) {
+  return CONFIG.rules.waveCapacity[clampStage(stage) - 1];
 }
 
 /**
- * Enemy kinds that join the waves at a wave number (fromWave on the enemy, e.g. the Skibidi Toilet): baseCount from
- * that wave's stage, growing like the base wave per stage after it (hallWaveGrowth in enemies.js).
- * The v0.6 kinds (OFFSET_KINDS) make room for themselves: rules.lateKindOffset of their total health comes back out of
- * the regular troops (rules.lateKindPool, each cut by the same share, never more than rules.lateKindMaxCut).
+ * Wave n's capacity (Space to fill) at stage `stage` (waveStage(n) in the game): the stage's capacity x waveRamp's
+ * count ramp, rounded. Da Baby Cars come on top (nextWaveInfo's capacity adds their Space).
  */
-export const OFFSET_KINDS = ['pork', 'skeleton', 'vaca', 'yahu', 'patapim', 'lirili', 'bicus', 'frigo', 'bombo', 'quandale', 'grimace'];
+export function waveCapacity(n, stage = waveStage(n)) {
+  return Math.round(stageCapacity(stage) * waveRamp(n).count);
+}
 
-function withLateKinds(comp, stage, n = Infinity) {
-  let added = 0;
+/**
+ * Enemy counts, HP multiplier, and spawn path count (the stage's most entrances) for stage `stage`'s base wave, as
+ * fought at wave `n` (a later kind only from its own fromWave; leave n out for the whole stage): the stage's capacity
+ * filled with its mix (waveMix).
+ */
+export function waveComposition(stage, n = Infinity) {
+  const { shares, hpMultiplier } = waveMix(stage, n);
+  return { ...fillCapacity(stageCapacity(stage), shares), hpMultiplier, spawnPaths: entrancesForStage(stage) };
+}
+
+/**
+ * The stage's mix as Space shares (v0.16): the base wave's kinds by the Space they take, and each kind that joins at
+ * a wave number (fromWave on the enemy, e.g. the Skibidi Toilet) by its base Space (lateBaseCount x its Space). A
+ * joined kind makes room for itself: its Space comes out of the regular troops (rules.lateKindPool, each cut by the
+ * same share, never more than rules.lateKindMaxCut), so a new kind never makes the wave bigger. Shares add up to 1.
+ */
+export function waveMix(stage, n = Infinity) {
+  const st = clampStage(stage);
+  const base = baseComposition(st);
+  const sp = {};
+  for (const k of ENEMY_KINDS) if ((base[k] || 0) > 0) sp[k] = base[k] * enemySpace(k);
+  let late = 0;
   for (const k of ENEMY_KINDS) {
     const cfg = CONFIG.enemies[k];
     if (!cfg.fromWave || !cfg.baseCount) continue;
     const from = joinStage(cfg);
-    comp[k] = stage >= from && n >= cfg.fromWave ? Math.round(cfg.baseCount * hallWaveGrowth(from, stage)) : 0;
-    if (OFFSET_KINDS.includes(k)) added += comp[k] * cfg.hp;
+    if (st < from || n < cfg.fromWave) continue;
+    sp[k] = lateBaseCount(cfg, from, st) * enemySpace(k);
+    late += sp[k];
   }
-  if (added > 0) {
+  if (late > 0) {
     const R = CONFIG.rules;
-    const pool = R.lateKindPool.reduce((sum, k) => sum + (comp[k] || 0) * CONFIG.enemies[k].hp, 0);
-    const cut = pool > 0 ? Math.min(R.lateKindMaxCut, (added * R.lateKindOffset) / pool) : 0;
-    for (const k of R.lateKindPool) if (comp[k] > 0) comp[k] = Math.max(1, Math.round(comp[k] * (1 - cut)));
+    const pool = R.lateKindPool.reduce((sum, k) => sum + (sp[k] || 0), 0);
+    const cut = pool > 0 ? Math.min(R.lateKindMaxCut, late / pool) : 0;
+    for (const k of R.lateKindPool) if (sp[k] > 0) sp[k] *= 1 - cut;
+  }
+  const total = Object.values(sp).reduce((a, b) => a + b, 0) || 1;
+  return { shares: Object.fromEntries(Object.entries(sp).map(([k, s]) => [k, s / total])), hpMultiplier: base.hpMultiplier };
+}
+
+/**
+ * A late kind's base count at a stage: its baseCount at its join stage, growing like the base wave per stage after it
+ * (hallWaveGrowth in enemies.js); a pack kind (Fruli Frula) grows in whole packs of its average size.
+ */
+export function lateBaseCount(cfg, from, stage) {
+  const grow = hallWaveGrowth(from, stage);
+  if (!cfg.pack) return Math.round(cfg.baseCount * grow);
+  const avg = (cfg.pack.min + cfg.pack.max) / 2;
+  return Math.max(1, Math.round((cfg.baseCount / avg) * grow)) * avg;
+}
+
+/** Counts that fill `capacity` Space with Space `shares`: round(capacity x share / Space), at least 1 for a kind that's in. */
+function fillCapacity(capacity, shares) {
+  const comp = {};
+  for (const k of ENEMY_KINDS) {
+    const s = shares[k] || 0;
+    comp[k] = s > 0 ? Math.max(1, Math.round((capacity * s) / enemySpace(k))) : 0;
   }
   return comp;
 }
@@ -136,22 +184,27 @@ function countQueues(queues) {
  * instead of one type arriving back-to-back.
  */
 // Every kind a wave queues (Neegies only come from balloons), in the order their shares are dealt to the paths.
-const QUEUE_ORDER = ['babycar', 'grimace', 'patapim', 'lirili', 'tank', 'frigo', 'bicus', 'quandale', 'breaker', 'skeleton', 'pork', 'grunt', 'slinger', 'yahu', 'thief', 'toilet', 'shark', 'bomber', 'bombo', 'vaca', 'balloon'];
+const QUEUE_ORDER = ['babycar', 'grimace', 'glurbo', 'patapim', 'lirili', 'tank', 'frigo', 'bicus', 'quandale', 'breaker', 'skeleton', 'pork', 'bobrini', 'grunt', 'ballerina', 'slinger', 'yahu', 'thief', 'toilet', 'shark', 'bomber', 'fruli', 'bombo', 'vaca', 'balloon'];
 
-export function buildSpawnQueues(comp, paths) {
+export function buildSpawnQueues(comp, paths, packsOut = null) {
   const share = Object.fromEntries(paths.map((p) => [p, Object.fromEntries(ENEMY_KINDS.map((k) => [k, 0]))]));
+  // Pack kinds (Fruli Frula, v0.16) are dealt whole packs: share[p][kind] counts packs, and packOf[p] their sizes.
+  const packOf = Object.fromEntries(paths.map((p) => [p, {}]));
   let rotate = 0; // remainders rotate across paths so totals stay balanced
   for (const kind of QUEUE_ORDER) {
-    const count = comp[kind] || 0;
+    const sizes = CONFIG.enemies[kind].pack ? packSizes(comp, kind) : null;
+    const count = sizes ? sizes.length : comp[kind] || 0;
     const base = Math.floor(count / paths.length);
     let rem = count % paths.length;
     for (const p of paths) share[p][kind] = base;
     while (rem > 0) { share[paths[rotate % paths.length]][kind]++; rotate++; rem--; }
+    if (sizes) { let i = 0; for (const p of paths) packOf[p][kind] = sizes.slice(i, (i += share[p][kind])); }
   }
   const queues = {};
   for (const p of paths) {
     const s = share[p];
     const q = [];
+    const packs = [];
     for (let i = 0; i < s.babycar; i++) q.push('babycar'); // the Da Baby Car leads its path
     // Smooth proportional interleave: each step takes the kind that is furthest behind its fair share.
     const kinds = QUEUE_ORDER.filter((k) => k !== 'babycar' && s[k] > 0);
@@ -166,9 +219,12 @@ export function buildSpawnQueues(comp, paths) {
       }
       credit[best] -= total;
       left[best]--;
-      q.push(best);
+      const pack = packOf[p][best];
+      if (pack) { const size = pack.shift(); packs.push(size); for (let j = 0; j < size; j++) q.push(best); } // a whole pack, back to back
+      else q.push(best);
     }
     queues[p] = q;
+    if (packsOut) packsOut[p] = packs;
   }
   return queues;
 }
@@ -198,12 +254,11 @@ export function waveRamp(n) {
  * then waveRamp(n) scales the enemy counts and HP. Kinds absent from the base (or not joined by wave n) stay absent.
  */
 export function scaledWaveComposition(stage, n) {
-  const base = waveComposition(clampStage(stage), n);
+  const st = clampStage(stage);
+  const { shares, hpMultiplier } = waveMix(st, n);
   const ramp = waveRamp(n);
-  const comp = { ...base };
-  for (const kind of ENEMY_KINDS) comp[kind] = Math.round((base[kind] || 0) * ramp.count);
-  comp.hpMultiplier = round2(base.hpMultiplier * ramp.hp);
-  return comp;
+  // v0.16: the stage's capacity x the count ramp, filled by Space (was: each base count x the ramp).
+  return { ...fillCapacity(stageCapacity(st) * ramp.count, shares), hpMultiplier: round2(hpMultiplier * ramp.hp), spawnPaths: entrancesForStage(st) };
 }
 
 // ---------- themed waves (CONFIG.waveThemes, v0.7) ----------
@@ -268,7 +323,7 @@ export function themeInfo(key) {
 function themeSpec(normal, key) {
   if (key === 'boss') {
     const B = WT().boss;
-    const kinds = ENEMY_KINDS.filter((k) => (normal[k] || 0) > 0 && !CONFIG.enemies[k].boss)
+    const kinds = ENEMY_KINDS.filter((k) => (normal[k] || 0) > 0 && !CONFIG.enemies[k].boss && !(B.skip || []).includes(k))
       .sort((a, b) => CONFIG.enemies[b].hp - CONFIG.enemies[a].hp).slice(0, B.headliners);
     return { mix: Object.fromEntries(kinds.map((k) => [k, 1])), share: B.share, strength: B.strength };
   }
@@ -301,9 +356,10 @@ export function themedComposition(normal, key) {
   const cap = WT().headlinerCap;
   let spare = 0;
   if (cap) {
+    const mult = (key === 'boss' && WT().boss.capMult) || cap.mult; // (a Boss Wave has its own, v0.16)
     for (const k of cap.kinds) {
       if (!(comp[k] > 0)) continue;
-      const max = Math.max(Math.round((normal[k] || 0) * cap.mult), (normal[k] || 0) + cap.extra);
+      const max = Math.max(Math.round((normal[k] || 0) * mult), (normal[k] || 0) + cap.extra);
       if (comp[k] > max) { spare += (comp[k] - max) * hp(k); comp[k] = max; }
     }
     const others = ENEMY_KINDS.filter((k) => comp[k] > 0 && !cap.kinds.includes(k) && !CONFIG.enemies[k].boss);
@@ -327,7 +383,9 @@ export function nextWaveInfo(state) {
   const info = themeInfo(theme);
   const babyCars = theme === 'boss' ? bossWaveCars(n) : info && info.pure ? 0 : babyCarCount(n);
   // (`special` / `specialInfo`: the theme under the names the HUD and tips have always read.)
-  return { number: n, stage, theme, themeInfo: info, special: theme, specialInfo: info, babyCars };
+  // capacity (v0.16): the Space the wave fills, Da Baby Cars' on top.
+  const capacity = waveCapacity(n, stage) + babyCars * enemySpace('babycar');
+  return { number: n, stage, theme, themeInfo: info, special: theme, specialInfo: info, babyCars, capacity };
 }
 
 /** Da Baby Cars on Boss Wave n: one more than the usual count by then (none before the wave they join). */
@@ -371,7 +429,48 @@ export function nextWaveComposition(state) {
   const { number, stage, theme, babyCars } = nextWaveInfo(state);
   const normal = { ...scaledWaveComposition(stage, number), babycar: 0 };
   const comp = theme ? themedComposition(normal, theme) : normal;
-  return applyCrowdCap({ ...comp, babycar: babyCars });
+  return withPacks(applyCrowdCap({ ...comp, babycar: babyCars }), number);
+}
+
+/**
+ * Pack kinds (Fruli Frula, v0.16: CONFIG.enemies[kind].pack): the wave's count is rounded to whole packs, each
+ * pack.min..pack.max (random per pack, from the wave number's own seed, so the preview and the wave agree).
+ * comp.packSizes[kind] lists them; buildSpawnQueues keeps each pack together on one entrance.
+ */
+export function withPacks(comp, n) {
+  const out = { ...comp };
+  for (const k of ENEMY_KINDS) {
+    const P = CONFIG.enemies[k].pack;
+    if (!P || !(comp[k] > 0)) continue;
+    const rng = seeded(n * 7919 + k.length * 104729);
+    const count = Math.max(1, Math.round(comp[k] / ((P.min + P.max) / 2)));
+    const sizes = Array.from({ length: count }, () => P.min + Math.floor(rng() * (P.max - P.min + 1)));
+    out[k] = sizes.reduce((a, b) => a + b, 0);
+    out.packSizes = { ...(out.packSizes || {}), [k]: sizes };
+  }
+  return out;
+}
+
+/** A pack kind's pack sizes in a composition: comp.packSizes (withPacks), else its count split into even packs. */
+function packSizes(comp, kind) {
+  const count = comp[kind] || 0;
+  const given = comp.packSizes && comp.packSizes[kind];
+  if (given && given.reduce((a, b) => a + b, 0) === count) return [...given];
+  if (!count) return [];
+  const P = CONFIG.enemies[kind].pack, n = Math.max(1, Math.round(count / ((P.min + P.max) / 2)));
+  return Array.from({ length: n }, (_, i) => Math.floor(count / n) + (i < count % n ? 1 : 0));
+}
+
+/** A small seeded random generator (mulberry32): the same seed gives the same numbers. */
+function seeded(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
 /**
@@ -382,7 +481,8 @@ export function triggerWave(state, countdown = CONFIG.rules.waveCountdown) {
   const n = nightWaveNumber(state);
   const comp = nextWaveComposition(state);
   const paths = [...getWavePlan(state).paths];
-  const queues = buildSpawnQueues(comp, paths);
+  const packs = {};
+  const queues = buildSpawnQueues(comp, paths, packs);
   state.wave = {
     phase: 'countdown',
     number: n,
@@ -390,6 +490,7 @@ export function triggerWave(state, countdown = CONFIG.rules.waveCountdown) {
     lastTick: Math.ceil(Math.max(0, countdown)),
     paths,
     queues,
+    packs, // per entrance, the sizes of the packs in its queue, in order (Fruli Frula: stepWaveSpawning)
     counts: countQueues(queues), // what the HUD shows for this wave (stays as planned)
     spawnTimer: 0,
     hpMultiplier: comp.hpMultiplier,
@@ -486,12 +587,14 @@ export function stepWaveSpawning(state, dt) {
       }
     }
   }
+  if (w.phase === 'active') stepPackBursts(state, w, dt);
   while (w.spawnTimer <= 0 && queuedCount(state) > 0) {
     const open = w.paths.slice(0, w.open === undefined ? w.paths.length : w.open);
     let spawned = 0;
     for (const path of open) {
+      if (w.bursts && w.bursts[path]) { spawned++; continue; } // its pack is still coming out
       const kind = w.queues[path].shift();
-      if (kind) { spawnEnemy(state, kind, path, w.hpMultiplier, w.pack || 1); spawned++; }
+      if (kind) { spawnEnemy(state, kind, path, w.hpMultiplier, w.pack || 1); spawned++; startPack(w, path, kind); }
     }
     // The open entrances are empty: no gap, so the next entrance sends its first enemy the moment it opens.
     if (!spawned) { w.spawnTimer = 0; break; }
@@ -512,6 +615,31 @@ export function stepWaveSpawning(state, dt) {
       w.enraged = true;
       emit(state, 'enemiesEnraged', { number: w.number });
     }
+  }
+}
+
+/** A pack kind's first one just spawned at `path`: the rest of its pack follow, pack.gap s apart (stepPackBursts). */
+function startPack(w, path, kind) {
+  const P = CONFIG.enemies[kind].pack;
+  if (!P) return;
+  const size = (w.packs && w.packs[path] && w.packs[path].shift()) || 1;
+  if (size > 1) (w.bursts || (w.bursts = {}))[path] = { kind, left: size - 1, t: P.gap };
+}
+
+/** Packs coming out: each spawns its next one every pack.gap s from the same entrance, outside the normal gap. */
+function stepPackBursts(state, w, dt) {
+  if (!w.bursts) return;
+  for (const [path, b] of Object.entries(w.bursts)) {
+    b.t -= dt;
+    while (b.t <= 0 && b.left > 0) {
+      const q = w.queues[path];
+      if (!q || q[0] !== b.kind) { b.left = 0; break; }
+      q.shift();
+      spawnEnemy(state, b.kind, path, w.hpMultiplier, w.pack || 1);
+      b.left--;
+      b.t += CONFIG.enemies[b.kind].pack.gap;
+    }
+    if (b.left <= 0) delete w.bursts[path];
   }
 }
 

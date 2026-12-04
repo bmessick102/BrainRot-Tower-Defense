@@ -93,10 +93,12 @@ export const CONFIG = {
     // Wave stages 6-11 (the old Village Halls 6-11): their base wave is the previous stage's with x endlessCountGrowth
     // enemies and x endlessHpGrowth health (stages 12-15: topHallGrowth below) (v0.5: 1.18 / 1.14 from the scripted VH5 wave; was 1.15 / 1.1 from VH4).
     endlessCountGrowth: 1.18,
-    // v0.6 enemies (fromWave kinds, waves.js withLateKinds): this share of their total health comes back out of the
-    // regular troops (lateKindPool, each cut by the same share, at most lateKindMaxCut), so a hall's wave keeps about
-    // the same strength while the new threats join it.
-    lateKindOffset: 0.7,
+    // Capacity-based waves (v0.16, src/logic/waves.js): each wave stage's base wave holds waveCapacity[stage - 1] Space
+    // (every enemy's `space`), measured from the v0.15 base waves; wave n holds that x waveRamp's count ramp. The
+    // stage's mix is Space shares, and a kind that joins later (fromWave) takes its base Space (baseCount x space,
+    // grown per stage) out of the regular troops (lateKindPool, each cut by the same share, at most lateKindMaxCut),
+    // so a new kind never makes a wave bigger. (v0.6-v0.15 took 70% of its health back out instead: lateKindOffset.)
+    waveCapacity: [7, 17, 50, 71, 162, 193, 230, 265, 311, 351, 420, 443, 466, 479, 494],
     lateKindPool: ['grunt', 'slinger', 'bomber', 'tank', 'shark', 'thief'],
     lateKindMaxCut: 0.55, // v0.7: 0.35 -> 0.55 so Village Halls 9-11 make room for Lirili Larila, the new Patapim and Bombombini too
     endlessHpGrowth: 1.14,
@@ -1165,6 +1167,7 @@ export const CONFIG = {
     grunt: {
       name: "Tung Tung Tung Sahur",
       role: "Grunt",
+      space: 1,
       radius: 0.22,
       type: "ground",
       hp: 75,
@@ -1178,6 +1181,7 @@ export const CONFIG = {
     slinger: {
       name: "Cappuccino Assasino",
       role: "Slinger",
+      space: 2,
       radius: 0.25,
       type: "ranged",
       hp: 150,
@@ -1191,6 +1195,7 @@ export const CONFIG = {
     bomber: {
       name: "Bombadillo Crocadillo",
       role: "Bomber",
+      space: 3,
       radius: 0.35,
       type: "air",
       hp: 220,
@@ -1208,6 +1213,7 @@ export const CONFIG = {
     tank: {
       name: "Tripi Tropi Tropi Tripa",
       role: "Tank",
+      space: 5,
       radius: 0.4,
       type: "ground",
       hp: 900,
@@ -1222,6 +1228,7 @@ export const CONFIG = {
     shark: {
       name: "Tralalero Tralala",
       role: "Wall Jumper",
+      space: 2,
       radius: 0.3,
       type: "ground",
       jumpsWalls: true,
@@ -1238,6 +1245,7 @@ export const CONFIG = {
     thief: {
       name: "Mr. Least",
       role: "Sneaky thief",
+      space: 1,
       radius: 0.22,
       type: "ground",
       prefers: ["mine", "storage", "shakeCollector", "shakeStorage"], // (v0.14: the Shake buildings too, like the gold ones)
@@ -1261,6 +1269,7 @@ export const CONFIG = {
     breaker: {
       name: "Boneca Ambalabu",
       role: "Wall Breaker",
+      space: 2,
       radius: 0.28,
       type: "ground",
       prefers: ["wall"],
@@ -1285,6 +1294,7 @@ export const CONFIG = {
     babycar: {
       name: "Da Baby Car",
       role: "Raid Boss",
+      space: 30,
       radius: 0.5,
       type: "ground",
       boss: true,
@@ -1309,6 +1319,7 @@ export const CONFIG = {
     toilet: {
       name: "Skibidi Toilet",
       role: "Burrower",
+      space: 3,
       radius: 0.26,
       type: "ground",
       burrows: true,
@@ -1331,6 +1342,7 @@ export const CONFIG = {
     balloon: {
       name: "Neegy Balloon",
       role: "Air Drop",
+      space: 6,
       radius: 0.4,
       type: "air",
       prefers: ["airDefense"],
@@ -1353,6 +1365,7 @@ export const CONFIG = {
     neegy: {
       name: "Neegy",
       role: "Summoned Paratrooper",
+      space: 2,
       radius: 0.22,
       type: "ground",
       droppedBy: "balloon",
@@ -1377,10 +1390,11 @@ export const CONFIG = {
     pork: {
       name: "John Pork",
       role: "Phone Jammer",
+      space: 4,
       radius: 0.28,
       type: "ground",
       call: { radius: 5, seconds: 6, cooldown: 14, poseSeconds: 1.2 },
-      fromWave: 10,
+      fromWave: 11, // (v0.16: 10 -> 11, so wave 10 is a Boss Wave for a player going in order)
       baseCount: 2,
       hp: 420,
       speed: 1,
@@ -1398,6 +1412,7 @@ export const CONFIG = {
     skeleton: {
       name: "Rahhh Skeleton",
       role: "Skeleton Summoner",
+      space: 5,
       radius: 0.26,
       type: "ground",
       summon: { kind: "bones", count: 3, range: 4, cooldown: 10, maxAlive: 6, poseSeconds: 0.8, riseSeconds: 0.6 },
@@ -1415,6 +1430,7 @@ export const CONFIG = {
     bones: {
       name: "Skeleton",
       role: "Summoned Minion",
+      space: 1,
       radius: 0.2,
       type: "ground",
       droppedBy: "skeleton",
@@ -1433,6 +1449,7 @@ export const CONFIG = {
     vaca: {
       name: "La Vaca Saturno",
       role: "Boulder Flyer",
+      space: 8,
       radius: 0.45,
       type: "air",
       bounce: { count: 3, step: 1.5, radius: 1, falloff: 0.3 },
@@ -1452,6 +1469,7 @@ export const CONFIG = {
     yahu: {
       name: "Big Yahu",
       role: "Missile Caller",
+      space: 6,
       radius: 0.26,
       type: "ranged",
       missileStrike: true,
@@ -1472,6 +1490,7 @@ export const CONFIG = {
     lirili: {
       name: "Lirili Larila",
       role: "Earthquake Tank",
+      space: 10,
       radius: 0.5,
       type: "ground",
       quake: { radius: 2.5, every: 5, damage: 150, wallMult: 4, stompSeconds: 0.5 },
@@ -1491,10 +1510,11 @@ export const CONFIG = {
     patapim: {
       name: "Brr Brr Patapim",
       role: "Jungle Caller",
+      space: 10,
       radius: 0.5,
       type: "ground",
       spawn: { kind: "chimp", every: 3, count: 1, maxAlive: 8 },
-      fromWave: 40,
+      fromWave: 41, // (v0.16: 40 -> 41, so wave 40 is a Boss Wave)
       baseCount: 1,
       hp: 2400,
       speed: 0.45,
@@ -1509,6 +1529,7 @@ export const CONFIG = {
     chimp: {
       name: "Chimpanzini Bananini",
       role: "Banana Diver",
+      space: 1,
       radius: 0.22,
       type: "ground",
       droppedBy: "patapim",
@@ -1529,6 +1550,7 @@ export const CONFIG = {
     bicus: {
       name: "Bri Bri Bicus Dicus",
       role: "Armored Legionary",
+      space: 4,
       radius: 0.27,
       type: "ground",
       armor: 450,
@@ -1549,6 +1571,7 @@ export const CONFIG = {
     frigo: {
       name: "Frigo Camillo",
       role: "Frost Walker",
+      space: 6,
       radius: 0.3,
       type: "ground",
       chillAura: { radius: 2.5, slowPct: 35 },
@@ -1568,6 +1591,7 @@ export const CONFIG = {
     bombo: {
       name: "Bombombini Gusini",
       role: "Fire Breather",
+      space: 8,
       radius: 0.42,
       type: "air",
       breath: { splashRadius: 1, splashPct: 35 },
@@ -1589,6 +1613,7 @@ export const CONFIG = {
     quandale: {
       name: "Quandale Dingle",
       role: "Dash Striker",
+      space: 4,
       radius: 0.26,
       type: "ground",
       dash: { minRange: 1.5, range: 4, speed: 4.5, maxSeconds: 1.4, cooldown: 2, impactMult: 3, stunSeconds: 1.5 },
@@ -1609,6 +1634,7 @@ export const CONFIG = {
     grimace: {
       name: "Grimace Golem",
       role: "Goo Tank",
+      space: 12,
       radius: 0.4,
       type: "ground",
       goo: { every: 1, radius: 0.55, seconds: 6, rageSeconds: 4, speedMult: 1.3, damageMult: 1.3, deathRadius: 2, deathSeconds: 8 },
@@ -1621,6 +1647,87 @@ export const CONFIG = {
       attackRange: 0.5,
       bounty: 60,
       researchPoints: 15
+    },
+    // ---------- v0.16 enemies (docs/design/v0.16.0-design.md sections 1, 5, 6, 6b) ----------
+    // A fast, fragile dancer. Pirouette (src/logic/specialEnemies.js stepPirouette): every pirouette.every s she spins
+    // for pirouette.seconds (the first spin pirouette.firstMin..firstMax s after she spawns), still walking and
+    // attacking. While she spins every single-target hit aimed at her misses (combat.js dodges: no damage, no on-hit
+    // effects, a "MISS!" float); area, chain, pierce-extra, spell, trap and pool damage still hits.
+    ballerina: {
+      name: "Ballerina Cappuccina",
+      role: "Spinning Dodger",
+      space: 2,
+      radius: 0.26,
+      type: "ground",
+      pirouette: { every: 5, seconds: 2, firstMin: 1, firstMax: 3 },
+      fromWave: 8,
+      baseCount: 2,
+      hp: 140,
+      speed: 1.35,
+      damage: 12,
+      attackInterval: 1,
+      attackRange: 0.5,
+      bounty: 10,
+      researchPoints: 1
+    },
+    // The first air swarm: a flying melee troop (melee: it hits its building directly, no bomb) that comes in packs of
+    // pack.min..pack.max (random per pack), spawning together from one entrance pack.gap s apart (waves.js).
+    fruli: {
+      name: "Fruli Frula",
+      role: "Air Swarm",
+      space: 1,
+      radius: 0.2,
+      type: "air",
+      melee: true,
+      pack: { min: 4, max: 6, gap: 0.15 },
+      fromWave: 9,
+      baseCount: 5,
+      hp: 70,
+      speed: 1.5,
+      damage: 9,
+      attackInterval: 0.6,
+      attackRange: 0,
+      bounty: 4,
+      researchPoints: 1 // (round(4 / 10) would be 0; every kind pays at least 1)
+    },
+    // A pure damage tank: slow, 300 per hit, and it goes for the nearest building of any kind, walls included when a
+    // wall is the closest (targetsWalls).
+    glurbo: {
+      name: "Glurbo Fruttodrillo",
+      role: "Damage Tank",
+      space: 15,
+      radius: 0.45,
+      type: "ground",
+      targetsWalls: true,
+      fromWave: 31,
+      baseCount: 1,
+      hp: 2400,
+      speed: 0.5,
+      damage: 300,
+      attackInterval: 2.5,
+      attackRange: 0.6,
+      bounty: 60,
+      researchPoints: 6
+    },
+    // A support healer. Coconut Water (specialEnemies.js coconutWater): each of its attacks heals every enemy within
+    // heal.radius tiles (itself included) for heal.pct of that enemy's max health (bosses heal.bossPct); armor isn't
+    // restored.
+    bobrini: {
+      name: "Bobrini Cocosini",
+      role: "Coconut Healer",
+      space: 5,
+      radius: 0.3,
+      type: "ground",
+      heal: { radius: 2.5, pct: 0.04, bossPct: 0.01 },
+      fromWave: 16,
+      baseCount: 1,
+      hp: 650,
+      speed: 0.8,
+      damage: 16,
+      attackInterval: 1.5,
+      attackRange: 0.5,
+      bounty: 20,
+      researchPoints: 2
     }
   },
   // Themed waves (v0.7, src/logic/waves.js; replaced v0.6's special wave every 3rd wave). From wave `fromWave` every
@@ -1645,16 +1752,19 @@ export const CONFIG = {
     // Enemies with abilities that pile up badly (auras, summoners, artillery...): a theme never brings more than
     // `mult` x the normal wave's count of one (or `extra` more, whichever is higher); the health budget it would have
     // had goes to the wave's other troops instead, so the strength stays the same.
-    headlinerCap: { mult: 3, extra: 2, kinds: ['toilet', 'pork', 'skeleton', 'vaca', 'yahu', 'patapim', 'lirili', 'bicus', 'frigo', 'bombo', 'quandale', 'grimace'] },
-    boss: { every: 10, name: 'Boss Wave', hint: 'The toughest enemies you have met, led by the raid boss', headliners: 4, share: 0.6, strength: 1.15, bonusBounty: 1 },
+    headlinerCap: { mult: 3, extra: 2, kinds: ['toilet', 'pork', 'skeleton', 'vaca', 'yahu', 'patapim', 'lirili', 'bicus', 'frigo', 'bombo', 'quandale', 'grimace', 'ballerina', 'bobrini', 'glurbo'] },
+    boss: { every: 10, name: 'Boss Wave', hint: 'The toughest enemies you have met, led by the raid boss', headliners: 4, share: 0.6, strength: 1.15, bonusBounty: 1,
+      // v0.16 (kept within 10% of v0.15's strength: tests/waveCapacity.test.js): Glurbo Fruttodrillo (120 damage per
+      // second) is never a headliner, and a Boss Wave's headliner cap is capMult x (headlinerCap.mult for the others).
+      skip: ['glurbo'], capMult: 3.5 },
     order: ['swarm', 'sneak', 'ironLegion', 'air', 'boneMarch', 'heist', 'frozenFront', 'bombSquad', 'skyFire', 'ground',
       'signalLost', 'earthshaker', 'underground', 'artillery', 'jungle', 'siege', 'dashGang', 'gooParade'],
     types: {
       swarm: { name: 'Swarm', hint: 'Hordes of weak enemies', pure: true, mix: { grunt: 0.6, thief: 0.4 }, needs: ['thief'], strength: 0.8 },
       sneak: { name: 'Sneak Attack', hint: 'Sharks and thieves leap your walls', mix: { shark: 0.6, thief: 0.4 }, needs: ['shark'], share: 0.55 },
-      ironLegion: { name: 'Iron Legion', hint: 'Armored legionaries and Tanks: heavy hitters break armor', mix: { bicus: 0.7, tank: 0.3 }, needs: ['bicus'], share: 0.55 },
-      air: { name: 'Air Raid', hint: 'Flyers only: build anti-air', pure: true, mix: { bomber: 0.6, balloon: 0.15, vaca: 0.12, bombo: 0.13 }, needs: ['bomber'], strength: 0.7 },
-      boneMarch: { name: 'Bone March', hint: 'Rahhh Skeletons raise the dead beside armored legionaries', mix: { skeleton: 0.6, bicus: 0.4 }, needs: ['skeleton'], share: 0.55 },
+      ironLegion: { name: 'Iron Legion', hint: 'Armored legionaries and Tanks: heavy hitters break armor', mix: { bicus: 0.6, tank: 0.25, bobrini: 0.15 }, needs: ['bicus'], share: 0.55 },
+      air: { name: 'Air Raid', hint: 'Flyers only: build anti-air', pure: true, mix: { bomber: 0.45, fruli: 0.08, balloon: 0.24, vaca: 0.1, bombo: 0.13 }, needs: ['bomber'], strength: 0.7 },
+      boneMarch: { name: 'Bone March', hint: 'Rahhh Skeletons raise the dead beside armored legionaries', mix: { skeleton: 0.5, bicus: 0.3, bobrini: 0.2 }, needs: ['skeleton'], share: 0.55 },
       heist: { name: 'Heist', hint: 'A gang of Mr. Leasts after your Bitcoin', pure: true, mix: { thief: 0.85, grunt: 0.15 }, needs: ['thief'], strength: 0.6 },
       frozenFront: { name: 'Frozen Front', hint: 'Frigo Camillo slows your defenses as Tanks push in', mix: { frigo: 0.4, tank: 0.4, bicus: 0.2 }, needs: ['frigo'], share: 0.55 },
       bombSquad: { name: 'Bomb Squad', hint: 'Wall Breakers blow a way in for the horde', mix: { breaker: 0.45, grunt: 0.55 }, needs: ['breaker'], share: 0.5 },
@@ -1666,8 +1776,8 @@ export const CONFIG = {
       artillery: { name: 'Artillery', hint: 'Missiles and stones from long range', mix: { yahu: 0.5, slinger: 0.5 }, needs: ['yahu'], share: 0.55 },
       jungle: { name: 'Jungle Stampede', hint: 'Brr Brr Patapim drops diving Chimpanzinis while Sharks run ahead', mix: { patapim: 0.6, shark: 0.4 }, needs: ['patapim'], share: 0.55 },
       dashGang: { name: 'Dash Gang', hint: 'Quandale Dingles dash from building to building as Sharks leap your walls', mix: { quandale: 0.6, shark: 0.4 }, needs: ['quandale'], share: 0.55 },
-      gooParade: { name: 'Goo Parade', hint: 'Grimace Golems leave goo that enrages the troops behind them', mix: { grimace: 0.5, grunt: 0.3, tank: 0.2 }, needs: ['grimace'], share: 0.55 },
-      siege: { name: 'Siege', hint: 'Tanks and Wall Breakers', pure: true, mix: { tank: 0.8, lirili: 0.12, breaker: 0.08 }, needs: ['tank'], strength: 1 }
+      gooParade: { name: 'Goo Parade', hint: 'Grimace Golems leave goo that enrages the troops behind them', mix: { grimace: 0.45, glurbo: 0.15, grunt: 0.25, tank: 0.15 }, needs: ['grimace'], share: 0.55 },
+      siege: { name: 'Siege', hint: 'Tanks and Wall Breakers', pure: true, mix: { tank: 0.7, lirili: 0.1, glurbo: 0.12, breaker: 0.065 }, needs: ['tank'], strength: 1 }
     }
   },
   // Rebalanced in v0.5 (R group, from headless runs of a maxed base per hall: scratch sim): VH2-4 were far harder
