@@ -15,7 +15,7 @@ export const LOADING_TIPS = [
   'Press R (or the Rotate button) while placing a wall to rotate it.',
   'Walls upgrade all together: click any wall and press Upgrade Walls. New walls are built at your current wall level.',
   "Destroyed buildings stay in ruins after the night. Click one to rebuild it for 30% of its level's cost, even mid-wave.",
-  'Villager Houses add gnome workers: they speed up your mines by day and patch up buildings during attacks.',
+  'Villager Houses add gnome workers: between waves they work your Mines and Shake Collectors, and they patch up buildings during attacks.',
 
   // Defenses
   'The Cannon can\'t hit flyers. Pair it with Locklair Tower or Gandolf Tower to cover the skies.',

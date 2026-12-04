@@ -2340,7 +2340,7 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     const cur = gnomeStats(b.level);
     const nxt = b.level < maxLevel('house') ? gnomeStats(b.level + 1) : null;
     const rows = [
-      ['By day', `Mines +${pct(cur.mine)} to storage`, nxt && nxt.mine > cur.mine ? `+${pct(nxt.mine - cur.mine)}` : ''],
+      ['Between waves', `Mines +${pct(cur.mine)} to storage`, nxt && nxt.mine > cur.mine ? `+${pct(nxt.mine - cur.mine)}` : ''],
       ['In attacks', `Repairs ${pct(cur.repair)} HP / s`, nxt && nxt.repair > cur.repair ? `+${pct(nxt.repair - cur.repair)}` : ''],
       ['Enemies', 'Ignore gnomes', '']
     ];

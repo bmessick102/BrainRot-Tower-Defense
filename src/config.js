@@ -265,7 +265,7 @@ export const CONFIG = {
       { cost: 144000, hp: 17041, capacity: 13300 }
     ]
   },
-  // Each house is home to `gnomes` villagers. By day every gnome works a mine (more gold); during attacks
+  // Each house is home to `gnomes` villagers. Between waves every gnome works a Mine or a Shake Collector (more gold / Shakes); during attacks
   // they repair damaged buildings. See villagers below and src/logic/villagers.js.
   house: {
     name: "Villager House",
@@ -490,8 +490,8 @@ export const CONFIG = {
     ]
   },
   // Gnome villagers all live in Villager Houses (house.levels[].gnomes; their stats come from the same
-  // table). By day each works a mine (up to maxPerMine per mine), mining its own gold into a sack for
-  // storage; during an attack they repair damaged buildings (up to maxRepairersPerBuilding each). A gnome
+  // table). Between waves each works a Mine or (v0.16) a Shake Collector (up to maxPerMine per building), mining its own
+  // gold / Shakes into a sack for storage; during an attack they repair damaged buildings (up to maxRepairersPerBuilding each). A gnome
   // whose house is destroyed stops working and shelters in the Village Hall.
   villagers: {
     maxPerMine: 2,
