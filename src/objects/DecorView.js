@@ -1,0 +1,133 @@
+// The village's trees, groves and fireflies (v0.16, logic/decor.js), shared by GameScene (your village) and VisitScene
+// (someone else's, read-only).
+//  - Trees and groves stand on their tiles like buildings (depth-sorted with them by their front corner), tinted with the
+//    time of day.
+//  - Fireflies: hidden by day; as night falls (nightAmount) their glow fades in, and each dot glows, flickers on its own
+//    and drifts slowly (additive). A building standing on them hides them.
+//  - Removing a tree: it tips over and fades, with a puff of leaves (fall()).
+import { gridToScreen } from '../logic/iso.js';
+import { decorKind, decorId, coveredTiles } from '../logic/decor.js';
+import { MAP } from '../mapTiles.js';
+import { darkness } from './DayNight.js';
+
+// Picture keys and how each stands on its tiles. width: the picture's width in tiles' widths (the canopy reaches past its
+// tile; the trunk and its flowers sit on it). base: the share of the picture's height (from its top) that goes on the
+// footprint's ground point, `front` of the way from its center to its front corner. Measured on the game copies (deco_tree
+// 256 x 410, deco_grove 256 x 272): the tree's roots and flowers end ~4% above its bottom edge, the grove's stones ~3%.
+export const DECOR_ART = {
+  tree: { key: 'deco_tree', width: 1.45, base: 0.97, front: 0.45 },
+  grove: { key: 'deco_grove', width: 1.05, base: 0.97, front: 0.4 },
+  fireflies: { key: 'deco_fireflies', width: 1.6 }
+};
+const FIREFLY_DEPTH = 4900;   // over buildings and enemies, under labels
+const DOTS = 7;               // dots per firefly group
+
+/** A village's decor on the map. `list` is read again by sync() (removed pieces disappear). */
+export class DecorLayer {
+  constructor(scene) {
+    this.scene = scene;
+    this.pieces = new Map(); // decorId -> { d, sprite, dots }
+    this.dotGfx = scene.add.graphics().setDepth(FIREFLY_DEPTH + 1).setBlendMode('ADD');
+    this.covered = new Set();
+  }
+
+  /** Make / drop sprites to match `list` ({ kind, col, row }). */
+  setList(list) {
+    const keep = new Set();
+    for (const d of list || []) {
+      const id = decorId(d);
+      keep.add(id);
+      if (this.pieces.has(id)) continue;
+      const art = DECOR_ART[d.kind];
+      if (!art || !this.scene.textures.exists(art.key)) continue;
+      const n = decorKind(d.kind).size;
+      const sprite = this.scene.add.image(0, 0, art.key);
+      const w = n * MAP.tileWidth * art.width;
+      sprite.setDisplaySize(w, (w * sprite.frame.height) / sprite.frame.width);
+      if (d.kind === 'fireflies') {
+        const c = gridToScreen(d.col + 0.5, d.row + 0.5);
+        sprite.setOrigin(0.5, 0.75).setPosition(c.x, c.y).setDepth(FIREFLY_DEPTH).setBlendMode('ADD').setAlpha(0);
+        const dots = [];
+        for (let i = 0; i < DOTS; i++) {
+          dots.push({ ox: (Math.random() - 0.5) * w * 0.8, oy: -Math.random() * w * 0.45, ph: Math.random() * 6.28, sp: 0.6 + Math.random() * 0.8, r: 1.6 + Math.random() * 1.4 });
+        }
+        this.pieces.set(id, { d, sprite, dots, x: c.x, y: c.y });
+      } else {
+        const center = gridToScreen(d.col + n / 2, d.row + n / 2), front = gridToScreen(d.col + n, d.row + n);
+        sprite.setOrigin(0.5, art.base).setPosition(center.x + (front.x - center.x) * art.front, center.y + (front.y - center.y) * art.front);
+        sprite.setDepth(d.col + d.row + 2 * n - 0.02); // like a building on the same tiles (BuildingView.placeBuildingSprite)
+        this.pieces.set(id, { d, sprite });
+      }
+    }
+    for (const [id, p] of this.pieces) if (!keep.has(id) && !p.falling) { p.sprite.destroy(); this.pieces.delete(id); }
+  }
+
+  /** Fireflies under a building hide (call when the layout changes). */
+  layout(buildings) {
+    this.covered = coveredTiles(buildings || []);
+  }
+
+  /** Each frame: tint by the time of day; fireflies by night. */
+  update(time, night, tint) {
+    const dark = darkness(night || 0);
+    const g = this.dotGfx;
+    g.clear();
+    for (const p of this.pieces.values()) {
+      if (p.falling) continue;
+      if (p.d.kind !== 'fireflies') { p.sprite.setTint(tint ?? 0xffffff); continue; }
+      const hidden = this.covered.has(p.d.col * 100 + p.d.row);
+      const a = hidden ? 0 : dark;
+      p.sprite.setVisible(a > 0.01).setAlpha(a * (0.55 + 0.15 * Math.sin(time * 0.002 + p.dots[0].ph)));
+      if (a <= 0.01) continue;
+      for (const dot of p.dots) {
+        const t = time * 0.001 * dot.sp + dot.ph;
+        const x = p.x + dot.ox + Math.sin(t * 0.7) * 6, y = p.y + dot.oy + Math.cos(t * 0.5) * 4;
+        const flick = Math.max(0, 0.45 + 0.55 * Math.sin(t * 3.1) * Math.sin(t * 1.7 + 1));
+        g.fillStyle(0xfff27a, 0.18 * a * flick).fillCircle(x, y, dot.r * 3.2);
+        g.fillStyle(0xfffbd0, 0.9 * a * flick).fillCircle(x, y, dot.r);
+      }
+    }
+  }
+
+  /** The tree or grove whose picture is under world point (x, y) (frontmost first), or null. */
+  hitTest(wx, wy) {
+    const list = [...this.pieces.values()].filter((p) => p.d.kind !== 'fireflies' && !p.falling).sort((a, b) => b.sprite.depth - a.sprite.depth);
+    for (const p of list) {
+      const s = p.sprite, left = s.x - s.displayWidth / 2, top = s.y - s.displayHeight * s.originY;
+      if (wx < left || wx > left + s.displayWidth || wy < top || wy > top + s.displayHeight) continue;
+      const px = Math.floor(((wx - left) / s.displayWidth) * s.frame.width), py = Math.floor(((wy - top) / s.displayHeight) * s.frame.height);
+      const alpha = this.scene.textures.getPixelAlpha(px, py, s.texture.key, s.frame.name);
+      if (alpha === null || alpha === undefined || alpha > 40) return p.d;
+    }
+    return null;
+  }
+
+  /** A removed tree: it tips over away from the camera's left, fades, and leaves a puff of leaves. */
+  fall(d) {
+    const p = this.pieces.get(decorId(d));
+    if (!p) return;
+    p.falling = true;
+    const s = p.sprite, scene = this.scene;
+    const dir = Math.random() < 0.5 ? -1 : 1;
+    scene.tweens.add({ targets: s, angle: 78 * dir, duration: 520, ease: 'Quad.easeIn' });
+    scene.tweens.add({ targets: s, alpha: 0, delay: 360, duration: 300, onComplete: () => { s.destroy(); this.pieces.delete(decorId(d)); } });
+    const n = decorKind(d.kind).size;
+    const c = gridToScreen(d.col + n / 2, d.row + n / 2);
+    scene.time.delayedCall(420, () => {
+      for (let i = 0; i < 16 * n; i++) {
+        const leaf = scene.add.ellipse(c.x + (Math.random() - 0.5) * 30 * n, c.y - Math.random() * 30 * n, 7, 4,
+          [0x3f9a3a, 0x63b84a, 0x2f7d34, 0x9bd06a][i % 4]).setDepth(s.depth + 0.01).setAngle(Math.random() * 180);
+        scene.tweens.add({
+          targets: leaf, x: leaf.x + (Math.random() - 0.5) * 70 * n, y: leaf.y - 10 - Math.random() * 30 * n, angle: leaf.angle + 200,
+          alpha: 0, duration: 650 + Math.random() * 350, ease: 'Quad.easeOut', onComplete: () => leaf.destroy()
+        });
+      }
+    });
+  }
+
+  destroy() {
+    for (const p of this.pieces.values()) p.sprite.destroy();
+    this.pieces.clear();
+    this.dotGfx.destroy();
+  }
+}

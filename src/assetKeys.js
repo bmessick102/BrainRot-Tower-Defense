@@ -25,6 +25,8 @@ export const TEX = {
   researchReady: 'ui_research_ready', // the book bobbing over the RV Lab when research is ready (falls back to the RP token)
   beatReady: 'ui_beat_ready',        // over DJ Babyface when Drop the Beat is ready (falls back to a "DROP!" label)
   feastReady: 'ui_feast_ready',      // Brisket Feast's hotbar icon, and over him while it's ready (a gold crown)
+  bellReady: 'ui_bell_ready',        // v0.16: over the Village Bell while Ring the Bell is ready
+  ringBell: 'ui_ability_ring_bell',  // v0.16: the Ring the Bell button's icon
   heroCrown: 'ui_hero_crown',        // the crown behind the hero's level number beside his health bar
   armorShield: 'ui_armor_shield',    // beside an armored enemy's health bar while its armor holds (falls back to a drawn kite)
   showcaseTile: 'ui_showcase_tile'   // v0.15: the grass block under the picture in the upgrade / merge windows (PurchasePreview draws one without it)
@@ -84,6 +86,9 @@ export const SFX = {
   buildingPlaced: 'sfx_building_placed', // a building (not a wall) set down: bought, moved, or placed in edit mode (v0.9.3)
   upgrade: 'sfx_upgrade',
   beatDrop: 'sfx_beat_drop',             // DJ Babyface drops the beat
+  bellRing: 'sfx_bell_ring',             // v0.16: Ring the Bell (full volume)
+  bellPulse: 'sfx_bell_pulse',           // v0.16: the bell's pulse in a wave (a 1.2 s cut of the ring at -8 dB)
+  treeRemoved: 'sfx_tree_removed',       // v0.16: a tree or grove removed
   abilityUnlocked: 'sfx_ability_unlocked', // a building gets a new ability tier (RV Lab research, or a level-up)
   merge: 'sfx_merge',                    // two defenses merge into one (replaces the upgrade + unlock sounds)
   sell: 'sfx_sell',

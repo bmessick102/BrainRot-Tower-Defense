@@ -13,6 +13,7 @@ import { textStyle, COLORS } from '../theme.js';
 import { drawGlossy } from './uiDraw.js';
 import { darkness, lerpColor } from './DayNight.js';
 import { hypeFill } from '../logic/dj.js';
+import { checkRing, isBellRinging, bellStats } from '../logic/bell.js';
 import { hasAbilities, picksOf, MAX_TIER, canResearchSomething } from '../logic/abilities.js';
 import { PATH_COLORS } from '../abilityConfig.js';
 import { facingToward, masteryLevel, masteryTierCount } from '../logic/merge.js';
@@ -29,6 +30,7 @@ const CHIP_R = 10, PIP_R = 5, PIP_GAP = 12;
 // A merged defense's Mastery pips: gold stars after the five perk pips, past a small divider.
 const MASTERY_SEP = 8, STAR_GAP = 13;
 const FLASH_MIN_GAP_MS = 400;
+const BELL_SWING_MS = 190; // the Village Bell: one half-swing (its swung picture, then the plain one)
 
 // Night lighting: a pool of light on the ground around each standing building.
 const LIGHT_DEPTH = -5000;        // above the map, below buildings
@@ -43,7 +45,8 @@ const BUILDING_LIT_TOP = 0xe2e6f8;
 const BUILDING_LIT_WARMTH = 0.2;
 const LIGHT_COLORS = {
   townHall: 0xffa23c, mine: 0xffa23c, storage: 0xffb43c, house: 0xffc86b, shakeCollector: 0xc070ff, shakeStorage: 0xb36bff, cannon: 0xff8a3c,
-  archer: 0xff9a3c, mortar: 0xff7a3c, wizard: 0xb066ff, firework: 0xff4d6d, catapult: 0xff5fa8, spear: 0xc98a4a, ksi: 0x6cc8ff, flock: 0x4cd6ff, mousetrap: 0xffc24a, ra: 0xff7a2a, rvlab: 0xffd27a, dj: 0xc070ff, altar: 0xffb04a, queenAltar: 0x7ff0e8, mageAltar: 0xc070ff, fuelStation: 0xffc24a
+  archer: 0xff9a3c, mortar: 0xff7a3c, wizard: 0xb066ff, firework: 0xff4d6d, catapult: 0xff5fa8, spear: 0xc98a4a, ksi: 0x6cc8ff, flock: 0x4cd6ff, mousetrap: 0xffc24a, ra: 0xff7a2a, rvlab: 0xffd27a, dj: 0xc070ff, altar: 0xffb04a, queenAltar: 0x7ff0e8, mageAltar: 0xc070ff, fuelStation: 0xffc24a,
+  bell: 0xffc86b
 };
 
 // Shared rubble art for any building without its own bld_<type>_destroyed picture. Every variant that
@@ -201,7 +204,12 @@ const DEFAULT_SPRITE_SCALE = 0.75;
 // Mortar: 0.585 (was 0.65, v0.8: 10% smaller at every level so the 25% bigger merged Triple Mortar stands out).
 // Shake Collector (v0.14): 0.58 with TIER_GROWTH 0.04, so Level 1 is small (about 50% of its plot wide) and Level 10
 // (about 73%) stays well inside the plot's rim (92% of the footprint). Shake Storage: 0.72 (its Level 11-12 tank about 71%).
-const SPRITE_SCALE = { shakeCollector: 0.58, shakeStorage: 0.72, mortar: 0.585, cannon: 0.63, firework: 0.52, catapult: 0.66, spear: 0.66, ksi: 0.62, flock: 0.9, mousetrap: 1.1, ra: 0.40, rvlab: 0.77, dj: 0.77, altar: 0.66, queenAltar: 0.66, mageAltar: 0.78, fuelStation: 0.8 };
+// Village Bell (v0.16): every picture fills its canvas (its round base the full width), so each level is drawn
+// PER_LEVEL_GROWTH.bell bigger than the one before instead (Level 5 about 16% over Level 1; the ruin as Level 1). Measured
+// in the village: see BELL_SCALE.
+const BELL_SCALE = 0.86;
+export const PER_LEVEL_GROWTH = { bell: 0.04 };
+const SPRITE_SCALE = { shakeCollector: 0.58, shakeStorage: 0.72, mortar: 0.585, cannon: 0.63, firework: 0.52, catapult: 0.66, spear: 0.66, ksi: 0.62, flock: 0.9, mousetrap: 1.1, ra: 0.40, rvlab: 0.77, dj: 0.77, altar: 0.66, queenAltar: 0.66, mageAltar: 0.78, fuelStation: 0.8, bell: BELL_SCALE };
 
 // Buildings grow as they level up: this share of their normal size at Level 1, up to LEVEL_SIZE.max at
 // their top level (Level 10, or the type's own top level). They only grow on upgrades that keep the same
@@ -273,7 +281,8 @@ export function showcaseFooting(type, level) {
  * footprint's center and front corner. Returns that base point (bottom-center of the sprite).
  */
 export function placeBuildingSprite(sprite, col, row, size, type = null, level = 1) {
-  const k = spriteScale(type) * levelSizeFactor(level, topLevelOf(type), type) * tierSizeFactor(sprite, type);
+  const k = spriteScale(type) * levelSizeFactor(level, topLevelOf(type), type) * tierSizeFactor(sprite, type)
+    * (1 + (PER_LEVEL_GROWTH[type] || 0) * Math.max(0, level - 1));
   const center = gridToScreen(col + size / 2, row + size / 2);
   const front = gridToScreen(col + size, row + size);
   const f = Math.min(1, k); // art wider than its footprint still stands inside it, not past the front corner
@@ -365,6 +374,13 @@ export class BuildingView {
     this.researchIcon = b.type === 'rvlab' && readyKey
       ? scene.add.image(0, 0, readyKey).setDepth(OVERLAY_DEPTH + 1).setVisible(false) : null;
     this.researchCheckAt = 0;
+    // The Village Bell (v0.16): its ready icon while Ring the Bell can be used, and a timer chip while the ring boost runs.
+    if (b.type === 'bell') {
+      this.bellReady = scene.textures.exists(TEX.bellReady) ? scene.add.image(0, 0, TEX.bellReady).setDepth(OVERLAY_DEPTH + 1).setVisible(false) : null;
+      this.bellChip = scene.add.graphics().setDepth(OVERLAY_DEPTH + 1).setVisible(false);
+      this.bellChipText = scene.add.text(0, 0, '', textStyle(13, '#fff1c8')).setOrigin(0.5).setDepth(OVERLAY_DEPTH + 2).setVisible(false);
+      this.swingStart = 0; this.swingUntil = 0;
+    }
     // F.L.O.C.K Tower silenced by John Pork's call: a red "no signal" badge over it (drawn, no art needed).
     this.silencedGfx = b.type === 'flock' ? scene.add.graphics().setDepth(OVERLAY_DEPTH + 1).setVisible(false) : null;
     this.researchReady = false;
@@ -479,6 +495,7 @@ export class BuildingView {
     }
 
     if (this.hypeGfx) this.drawHype(b, front.x, top - 12, time, labels || damaged, labels);
+    if (b.type === 'bell') this.drawBellIcons(b, front.x, top, time, labels || damaged);
     if (this.silencedGfx) this.drawSilenced(b, front.x, top - 36, time);
     if (b.stunT > 0 || this.stunGfx) this.drawStun(b, front.x, top + 24, time);
 
@@ -647,6 +664,42 @@ export class BuildingView {
   }
 
   /**
+   * The Village Bell's icons (v0.16): ui_bell_ready bobbing over it while it can ring (like DJ Babyface's beat-ready and
+   * the heroes' ready icons), and a small bronze chip with the ring boost and its time left while that runs.
+   */
+  drawBellIcons(b, x, top, time, rowBusy) {
+    const gs = this.scene.gs;
+    const rowY = top - 12 - (rowBusy ? 20 : 0);
+    const ready = !!gs && !b.destroyed && checkRing(gs).ok && !this.scene.editMode;
+    if (this.bellReady) {
+      this.bellReady.setVisible(ready);
+      if (ready) {
+        const base = 44 / this.bellReady.frame.height;
+        this.bellReady.setPosition(x, rowY - 22 + Math.sin(time * 0.006) * 3).setScale(base * (1 + 0.06 * Math.sin(time * 0.012)));
+      }
+    }
+    const ringing = !!gs && isBellRinging(gs) && !b.destroyed;
+    this.bellChip.setVisible(ringing);
+    this.bellChipText.setVisible(ringing);
+    if (!ringing) return;
+    const left = Math.ceil(gs.bell.boostT);
+    const label = `x${bellStats(b).boost} · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+    if (this.bellChipText.text !== label) this.bellChipText.setText(label);
+    const w = this.bellChipText.width + 16, h = 20, y = rowY - 12;
+    this.bellChipText.setPosition(x, y);
+    this.bellChip.clear();
+    this.bellChip.fillStyle(0x000000, 0.35).fillRoundedRect(x - w / 2, y - h / 2 + 2, w, h, h / 2);
+    this.bellChip.fillStyle(0x8a5320, 0.95).fillRoundedRect(x - w / 2, y - h / 2, w, h, h / 2);
+    this.bellChip.lineStyle(1.5, 0xffc86b, 1).strokeRoundedRect(x - w / 2, y - h / 2, w, h, h / 2);
+  }
+
+  /** The bell swings (v0.16): its _swung picture and the plain one in turn, `rocks` times (3 for a ring, 1 for a pulse). */
+  swing(time, rocks = 1) {
+    this.swingStart = time;
+    this.swingUntil = time + rocks * 2 * BELL_SWING_MS;
+  }
+
+  /**
    * Picture variants of a level's art: the Cannon in 4 facings (_dl / _dr / _ul / _ur), turned toward the enemy
    * it's shooting and keeping its last facing between waves (new ones face down-left); the Storage in 3 fills
    * (_fill1..3) by how full your gold is (below 1/3, from 1/3, from 2/3 of your max). Falls back to the plain
@@ -670,6 +723,11 @@ export class BuildingView {
     }
     if (b.destroyed || !/_lv\d+$/.test(key)) return key;
     let variant = null;
+    if (b.type === 'bell') {
+      // Swinging (a ring or a pulse): the swung picture on every other half-swing.
+      if (time < this.swingUntil && Math.floor((time - this.swingStart) / BELL_SWING_MS) % 2 === 0) variant = `${key}_swung`;
+      return variant && this.scene.textures.exists(variant) ? variant : key;
+    }
     if (b.type === 'cannon' || b.type === 'mortar' || b.type === 'spear') {
       // Cannon: 4 facings. Mortar: left (its plain picture) or right (_r). Turned toward the enemy it's shooting;
       // with nothing to shoot (between waves too) it looks around now and then, at random (lookAround).
@@ -845,6 +903,7 @@ export class BuildingView {
     this.light.destroy();
     if (this.coin) this.coin.destroy();
     if (this.hypeGfx) { this.hypeGfx.destroy(); this.hypeReady.destroy(); }
+    if (this.bellChip) { this.bellChip.destroy(); this.bellChipText.destroy(); if (this.bellReady) this.bellReady.destroy(); }
     if (this.researchIcon) this.researchIcon.destroy();
     if (this.silencedGfx) this.silencedGfx.destroy();
     if (this.stunGfx) this.stunGfx.destroy();

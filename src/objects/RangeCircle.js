@@ -5,6 +5,7 @@ import { footprintCenter } from '../logic/grid.js';
 import { isDefense } from '../logic/buildings.js';
 import { towerRange, towerMinRange } from '../logic/abilities.js';
 import { djStats } from '../logic/dj.js';
+import { bellStats } from '../logic/bell.js';
 import { heroStats } from '../logic/hero.js';
 import { queenStats } from '../logic/queen.js';
 import { mageStats } from '../logic/mage.js';
@@ -12,6 +13,7 @@ import { mageStats } from '../logic/mage.js';
 export function inspectionRange(b) {
   if (!b) return 0;
   if (b.type === 'dj') return djStats(b).range;
+  if (b.type === 'bell') return b.level >= 1 ? bellStats(b).radius : 0; // v0.16: its pulse radius
   if (b.type === 'altar') return heroStats(b).guardRange;
   if (b.type === 'queenAltar') return queenStats(b).guardRange;
   if (b.type === 'mageAltar') return mageStats(b).attackRange;

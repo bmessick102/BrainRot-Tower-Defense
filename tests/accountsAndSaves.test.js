@@ -10,6 +10,7 @@ import { Session, MAX_BASES } from '../src/net/session.js';
 import { LocalBackend } from '../src/net/localBackend.js';
 import { SupabaseBackend } from '../src/net/supabaseBackend.js';
 import { GameState, setGameStorage, getStorage } from '../src/state/GameState.js';
+import { withDecor } from '../src/logic/decor.js';
 import { serializeGame, parseSave, validateSave, loadGame, writeGame, SAVE_KEYS, SAVE_VERSION } from '../src/logic/save.js';
 import { createBuilding, footprintDims } from '../src/logic/buildings.js';
 import { getCapacity } from '../src/logic/economy.js';
@@ -47,7 +48,7 @@ function place(state, type, level = 1, orient = 'x') {
   const { w, h } = footprintDims(type, orient);
   for (let row = 0; row < MAP.rows; row++) {
     for (let col = 0; col < MAP.cols; col++) {
-      if (canPlaceRect(state.buildings, col, row, w, h).ok) {
+      if (canPlaceRect(withDecor(state), col, row, w, h).ok) { // (v0.16: not on a tree)
         const b = createBuilding(state, type, col, row, level, null, orient);
         state.buildings.push(b);
         return b;
