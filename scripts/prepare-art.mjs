@@ -61,6 +61,13 @@ const TARGETS = [
   { match: /^bld_catapult_lv[0-9]+$/, width: 384, trim: 'group', needsAlpha: true },
   // Spear Thrower: 5 levels x 4 facings (_dl/_dr/_ul/_ur, plus the plain one = down-left for the shop), one shared box.
   { match: /^bld_spear_lv[0-9]+(_(dl|dr|ul|ur))?$/, width: 384, trim: 'group', needsAlpha: true },
+  // MultiTurret (v0.16): 5 pictures x 4 facings (_dl/_dr/_ul/_ur, plus the plain one = down-left for the shop), one shared
+  // box like the Cannon's; the merged Barrage Bastion's 4 facings share a box of their own.
+  { match: /^bld_multiTurret_lv[0-9]+(_(dl|dr|ul|ur))?$/, width: 384, trim: 'group', needsAlpha: true },
+  { match: /^bld_multiTurret_merged_(dl|dr|ul|ur)$/, width: 384, trim: 'group', needsAlpha: true },
+  // Village Bell (v0.16): the ruin (lv0), 5 levels and their swung (ringing) pictures, one shared box so ringing or
+  // levelling up never jumps. bld_bell_lv5_swung is on a slightly different canvas (1122 x 1402), so it's trimmed on its own.
+  { match: /^bld_bell_lv([0-5]|[1-4]_swung)$/, width: 384, trim: 'group', needsAlpha: true },
   { match: /^bld_house_lv[0-9]+$/, width: 384, trim: 'group', needsAlpha: true },
   { match: /^bld_flock_lv[0-9]+$/, width: 384, trim: 'group', needsAlpha: true },
   { match: /^bld_mousetrap_lv[0-9]+$/, width: 384, trim: 'group', needsAlpha: true },
@@ -84,13 +91,17 @@ const TARGETS = [
   // exported at twice the usual width to stay sharp there; in game it's scaled to the same height as before.
   { match: /^enemy_tank$/, width: 320, trim: true, needsAlpha: true },
   // v0.6 heavies, drawn bigger in game (and Brr Brr Patapim / La Vaca Saturno also stand on the title screen).
-  { match: /^enemy_(patapim|vaca|lirili|bombo|grimace)(_[a-z]+)?$/, width: 256, trim: true, needsAlpha: true },
+  { match: /^enemy_(patapim|vaca|lirili|bombo|grimace|glurbo)(_[a-z]+)?$/, width: 256, trim: true, needsAlpha: true },
   { match: /^enemy_/, width: 160, trim: true, needsAlpha: true },
   // The gnome's working pose (busy at a building: mining, repairing, building). Wider than the standing gnome (an arm
   // out), so it's exported wider to keep the same detail; the game sizes both to the same height.
   { match: /^villager_gnome_work$/, width: 200, trim: true, needsAlpha: true },
   { match: /^villager_/, width: 128, trim: true, needsAlpha: true },
   // Ground decoration (art-source/decor): the grass tuft scattered over the field (v0.9.1, src/objects/Ground.js).
+  // v0.16 decor: trees and groves stand a tile or more tall, so they're kept bigger; the night fireflies are a soft glow,
+  // so they're not trimmed (a crop at the faint edge would cut the glow off sharply).
+  { match: /^deco_(tree|grove)$/, width: 256, trim: true, needsAlpha: true },
+  { match: /^deco_fireflies$/, width: 256, trim: false, needsAlpha: true },
   { match: /^deco_/, width: 128, trim: true, needsAlpha: true },
   { match: /^proj_(slinger|bomb)$/, width: 48, trim: true, needsAlpha: true },
   { match: /^proj_cannon$/, width: 48, trim: true, needsAlpha: true },
@@ -104,6 +115,7 @@ const TARGETS = [
   { match: /^ui_research_ready$/, width: 128, trim: true, needsAlpha: true }, // book over the RV Lab: research ready
   { match: /^ui_beat_ready$/, width: 128, trim: true, needsAlpha: true },     // over DJ Babyface: Drop the Beat ready
   { match: /^ui_aegis_ready$/, width: 192, trim: true, needsAlpha: true },    // v0.12: the Locklair Mage's Arcane Aegis (AegisIcon.js draws a stand-in until it exists)
+  { match: /^ui_merge_arrow$/, width: 128, fit: 'box', trim: true, needsAlpha: true }, // v0.16: the green arrow bobbing over a merge partner
   { match: /^ui_merge_gear$/, width: 128, trim: true, needsAlpha: true },     // v0.8: the badge over merged defenses
   { match: /^ui_ability_[a-z_]+$/, width: 192, fit: 'box', trim: true, needsAlpha: true }, // v0.8.5: merged ability icons (MergeIcons.js)
   { match: /^ui_enemy_ability_[a-z]+$/, width: 192, fit: 'box', trim: true, needsAlpha: true }, // v0.15.8: special enemies' ability icons (How to Play; optional: until one exists the enemy's picture stands in)
@@ -111,6 +123,7 @@ const TARGETS = [
   { match: /^ui_stat_[a-z_]+$/, width: 96, fit: 'box', trim: true, needsAlpha: true },     // v0.15: icons beside the upgrade / merge windows' stat bars (shown about 38 px)
   { match: /^ui_showcase_tile$/, width: 512, trim: true, needsAlpha: true },  // v0.15: the grass block under the picture in the upgrade / merge windows (shown 276 px wide)
   { match: /^ui_feast_ready$/, width: 192, trim: true, needsAlpha: true },    // the Brisket Feast HUD button / ready icon
+  { match: /^ui_bell_ready$/, width: 192, trim: true, needsAlpha: true },     // v0.16: over the Village Bell while Ring the Bell is ready
   { match: /^ui_encore_ready$/, width: 192, trim: true, needsAlpha: true },   // v0.8.2: the Hatsune Queen's Encore Cloak icon (a cloak)
   { match: /^ui_hero_crown$/, width: 128, trim: true, needsAlpha: true },     // the hero level crown beside his health bar
   { match: /^guide_portrait$/, width: 256, trim: true, needsAlpha: true },

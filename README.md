@@ -135,6 +135,32 @@ Every asset file is named after the texture or sound key the code uses. Drop a f
 | `music_<name>.mp3` | Looping music | `music_village.mp3` |
 | `sfx_<name>.mp3` | Sound effect (full list in [src/assetKeys.js](src/assetKeys.js)) | `sfx_wave_clear.mp3` |
 
+### Icon style (ability, ready and button icons)
+
+Every icon the game shows in a gold ability box or floating over a building (merged defenses' `ui_ability_*`, enemies'
+`ui_enemy_ability_*`, the heroes' and buildings' ready icons such as `ui_feast_ready` / `ui_beat_ready`, and button
+icons) is generated from a prompt in one fixed style, so new icons always match the old ones:
+
+- **Minimal subject:** one object that stands for the ability, plus at most one simple accent (a swirl, a glow, a ring,
+  a pair of sound arcs). No scenes, no second object, no crowd of sparkles or flying debris.
+- **One or two colors** named at the end ("Gold and bronze.").
+- **One or two short sentences**, then the shared style line below, copied exactly.
+- Saved as a transparent PNG named by its key, installed with `npm run prepare-art`; until it exists the game shows a
+  stand-in (the enemy's or building's own picture in the icon frame).
+
+Shared style line (append to every icon prompt, unchanged):
+
+> Game ability icon in a polished mobile strategy game style. One bold object filling the frame, chunky cartoon shapes,
+> thick dark outlines, glossy highlights and soft shading, saturated colors, small motion streaks or sparkles for
+> energy. Transparent background, no frame, no border, no circle, no text, no letters, no numbers. Square 1024x1024,
+> centered, readable at 48 px.
+
+Example: "A golden bell tilted mid-swing, with two curved sound-wave arcs on each side. Gold." The prompt files are
+[docs/phase3/team/enemy-ability-icon-prompts.md](docs/phase3/team/enemy-ability-icon-prompts.md),
+[docs/phase3/team/hero-ability-icon-prompts.md](docs/phase3/team/hero-ability-icon-prompts.md) and
+[docs/design/v0.16.0-icon-prompts.md](docs/design/v0.16.0-icon-prompts.md); add new prompts in the same format (the
+shared style line, a table, then one numbered prompt per icon with its file name).
+
 Building types in code are `townHall`, `mine`, `storage`, `cannon`, `archer`, `mortar`, `wizard`, `firework`, `wall`. Players see these names (from `name` in [src/config.js](src/config.js)):
 
 | In-game name | Code type |

@@ -246,6 +246,29 @@ v0.15.9 drops (Brady's icons; moved straight into `art-source/ui/`, so no copy i
 | `ui_enemy_ability_<kind>.png` (16: babycar, balloon, bicus, bombo, breaker, frigo, grimace, lirili, patapim, pork, quandale, skeleton, thief, toilet, vaca, yahu) | `art-source/ui/ui_enemy_ability_<kind>.png` (the special enemies' ability icons, How to Play) |
 | `ui_feast_ready.png`, `ui_encore_ready.png`, `ui_aegis_ready.png`, `ui_beat_ready.png` | the same names in `art-source/ui/`, replacing the old hero and DJ icons (the old ones are only in git history) |
 
+v0.16 drops (Fixes and Features List 7, installed 2026-12-04; kept here as the originals):
+
+| Dropped file | Installed as |
+| --- | --- |
+| `ui_enemy_ability_ballerina.png`, `ui_enemy_ability_bobrini.png` | `art-source/ui/` (same names): the Pirouette and Coconut Water ability icons |
+| `ui_ability_spin_up.png`, `ui_ability_ring_bell.png` | `art-source/ui/` (same names): the Barrage Bastion's Spin-Up icon and the Village Bell's Ring the Bell button icon |
+| `ui_bell_ready.png` | `art-source/ui/ui_bell_ready.png`: floats over the Village Bell while Ring the Bell is ready |
+| `ballerina cappuccina idle pose.png`, `... attack pose.png`, `... spin ability pose.png`, `... death pose.png` | `art-source/enemies/enemy_ballerina.png`, `enemy_ballerina_attack.png`, `enemy_ballerina_spin.png` (her Pirouette pose; a soft brown swirl haze fills its whole canvas), `enemy_ballerina_death.png` |
+| `Ballerina Cappuchina Woosh.mp3` | `art-source/audio/sfx_ballerina_spin.mp3` (her Pirouette spin) |
+| `Fruli Frula Idle Image.png`, `Fruli Frula Attack pose.png`, `Fruli Frula Death Pose.png` | `art-source/enemies/enemy_fruli.png`, `enemy_fruli_attack.png`, `enemy_fruli_death.png` |
+| `Glorbo Fruttodrillo Idle Pose.png`, `Glorbo Futtodrillo Enemy attack pose.png`, `Glorbo Fruttodrillo enemy death pose.png` | `art-source/enemies/enemy_glurbo.png`, `enemy_glurbo_attack.png`, `enemy_glurbo_death.png` (Glurbo Fruttodrillo; the file names' spelling is Brady's) |
+| `Bobrini Cocosini idle pose.png`, `Bobrini Cocosini Attack pose.png`, `Bobrini Cocosini death pose.png` | `art-source/enemies/enemy_bobrini.png`, `enemy_bobrini_attack.png`, `enemy_bobrini_death.png` |
+| `Village Bell Level 0(Ruined Image).png` | `art-source/buildings/bld_bell_lv0.png` (the starting ruin, named like the Village Hall's `bld_townHall_lv0`) |
+| `Village Bell level 1 image.png`, `Village Bell Level 2 Image.png` ... `Level 5 Image.png` | `art-source/buildings/bld_bell_lv1.png` ... `lv5.png` (one picture per level) |
+| `Bell Swung Level 1.png` ... `Bell Swung Level 5.png` | `art-source/buildings/bld_bell_lv1_swung.png` ... `lv5_swung.png` (the ringing bell) |
+| `Bell Rung Sound.mp3` | `art-source/audio/sfx_bell_ring.mp3` |
+| `Tree.png`, `Tree Grove(group) Image.png`, `Firefly Group Decor for Nightime.png` | `art-source/decor/deco_tree.png`, `deco_grove.png`, `deco_fireflies.png` |
+| `Tree Removed Sound.mp3` | `art-source/audio/sfx_tree_removed.mp3` |
+| `Down Facing Green Arrow UI.png` | `art-source/ui/ui_merge_arrow.png` (the arrow over a merge partner) |
+| `Multiturret Attack Sound(per projectile).mp3` | `art-source/audio/sfx_multiturret_fire.mp3` (once per cannonball) |
+| `Multi_Turret and merged multiturret assets.zip` (left in Brady's Downloads, not copied here): `Multi_Turret_level_{1..5}_{left,right,left_back,right_back}.png` | `art-source/buildings/bld_multiTurret_lv{1..5}_dl / _dr / _ul / _ur.png` (left = dl, right = dr, left_back = ul, right_back = ur, as the Cannon's facings), plus the plain `bld_multiTurret_lv{1..5}.png` (a copy of `_dl`, for the shop) |
+| the same zip's `Multi_Turret_Merged_{left,right,left_back,right_back}.png` | `art-source/buildings/bld_multiTurret_merged_dl / _dr / _ul / _ur.png` (the Barrage Bastion; no plain copy, like `bld_cannon_merged_*`) |
+
 Cleanup on 2026-11-29: the drops still lying in the repo root, all already installed or used, were moved to `root/`:
 
 | Dropped file(s) | Where it lives now |
