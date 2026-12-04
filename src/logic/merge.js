@@ -24,6 +24,7 @@ import { isWaveActive, emit } from './util.js';
 import { shortText } from './upgradePreview.js';
 import { distance } from './iso.js';
 import { footprintCenter } from './grid.js';
+import { volleyStats } from './multiTurret.js';
 
 /** The types that can merge (CONFIG.merges keys), in config order. */
 /** A type's name for "another Level 5 Diddypult": without a leading "The" (The Diddypult). */
@@ -153,15 +154,17 @@ export function fightStats(b) {
     const dps = (lvl.dps || 0) * towerDamageMult(b);
     return { hp: maxHp(b), damage: dps, shots: 1, interval: 1, range: towerRange(b), dps, perSecond: true };
   }
-  const shots = m && m.triple ? m.triple.shells : 1;
+  // A MultiTurret's volley (multiTurret.js): its balls are its shots (`volley`: the window says "per volley").
+  const volley = !!typeConfig(b.type).volley;
+  const shots = m && m.triple ? m.triple.shells : volley ? volleyStats(b).balls : 1;
   const perShot = (lvl.damage || 0) * towerDamageMult(b) * (m ? m.fireIntervalMult || 1 : 1) * (m && m.triple ? m.triple.shellMult : 1);
   const interval = towerFireInterval(b);
-  return { hp: maxHp(b), damage: perShot, shots, interval, range: towerRange(b), dps: (perShot * shots) / interval };
+  return { hp: maxHp(b), damage: perShot, shots, interval, range: towerRange(b), dps: (perShot * shots) / interval, ...(volley ? { volley } : {}) };
 }
 
 /** Preview for the confirm dialog: { a, b, merged } fight stats (the merged one as it would be, with today's Mastery). */
 export function mergePreview(state, b, other) {
-  const merged = { ...b, merged: true, mastery: masteryLevel(state, b.type), _aura: null, djBoostT: 0, spellRageT: 0, frigoSlow: 0 };
+  const merged = { ...b, merged: true, mastery: masteryLevel(state, b.type), _aura: null, djBoostT: 0, spellRageT: 0, frigoSlow: 0, spin: 0 }; // (Spin-Up not counted)
   return { a: fightStats(b), b: fightStats(other || b), merged: fightStats(merged), name: displayName(merged), config: mergeConfig(b.type) };
 }
 
