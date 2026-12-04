@@ -26,16 +26,21 @@ export const ENEMY_DESCRIPTIONS = {
   bombo: 'A jet-powered goose that breathes fire. It burns one building at a time, and the flames also scorch the buildings right next to it.',
   quandale: 'A fast striker who dashes at your buildings and lands a heavy, stunning hit: the building stops attacking for a moment. Walls stop his dash, so keep them up.',
   grimace: 'A huge, slow tank that leaves purple goo wherever he walks. Troops that walk through the goo get angrier: faster and stronger. When he falls he leaves a big puddle.',
-  thief: 'A smug man in a sharp suit who strolls in unseen until he hops a wall or hits a building. He goes straight for your money: Mines and Storages take 3x damage.'
+  thief: 'A smug man in a sharp suit who strolls in unseen until he hops a wall or hits a building. He goes straight for your money: Mines and Storages take 3x damage.',
+  // v0.16
+  ballerina: 'A fast, fragile dancer. Every few seconds she spins, and while she spins every single shot aimed at her misses. Splash, traps and spells still hit her.',
+  fruli: 'A small flyer that comes in packs of four to six and bites the nearest building. Weak alone; defenses that hit many flyers at once wipe out a pack.',
+  glurbo: 'A huge, slow crocodile that hits anything in front of it, walls included, for massive damage. Stall it with walls and burn it down from range.',
+  bobrini: 'A capybara in a coconut. Each time it attacks it splashes coconut water that heals every enemy around it, itself too. Take it out first.'
 };
 
 // The Enemies tab's categories (v0.6: too many enemies for one row of chips; v0.7 added Summoned). Every enemy is in exactly one; the
 // How to Play browser walks them in this order (arrow keys and the card's arrows go on into the next category).
 export const ENEMY_CATEGORIES = [
-  { key: 'ground', label: 'Ground', kinds: ['grunt', 'slinger', 'shark', 'thief', 'bicus', 'frigo', 'quandale'] },
-  { key: 'air', label: 'Air', kinds: ['bomber', 'balloon', 'vaca', 'bombo'] },
-  { key: 'tanks', label: 'Tanks & Bosses', kinds: ['tank', 'lirili', 'patapim', 'grimace', 'babycar'] },
-  { key: 'special', label: 'Special', kinds: ['breaker', 'toilet', 'pork', 'skeleton', 'yahu'] },
+  { key: 'ground', label: 'Ground', kinds: ['grunt', 'slinger', 'shark', 'thief', 'ballerina', 'bicus', 'frigo', 'quandale'] },
+  { key: 'air', label: 'Air', kinds: ['bomber', 'fruli', 'balloon', 'vaca', 'bombo'] },
+  { key: 'tanks', label: 'Tanks & Bosses', kinds: ['tank', 'lirili', 'patapim', 'grimace', 'glurbo', 'babycar'] },
+  { key: 'special', label: 'Special', kinds: ['breaker', 'toilet', 'pork', 'skeleton', 'bobrini', 'yahu'] },
   // v0.7: the troops other enemies bring with them (never in a wave's queue).
   { key: 'summoned', label: 'Summoned', kinds: ['neegy', 'bones', 'chimp'] }
 ];
@@ -64,8 +69,42 @@ export const ENEMY_ABILITIES = {
   frigo: { name: 'Freezing Aura', text: (c) => `Defenses and the Brisket King within ${c.chillAura.radius} tiles attack ${c.chillAura.slowPct}% slower.` },
   bombo: { name: 'Fire Breath', text: (c) => `Burns a building and deals ${c.breath.splashPct}% to the buildings next to it.` },
   quandale: { name: 'Stunning Dash', text: (c) => `Dashes at a building: a ${c.dash.impactMult}x hit and a ${c.dash.stunSeconds} s stun. Walls stop it.` },
-  grimace: { name: 'Rage Goo', text: (c) => `His goo makes troops ${pct(c.goo.speedMult)}% faster and ${pct(c.goo.damageMult)}% stronger; a big puddle when he falls.` }
+  grimace: { name: 'Rage Goo', text: (c) => `His goo makes troops ${pct(c.goo.speedMult)}% faster and ${pct(c.goo.damageMult)}% stronger; a big puddle when he falls.` },
+  // v0.16
+  ballerina: { name: 'Pirouette', text: (c) => `Every ${c.pirouette.every} s she spins for ${c.pirouette.seconds} s: single-target shots miss her; splash still hits.` },
+  bobrini: { name: 'Coconut Water', text: (c) => `Each attack heals all enemies within ${c.heal.radius} tiles, itself too, ${Math.round(c.heal.pct * 100)}% of max health.` }
 };
+
+// ---------- Debut wave and category (v0.16, for How to Play) ----------
+/**
+ * The wave an enemy first comes in: its fromWave; a starting troop the first wave of the first stage whose base wave
+ * has it (CONFIG.waves, rules.waveStages); Da Baby Car its rules.babyCar.fromWave; a troop other enemies bring (neegy,
+ * bones, chimp) the debut of the enemy that brings it. Null for an unknown kind.
+ */
+export function enemyDebutWave(kind) {
+  const c = CONFIG.enemies[kind];
+  if (!c) return null;
+  if (c.fromWave) return c.fromWave;
+  if (c.boss) return CONFIG.rules.babyCar.fromWave;
+  if (c.droppedBy) return enemyDebutWave(c.droppedBy);
+  const stage = CONFIG.waves.findIndex((w) => (w[kind] || 0) > 0);
+  return stage >= 0 ? CONFIG.rules.waveStages[stage] : null;
+}
+
+/**
+ * An enemy's How to Play category: 'spawned' (brought by another enemy: droppedBy), 'bosses' (Da Baby Car and every
+ * enemy of Space 10 or more), 'air', 'ranged', else 'ground'. Derived from the enemy's data, so a new enemy lands in
+ * the right one on its own.
+ */
+export function enemyCategory(kind) {
+  const c = CONFIG.enemies[kind];
+  if (!c) return null;
+  if (c.droppedBy) return 'spawned';
+  if (c.boss || (c.space || 0) >= 10) return 'bosses';
+  if (c.type === 'air') return 'air';
+  if (c.type === 'ranged') return 'ranged';
+  return 'ground';
+}
 
 /** An enemy's special ability for How to Play: { name, icon, text } (numbers from CONFIG), or null for a plain troop. */
 export function enemyAbility(kind) {

@@ -4,7 +4,7 @@ import {
   waveComposition, choosePaths, buildSpawnQueues, triggerWave, stepWaveSpawning, checkWaveCleared,
   enemiesLeft, nightWaveNumber, waveRamp, scaledWaveComposition, nextWaveComposition, nextWaveInfo,
   getWavePlan, wavePlanCounts, themesAt, waveThemeKey, themedComposition, themeInfo, nextDebut, legacyDebuted, bossWaveCars, babyCarCount, waveStage, debutKindsAt,
-  waveStrength, PATHS, skipCountdown, cancelCountdown, OFFSET_KINDS
+  waveStrength, PATHS, skipCountdown, cancelCountdown, waveSpace, stageCapacity, waveMix
 } from '../src/logic/waves.js';
 import { startTutorialWave } from '../src/logic/dayNight.js';
 import { TUTORIAL_NIGHT_STEP } from '../src/logic/tutorial.js';
@@ -12,35 +12,41 @@ import { ENEMY_KINDS } from '../src/logic/enemies.js';
 import { makeStateWithTownHall, seededRng } from './helpers.js';
 
 // The kinds that join the waves later (fromWave), all 0 in the first base waves.
-const LATE_ZERO = { toilet: 0, pork: 0, skeleton: 0, vaca: 0, yahu: 0, patapim: 0, lirili: 0, bicus: 0, frigo: 0, bombo: 0, quandale: 0, grimace: 0 };
+const LATE_ZERO = { toilet: 0, pork: 0, skeleton: 0, vaca: 0, yahu: 0, patapim: 0, lirili: 0, bicus: 0, frigo: 0, bombo: 0, quandale: 0, grimace: 0, ballerina: 0, fruli: 0, glurbo: 0, bobrini: 0 };
+// A composition with every kind (v0.16: waveComposition lists every kind, 0 when it's not in).
+const allKinds = (c) => ({ ...Object.fromEntries(ENEMY_KINDS.map((k) => [k, 0])), ...c });
 const w4 = CONFIG.waves[3];
 const w5 = CONFIG.waves[4];
 
 describe('waves.js', () => {
-  it('waves 1 to 5 match config (Village Hall 5 has a scripted base wave too)', () => {
+  it('stages 1 to 3 at their first wave are the scripted base waves (v0.16: their capacity is exactly their Space)', () => {
     expect(CONFIG.waves).toHaveLength(5);
-    for (let n = 1; n <= 3; n++) expect(waveComposition(n)).toEqual({ ...CONFIG.waves[n - 1], ...LATE_ZERO, spawnPaths: CONFIG.rules.entrancesByStage[n - 1] }); // (the late kinds join from VH4)
-    // From Village Hall 4 the v0.6 kinds join (John Pork first) and the regular troops make room for them.
+    for (let n = 1; n <= 3; n++) {
+      const { neegy, hpMultiplier, ...w } = CONFIG.waves[n - 1];
+      expect(waveComposition(n, 1)).toEqual(allKinds({ ...w, hpMultiplier, spawnPaths: CONFIG.rules.entrancesByStage[n - 1] }));
+      expect(waveSpace(waveComposition(n, 1))).toBe(stageCapacity(n));
+    }
+    // From stage 3 the later kinds join (Ballerina Cappuccina first) and the regular troops make room for them.
+    expect(waveComposition(3, 8).ballerina).toBe(CONFIG.enemies.ballerina.baseCount);
     expect(waveComposition(4).pork).toBe(CONFIG.enemies.pork.baseCount);
     expect(waveComposition(5).toilet).toBe(CONFIG.enemies.toilet.baseCount);
     for (const n of [4, 5]) {
       const c = waveComposition(n), w = CONFIG.waves[n - 1];
-      for (const k of ['breaker', 'balloon', 'neegy']) expect(c[k]).toBe(w[k]); // not in the offset pool
       for (const k of CONFIG.rules.lateKindPool) {
-        expect(c[k]).toBeLessThanOrEqual(w[k]);
+        expect(c[k]).toBeLessThanOrEqual(w[k] + 1);
         expect(c[k]).toBeGreaterThanOrEqual(Math.min(w[k], Math.floor(w[k] * (1 - CONFIG.rules.lateKindMaxCut))));
       }
     }
   });
 
-  it('the later enemies join at their own wave, not by Village Hall (v0.9.5: John Pork wave 10 ... Grimace Golem wave 48)', () => {
-    const from = { pork: 10, toilet: 14, bicus: 14, skeleton: 18, frigo: 18, vaca: 23, quandale: 23, yahu: 28, bombo: 28, lirili: 34, patapim: 40, grimace: 48 };
+  it('the later enemies join at their own wave, not by Village Hall (v0.16: Ballerina 8, Fruli 9, John Pork 11 ... Brr Brr Patapim 41, Grimace Golem 48)', () => {
+    const from = { ballerina: 8, fruli: 9, pork: 11, toilet: 14, bicus: 14, bobrini: 16, skeleton: 18, frigo: 18, vaca: 23, quandale: 23, yahu: 28, bombo: 28, glurbo: 31, lirili: 34, patapim: 41, grimace: 48 };
     const at = (n) => scaledWaveComposition(waveStage(n), n);
     for (const [k, n] of Object.entries(from)) {
       expect(CONFIG.enemies[k].fromWave).toBe(n);
       expect(at(n - 1)[k], `${k} before wave ${n}`).toBe(0);
       expect(at(n)[k], `${k} at wave ${n}`).toBeGreaterThan(0);
-      expect(waveComposition(waveStage(n))[k]).toBe(CONFIG.enemies[k].baseCount); // baseCount from its stage
+      expect(Math.abs(waveComposition(waveStage(n))[k] - CONFIG.enemies[k].baseCount)).toBeLessThanOrEqual(1); // about baseCount at its stage
     }
     // The same at any Village Hall: the hall no longer changes the waves.
     const a = makeStateWithTownHall({ wavesCleared: 29 }, 2), b = makeStateWithTownHall({ wavesCleared: 29 }, 12);
@@ -60,18 +66,12 @@ describe('waves.js', () => {
     expect(waveStage(500)).toBe(S.length);
   });
 
-  it('the offset keeps each hall wave strength close to what it was before the v0.6 enemies (within 20%)', () => {
-    const before = (n) => {
-      const saved = OFFSET_KINDS.map((k) => CONFIG.enemies[k].baseCount);
-      OFFSET_KINDS.forEach((k) => { CONFIG.enemies[k].baseCount = 0; });
-      const c = waveComposition(n);
-      OFFSET_KINDS.forEach((k, i) => { CONFIG.enemies[k].baseCount = saved[i]; });
-      return waveStrength(c);
-    };
-    for (let n = 1; n <= 10; n++) {
-      const now = waveStrength(waveComposition(n));
-      expect(now).toBeGreaterThanOrEqual(before(n));
-      expect(now / before(n)).toBeLessThan(1.2);
+  it('a later kind never makes a wave bigger: every stage holds its capacity, with or without the later kinds (v0.16)', () => {
+    const late = ENEMY_KINDS.filter((k) => CONFIG.enemies[k].fromWave);
+    for (let st = 1; st <= 15; st++) {
+      const full = waveComposition(st), none = waveComposition(st, 1);
+      for (const c of [full, none]) expect(Math.abs(waveSpace(c) / stageCapacity(st) - 1), `stage ${st}`).toBeLessThan(st <= 3 ? 0.08 : 0.05); // (counts are rounded)
+      for (const k of late) expect(none[k]).toBe(0);
     }
   });
 
@@ -90,12 +90,15 @@ describe('waves.js', () => {
     }
   });
 
-  it('wave 6 follows the endless formulas from the Village Hall 5 base', () => {
+  it('wave 6 follows the endless formulas from the Village Hall 5 base (its mix; the size is the stage capacity)', () => {
     const { endlessCountGrowth: cg, endlessHpGrowth: hg } = CONFIG.rules;
     const c = waveComposition(6);
-    for (const k of ENEMY_KINDS) if (!CONFIG.enemies[k].fromWave && !CONFIG.rules.lateKindPool.includes(k)) expect(c[k]).toBe(Math.round((w5[k] || 0) * cg));
-    for (const k of CONFIG.rules.lateKindPool) expect(c[k]).toBeLessThanOrEqual(Math.round((w5[k] || 0) * cg)); // (made room for the v0.6 kinds)
-    expect(c.toilet).toBe(Math.round(CONFIG.enemies.toilet.baseCount * cg)); // joined at Village Hall 5
+    const { shares } = waveMix(6);
+    // The kinds outside the pool keep their grown base Space; the pool made room for the later kinds.
+    const total = Object.values(shares).reduce((a, b) => a + b, 0);
+    expect(total).toBeCloseTo(1, 9);
+    expect(shares.breaker / shares.balloon).toBeCloseTo((Math.round(w5.breaker * cg) * 2) / (Math.round(w5.balloon * cg) * 6), 9);
+    expect(shares.toilet / shares.breaker).toBeCloseTo((Math.round(CONFIG.enemies.toilet.baseCount * cg) * 3) / (Math.round(w5.breaker * cg) * 2), 9); // joined at stage 5
     expect(c.hpMultiplier).toBe(Math.round(w5.hpMultiplier * hg * 100) / 100);
     expect(c.spawnPaths).toBe(4);
   });
@@ -232,9 +235,9 @@ describe('waves.js', () => {
   });
 
   it('the stage picks the base wave; with no ramp it is exactly that base (later kinds only from their wave)', () => {
-    for (let st = 1; st <= 3; st++) expect(scaledWaveComposition(st, 1)).toEqual({ ...CONFIG.waves[st - 1], babycar: 0, bones: 0, chimp: 0, ...LATE_ZERO, spawnPaths: CONFIG.rules.entrancesByStage[st - 1] }); // (no Da Baby Cars or late kinds in these base waves)
-    expect(scaledWaveComposition(4, 1)).toEqual({ ...waveComposition(4, 1), babycar: 0, bones: 0, chimp: 0 });
-    expect(scaledWaveComposition(4, 1).pork).toBe(0); // John Pork joins at wave 10
+    for (let st = 1; st <= 3; st++) expect(scaledWaveComposition(st, 1)).toEqual(allKinds({ ...CONFIG.waves[st - 1], neegy: 0, spawnPaths: CONFIG.rules.entrancesByStage[st - 1] })); // (no Da Baby Cars or late kinds in these base waves)
+    expect(scaledWaveComposition(4, 1)).toEqual(waveComposition(4, 1));
+    expect(scaledWaveComposition(4, 1).pork).toBe(0); // John Pork joins at wave 11
     expect(scaledWaveComposition(7, 1)).toEqual(waveComposition(7, 1));
     expect(scaledWaveComposition(16, 1)).toEqual(waveComposition(CONFIG.rules.waveStages.length, 1)); // capped
   });
@@ -345,7 +348,8 @@ describe('waves.js', () => {
         const normal = scaledWaveComposition(th, n);
         for (const key of ['debut:patapim', 'debut:frigo', 'debut:bicus', 'frozenFront', 'jungle', 'skyFire', 'boss']) {
           const c = themedComposition(normal, key);
-          for (const k of C.kinds) if (normal[k] > 0) expect(c[k]).toBeLessThanOrEqual(Math.max(Math.round(normal[k] * C.mult), normal[k] + C.extra));
+          const mult = key === 'boss' ? T.boss.capMult || C.mult : C.mult; // (v0.16: a Boss Wave's own cap)
+          for (const k of C.kinds) if (normal[k] > 0) expect(c[k]).toBeLessThanOrEqual(Math.max(Math.round(normal[k] * mult), normal[k] + C.extra));
           if (key.startsWith('debut:') && normal[key.slice(6)] > 0) expect(c[key.slice(6)]).toBeGreaterThan(normal[key.slice(6)]); // still the star
           expect(ratio(c, normal)).toBeGreaterThan(0.85);
           expect(ratio(c, normal)).toBeLessThan(1.3);

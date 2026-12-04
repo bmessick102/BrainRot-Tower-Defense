@@ -5,11 +5,11 @@ import { CONFIG } from '../src/config.js';
 import { IMAGE_FILES } from '../src/assetManifest.js';
 import { isDeferredImage } from '../src/assetPlan.js';
 
-const SPECIAL = ['thief', 'breaker', 'babycar', 'toilet', 'balloon', 'pork', 'skeleton', 'vaca', 'yahu', 'lirili', 'patapim', 'bicus', 'frigo', 'bombo', 'quandale', 'grimace'];
-const PLAIN = ['grunt', 'slinger', 'tank', 'bomber', 'shark', 'bones', 'neegy', 'chimp'];
+const SPECIAL = ['thief', 'breaker', 'babycar', 'toilet', 'balloon', 'pork', 'skeleton', 'vaca', 'yahu', 'lirili', 'patapim', 'bicus', 'frigo', 'bombo', 'quandale', 'grimace', 'ballerina', 'bobrini']; // (v0.16: + Pirouette, Coconut Water)
+const PLAIN = ['grunt', 'slinger', 'tank', 'bomber', 'shark', 'bones', 'neegy', 'chimp', 'fruli', 'glurbo'];
 
 describe('special enemy abilities (How to Play)', () => {
-  it('the 16 special enemies have one each, the 8 plain troops none, and every enemy is one or the other', () => {
+  it('the 18 special enemies have one each, the 10 plain troops none, and every enemy is one or the other', () => {
     expect(Object.keys(ENEMY_ABILITIES).sort()).toEqual([...SPECIAL].sort());
     for (const k of PLAIN) expect(enemyAbility(k)).toBe(null);
     expect([...SPECIAL, ...PLAIN].sort()).toEqual([...ENEMY_ORDER].sort());
