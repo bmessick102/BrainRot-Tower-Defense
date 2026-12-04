@@ -614,7 +614,7 @@ export class HowToPlayScene extends Phaser.Scene {
     const step = (d) => b.show((b.index + d + b.count) % b.count);
     const prev = new Button(this, card.x, midY, 44, 44, '', () => step(-1), { color: COLORS.buttonBlue, circle: true, icon: 'left' });
     const next = new Button(this, card.x + card.w, midY, 44, 44, '', () => step(1), { color: COLORS.buttonBlue, circle: true, icon: 'right' });
-    this.backBtn = new Button(this, LEFT + 130, VIEW.height - 82, 260, 58, '', () => this.backToGrid(), { color: COLORS.buttonBlue, fontSize: 20 });
+    this.backBtn = new Button(this, LEFT + 125, VIEW.height - 78, 250, 48, '', () => this.backToGrid(), { color: COLORS.buttonBlue, fontSize: 20 });
     this.page.add([prev, next, this.backBtn]);
     b.show(b.index, false);
   }
