@@ -83,7 +83,7 @@ const ENEMY_LAYOUT = {
 const CATEGORY_COLORS = { ground: COLORS.button, air: COLORS.buttonBlue, tanks: 0xb03a2e, special: 0x9b59d0, summoned: 0x23a99a };
 
 // Buildings in the order a player meets them: the base, economy, walls, then defenses and traps.
-const BUILDING_ORDER = ['townHall', 'mine', 'storage', 'house', 'shakeCollector', 'shakeStorage', 'rvlab', 'dj', 'fuelStation', 'wall', 'cannon', 'archer', 'mortar', 'wizard', 'firework', 'spear', 'ksi', 'flock', 'ra', 'catapult', 'mousetrap', 'altar', 'queenAltar', 'mageAltar'];
+const BUILDING_ORDER = ['townHall', 'mine', 'storage', 'house', 'shakeCollector', 'shakeStorage', 'rvlab', 'dj', 'fuelStation', 'wall', 'cannon', 'archer', 'mortar', 'wizard', 'firework', 'spear', 'multiTurret', 'ksi', 'flock', 'ra', 'catapult', 'mousetrap', 'altar', 'queenAltar', 'mageAltar'];
 
 const BUILDING_CATEGORIES = [
   { label: 'Economy', kinds: ['townHall', ...ECONOMY_TYPES, ...RESEARCH_TYPES, ...UTILITY_TYPES, ...SPELL_TYPES] },
@@ -268,15 +268,17 @@ function buildingStats(type) {
     const heat = cfg.stages.slice(1).map((s) => `x${s.mult} at ${s.after}s`).join(', ');
     out.push(fixed('Heats up', heat, 1, 0xffc93c));
   } else if (isDefense(type)) {
-    out.push(grow(type, type === 'catapult' ? 'Impact damage' : 'Damage', 'damage', 0xff6b3d));
+    out.push(grow(type, type === 'catapult' ? 'Impact damage' : cfg.volley ? 'Damage per ball' : 'Damage', 'damage', 0xff6b3d));
     if (type === 'catapult') out.push(grow(type, 'Pool damage / s', 'poolDps', 0xff4fa3));
     if (type === 'ksi') {
       const lo = levelStats(type, 1).slow, hi = levelStats(type, top).slow;
       out.push({ label: `Chill (${cfg.chill.seconds} s)`, value: `${Math.round(lo * 100)}% → ${Math.round(hi * 100)}% slower`, frac: lo / hi, growth: true, color: 0x8fd8ff });
     }
     out.push(fixed('Range', `${tiles(cfg.range)}${cfg.minRange ? ` (not within ${cfg.minRange})` : ''}`, cfg.range / 16, 0x3cb8ff));
-    out.push(fixed('Fires every', `${cfg.fireInterval} s`, 0.5 / cfg.fireInterval, 0xffc93c));
-    if (type !== 'catapult') out.push(fixed('Splash', cfg.splashRadius ? tiles(cfg.splashRadius) : 'None', (cfg.splashRadius || 0) / 1.5, 0xb36bff));
+    // The MultiTurret (v0.16): a volley of balls, light against huge enemies (instead of a splash row).
+    out.push(fixed('Fires every', `${cfg.fireInterval} s${cfg.volley ? ` (${cfg.volley.balls} balls)` : ''}`, 0.5 / cfg.fireInterval, 0xffc93c));
+    if (cfg.lightShot) out.push(fixed('Huge enemies', `${Math.round(cfg.lightShot.mult * 100)}% damage`, cfg.lightShot.mult, 0xb36bff));
+    else if (type !== 'catapult') out.push(fixed('Splash', cfg.splashRadius ? tiles(cfg.splashRadius) : 'None', (cfg.splashRadius || 0) / 1.5, 0xb36bff));
   }
   out.push(levels);
   if (type !== 'townHall' && out.length < 6) {

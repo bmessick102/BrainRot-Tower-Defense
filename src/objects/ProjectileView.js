@@ -10,11 +10,12 @@ import { attachFireballFx, attachRocketFx, attachFrostFx } from './Effects.js';
 // On-screen width in pixels for each projectile kind.
 const DISPLAY_WIDTH = {
   cannon: 14, archer: 34, mortar: 34, wizard: 34, firework: 28, catapult: 16, spear: 52, slinger: 18, bomb: 18, pellet: 8, boulder: 26, bomblet: 18,
-  ksi: 11, ksiBounce: 9, vaca: 24, missile: 30
+  ksi: 11, ksiBounce: 9, vaca: 24, missile: 30,
+  multiball: 9 // a MultiTurret's small cannonball (v0.16)
 };
 const MEGA_BALL_WIDTH = 40; // a Mega Cannon's cannonball (Rolling Thunder), nearly three times a cannonball
 // Other shots from merged defenses are drawn this much bigger than their kind's width (the Missile Silo's rockets).
-const MERGED_SCALE = { cannon: 2.6, firework: 1.8 };
+const MERGED_SCALE = { cannon: 2.6, firework: 1.8, multiball: 1.3 }; // (the Barrage Bastion's balls: a little bigger)
 const BOLT_WIDTH = 56;      // a Locklair Citadel's Ballista Bolt: a big arrow
 const BARREL_WIDTH = 34;    // a Diddy Trebuchet's giant barrel (Barrel Burst), about twice an oil jug
 const BARREL_SPIN = 0.07;   // radians per frame: it tumbles slowly through its lob
@@ -41,7 +42,7 @@ const SHURIKEN_SPIN = 0.35; // radians per frame the Slinger's shuriken turns in
 // The bomb picture's nose points left (180°): turn it so the nose leads the way down.
 const BOMB_NOSE_ANGLE = Math.PI;
 // Flight height in pixels for straight shots.
-const SHOT_HEIGHT = { cannon: 30, archer: 40, wizard: 44, firework: 52, slinger: 14, ksi: 44 };
+const SHOT_HEIGHT = { cannon: 30, archer: 40, wizard: 44, firework: 52, slinger: 14, ksi: 44, multiball: 30 };
 // Homing shots that still arc a little on the way (the KSI Tower's bottle is thrown, not shot).
 const HOMING_ARC = { ksi: 36 };
 // Big Yahu's missile drops from this high above the spot it lands on (px).
@@ -58,7 +59,7 @@ const LINE_LIFT = { boulder: 11, cannon: 20, spear: 30 };
 const MORTAR_LAUNCH = 40;
 const BOMBER_HEIGHT = 24;
 // Where each tower's shot leaves from: this share of the tower picture's height above its base.
-const MUZZLE = { cannon: 0.5, archer: 0.85, mortar: 0.6, wizard: 0.88, firework: 0.75, catapult: 0.62, spear: 0.7, ksi: 0.82 };
+const MUZZLE = { cannon: 0.5, archer: 0.85, mortar: 0.6, wizard: 0.88, firework: 0.75, catapult: 0.62, spear: 0.7, ksi: 0.82, multiball: 0.55 };
 // Where shots hit a building: this share of its picture's height above its base.
 const BUILDING_HIT = 0.45;
 const MIN_BLEND = 1; // tiles

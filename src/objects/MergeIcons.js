@@ -89,6 +89,15 @@ function drawSymbol(g, key, r) {
     g.lineStyle(Math.max(1, r * 0.06), 0xfff0c0, 1).lineBetween(-r * 0.26, r * 0.26, r * 0.58, -r * 0.58);
     g.lineStyle(Math.max(1.5, r * 0.08), INK, 1).strokeCircle(r * 0.06, -r * 0.06, r * 0.17).strokeCircle(r * 0.34, -r * 0.34, r * 0.17);
     g.fillStyle(INK, 1).fillTriangle(r * 0.62, -r * 0.82, r * 0.54, -r * 0.62, r * 0.7, -r * 0.62).fillTriangle(r * 0.82, -r * 0.62, r * 0.62, -r * 0.54, r * 0.62, -r * 0.7);
+  } else if (key === 'ui_ability_spin_up') {
+    // Four barrels in a ring (v0.16, the Barrage Bastion) with a curved arrow spinning around them.
+    for (const [x, y] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) {
+      g.fillStyle(INK, 1).fillCircle(r * x, r * y, r * 0.17);
+      g.fillStyle(0xffb040, 1).fillCircle(r * x, r * y, r * 0.08);
+    }
+    g.lineStyle(Math.max(2, r * 0.12), INK, 1).beginPath().arc(0, 0, r * 0.66, -Math.PI * 0.9, Math.PI * 0.45).strokePath();
+    const a = Math.PI * 0.45, tx = Math.cos(a) * r * 0.66, ty = Math.sin(a) * r * 0.66;
+    g.fillStyle(INK, 1).fillTriangle(tx - r * 0.26, ty - r * 0.02, tx + r * 0.08, ty - r * 0.2, tx + r * 0.02, ty + r * 0.2);
   } else {
     // A net: a circle crossed by a few lines.
     g.strokeCircle(0, 0, r * 0.55);

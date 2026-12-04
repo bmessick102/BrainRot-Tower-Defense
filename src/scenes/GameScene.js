@@ -49,6 +49,7 @@ import { WaveMarkers } from '../objects/WaveMarkers.js';
 import { SpawnFog } from '../objects/SpawnFog.js';
 import { checkCast, checkCastSpot, spellStats } from '../logic/spells.js';
 import { checkMerge } from '../logic/merge.js';
+import { MERGE_TILE, MERGE_ARROW, mergeArrowPose, mergeArrowDiff } from '../logic/mergeHighlight.js';
 import { NetFx } from '../objects/NetFx.js';
 import { WallFx } from '../objects/WallFx.js';
 import { HarpoonFx } from '../objects/HarpoonFx.js';
@@ -471,8 +472,8 @@ export class GameScene extends Phaser.Scene {
 
   // ---------- merging (src/logic/merge.js): Merge in the panel, then tap the second copy on the map ----------
   /**
-   * Start picking the copy to merge `id` with: every other max-level, unmerged copy of its type glows gold (BuildingView
-   * reads scene.mergeTargets) over a pulsing gold tile, and UIScene shows "Tap another Level 10 Cannon to merge" with
+   * Start picking the copy to merge `id` with: every other max-level, unmerged copy of its type pulses green (BuildingView
+   * reads scene.mergeTargets) over a pulsing green tile, with a bobbing arrow over it (v0.16; gold before), and UIScene shows "Tap another Level 10 Cannon to merge" with
    * Cancel. Tapping one completes the confirmed merge. Cancel, Esc or a right click stop before any purchase.
    */
   beginMergePick(id) {
@@ -494,10 +495,41 @@ export class GameScene extends Phaser.Scene {
     this.mergePick = null;
     this.mergeTargets = null;
     if (this.mergeGfx) this.mergeGfx.clear();
+    this.clearMergeArrows();
     this.gs.emit('mergePickChanged', { active: false });
   }
 
-  /** Every frame while picking: the partners' gold tiles pulse; it ends by itself if the merge can't happen any more. */
+  /** Remove the arrows over the merge partners (picking ended). */
+  clearMergeArrows() {
+    if (!this.mergeArrows) return;
+    for (const a of this.mergeArrows.values()) a.destroy();
+    this.mergeArrows.clear();
+  }
+
+  /**
+   * v0.16: an arrow (ui_merge_arrow) floats over each partner, bobbing and pulsing (logic/mergeHighlight.js), its tip
+   * MERGE_ARROW.above px over the picture's top; over the buildings (the map overlay depth), under every window.
+   */
+  updateMergeArrows(time, partners) {
+    if (!this.mergeArrows) this.mergeArrows = new Map();
+    const arrows = this.mergeArrows;
+    const diff = mergeArrowDiff(arrows.keys(), partners.map((b) => b.id));
+    for (const id of diff.remove) { arrows.get(id).destroy(); arrows.delete(id); }
+    if (!this.textures.exists(MERGE_ARROW.key)) return;
+    for (const id of diff.add) {
+      const a = this.add.image(0, 0, MERGE_ARROW.key).setOrigin(0.5, 1).setDepth(5000);
+      arrows.set(id, a.setScale(MERGE_ARROW.width / a.frame.width));
+    }
+    const pose = mergeArrowPose(time);
+    for (const [id, a] of arrows) {
+      const v = this.views.buildings.get(id), s = v && v.sprite;
+      if (!s) { a.setVisible(false); continue; }
+      const top = s.y - s.originY * s.displayHeight;
+      a.setVisible(true).setPosition(s.x, top - MERGE_ARROW.above + pose.dy).setAlpha(pose.alpha);
+    }
+  }
+
+  /** Every frame while picking: the partners' green tiles pulse (v0.16; gold before); it ends by itself if the merge can't happen any more. */
   updateMergePick(time) {
     const pick = this.mergePick;
     if (!pick) return;
@@ -511,9 +543,10 @@ export class GameScene extends Phaser.Scene {
     for (const b of c.candidates) {
       const w = fpW(b), h = fpH(b), grow = 0.12 * k;
       const pts = [gridToScreen(b.col - grow, b.row - grow), gridToScreen(b.col + w + grow, b.row - grow), gridToScreen(b.col + w + grow, b.row + h + grow), gridToScreen(b.col - grow, b.row + h + grow)];
-      g.fillStyle(0xffc83a, 0.25 + 0.2 * k).fillPoints(pts, true);
-      g.lineStyle(3, 0xffe9a0, 0.7 + 0.3 * k).strokePoints(pts, true);
+      g.fillStyle(MERGE_TILE.fill, 0.25 + 0.2 * k).fillPoints(pts, true);
+      g.lineStyle(3, MERGE_TILE.line, 0.7 + 0.3 * k).strokePoints(pts, true);
     }
+    this.updateMergeArrows(time, c.candidates);
   }
 
   /** A tap on a glowing partner purchases the merge after rechecking both defenses and currencies. */
@@ -1888,7 +1921,9 @@ export class GameScene extends Phaser.Scene {
       this.tweens.add({ targets: puff, scale: 0.55, alpha: 0, duration: 360, ease: 'Cubic.easeOut', onComplete: () => puff.destroy() });
     });
     on('projectileFired', (d) => {
-      playSfx(this, d.kind === 'spear' ? SFX.spearFire[Math.floor(Math.random() * SFX.spearFire.length)] : FIRE_SFX[d.kind]);
+      // A MultiTurret ball (0.15 s apart, less at 2x/4x): a clip, so playSfx's same-sound gap doesn't swallow balls.
+      if (d.kind === 'multiball') playSfxClip(this, SFX.multiTurretFire, { minGapMs: 0, maxAtOnce: 4 });
+      else playSfx(this, d.kind === 'spear' ? SFX.spearFire[Math.floor(Math.random() * SFX.spearFire.length)] : FIRE_SFX[d.kind]);
       // Mortar: launch boom -> whistle through the air (ending as it lands) -> impact (on 'splash').
       if (d.kind === 'mortar') playSfxEndingIn(this, SFX.mortarTravel, CONFIG.projectiles.mortar.flightTime);
       // Gandolf says one of his lines as he throws (never over a line that's still playing).

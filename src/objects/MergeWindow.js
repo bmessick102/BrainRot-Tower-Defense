@@ -20,7 +20,8 @@ const tenth = (n) => Number(n.toFixed(1)).toLocaleString('en-US');
 
 /** The damage bar: total damage per volley (a Triple Mortar's three shells, a Mothership's zaps), per second for a beam. */
 function damageRow(a, merged) {
-  const label = merged.perSecond ? 'Damage per second' : merged.shots > 1 ? `Damage (${merged.shots} at once)` : 'Damage';
+  const label = merged.perSecond ? 'Damage per second' : merged.volley ? `Damage per volley (${merged.shots} balls)` // the MultiTurret (v0.16)
+    : merged.shots > 1 ? `Damage (${merged.shots} at once)` : 'Damage';
   const value = a.damage * a.shots, next = merged.damage * merged.shots;
   return { label, icon: 'damage', value, next, max: next, fmt: round };
 }
