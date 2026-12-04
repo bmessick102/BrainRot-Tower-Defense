@@ -191,7 +191,7 @@ describe('saves from every old version load', () => {
     expect(loads(v3).buildings.find((b) => b.type === 'wall').level).toBe(5);
     const v2 = bare(gs, 2);
     v2.buildings = v2.buildings.filter((b) => b.type !== 'wall'); // (3-tile walls: see version 1)
-    expect(loads(v2).buildings.length).toBe(2);
+    expect(loads(v2).buildings.filter((b) => b.type !== 'bell').length).toBe(2); // (+ the Village Bell's ruin, v0.16)
   });
 
   it('version 4: research bought per building', () => {

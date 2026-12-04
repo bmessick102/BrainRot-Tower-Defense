@@ -6,8 +6,10 @@
 // draft = { pos: { [id]: { col, row, orient, w, h } }, stored: [id, ...] }
 //   pos     every building's draft spot (stored buildings keep their last one, unused)
 //   stored  ids in the hotbar, in the order they went in
-import { BUILDING_TYPES, footprintDims, planSwap } from './buildings.js';
-import { canPlaceRect, isRectOnGrass, fpW, fpH } from './grid.js';
+import { BUILDING_TYPES, footprintDims, planSwap, isBellRuin } from './buildings.js';
+import { canPlaceRect, isRectOnGrass, footprintsOverlap, fpW, fpH } from './grid.js';
+import { withDecor, decorBlockers } from './decor.js';
+// (v0.16: trees and groves block every spot, withDecor; the Village Bell's ruin can't be picked up, only Shift moves it.)
 
 const spotOf = (b) => ({ col: b.col, row: b.row, orient: b.orient, w: fpW(b), h: fpH(b) });
 
@@ -35,7 +37,8 @@ export function readLayoutDraft(state) {
       draft.pos[b.id] = { col: p.col, row: p.row, orient: b.type === 'wall' ? p.orient : undefined, ...footprintDims(b.type, p.orient) };
     }
     const buildings = draftBuildings(state, draft);
-    if (buildings.some((b) => !canPlaceRect(buildings.filter((o) => o.id !== b.id), b.col, b.row, fpW(b), fpH(b)).ok)) return base;
+    if (stored.some((id) => isBellRuin(state.buildings.find((b) => b.id === id)))) return base;
+    if (buildings.some((b) => !canPlaceRect(withDecor(state, buildings.filter((o) => o.id !== b.id)), b.col, b.row, fpW(b), fpH(b)).ok)) return base;
     return draft;
   } catch {
     return base;
@@ -80,9 +83,9 @@ export function storeBuilding(draft, id) {
   if (draft.pos[id] && !isStored(draft, id)) draft.stored.push(id);
 }
 
-/** Remove All: every building goes to the hotbar. */
+/** Remove All: every building goes to the hotbar (not the Village Bell's ruin: it stays put). */
 export function storeAll(state, draft) {
-  for (const b of state.buildings) storeBuilding(draft, b.id);
+  for (const b of state.buildings) if (!isBellRuin(b)) storeBuilding(draft, b.id);
 }
 
 /**
@@ -92,7 +95,8 @@ export function storeAll(state, draft) {
 export function checkDraftPlacement(state, draft, id, col, row, orient = null) {
   const b = state.buildings.find((x) => x.id === id);
   if (!b) return { ok: false, reason: 'Missing', swap: null };
-  const others = draftBuildings(state, draft).filter((x) => x.id !== id);
+  if (isBellRuin(b)) return { ok: false, reason: 'Rebuild it first', swap: null };
+  const others = withDecor(state, draftBuildings(state, draft).filter((x) => x.id !== id));
   const o = b.type === 'wall' ? (orient || draft.pos[id].orient || b.orient) : undefined;
   const { w, h } = footprintDims(b.type, o);
   const spot = canPlaceRect(others, col, row, w, h);
@@ -157,6 +161,10 @@ export function shiftLayout(state, draft, dc, dr) {
   if (!placed.every((b) => isRectOnGrass(b.col + dc, b.row + dr, fpW(b), fpH(b)))) {
     return { ok: false, reason: "Can't shift that way: something would leave the grass" };
   }
+  const trees = decorBlockers(state.decor);
+  if (placed.some((b) => trees.some((t) => footprintsOverlap({ col: b.col + dc, row: b.row + dr, w: fpW(b), h: fpH(b) }, t)))) {
+    return { ok: false, reason: 'Clear the tree first' };
+  }
   for (const b of placed) {
     const p = draft.pos[b.id];
     draft.pos[b.id] = { ...p, col: p.col + dc, row: p.row + dr };
@@ -188,7 +196,7 @@ export function checkLayout(state, draft) {
   if (draft.stored.length) return { ok: false, reason: `Place every building first (${draft.stored.length} left)` };
   const placed = draftBuildings(state, draft);
   for (const b of placed) {
-    const spot = canPlaceRect(placed.filter((x) => x.id !== b.id), b.col, b.row, fpW(b), fpH(b));
+    const spot = canPlaceRect(withDecor(state, placed.filter((x) => x.id !== b.id)), b.col, b.row, fpW(b), fpH(b));
     if (!spot.ok) return { ok: false, reason: spot.reason };
   }
   return { ok: true, reason: '' };
@@ -249,7 +257,7 @@ export function wallRun(state, draft, id) {
  */
 export function checkGroupMove(state, draft, ids, dc, dr) {
   const moving = new Set(ids);
-  const others = draftBuildings(state, draft).filter((b) => !moving.has(b.id));
+  const others = withDecor(state, draftBuildings(state, draft).filter((b) => !moving.has(b.id)));
   for (const id of ids) {
     const p = draft.pos[id];
     if (!p || isStored(draft, id)) return { ok: false, reason: 'Missing' };

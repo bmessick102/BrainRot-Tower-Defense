@@ -10,7 +10,8 @@ import { session } from '../net/account.js';
 import { AchievementTracker } from '../net/AchievementTracker.js';
 import { gridToScreen, screenToGrid, rangeEllipse } from '../logic/iso.js';
 import { canPlaceRect, footprintCenter, fpW, fpH, rectTiles } from '../logic/grid.js';
-import { checkBuy, footprintDims, isDefense, typeConfig, defenseRange, wallLevel } from '../logic/buildings.js';
+import { checkBuy, footprintDims, isDefense, typeConfig, defenseRange, wallLevel, isBellRuin } from '../logic/buildings.js';
+import { withDecor } from '../logic/decor.js';
 import { readLayoutDraft, writeLayoutDraft, draftBuildings, layoutChanged, isStored, storeAll, storeBuilding, hotbarGroups, checkDraftPlacement, placeInDraft, shiftLayout, wallRun, checkGroupMove, moveGroupInDraft, wallStrokeTiles, placeWallStroke } from '../logic/layout.js';
 import { tutorialAllows } from '../logic/tutorial.js';
 import { isWaveActive, isWaveInProgress, clamp } from '../logic/util.js';
@@ -831,7 +832,7 @@ export class GameScene extends Phaser.Scene {
         for (let dc = -rad; dc <= rad; dc++) {
           for (let dr = -rad; dr <= rad; dr++) {
             if (Math.max(Math.abs(dc), Math.abs(dr)) !== rad) continue;
-            if (canPlaceRect(this.gs.buildings, c0 + dc, r0 + dr, pl.w, pl.h).ok) { this.ghostToGrid(c0 + dc, r0 + dr); return; }
+            if (canPlaceRect(withDecor(this.gs), c0 + dc, r0 + dr, pl.w, pl.h).ok) { this.ghostToGrid(c0 + dc, r0 + dr); return; }
           }
         }
       }
@@ -988,6 +989,8 @@ export class GameScene extends Phaser.Scene {
     if (this.editMode) {
       // Edit mode: clicking a building picks it up to move; nothing else happens. With Select Row on, a wall
       // brings its whole straight run along.
+      // (The Village Bell's ruin can't be picked up: rebuild it first. Shift still moves it with the rest.)
+      if (b && isBellRuin(b)) { playSfx(this, SFX.invalid); this.gs.emit('layoutRejected', { reason: 'Rebuild the Village Bell first, then it can move' }); return; }
       if (b) { playSfx(this, SFX.buildingSelect); if (this.rowSelect && b.type === 'wall') this.beginRowMove(b.id); else this.beginMove(b.id); }
       return;
     }
@@ -1358,11 +1361,12 @@ export class GameScene extends Phaser.Scene {
       // Edit mode: checked against the draft layout. Dropped onto exactly one other building, the two
       // trade places: snap onto it and preview the swap.
       const check = checkDraftPlacement(this.gs, this.layout, pl.id, pl.col, pl.row, pl.orient);
-      spot = { ok: check.ok && !check.swap };
+      spot = { ok: check.ok && !check.swap, reason: check.reason };
       if (check.swap) { swap = check.swap; pl.col = swap.to.col; pl.row = swap.to.row; }
     } else {
-      spot = canPlaceRect(this.gs.buildings, pl.col, pl.row, pl.w, pl.h);
+      spot = canPlaceRect(withDecor(this.gs), pl.col, pl.row, pl.w, pl.h); // (v0.16: trees and groves block)
     }
+    pl.reason = spot.ok ? '' : spot.reason;
     this.showSwapPreview(swap);
     pl.valid = (spot.ok || !!swap) && (pl.mode === 'buy' ? checkBuy(this.gs, pl.type).ok : !isWaveActive(this.gs));
 
@@ -1443,7 +1447,11 @@ export class GameScene extends Phaser.Scene {
   confirmPlacement() {
     const pl = this.placement;
     if (!pl) return;
-    if (!pl.valid) { playSfx(this, SFX.invalid); return; }
+    if (!pl.valid) {
+      playSfx(this, SFX.invalid);
+      if (pl.reason === 'Clear the tree first') this.gs.emit('layoutRejected', { reason: 'Clear the tree first: tap it and remove it' }); // v0.16
+      return;
+    }
     if (pl.mode === 'row' && this.layout) {
       if (!moveGroupInDraft(this.gs, this.layout, pl.ids, pl.col - pl.base.col, pl.row - pl.base.row).ok) { playSfx(this, SFX.invalid); return; }
       this.playEditWallSound();

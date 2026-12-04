@@ -9,7 +9,7 @@ import { CONFIG } from '../config.js';
 import { MAP } from '../mapTiles.js';
 import { canPlaceRect } from '../logic/grid.js';
 import {
-  checkBuy, checkUpgrade, planSwap, checkWallUpgrade, wallLevel, createBuilding, applyLevelUp, buildCost, footprintDims, getTownHall, townHallLevel, DEFENSE_TYPES
+  checkBuy, checkUpgrade, planSwap, checkWallUpgrade, wallLevel, createBuilding, applyLevelUp, buildCost, footprintDims, getTownHall, townHallLevel, DEFENSE_TYPES, isBellRuin
 } from '../logic/buildings.js';
 import { getCapacity, spendGold, addGold, setGold, collectMine, mineCollectionAmount, mineShowsCoin, repairBuilding } from '../logic/economy.js';
 import { createIdleWave, skipCountdown, cancelCountdown, legacyDebuted } from '../logic/waves.js';
@@ -17,7 +17,9 @@ import { advanceTutorial, applyStarterBase, canSkipTutorial, tutorialAllows, TUT
 import { createClock, startTutorialWave, resumeClockOnLoad, startGrace, startNextWave } from '../logic/dayNight.js';
 import { simulate } from '../logic/simulate.js';
 import { deserializeGame, writeGame, SAVE_KEYS } from '../logic/save.js';
-import { newDecorSeed } from '../logic/decor.js';
+import { newDecorSeed, generateDecor, withDecor, checkRemoveDecor, decorKind, decorId } from '../logic/decor.js';
+import { newBellState, getBell, bellRuinSpot, ringBell, bellGuideEvent, skipBellGuide } from '../logic/bell.js';
+import { addResearchPoints } from '../logic/researchPoints.js';
 import { isWaveActive } from '../logic/util.js';
 import { applyLayout } from '../logic/layout.js';
 import { dropTheBeat } from '../logic/dj.js';
@@ -78,11 +80,12 @@ export class GameState {
   emit(name, data) {
     for (const l of [...(this.listeners.get(name) || [])]) l.fn.call(l.ctx, data);
     if (name !== 'tipsChanged' && name !== 'fuelGuideChanged') fuelGuideEvent(this, name, data || {}); // Fuel Station guide, before its tips
+    if (name !== 'tipsChanged' && name !== 'bellGuideChanged') bellGuideEvent(this, name, data || {}); // the Village Bell's guide (v0.16)
     if (name !== 'tipsChanged') tipEvent(this, name, data || {}); // first-time tips (tips.js)
     if (TUTORIAL_EVENTS.includes(name)) this.tutorialEvent(name, data || {});
     if (LAB_GUIDE_EVENTS.includes(name)) advanceLabGuide(this, name, data || {});
     if (name === 'townHallUpgraded') startLabGuideIfDue(this); // Village Hall 4 unlocks the RV Lab
-    if (name === 'labGuideChanged' || name === 'fuelGuideChanged') this.save();
+    if (name === 'labGuideChanged' || name === 'fuelGuideChanged' || name === 'bellGuideChanged') this.save();
     if (name === 'waveStarted') heroesWaveStarted(this);
     if (name === 'waveCleared') { heroesAfterWave(this); this.save(); } // the heroes nap before the save
     // Each night's wave: the checkpoint (for Retry) is the base as dusk falls.
@@ -115,6 +118,8 @@ export class GameState {
     this.activeSpells = [];      // spell zones in play during a wave (not saved)
     this.wallLevel = 1;          // every wall's level (Upgrade Walls raises them all; new walls start at it), saved
     this.decorSeed = newDecorSeed(); // where the village's grass tufts grow (decor.js; purely visual), saved
+    this.decor = [];             // v0.16: trees, groves and fireflies left in the village ({ kind, col, row }, decor.js), saved
+    this.bell = newBellState();  // v0.16: the Village Bell's ring (once per break, its boost's time left) and guide (bell.js), saved
     this.wave = createIdleWave();
     this.wavePlan = null;        // the next wave's spawn corners ({ number, paths }, waves.js), saved
     this.debuted = [];           // enemies whose debut wave this village has had (waves.js themed waves), saved
@@ -140,7 +145,18 @@ export class GameState {
     this.reset();
     const [c, r] = MAP.townHallAnchor;
     this.buildings.push(createBuilding(this, 'townHall', c, r, 0));
+    this.ensureBell(); // v0.16: the Village Bell's ruin, 2 tiles in front of the hall
+    this.decor = generateDecor(this.decorSeed, this.buildings, { nearHall: true }); // ...and the village's trees (decor.js)
     this.gold = Math.min(CONFIG.startingGold, getCapacity(this));
+  }
+
+  /** Every village has its Village Bell (v0.16): a level 0 ruin at its spot (bell.js bellRuinSpot) if it has none. */
+  ensureBell() {
+    if (getBell(this)) return;
+    const spot = bellRuinSpot(this.buildings, withDecor(this, []));
+    // (Its own id, 'bell' unless taken: one per village, and it never collides with the numbered ones.)
+    const id = this.buildings.some((b) => b.id === 'bell') ? null : 'bell';
+    if (spot) this.buildings.push(createBuilding(this, 'bell', spot.col, spot.row, 0, id));
   }
 
   /** Load from a validated save object. */
@@ -150,6 +166,8 @@ export class GameState {
     this.buildings = data.buildings;
     this.wallLevel = data.wallLevel; // (its walls are already brought to it)
     this.decorSeed = data.decorSeed ?? newDecorSeed(); // (an older save gets one now; it's saved with the village from then on)
+    this.bell = data.bell || newBellState();
+    this.decor = data.decor || []; // (save.js migrateV9 made an older village's)
     this.research = data.research;
     this.mastery = data.mastery || {};
     this.labGuideStep = data.labGuideStep;
@@ -168,6 +186,8 @@ export class GameState {
     // Saves from before the ruined hall: step 1 (rebuild the hall) is already done.
     if (!this.tutorialDone && this.tutorialStep === 1 && this.buildings.some((b) => b.type === 'townHall' && b.level >= 1)) this.tutorialStep = 2;
     this.nextId = data.nextId;
+    this.ensureBell(); // (a save that somehow has none gets its ruin)
+    if (!data.decor) this.decor = generateDecor(this.decorSeed, this.buildings);
     this.gold = Math.min(data.gold, getCapacity(this));
     // Villages already at Village Hall 4+ that haven't researched anything get the RV Lab guide now.
     startLabGuideIfDue(this);
@@ -238,6 +258,40 @@ export class GameState {
     return fuelGuideEvent(this, 'next');
   }
 
+  /** Ring the Village Bell (between waves, once per break; bell.js). Saved. */
+  ringBell() {
+    const r = ringBell(this);
+    if (r.ok) this.save();
+    return r;
+  }
+
+  /** The Bell guide's Next button (its last two steps). */
+  bellGuideNext() {
+    return bellGuideEvent(this, 'next');
+  }
+
+  /** The Bell guide's Skip button. */
+  skipBellGuide() {
+    return skipBellGuide(this);
+  }
+
+  /**
+   * Remove a tree or grove (v0.16, decor.js): pay its removeCost in Bitcoin, get its Shakes back; it's gone for good.
+   * Returns { ok, reason, shakes }.
+   */
+  removeDecor(id) {
+    const d = (this.decor || []).find((o) => decorId(o) === id);
+    const check = checkRemoveDecor(this, d);
+    if (!check.ok) return check;
+    spendGold(this, check.cost);
+    this.decor = this.decor.filter((o) => o !== d);
+    const shakes = addResearchPoints(this, check.shakes, 'decor');
+    this.emit('decorRemoved', { id, kind: d.kind, col: d.col, row: d.row, size: decorKind(d.kind).size, shakes });
+    this.emit('goldChanged', { gold: this.gold, capacity: this.capacity });
+    this.save();
+    return { ok: true, reason: '', shakes };
+  }
+
   /** The Fuel Station guide's Skip button. */
   skipFuelGuide() {
     return skipFuelGuide(this);
@@ -269,7 +323,7 @@ export class GameState {
     const buy = checkBuy(this, type);
     if (!buy.ok) return buy;
     const { w, h } = footprintDims(type, orient);
-    const spot = canPlaceRect(this.buildings, col, row, w, h);
+    const spot = canPlaceRect(withDecor(this), col, row, w, h); // (v0.16: trees and groves block)
     if (!spot.ok) return spot;
     spendGold(this, buildCost(type, this)); // a wall costs (and starts at) the village's wall level
     const b = createBuilding(this, type, col, row, type === 'wall' ? wallLevel(this) : 1, null, orient);
@@ -288,11 +342,12 @@ export class GameState {
     const b = this.getBuilding(id);
     if (!b) return { ok: false, reason: 'Missing' };
     if (isWaveActive(this)) return { ok: false, reason: 'Not during a wave' };
+    if (isBellRuin(b)) return { ok: false, reason: 'Rebuild it first' }; // (the Village Bell's ruin stays put)
     const newOrient = b.type === 'wall' ? (orient || b.orient) : undefined;
     const { w, h } = footprintDims(b.type, newOrient);
-    const spot = canPlaceRect(this.buildings, col, row, w, h, b.id);
+    const spot = canPlaceRect(withDecor(this), col, row, w, h, b.id);
     if (!spot.ok) {
-      const swap = planSwap(this.buildings, b, col, row, orient);
+      const swap = planSwap(withDecor(this), b, col, row, orient);
       if (!swap || !swap.ok) return swap || spot;
       const other = this.getBuilding(swap.otherId);
       Object.assign(b, swap.to);

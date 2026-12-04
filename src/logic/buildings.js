@@ -94,7 +94,7 @@ export function planSwap(buildings, mover, col, row, orient = null) {
   const dims = footprintDims(mover.type, newOrient);
   const dropped = { col, row, w: dims.w, h: dims.h };
   const hit = buildings.filter((b) => b.id !== mover.id && footprintsOverlap(dropped, b));
-  if (hit.length !== 1) return null;
+  if (hit.length !== 1 || hit[0].decor || isBellRuin(hit[0])) return null; // (a tree can't swap; the bell ruin can't move)
   const other = hit[0];
   const to = {
     col: Math.round(other.col + fpW(other) / 2 - dims.w / 2),
