@@ -352,6 +352,42 @@ export const CONFIG = {
       { cost: 70000, hp: 2930, townHall: 9, range: 6.5, gnomeBoostPct: 70, hypeNeeded: 24, beatSeconds: 10, beatPct: 100 }
     ]
   },
+  // The Village Bell (v0.16, src/logic/bell.js): a utility building, one per village, that every village starts with as a
+  // Level 0 ruin (enemies ignore it; it can't move until rebuilt). Rebuilding it is Level 1. Ring the Bell (between waves,
+  // once per break, recharged when a wave is cleared): Bitcoin Mines and Shake Collectors make ringBoost x as much for
+  // ringSeconds. In a wave, while an enemy is within pulseRadius tiles, every pulseEvery s a shockwave pushes enemies
+  // pushTiles straight away from it (big ones, Space >= bigSpace or Da Baby Car, bigShare as far). No damage.
+  // (The ruin's hp only fills the field: nothing can hit it.)
+  bell: {
+    name: "Village Bell",
+    size: 2,
+    unlockTownHall: 3,
+    ruinSpot: [25, 29],     // where every village's ruin stands (2 tiles in front of the starting Village Hall), else the nearest free spot
+    pushTiles: 1,           // how far a pulse pushes
+    bigShare: 0.25,         // big enemies go this share of it (0.25 tile)
+    bigSpace: 10,           // enemies with this much Space or more are big (CONFIG.enemies[kind].space)
+    bigKinds: ['lirili', 'patapim', 'grimace', 'glurbo', 'babycar'], // ...and these, whatever their Space
+    ruin: { hp: 1000 },
+    levels: [
+      { cost: 2000, hp: 1000, townHall: 3, ringBoost: 1.5, ringSeconds: 60, pulseEvery: 8, pulseRadius: 4 },
+      { cost: 10000, hp: 1250, townHall: 5, ringBoost: 1.75, ringSeconds: 60, pulseEvery: 8, pulseRadius: 4 },
+      { cost: 40000, hp: 1563, townHall: 8, ringBoost: 2.0, ringSeconds: 60, pulseEvery: 8, pulseRadius: 4 },
+      { cost: 120000, hp: 1953, townHall: 11, ringBoost: 2.25, ringSeconds: 60, pulseEvery: 8, pulseRadius: 4 },
+      { cost: 250000, hp: 2441, townHall: 14, ringBoost: 2.5, ringSeconds: 90, pulseEvery: 6, pulseRadius: 5 }
+    ]
+  },
+  // Decor (v0.16, src/logic/decor.js): trees, groves and fireflies scattered once per village from its decor seed, on free
+  // grass (not within entranceGap tiles of an entrance, nor, in a new village, hallGap tiles of the Village Hall's center).
+  // Trees and groves block building until removed (removeCost Bitcoin, `shakes` back); fireflies never block (hidden by day).
+  decor: {
+    entranceGap: 3,
+    hallGap: 6,
+    kinds: {
+      tree: { name: 'Tree', size: 1, count: [6, 10], removeCost: 100, shakes: 3, blocks: true },
+      grove: { name: 'Tree Grove', size: 2, count: [3, 5], removeCost: 300, shakes: 8, blocks: true },
+      fireflies: { name: 'Fireflies', size: 1, count: [4, 6], blocks: false }
+    }
+  },
   // The Brisket King's altar (src/logic/hero.js): the building the hero guards and levels up with (its level
   // is his level; heroHp / heroDamage per level). He walks out to fight ground enemies inside guardRange
   // (tiles from the altar), hits every attackInterval s, and goes back when it's clear. After a wave he
@@ -1154,6 +1190,7 @@ export const CONFIG = {
     ra: [0, 0, 0, 0, 0, 1, 1, 1, 2, 2, 3, 4, 4, 5, 6, 7, 7, 7, 8, 8],
     rvlab: [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
     dj: [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    bell: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], // the Village Bell (v0.16): every village has its one (a ruin until rebuilt)
     fuelStation: [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
     altar: [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
     queenAltar: [0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], // the Hatsune Queen: from Village Hall 8

@@ -8,7 +8,7 @@ import { researchPoints, needRpReason } from './researchPoints.js';
 
 // Every building type (saves only accept these). New types must be added here too; a test checks that the
 // defense / economy / wall lists are all covered.
-export const BUILDING_TYPES = ['townHall', 'mine', 'storage', 'house', 'shakeCollector', 'shakeStorage', 'cannon', 'archer', 'mortar', 'wizard', 'firework', 'spear', 'ksi', 'mousetrap', 'flock', 'catapult', 'ra', 'rvlab', 'dj', 'altar', 'queenAltar', 'mageAltar', 'fuelStation', 'wall'];
+export const BUILDING_TYPES = ['townHall', 'mine', 'storage', 'house', 'shakeCollector', 'shakeStorage', 'cannon', 'archer', 'mortar', 'wizard', 'firework', 'spear', 'ksi', 'mousetrap', 'flock', 'catapult', 'ra', 'rvlab', 'dj', 'altar', 'queenAltar', 'mageAltar', 'fuelStation', 'wall', 'bell'];
 // Shop order = unlock order; the Diddypult (Village Hall 10) is always last.
 export const DEFENSE_TYPES = ['cannon', 'archer', 'mortar', 'wizard', 'firework', 'spear', 'ksi', 'mousetrap', 'flock', 'ra', 'catapult'];
 // (v0.14: the Shake Collector and Shake Storage, Village Hall 3, after the gold buildings: see shakes.js.)
@@ -19,7 +19,7 @@ export const WALL_TYPES = ['wall'];
 // Research buildings (the RV Lab: researches the defenses' ability paths, see abilities.js).
 export const RESEARCH_TYPES = ['rvlab'];
 // Utility buildings (DJ Babyface: boosts gnomes and defenses nearby, see dj.js).
-export const UTILITY_TYPES = ['dj'];
+export const UTILITY_TYPES = ['dj', 'bell']; // (v0.16: the Village Bell, bell.js: every village has its one, a ruin until rebuilt)
 // Spell buildings (the Fuel Station: brews spells for the hotbar with RP, see spells.js). In the shop's Economy tab.
 export const SPELL_TYPES = ['fuelStation'];
 // Hero altars: the Brisket King's (hero.js), from Village Hall 8 the Hatsune Queen's (queen.js) and from Village Hall 10
@@ -54,6 +54,7 @@ export function typeConfig(type) {
   if (type === 'wall') return CONFIG.walls;
   if (type === 'rvlab') return CONFIG.rvlab;
   if (type === 'dj') return CONFIG.dj;
+  if (type === 'bell') return CONFIG.bell;
   if (type === 'altar') return CONFIG.altar;
   if (type === 'queenAltar') return CONFIG.queenAltar;
   if (type === 'mageAltar') return CONFIG.mageAltar;
@@ -111,9 +112,10 @@ export function planSwap(buildings, mover, col, row, orient = null) {
   return { ok: true, reason: '', otherId: other.id, to, otherTo };
 }
 
-/** Stats for a level (1-based; the Village Hall also has level 0, its starting ruin). */
+/** Stats for a level (1-based; the Village Hall and the Village Bell also have level 0, their starting ruin). */
 export function levelStats(type, level) {
   if (type === 'townHall' && level === 0) return CONFIG.townHall.ruin;
+  if (type === 'bell' && level === 0) return CONFIG.bell.ruin;
   return typeConfig(type).levels[level - 1];
 }
 
@@ -125,6 +127,15 @@ function hpBonus(b) {
   b.picks.forEach((p, i) => { pct += (tree[p] && tree[p].tiers[i].fx.hpPct) || 0; });
   return 1 + pct / 100;
 }
+
+/** Types that start as a level 0 ruin: the Village Hall, and (v0.16) the Village Bell. */
+export const RUIN_TYPES = ['townHall', 'bell'];
+
+/**
+ * The Village Bell's ruin (level 0, v0.16): enemies ignore it (not a target, walked over like rubble, never damaged), and
+ * it can't be moved or stored in Edit Mode until it's rebuilt.
+ */
+export const isBellRuin = (b) => !!b && b.type === 'bell' && b.level === 0;
 
 export function maxHp(b) {
   const hp = levelStats(b.type, b.level).hp;
