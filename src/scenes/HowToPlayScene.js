@@ -233,6 +233,13 @@ function buildingStats(type) {
     out.push(grow(type, 'Gnome work speed', 'gnomeBoostPct', 0xffc93c, '%'));
     out.push(grow(type, 'Drop the Beat fire rate', 'beatPct', 0xff6b3d, '%'));
     out.push(grow(type, 'Drop the Beat length', 'beatSeconds', 0xc070ff, ' s'));
+  } else if (type === 'bell') {
+    // The Village Bell (v0.16.1: 10 levels, upgrades cost Bitcoin and Shakes): its ring, its pulses and its prices.
+    const lo = levelStats(type, 1), hi = levelStats(type, top), two = levelStats(type, 2);
+    out.push({ label: 'Ring the Bell boost', value: `${lo.ringBoost}x → ${hi.ringBoost}x`, frac: lo.ringBoost / hi.ringBoost, growth: true, color: 0xffc93c });
+    out.push(grow(type, 'Ring time', 'ringSeconds', RP_COLOR, ' s'));
+    out.push({ label: 'Pulses (in a wave)', value: `every ${lo.pulseEvery} → ${hi.pulseEvery} s, ${lo.pulseRadius} → ${hi.pulseRadius} tiles`, frac: lo.pulseRadius / hi.pulseRadius, growth: true, color: 0x4cd6ff });
+    out.push(fixed('Upgrades cost', `${formatGold(two.cost)} + ${formatGold(two.shakes)} → ${formatGold(hi.cost)} Bitcoin + ${rpText(hi.shakes)}`, 0.5, 0xc98a12));
   } else if (type === 'fuelStation') {
     // The levels that open a new spell, how many a raid can carry (by Village Hall), and what an upgrade costs.
     const opens = [...new Set(SPELL_KINDS.map((k) => spellConfig(k).level))].sort((a, b) => a - b);

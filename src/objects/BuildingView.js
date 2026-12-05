@@ -83,7 +83,7 @@ export const LEVELS_PER_ART = 2;
 // Babyface: a picture per level, and a level without one yet shows the closest lower picture).
 // Catapult: 5 levels, a picture each. (The Spear Thrower, 10 levels / 5 pictures, and the Fuel Station, 8 levels /
 // 4 pictures, use the usual picture per 2 levels and grow on the levels in between, like the Cannon.)
-const LEVELS_PER_ART_BY_TYPE = { rvlab: 1, wall: 1, dj: 1, catapult: 1, altar: 4, queenAltar: 4, mageAltar: 4, bell: 1 }; // (the heroes' altars: 20 levels, a picture every 4: v0.11; every 3 for 15 levels in v0.10.1)
+const LEVELS_PER_ART_BY_TYPE = { rvlab: 1, wall: 1, dj: 1, catapult: 1, altar: 4, queenAltar: 4, mageAltar: 4, bell: 2 }; // (the Village Bell: 10 levels, 5 pictures, v0.16.1) // (the heroes' altars: 20 levels, a picture every 4: v0.11; every 3 for 15 levels in v0.10.1)
 
 /** Which picture (1-based) a building level shows. */
 export function artTier(level, type = null) {
@@ -224,12 +224,13 @@ const DEFAULT_SPRITE_SCALE = 0.75;
 // Mortar: 0.585 (was 0.65, v0.8: 10% smaller at every level so the 25% bigger merged Triple Mortar stands out).
 // Shake Collector (v0.14): 0.58 with TIER_GROWTH 0.04, so Level 1 is small (about 50% of its plot wide) and Level 10
 // (about 73%) stays well inside the plot's rim (92% of the footprint). Shake Storage: 0.72 (its Level 11-12 tank about 71%).
-// Village Bell (v0.16): every picture fills its canvas (its round base the full width), so each level is drawn
-// PER_LEVEL_GROWTH.bell bigger than the one before instead (Level 5 about 16% over Level 1; the ruin as Level 1). Measured
-// in the village: see BELL_SCALE.
-const BELL_SCALE = 0.86;
-export const PER_LEVEL_GROWTH = { bell: 0.04 };
-const SPRITE_SCALE = { shakeCollector: 0.58, shakeStorage: 0.72, mortar: 0.585, cannon: 0.63, firework: 0.52, catapult: 0.66, spear: 0.66, multiTurret: 0.62, ksi: 0.62, flock: 0.9, mousetrap: 1.1, ra: 0.40, rvlab: 0.77, dj: 0.77, altar: 0.66, queenAltar: 0.66, mageAltar: 0.78, fuelStation: 0.8, bell: BELL_SCALE };
+// Village Bell (v0.16): every picture fills its canvas (its round base the full width), so its width is set per picture
+// instead (PLOT_SHARE_BY_TIER.bell: the share of its 2 x 2 plot's width, by art tier: the ruin, then pictures 1-5, each
+// for 2 of its 10 levels since v0.16.1). v0.16.1 (Brady: no level may cover its plot's edge): 0.60-0.62, down from
+// 0.74-0.85 (BELL_SCALE 0.86, 4% per level). Measured from the pictures' ground outlines (the lowest pixel in each
+// column): picture 5's (its red carpet) fits the plot's 92% rim up to 0.625 wide, pictures 1-4 up to 0.67-0.73.
+export const PLOT_SHARE_BY_TIER = { bell: [0.6, 0.6, 0.605, 0.61, 0.615, 0.62] };
+const SPRITE_SCALE = { shakeCollector: 0.58, shakeStorage: 0.72, mortar: 0.585, cannon: 0.63, firework: 0.52, catapult: 0.66, spear: 0.66, multiTurret: 0.62, ksi: 0.62, flock: 0.9, mousetrap: 1.1, ra: 0.40, rvlab: 0.77, dj: 0.77, altar: 0.66, queenAltar: 0.66, mageAltar: 0.78, fuelStation: 0.8 };
 
 // Buildings grow as they level up: this share of their normal size at Level 1, up to LEVEL_SIZE.max at
 // their top level (Level 10, or the type's own top level). They only grow on upgrades that keep the same
@@ -295,14 +296,20 @@ export function showcaseFooting(type, level) {
   return { ground, width: spriteScale(type) * levelSizeFactor(level, topLevelOf(type), type) };
 }
 
+/** How wide a building's picture is drawn, as a share of its footprint's width, at `level` (as placeBuildingSprite). */
+export function plotWidthShare(type, level) {
+  const byTier = PLOT_SHARE_BY_TIER[type];
+  if (byTier) return byTier[Math.max(0, Math.min(byTier.length - 1, artTier(level, type)))];
+  return spriteScale(type) * levelSizeFactor(level, topLevelOf(type), type);
+}
+
 /**
  * Size a building sprite to its footprint (times spriteScale) and stand it on the ground.
  * The shrunken art's base stays centered in the footprint: its front corner sits between the
  * footprint's center and front corner. Returns that base point (bottom-center of the sprite).
  */
 export function placeBuildingSprite(sprite, col, row, size, type = null, level = 1) {
-  const k = spriteScale(type) * levelSizeFactor(level, topLevelOf(type), type) * tierSizeFactor(sprite, type)
-    * (1 + (PER_LEVEL_GROWTH[type] || 0) * Math.max(0, level - 1));
+  const k = plotWidthShare(type, level) * tierSizeFactor(sprite, type);
   const center = gridToScreen(col + size / 2, row + size / 2);
   const front = gridToScreen(col + size, row + size);
   const f = Math.min(1, k); // art wider than its footprint still stands inside it, not past the front corner
@@ -516,7 +523,7 @@ export class BuildingView {
     }
 
     if (this.hypeGfx) this.drawHype(b, front.x, top - 12, time, labels || damaged, labels);
-    if (b.type === 'bell') this.drawBellIcons(b, front.x, top, time, labels || damaged);
+    if (b.type === 'bell') this.drawBellIcons(b, front.x, top, time);
     if (this.silencedGfx) this.drawSilenced(b, front.x, top - 36, time);
     if (b.stunT > 0 || this.stunGfx) this.drawStun(b, front.x, top + 24, time);
 
@@ -686,15 +693,17 @@ export class BuildingView {
    * The Village Bell's icons (v0.16): ui_bell_ready bobbing over it while it can ring (like DJ Babyface's beat-ready and
    * the heroes' ready icons), and a small bronze chip with the ring boost and its time left while that runs.
    */
-  drawBellIcons(b, x, top, time, rowBusy) {
+  drawBellIcons(b, x, top, time) {
     const gs = this.scene.gs && this.scene.gs.ringBell ? this.scene.gs : null; // (a visited village's stand-in: neither icon)
-    const rowY = top - 12; // the level badge's row (busy: the badge shows, so these go just above it)
+    // v0.16.1: both stay in one spot above the level badge's row (hovered or not), like the Bitcoin Mine's coin; they used
+    // to sit lower and jump up when hovering showed the badge.
+    const rowY = top - 12; // the level badge's row
     const ready = !!gs && !b.destroyed && checkRing(gs).ok && !this.scene.editMode;
     if (this.bellReady) {
       this.bellReady.setVisible(ready);
       if (ready) {
         const base = 38 / this.bellReady.frame.height;
-        this.bellReady.setPosition(x, rowY - (rowBusy ? 31 : 12) + Math.sin(time * 0.006) * 3).setScale(base * (1 + 0.06 * Math.sin(time * 0.012)));
+        this.bellReady.setPosition(x, rowY - 31 + Math.sin(time * 0.006) * 3).setScale(base * (1 + 0.06 * Math.sin(time * 0.012)));
       }
     }
     const ringing = !!gs && isBellRinging(gs) && !b.destroyed;
@@ -704,7 +713,7 @@ export class BuildingView {
     const left = Math.ceil(gs.bell.boostT);
     const label = `x${bellStats(b).boost} · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
     if (this.bellChipText.text !== label) this.bellChipText.setText(label);
-    const w = this.bellChipText.width + 16, h = 20, y = rowY - (rowBusy ? 22 : 0);
+    const w = this.bellChipText.width + 16, h = 20, y = rowY - 22;
     this.bellChipText.setPosition(x, y);
     this.bellChip.clear();
     this.bellChip.fillStyle(0x000000, 0.35).fillRoundedRect(x - w / 2, y - h / 2 + 2, w, h, h / 2);
@@ -801,8 +810,7 @@ export class BuildingView {
   /** Upgrade: grow from the old size, swell a little past the new one, then settle. */
   growPop(oldLevel, newLevel) {
     if (this.popTween) this.popTween.stop();
-    const top = topLevelOf(this.b.type);
-    const ratio = levelSizeFactor(oldLevel, top, this.b.type) / levelSizeFactor(newLevel, top, this.b.type);
+    const ratio = plotWidthShare(this.b.type, oldLevel) / plotWidthShare(this.b.type, newLevel); // (the bell: by picture)
     this.bx = ratio;
     this.by = ratio;
     this.popTween = this.scene.tweens.chain({

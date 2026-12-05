@@ -373,12 +373,21 @@ export const CONFIG = {
     bigSpace: 10,           // enemies with this much Space or more are big (CONFIG.enemies[kind].space)
     bigKinds: ['lirili', 'patapim', 'grimace', 'glurbo', 'babycar'], // ...and these, whatever their Space
     ruin: { hp: 1000 },
+    // v0.16.1 (Brady): 10 levels (was 5), a picture per 2 levels, and every upgrade costs Bitcoin (`cost`) AND Shakes
+    // (`shakes`, about a third of the Bitcoin's value at 10 Bitcoin a Shake, each within the Shake cap of its Village
+    // Hall). The rebuild (Level 1) is Bitcoin only. The old Levels 1-5 are the new 1, 3, 5, 7, 9 (same picture and hall;
+    // save.js migrateV10 moves a saved bell there) with the same or better numbers; Level 9 is the old Level 5.
     levels: [
       { cost: 2000, hp: 1000, townHall: 3, ringBoost: 1.5, ringSeconds: 60, pulseEvery: 8, pulseRadius: 4 },
-      { cost: 10000, hp: 1250, townHall: 5, ringBoost: 1.75, ringSeconds: 60, pulseEvery: 8, pulseRadius: 4 },
-      { cost: 40000, hp: 1563, townHall: 8, ringBoost: 2.0, ringSeconds: 60, pulseEvery: 8, pulseRadius: 4 },
-      { cost: 120000, hp: 1953, townHall: 11, ringBoost: 2.25, ringSeconds: 60, pulseEvery: 8, pulseRadius: 4 },
-      { cost: 250000, hp: 2441, townHall: 14, ringBoost: 2.5, ringSeconds: 90, pulseEvery: 6, pulseRadius: 5 }
+      { cost: 6000, shakes: 200, hp: 1120, townHall: 4, ringBoost: 1.6, ringSeconds: 60, pulseEvery: 8, pulseRadius: 4 },
+      { cost: 10000, shakes: 300, hp: 1250, townHall: 5, ringBoost: 1.75, ringSeconds: 60, pulseEvery: 8, pulseRadius: 4 },
+      { cost: 20000, shakes: 600, hp: 1400, townHall: 6, ringBoost: 1.85, ringSeconds: 65, pulseEvery: 8, pulseRadius: 4 },
+      { cost: 40000, shakes: 1200, hp: 1563, townHall: 8, ringBoost: 2.0, ringSeconds: 70, pulseEvery: 7, pulseRadius: 4 },
+      { cost: 70000, shakes: 2000, hp: 1750, townHall: 9, ringBoost: 2.1, ringSeconds: 70, pulseEvery: 7, pulseRadius: 4.5 },
+      { cost: 120000, shakes: 3500, hp: 1953, townHall: 11, ringBoost: 2.25, ringSeconds: 75, pulseEvery: 7, pulseRadius: 4.5 },
+      { cost: 180000, shakes: 5000, hp: 2200, townHall: 12, ringBoost: 2.35, ringSeconds: 80, pulseEvery: 6.5, pulseRadius: 4.5 },
+      { cost: 250000, shakes: 7500, hp: 2441, townHall: 14, ringBoost: 2.5, ringSeconds: 90, pulseEvery: 6, pulseRadius: 5 },
+      { cost: 350000, shakes: 10000, hp: 2750, townHall: 16, ringBoost: 2.75, ringSeconds: 100, pulseEvery: 6, pulseRadius: 5 }
     ]
   },
   // Decor (v0.16, src/logic/decor.js): trees, groves and fireflies scattered once per village from its decor seed, on free

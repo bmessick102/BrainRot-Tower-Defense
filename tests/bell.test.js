@@ -3,11 +3,11 @@
 import { describe, it, expect } from 'vitest';
 import { CONFIG } from '../src/config.js';
 import { GameState } from '../src/state/GameState.js';
-import { makeStateWithTownHall, addBuilding, addEnemy } from './helpers.js';
+import { makeStateWithTownHall, addBuilding, addEnemy, shakeCapAt } from './helpers.js';
 import { checkUpgrade, upgradeCost, maxLevel, levelStats, isBellRuin, createBuilding } from '../src/logic/buildings.js';
 import {
   getBell, bellRuinSpot, bellStats, checkRing, ringBell, bellBoost, bellGnomeBoost, stepBell, pushFromBell, isBigEnemy,
-  BELL_GUIDE, bellGuideStep, isBellGuideVisible
+  BELL_GUIDE, bellGuideStep, isBellGuideVisible, bellGuideCurrent, startBellGuideIfDue
 } from '../src/logic/bell.js';
 import { mineProduction } from '../src/logic/economy.js';
 import { collectorProduction } from '../src/logic/shakes.js';
@@ -95,10 +95,10 @@ describe('the ruin', () => {
 });
 
 describe('rebuild and levels', () => {
-  it('Level 1 (the rebuild) needs Village Hall 3 and 2,000 Bitcoin; Levels 2-5 need Halls 5, 8, 11, 14', () => {
-    expect(maxLevel('bell')).toBe(5);
-    expect([0, 1, 2, 3, 4].map((l) => upgradeCost('bell', l))).toEqual([2000, 10000, 40000, 120000, 250000]);
-    expect([1, 2, 3, 4, 5].map((l) => levelStats('bell', l).hp)).toEqual([1000, 1250, 1563, 1953, 2441]);
+  it('Level 1 (the rebuild) needs Village Hall 3 and 2,000 Bitcoin; Levels 2-10 need Halls 4, 5, 6, 8, 9, 11, 12, 14, 16', () => {
+    expect(maxLevel('bell')).toBe(10); // (v0.16.1: was 5)
+    expect([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((l) => upgradeCost('bell', l))).toEqual([2000, 6000, 10000, 20000, 40000, 70000, 120000, 180000, 250000, 350000]);
+    expect([1, 3, 5, 7, 9].map((l) => levelStats('bell', l).hp)).toEqual([1000, 1250, 1563, 1953, 2441]); // (the old Levels 1-5)
     const gs = village(2);
     const bell = getBell(gs);
     expect(checkUpgrade(gs, bell)).toMatchObject({ ok: false, reason: 'Requires VH3', cost: 2000 });
@@ -106,14 +106,53 @@ describe('rebuild and levels', () => {
     expect(checkUpgrade(gs, bell).ok).toBe(true);
     expect(gs.upgradeBuilding(bell.id).ok).toBe(true);
     expect(bell.level).toBe(1);
-    expect(checkUpgrade(gs, bell).reason).toBe('Requires VH5');
-    for (const [vh, lv] of [[5, 2], [8, 3], [11, 4], [14, 5]]) {
+    expect(checkUpgrade(gs, bell).reason).toBe('Requires VH4');
+    for (const [vh, lv] of [[4, 2], [5, 3], [6, 4], [8, 5], [9, 6], [11, 7], [12, 8], [14, 9], [16, 10]]) {
       gs.townHall.level = vh - 1;
       expect(checkUpgrade(gs, bell).ok).toBe(false);
       gs.townHall.level = vh;
       gs.gold = 1e7; // (gold is kept under the storage cap)
+      gs.researchPoints = 1e6;
       expect(gs.upgradeBuilding(bell.id).ok).toBe(true);
       expect(bell.level).toBe(lv);
+    }
+    expect(checkUpgrade(gs, bell).reason).toBe('Max level');
+  });
+
+  // v0.16.1 (Brady): every upgrade costs Bitcoin and Shakes (the rebuild Bitcoin only); each fits its hall's caps.
+  it('Levels 2-10 cost Bitcoin and Shakes, both spent; short of either, it is refused', () => {
+    expect(levelStats('bell', 1).shakes).toBeUndefined();
+    for (let l = 2; l <= 10; l++) {
+      const st = levelStats('bell', l);
+      expect(st.shakes, `Lv${l}`).toBeGreaterThan(0);
+      expect(st.shakes, `Lv${l}`).toBeLessThanOrEqual(shakeCapAt(st.townHall));
+      expect(levelStats('bell', l).ringBoost).toBeGreaterThan(levelStats('bell', l - 1).ringBoost);
+      expect(levelStats('bell', l).hp).toBeGreaterThan(levelStats('bell', l - 1).hp);
+    }
+    const gs = village(4);
+    const bell = getBell(gs);
+    gs.upgradeBuilding(bell.id);
+    gs.gold = 6000; gs.researchPoints = 199;
+    expect(checkUpgrade(gs, bell)).toMatchObject({ ok: false, cost: 6000, currency: 'gold', shakes: 200 });
+    expect(checkUpgrade(gs, bell).reason).toMatch(/Shake/);
+    gs.researchPoints = 200; gs.gold = 5999;
+    expect(checkUpgrade(gs, bell).ok).toBe(false);
+    gs.gold = 6000;
+    expect(gs.upgradeBuilding(bell.id).ok).toBe(true);
+    expect([gs.gold, gs.researchPoints, bell.level]).toEqual([0, 0, 2]);
+  });
+
+  it("an older save's bell (5 levels) moves to the same picture: old Level n is Level 2n - 1", () => {
+    const gs = village(20);
+    const bell = getBell(gs);
+    const old = JSON.parse(JSON.stringify(serializeGame(gs)));
+    old.version = 10;
+    for (const [from, to] of [[0, 0], [1, 1], [2, 3], [3, 5], [4, 7], [5, 9]]) {
+      old.buildings.find((b) => b.id === bell.id).level = from;
+      const r = parseSave(JSON.stringify(old));
+      expect(r.status).toBe('ok');
+      expect(r.data.version).toBe(11);
+      expect(r.data.buildings.find((b) => b.id === bell.id).level, `old Lv${from}`).toBe(to);
     }
   });
 
@@ -143,9 +182,9 @@ describe('Ring the Bell', () => {
     expect(checkRing(gs).ok).toBe(true);
   });
 
-  it('boosts Bitcoin Mines and Shake Collectors x1.5 ... x2.5 for 60 s (90 s at Level 5), not gnome trips', () => {
-    const want = [[1.5, 60], [1.75, 60], [2, 60], [2.25, 60], [2.5, 90]];
-    for (let lv = 1; lv <= 5; lv++) {
+  it('boosts Bitcoin Mines and Shake Collectors x1.5 ... x2.75 for 60 ... 100 s, not gnome trips', () => {
+    const want = [[1.5, 60], [1.6, 60], [1.75, 60], [1.85, 65], [2, 70], [2.1, 70], [2.25, 75], [2.35, 80], [2.5, 90], [2.75, 100]];
+    for (let lv = 1; lv <= 10; lv++) {
       const s = makeStateWithTownHall({ clock: { phase: 'day', t: 0 } }, 20);
       addBuilding(s, 'bell', 10, 10, lv);
       const mine = addBuilding(s, 'mine', 14, 10, 1);
@@ -183,7 +222,7 @@ describe('Ring the Bell', () => {
 });
 
 describe('pulses', () => {
-  it('only in a wave and only while an enemy is within the radius: every 8 s, radius 4 (6 s and 5 at Level 5)', () => {
+  it('only in a wave and only while an enemy is within the radius: every 8 s, radius 4 (6 s and 5 from Level 9)', () => {
     const { s, b } = bellState(1);
     const events = s.events;
     const far = addEnemy(s, 'grunt', 11 + 5, 11);
@@ -198,8 +237,8 @@ describe('pulses', () => {
     s.wave.phase = 'idle';
     stepBell(s, 30);
     expect(b.pulseT).toBe(0);
-    const l5 = bellStats({ ...b, level: 5 });
-    expect([l5.every, l5.radius]).toEqual([6, 5]);
+    const l9 = bellStats({ ...b, level: 9 });
+    expect([l9.every, l9.radius]).toEqual([6, 5]);
   });
 
   it('pushes big enemies 0.25 tile (0.5 with Thunder Bell), flyers freely, stops ground enemies at a wall, cuts a dash', () => {
@@ -265,5 +304,50 @@ describe('the Bell guide', () => {
     gs.bellGuideNext();
     expect(bellGuideStep(gs)).toBe(BELL_GUIDE.done);
     expect(CONFIG.bell.ruinSpot).toEqual([25, 29]);
+  });
+
+  // v0.16.1: players who had their village before v0.16 (or anyone reaching Village Hall 3) are shown the ruin.
+  it('a village at Village Hall 3+ with its ruin gets the "rebuild it" step on loading; rebuilding moves on to Ring', () => {
+    const gs = village(5);
+    const saved = parseSave(JSON.stringify(serializeGame(gs)));
+    const loaded = new GameState({ storage: memoryStorage() });
+    loaded.loadFromSave(saved.data);
+    expect(bellGuideStep(loaded)).toBe(BELL_GUIDE.rebuild);
+    expect(bellGuideCurrent(loaded).key).toBe('rebuild');
+    expect(isBellGuideVisible(loaded)).toBe(true);
+    expect(bellGuideCurrent(loaded).text()).toContain('2,000 Bitcoin');
+    loaded.bellGuideNext();
+    expect(bellGuideStep(loaded)).toBe(BELL_GUIDE.rebuild); // (no Next: rebuild it, or Skip)
+    // ...saved and loaded again, it's still on (and valid)
+    const again = parseSave(JSON.stringify(serializeGame(loaded)));
+    expect(again.status).toBe('ok');
+    expect(again.data.bell.guide).toBe(BELL_GUIDE.rebuild);
+    loaded.gold = 1e6;
+    expect(loaded.upgradeBuilding(getBell(loaded).id).ok).toBe(true);
+    expect(bellGuideStep(loaded)).toBe(BELL_GUIDE.ring);
+  });
+
+  it('starts when the hall reaches Village Hall 3, not before, not during the first tutorial, not once rebuilt or skipped', () => {
+    const gs = village(2);
+    expect(startBellGuideIfDue(gs)).toBe(false);
+    gs.townHall.level = 3;
+    gs.emit('townHallUpgraded', { level: 3 });
+    expect(bellGuideStep(gs)).toBe(BELL_GUIDE.rebuild);
+    gs.skipBellGuide();
+    expect(bellGuideStep(gs)).toBe(BELL_GUIDE.done);
+    expect(startBellGuideIfDue(gs)).toBe(false);
+
+    const fresh = new GameState({ storage: memoryStorage() });
+    fresh.startNew();
+    fresh.townHall.level = 5; // (tutorial not done)
+    expect(startBellGuideIfDue(fresh)).toBe(false);
+    fresh.tutorialDone = true; // the first tutorial ends: due now
+    fresh.emit('tutorialChanged', { step: TUTORIAL_DONE_STEP, done: true });
+    expect(bellGuideStep(fresh)).toBe(BELL_GUIDE.rebuild);
+
+    const built = village(5);
+    built.upgradeBuilding(getBell(built).id);
+    built.bell.guide = BELL_GUIDE.off;
+    expect(startBellGuideIfDue(built)).toBe(false); // already rebuilt
   });
 });

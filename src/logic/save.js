@@ -29,7 +29,8 @@ import { isMergeable, serializeMastery, validMastery, validFreeRespecs } from '.
 // Version 8 (v0.11): walls went from 8 levels to 10, with a new Level 6; see migrateV7.
 // Version 9 (v0.13): the Storage went from 10 levels to 20, with a new Level 1; see migrateV8.
 // Version 10 (v0.16): the Village Bell (a level 0 ruin every village has), its saved state, and the decor list; see migrateV9.
-export const SAVE_VERSION = 10;
+// Version 11 (v0.16.1): the Village Bell went from 5 levels to 10 (a picture per 2 levels); see migrateV10.
+export const SAVE_VERSION = 11;
 // Wall segments were 3 tiles long up to save version 2.
 const V2_WALL_LENGTH = 3;
 export const SAVE_KEYS = {
@@ -248,6 +249,17 @@ export function migrateV9(obj) {
 }
 
 /**
+ * Version 10 -> 11 (v0.16.1): the Village Bell went from 5 levels to 10, its 5 pictures now 2 levels each. A bell at old
+ * Level n moves to Level 2n - 1 (1, 3, 5, 7, 9): the same picture, the same Village Hall it needed, and at least the
+ * ring, pulse and health it had (Level 9 is the old Level 5 exactly). The ruin (level 0) stays a ruin.
+ */
+export function migrateV10(obj) {
+  if (!Array.isArray(obj.buildings)) return { ...obj, version: 11 };
+  const buildings = obj.buildings.map((b) => (b && b.type === 'bell' && isInt(b.level) && b.level >= 2 ? { ...b, level: 2 * b.level - 1 } : b));
+  return { ...obj, version: 11, buildings };
+}
+
+/**
  * Older grids. Saves from before v0.9.0 have no `grid` field: their buildings sit on the old 32 x 31 grid (Village Hall
  * at (17, 15)), and every building moves by the same shift, so the old hall lands on the new one's anchor (25, 25).
  * v0.9.0-0.9.1 saves say `grid: 40`: that grid is the middle of today's 52 x 52 one, so everything moves GRID_EXTEND (6)
@@ -420,6 +432,7 @@ export function parseSave(text) {
   if (obj && typeof obj === 'object' && (obj.grid === undefined || obj.grid === GRID_40.size)) obj = migrateGrid(obj);
   // v0.16 (after the grid moves, so the bell and decor land on today's grid): the Village Bell's ruin and the decor.
   if (obj && typeof obj === 'object' && obj.version === 9) obj = migrateV9(obj);
+  if (obj && typeof obj === 'object' && obj.version === 10) obj = migrateV10(obj); // v0.16.1: the bell's 10 levels
   // A planned wave from an entrance the map no longer has (v0.9.1 dropped the left waterfall): plan it again on load.
   if (obj && typeof obj === 'object' && obj.wavePlan && Array.isArray(obj.wavePlan.paths) && !obj.wavePlan.paths.every((x) => PATHS.includes(x))) obj = { ...obj, wavePlan: null };
   if (!validateSave(obj)) return { status: 'invalid', data: null };

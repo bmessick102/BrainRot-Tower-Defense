@@ -32,6 +32,8 @@ export function statIconFor(label, type) {
   if (/Feast/.test(label)) return TEX.feastReady;
   if (/Encore/.test(label)) return ENCORE_ICON;
   if (/Aegis/.test(label)) return AEGIS_ICON;
+  if (/^Ring boost/.test(label)) return TEX.ringBell; // the Village Bell (v0.16.1): Ring the Bell's own icon
+  if (/^Pulses per/.test(label)) return 'speed';
   // How much it holds (a chest of Bitcoin / a cooler of Shakes); what it makes (the coin / the Shake).
   if (/^Bitcoin capacity/.test(label)) return 'gold_capacity';
   if (/^Shake capacity/.test(label) || (type === 'shakeCollector' && /^Stock/.test(label))) return 'shake_capacity';
@@ -113,7 +115,7 @@ function upgradeContent(scene, b, level, nextLevel, preview) {
   if (b.type === 'townHall') rows.splice(0, 0, ...rows.splice(1, 2)); // the capacities first, then hit points
   // The Village Bell's ruin has no ring yet: its rows show what Level 1 gives (not "0x" with a gain).
   if (b.type === 'bell' && level === 0) {
-    for (const r of rows) if (['Ring boost', 'Ring time', 'Pulse radius'].includes(r.label)) r.value = r.next;
+    for (const r of rows) if (['Ring boost', 'Ring time', 'Pulses per minute', 'Pulse radius', 'Push distance'].includes(r.label)) r.value = r.next;
   }
   let facts;
   if (b.type === 'wall') {
@@ -200,7 +202,8 @@ export function openUpgradeWindow(scene, gs, b) {
     if (hall) drawUnlocks(g, 402);
     else drawFacts(scene, m, g, facts, 410);
     drawPurchaseFooter(scene, m, g, {
-      costs: [{ currency: status.currency || 'gold', amount: status.cost, short: status.short }],
+      costs: [{ currency: status.currency || 'gold', amount: status.cost, short: status.shakes ? status.mainShort : status.short },
+        ...(status.shakes ? [{ currency: 'rp', amount: status.shakes, short: status.shakesShort }] : [])], // (the bell: Bitcoin and Shakes)
       label: (hall || bellRuin) && level === 0 ? 'Rebuild' : '', notes: status.notes, onConfirm: confirm
     });
   };

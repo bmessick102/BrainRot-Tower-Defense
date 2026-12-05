@@ -32,7 +32,7 @@ import {
 } from '../logic/hudLayout.js';
 import { MAP } from '../mapTiles.js';
 import { BUILDING_DESCRIPTIONS } from '../buildingText.js';
-import { buildingTextureKey, buildingPictureKey, MERGE_GEAR, showcaseFooting } from '../objects/BuildingView.js';
+import { buildingTextureKey, buildingPictureKey, MERGE_GEAR, showcaseFooting, plotWidthShare } from '../objects/BuildingView.js';
 import { drawShowcaseTile, drawStatBars, drawFacts } from '../objects/PurchasePreview.js';
 import { TEX, SFX } from '../assetKeys.js';
 import { playSfx, playSfxCapped, notifyGuideMessage } from '../audio.js';
@@ -1194,9 +1194,11 @@ export class UIScene extends Phaser.Scene {
 
   makeCard(type, x, y, w, h) {
     // v0.16: every village has its one Village Bell (a ruin at first): from VH3 its card finds it on the map.
+    // v0.16.1: once it's rebuilt, its card is greyed out like any building at its limit ("1/1 built"); tapping it does nothing.
     const bell = type === 'bell' ? getBell(this.gs) : null;
-    const bellCard = !!bell && this.gs.townHallLevel >= (typeConfig('bell').unlockTownHall ?? 1);
-    const st = bellCard ? { ok: true, reason: '' } : this.cardState(type);
+    const bellBuilt = !!bell && !isBellRuin(bell);
+    const bellCard = !!bell && !bellBuilt && this.gs.townHallLevel >= (typeConfig('bell').unlockTownHall ?? 1);
+    const st = bellBuilt ? { ok: false, reason: 'Built' } : bellCard ? { ok: true, reason: '' } : this.cardState(type);
     const th = this.gs.townHallLevel;
     const short = !st.ok && /^Need /.test(st.reason); // only short on gold: stays blue, price turns red
     const locked = !st.ok && !short;
@@ -1209,6 +1211,12 @@ export class UIScene extends Phaser.Scene {
     // (Walls show the village's wall level: new walls are placed at it.)
     const icon = this.add.image(cx, tileY + thh * 0.6, buildingTextureKey(this, type, type === 'wall' ? wallLevel(this.gs) : bell ? bell.level : 1)).setOrigin(0.5, 1);
     fitIcon(icon, w - 46, 96);
+    if (bell) {
+      // v0.16.1: the bell's pictures fill their canvas, so fitted to the box it spilled over the card's tile: it stands on
+      // the tile at the share of it it takes in the village (plotWidthShare), its base inside the tile like on its plot.
+      const k = plotWidthShare('bell', bell.level), tileW = 4 * thh;
+      icon.setScale(Math.min((tileW * k) / icon.frame.width, 96 / icon.frame.height)).setY(tileY + thh * k);
+    }
     if (locked) { icon.setTint(0x9a9a9a); icon.setAlpha(0.55); }
 
     // Name top-left (wraps short of the info button).
@@ -1236,14 +1244,13 @@ export class UIScene extends Phaser.Scene {
     cost.setX(w / 2 - pw / 2 + cost.width / 2);
     coin.setX(w / 2 + pw / 2 - 12);
     card.add([g, icon, name, trait, builtLabel, built, cost, coin]);
+    if (bellBuilt) { cost.setVisible(false); coin.setVisible(false); } // (built: no price)
     if (bellCard) {
-      // The ruin: what rebuilding costs (Level 1's price); built: no price.
-      const ruin = isBellRuin(bell);
+      // The ruin: what rebuilding costs (Level 1's price).
       cost.setText(formatGold(levelStats('bell', 1).cost)).setColor(COLORS.text);
       cost.setX(w / 2 - (cost.width + 30) / 2 + cost.width / 2);
       coin.setX(w / 2 + (cost.width + 30) / 2 - 12);
-      cost.setVisible(ruin); coin.setVisible(ruin);
-      const tip = this.add.text(cx, Math.round(h * 0.42), ruin ? 'Rebuild it:\ntap the ruin' : 'Built: tap it\nto ring it',textStyle(14, COLORS.text, { align: 'center' })).setOrigin(0.5);
+      const tip = this.add.text(cx, Math.round(h * 0.42), 'Rebuild it:\ntap the ruin', textStyle(14, COLORS.text, { align: 'center' })).setOrigin(0.5);
       fitWidth(tip, w - 20);
       const pill = this.add.graphics();
       pill.fillStyle(0x000000, 0.62).fillRoundedRect(cx - (tip.displayWidth + 18) / 2, tip.y - (tip.displayHeight + 10) / 2, tip.displayWidth + 18, tip.displayHeight + 10, 10);
@@ -1252,7 +1259,7 @@ export class UIScene extends Phaser.Scene {
     // The Brisket King's altar: his portrait beside it.
     if (HERO_TYPES.includes(type)) { const hb = addHeroBadge(this, w - 30, tileY - 22, 38, heroKindOf(type)); if (locked) hb.setAlpha(0.55); card.add(hb); }
     if (locked) {
-      const lock = this.add.text(cx, Math.round(h * 0.42), this.lockedText(st.reason, type), textStyle(14, COLORS.text, { align: 'center', wordWrap: { width: w - 16 } })).setOrigin(0.5);
+      const lock = this.add.text(cx, Math.round(h * 0.42), bellBuilt ? `${owned}/${cap} built` : this.lockedText(st.reason, type), textStyle(14, COLORS.text, { align: 'center', wordWrap: { width: w - 16 } })).setOrigin(0.5);
       fitWidth(lock, w - 20);
       const pill = this.add.graphics();
       const pw = lock.displayWidth + 18, ph = lock.displayHeight + 10;
@@ -1608,11 +1615,7 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
       add('Firing speed boost', RP_COLOR, (t) => djStats(t).beatPct, '%');
       add('Boost duration', 0xffc93c, (t) => djStats(t).beatSeconds, ' s');
     }
-    if (b.type === 'bell') {
-      add('Ring boost', 0xffc93c, (t) => (t.level >= 1 ? bellStats(t).boost : 0), 'x');
-      add('Ring time', RP_COLOR, (t) => (t.level >= 1 ? bellStats(t).seconds : 0), ' s');
-      add('Pulse radius', 0x4cd6ff, (t) => (t.level >= 1 ? bellStats(t).radius : 0), ' tiles');
-    }
+    // (The Village Bell's ring and pulse rows come from statRows, v0.16.1.)
     if (HERO_TYPES.includes(b.type)) {
       if (b.type !== 'mageAltar') add('Hero health', values[0].color, (t) => heroStatsFor(t).maxHp);
       add('Hero damage', 0xff6b3d, (t) => heroStatsFor(t).damage);
@@ -1671,6 +1674,19 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     }
     if (b.type === 'shakeStorage') rows.push(row('Shake capacity', 'capacity', RP_COLOR));
     if (b.type === 'house') rows.push(row('Gnomes', 'gnomes', 0xe85d4a));
+    // The Village Bell (v0.16.1: every stat it has, with its RV Lab perks): the ring's boost and time, how often it
+    // pulses in a wave, how far, and how far a pulse pushes. The ruin reads 0 (nothing rings yet) with Level 1's gain.
+    if (b.type === 'bell') {
+      const at = (level) => (level >= 1 ? bellStats({ ...b, level }) : null);
+      const cur = at(b.level), nx = nxt ? at(b.level + 1) : null, mx = at(maxLevel('bell'));
+      const one = (v) => String(Math.round(v * 100) / 100);
+      const bell = (label, f, color, unit, fmt = one) => ({ label, color, value: cur ? f(cur) : 0, max: f(mx), next: nx ? f(nx) : null, unit, fmt });
+      rows.push(bell('Ring boost', (s) => s.boost, 0xffc93c, 'x'));
+      rows.push(bell('Ring time', (s) => s.seconds, RP_COLOR, ' s'));
+      rows.push(bell('Pulses per minute', (s) => Math.round((60 / s.every) * 10) / 10, 0xff9a3c, ''));
+      rows.push(bell('Pulse radius', (s) => s.radius, 0x4cd6ff, ' tiles'));
+      rows.push(bell('Push distance', (s) => s.push, 0xcd8a3a, '', (v) => `${one(v)} tile${v === 1 ? '' : 's'}`));
+    }
     // A merged defense: its own health and damage per shot (bars full: it's past the top level).
     const merge = mergedConfigOf(b);
     if (merge) {
@@ -2247,7 +2263,8 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     if (up.cost === null) return { label: 'Max level', sub: '', ok: false };
     const label = ruin ? 'Rebuild' : b.type === 'wall' ? 'Upgrade Walls' : 'Upgrade';
     const sub = b.type === 'wall' ? `All ${up.count} to level ${up.level}` : `To level ${b.level + 1}`;
-    const price = markShort(this.gs, [{ currency: up.currency || 'gold', amount: up.cost }]); // (short amounts red)
+    const price = markShort(this.gs, [{ currency: up.currency || 'gold', amount: up.cost }, // (short amounts red)
+      ...(up.shakes ? [{ currency: 'rp', amount: up.shakes }] : [])]); // (a level that costs Shakes too: the Village Bell)
     return { label, sub, ok: true, costs: price.costs, afford: price.ok };
   }
 
@@ -2557,7 +2574,7 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     if (isGuideVisible(this.gs) || Modal.isOpen(this)) return null;
     if (isFuelGuideVisible(this.gs)) return 'fuel';
     if (isLabGuideVisible(this.gs)) return 'lab';
-    if (isBellGuideVisible(this.gs)) return 'bell'; // v0.16: the Village Bell's, after it's rebuilt
+    if (isBellGuideVisible(this.gs)) return 'bell'; // v0.16: the Village Bell's (v0.16.1: from "rebuild it")
     return null;
   }
 
@@ -2686,13 +2703,16 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     return null;
   }
 
-  /** What the Village Bell guide points at: the bell, then its Ring the Bell button (first step only). */
+  /**
+   * What the Village Bell guide points at: the bell, then its Ring the Bell button (the Ring step), or (v0.16.1, the
+   * "rebuild it" step) the ruin, then its Rebuild button.
+   */
   bellGuideFocus() {
     const step = bellGuideCurrent(this.gs);
-    if (!step || step.key !== 'ring') return null;
+    if (!step || (step.key !== 'ring' && step.key !== 'rebuild')) return null;
     const selected = this.selectedId ? this.gs.getBuilding(this.selectedId) : null;
     if (selected && selected.type === 'bell') {
-      const b = this.infoOpen ? this.infoButtons.ring : this.qbButtons.ring;
+      const b = step.key === 'rebuild' ? this.visibleUpgradeButton() : this.infoOpen ? this.infoButtons.ring : this.qbButtons.ring;
       const m = b.getWorldTransformMatrix();
       return { x: m.tx - b.btnW / 2, y: m.ty - b.btnH / 2, w: b.btnW, h: b.btnH };
     }

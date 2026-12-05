@@ -8,7 +8,8 @@
 //     within pulseRadius tiles of its center straight away from it (pushTiles; big ones bigShare as far), stopping at a
 //     wall or building for ground enemies, and cuts a Quandale Dingle dash short. No damage.
 //   - The Bell guide: three steps after the rebuild (ringing and its boost, once per break, the pulses), like the Fuel
-//     Station's (fuelGuide.js).
+//     Station's (fuelGuide.js). v0.16.1: a village at Village Hall 3+ whose bell is still a ruin (an existing player's,
+//     on loading; anyone's, on reaching Village Hall 3) first gets a "rebuild it" step (startBellGuideIfDue).
 // state.bell (saved): { rungThisBreak, boostT (seconds of boost left), guide (the guide's step) }.
 // Pure rules, no Phaser.
 import { CONFIG } from '../config.js';
@@ -229,12 +230,17 @@ export function deserializeBell(v) {
 }
 
 // ---------- the Bell guide (like the Fuel Station's, fuelGuide.js) ----------
-export const BELL_GUIDE = { off: 0, ring: 1, once: 2, pulse: 3, done: 99 };
-const ORDER = [BELL_GUIDE.ring, BELL_GUIDE.once, BELL_GUIDE.pulse];
+export const BELL_GUIDE = { off: 0, ring: 1, once: 2, pulse: 3, rebuild: 4, done: 99 }; // (rebuild: v0.16.1, so 4)
+const ORDER = [BELL_GUIDE.rebuild, BELL_GUIDE.ring, BELL_GUIDE.once, BELL_GUIDE.pulse];
 const L1 = () => CONFIG.bell.levels[0];
 
 /** Each step: key, text(), advanceOn and showNext (finished by Next), like FUEL_GUIDE_STEPS. */
 export const BELL_GUIDE_STEPS = {
+  [BELL_GUIDE.rebuild]: {
+    key: 'rebuild',
+    text: () => `New: the Village Bell! The ruined bell in your village can be rebuilt for ${L1().cost.toLocaleString('en-US')} Bitcoin. Tap the ruin and press Rebuild, then ring it between waves to make your Bitcoin Mines and Shake Collectors earn ${L1().ringBoost}x as much.`,
+    advanceOn: 'buildingUpgraded' // (the bell reaching Level 1: bellGuideEvent)
+  },
   [BELL_GUIDE.ring]: {
     key: 'ring',
     text: () => `Your Village Bell is rebuilt! Click it and press Ring the Bell: for ${L1().ringSeconds} s your Bitcoin Mines and Shake Collectors make ${L1().ringBoost}x as much.`,
@@ -268,13 +274,28 @@ function setGuide(state, n) {
 }
 
 /**
- * Feed the guide an event: rebuilding the bell (it reaches Level 1) starts it; ringing finishes the first step (also when
- * done early), Next the other two. Returns true when the step changed.
+ * Start the "rebuild it" step when it's due (v0.16.1): the first tutorial is done, the Village Hall has reached the
+ * bell's unlock level, the guide hasn't run, and the village's bell is still a ruin. Called on loading a village (so
+ * players who had theirs before v0.16 meet the bell) and when the hall is upgraded. Returns true if it started.
+ */
+export function startBellGuideIfDue(state) {
+  if (!state.tutorialDone || bellGuideStep(state) !== BELL_GUIDE.off) return false;
+  const hall = (state.buildings || []).find((b) => b.type === 'townHall');
+  if (!hall || hall.level < B().unlockTownHall) return false;
+  const b = getBell(state);
+  if (!b || b.level >= 1) return false;
+  setGuide(state, BELL_GUIDE.rebuild);
+  return true;
+}
+
+/**
+ * Feed the guide an event: rebuilding the bell (it reaches Level 1) starts it at Ring (or finishes the "rebuild it"
+ * step); ringing finishes that step (also when done early), Next the other two. Returns true when the step changed.
  */
 export function bellGuideEvent(state, name, data = {}) {
   const step = bellGuideStep(state);
   if (name === 'buildingUpgraded') {
-    if (data.type === 'bell' && data.level === 1 && step === BELL_GUIDE.off) { setGuide(state, BELL_GUIDE.ring); return true; }
+    if (data.type === 'bell' && data.level === 1 && (step === BELL_GUIDE.off || step === BELL_GUIDE.rebuild)) { setGuide(state, BELL_GUIDE.ring); return true; }
     return false;
   }
   const at = ORDER.indexOf(step);

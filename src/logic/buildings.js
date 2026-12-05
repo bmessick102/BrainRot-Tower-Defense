@@ -227,6 +227,26 @@ export function totalSpent(type, level) {
   return typeConfig(type).levels.slice(0, level).reduce((sum, l) => sum + (l.costCurrency === 'rp' ? 0 : l.cost), 0); // gold only
 }
 
+/**
+ * Shakes going from `level` to `level + 1` costs on top of its Bitcoin (a level's `shakes`: the Village Bell's upgrades,
+ * v0.16.1), or 0.
+ */
+export function upgradeShakes(type, level) {
+  const next = typeConfig(type).levels[level];
+  return next && next.costCurrency !== 'rp' && next.shakes > 0 ? next.shakes : 0;
+}
+
+/**
+ * Everything the next level costs, as [{ currency: 'gold' | 'rp', amount }]: its price, plus its Shakes when it costs
+ * both (upgradeShakes). Empty at the top level.
+ */
+export function upgradeCosts(type, level) {
+  const cost = upgradeCost(type, level);
+  if (cost === null) return [];
+  const shakes = upgradeShakes(type, level);
+  return [{ currency: upgradeCurrency(type, level), amount: cost }, ...(shakes ? [{ currency: 'rp', amount: shakes }] : [])];
+}
+
 /** 'gold' or 'rp': what going from `level` to `level + 1` is paid with (a level's `costCurrency`). */
 export function upgradeCurrency(type, level) {
   const next = typeConfig(type).levels[level];
@@ -309,24 +329,30 @@ export function checkBuy(state, type) {
   return { ok: true, reason: '' };
 }
 
-/** Can this building be upgraded right now? Returns { ok, reason, cost }. Walls: Upgrade Walls (all of them). */
+/**
+ * Can this building be upgraded right now? Returns { ok, reason, cost, currency, shakes } (shakes: the Shakes it costs
+ * on top of its Bitcoin, 0 for most levels; v0.16.1). Walls: Upgrade Walls (all of them).
+ */
 export function checkUpgrade(state, b) {
   if (b.type === 'wall') return checkWallUpgrade(state);
   const cost = upgradeCost(b.type, b.level);
   if (cost === null) return { ok: false, reason: 'Max level', cost: null };
   // Every answer names the currency, so a locked Shake-priced level still reads "600 Shakes", not "600".
   const currency = upgradeCurrency(b.type, b.level);
+  const shakes = upgradeShakes(b.type, b.level);
+  const out = (ok, reason) => ({ ok, reason, cost, currency, shakes });
   const needVH = upgradeHallRequirement(b.type, b.level + 1);
-  if (needVH && townHallLevel(state) < needVH) return { ok: false, reason: `Requires VH${needVH}`, cost, currency };
-  if (isWaveActive(state)) return { ok: false, reason: 'Not during a wave', cost, currency };
-  if (b.destroyed) return { ok: false, reason: 'Destroyed', cost, currency };
+  if (needVH && townHallLevel(state) < needVH) return out(false, `Requires VH${needVH}`);
+  if (isWaveActive(state)) return out(false, 'Not during a wave');
+  if (b.destroyed) return out(false, 'Destroyed');
   if (currency === 'rp') {
     const have = researchPoints(state);
-    if (have < cost) return { ok: false, reason: needRpReason(cost, have), cost, currency };
-    return { ok: true, reason: '', cost, currency };
+    if (have < cost) return out(false, needRpReason(cost, have));
+    return out(true, '');
   }
-  if (state.gold < cost) return { ok: false, reason: needGoldReason(cost, state.gold), cost, currency };
-  return { ok: true, reason: '', cost, currency };
+  if (state.gold < cost) return out(false, needGoldReason(cost, state.gold));
+  if (shakes && researchPoints(state) < shakes) return out(false, needRpReason(shakes, researchPoints(state)));
+  return out(true, '');
 }
 
 /** Make a new building object (not yet added to state). */

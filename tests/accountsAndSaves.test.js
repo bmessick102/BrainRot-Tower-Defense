@@ -91,6 +91,7 @@ describe('a save carries every system and comes back the same', () => {
     gs.spells = ['rage', 'heal', 'freeze'];
     gs.fuelGuide = FUEL_GUIDE.cast;
     gs.labGuideStep = 99;
+    gs.bell.guide = 99; // (the Bell guide is over: else loading starts its "rebuild it" step, v0.16.1)
     // The Brisket King was knocked out last wave and is sleeping it off.
     const hero = ensureHero(gs);
     hero.status = 'asleep'; hero.knockedOut = true; hero.sleepT = 42.5;

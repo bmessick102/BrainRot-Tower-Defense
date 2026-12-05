@@ -14,7 +14,8 @@ export function shortText(amount, currency) {
 
 /**
  * The next level of `building` (walls: the village's wall level, all walls together):
- * { ok, cost, currency, level, nextLevel, short, notes, count, each }. `notes` lists everything in the way ("You need to
+ * { ok, cost, currency, shakes, level, nextLevel, short, mainShort, shakesShort, notes, count, each } (shakes: Shakes on
+ * top of the Bitcoin, the Village Bell's upgrades; mainShort / shakesShort: which part can't be paid). `notes` lists everything in the way ("You need to
  * upgrade your Village Hall to level 6!"), empty when it can be bought; `short` is true when the price can't be paid.
  * cost is null at the top level.
  */
@@ -25,16 +26,20 @@ export function previewUpgrade(state, building) {
   const nextLevel = level + 1;
   const hall = upgradeHallRequirement(building.type, nextLevel);
   const balance = check.currency === 'rp' ? researchPoints(state) : state.gold;
-  const short = balance < check.cost;
+  const shortMain = balance < check.cost;
+  // A level that costs Bitcoin and Shakes (the Village Bell, v0.16.1): short of either one.
+  const shakesShort = check.shakes > 0 && researchPoints(state) < check.shakes;
+  const short = shortMain || shakesShort;
   const notes = [];
   if (state.gameOver) notes.push('Finish the current raid first.');
   else if (isWaveActive(state)) notes.push('Upgrades are only available between raids.');
   if (hall && townHallLevel(state) < hall) notes.push(`You need to upgrade your Village Hall to level ${hall}!`);
   if (building.destroyed && building.type !== 'wall') notes.push('Rebuild this building first.');
   if (!tutorialAllows(state, 'upgrade', building.type)) notes.push('Follow the guide first.');
-  if (short) notes.push(`You need ${shortText(check.cost - balance, check.currency)}!`);
+  if (shortMain) notes.push(`You need ${shortText(check.cost - balance, check.currency)}!`);
+  if (shakesShort) notes.push(`You need ${shortText(check.shakes - researchPoints(state), 'rp')}!`);
   if (!check.ok && !notes.length) notes.push(`${check.reason}.`);
-  return { ...check, level, nextLevel, short, notes, ok: check.ok && !notes.length };
+  return { ...check, level, nextLevel, short, mainShort: shortMain, shakesShort, notes, ok: check.ok && !notes.length };
 }
 
 /**

@@ -185,9 +185,10 @@ export function repairCost(b) {
   const stats = levelStats(b.type, b.level);
   // A level paid for in Shakes (costCurrency 'rp') counts as rules.shakeGoldValue gold per Shake (never less
   // than the gold the building cost to build), so higher levels cost more to rebuild.
+  // A level that costs Bitcoin and Shakes (the Village Bell, v0.16.1) counts both, its Shakes at the same rate.
   const levelCost = b.type === 'townHall' ? stats.upgradeCost
     : stats.costCurrency === 'rp' ? Math.max(buildCost(b.type), stats.cost * CONFIG.rules.shakeGoldValue)
-    : stats.cost;
+    : stats.cost + (stats.shakes || 0) * CONFIG.rules.shakeGoldValue;
   return Math.round(levelCost * CONFIG.rules.rebuildCostShare);
 }
 

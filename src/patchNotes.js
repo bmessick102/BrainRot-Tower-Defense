@@ -25,9 +25,9 @@ export const PATCH_NOTES = {
     { type: 'feature', entries: [
       { version: '0.16.0', icon: { building: 'multiTurret', level: 10 }, title: 'New defense: MultiTurret (from Village Hall 4)',
         text: 'It fires a quick volley of 4 small cannonballs, each at a different enemy when it can, at ground and air, turning to face every shot. Great against swarms and flyers, but huge enemies take half damage. 2 at Village Hall 4, 3 at 8, 4 at 12, with its own RV Lab research.' },
-      { version: '0.16.0', icon: { building: 'bell', level: 3 }, title: 'New building: the Village Bell (from Village Hall 3)',
+      { version: '0.16.0', icon: { building: 'bell', level: 5 }, title: 'New building: the Village Bell (from Village Hall 3)', // (level 5: v0.16.0's Level 3 picture, 10 levels since v0.16.1)
         text: 'Every village has a ruined bell in front of its Village Hall. Rebuild it for 2,000 Bitcoin, then Ring the Bell between waves: your Bitcoin Mines and Shake Collectors make 1.5x as much for 60 s (2.5x for 90 s at Level 5). Once per break; a short guide shows you how.' },
-      { version: '0.16.0', icon: { building: 'bell', level: 5 }, title: 'The Village Bell pushes enemies back',
+      { version: '0.16.0', icon: { building: 'bell', level: 9 }, title: 'The Village Bell pushes enemies back', // (level 9: v0.16.0's Level 5 picture)
         text: 'In a wave, while enemies are near, the bell rings out every 8 s (6 s at Level 5) and pushes every enemy within 4 tiles about a tile away, ground and air, with no damage. Huge enemies only budge, and a dashing Quandale Dingle is stopped. Research louder, faster and richer rings in the RV Lab.' },
       { version: '0.16.0', icon: { enemy: 'ballerina' }, title: 'New enemy: Ballerina Cappuccina (from wave 8)',
         text: 'A fast dancer. Every 5 s she spins for 2 s, and shots aimed only at her miss: Cannon, Locklair, Spear Thrower, Tower of Rah and the heroes. Splash, chains, traps and spells still hit her, so keep a Litman Mortar or Gandolf Tower near her path.' },
@@ -47,6 +47,8 @@ export const PATCH_NOTES = {
         text: 'Shakes are now always worth 10 Bitcoin. Shake Collectors fill in minutes like a Bitcoin Mine, enemies pay a tenth of their Bitcoin bounty in Shakes, Shake prices went up and Shake storage got smaller. Shakes above your new limit were cut to it when you loaded.' },
       { version: '0.16.0', icon: { enemy: 'tank' }, title: 'Waves are filled by Space',
         text: 'Every enemy now takes up Space (Tung Tung Tung Sahur 1, Tripi Tropi Tropi Tripa 5, Glurbo 15), and each wave has a Capacity that grows with the wave number, shown in the next-wave pill. Waves are about as strong as before at the same wave number.' },
+      { version: '0.16.1', icon: { building: 'bell', level: 10 }, title: 'The Village Bell has 10 levels',
+        text: 'Every upgrade now costs Bitcoin and Shakes. Your bell keeps its picture: old Level 2 is now Level 3, and so on up to old Level 5, now 9. Level 10 (Village Hall 16) rings for 2.75x over 100 s. Its Stats tab now shows its ring, pulses and push.' },
       { version: '0.16.0', icon: { building: 'shakeCollector', level: 5 }, title: 'Gnomes work Shake Collectors too',
         text: 'Between waves, gnomes now work your Shake Collectors as well as your Bitcoin Mines, 2 per building, and carry the extra Shakes to a Shake Storage or the Village Hall. A Collector\'s Info shows its gnome workers.' },
       { version: '0.16.0', icon: { enemy: 'skeleton' }, title: 'How to Play: tabs and card grids',
@@ -57,6 +59,12 @@ export const PATCH_NOTES = {
         text: 'Each effect has one color everywhere: rage purple, Drop the Beat pink, healing green, Arcane Aegis white flashes, frozen ice blue, burning orange-red, stunned and shocked yellow, oil amber, Sky Net teal. Gnomes glow pink near a DJ Babyface.' },
       { version: '0.16.0', icon: { texture: 'ui_merge_arrow' }, title: 'Merge partners glow green',
         text: 'When you pick the second copy for a merge, every copy you can use glows green (it was orange) with a see-through green arrow bobbing over it.' },
+      { version: '0.16.1', icon: { building: 'bell', level: 1 }, title: 'The Village Bell guide finds your ruin',
+        text: 'If your village is at Village Hall 3 or higher and its bell is still a ruin, the guide now points it out and shows you how to rebuild it, then how to ring it. Skip it any time.' },
+      { version: '0.16.1', icon: { building: 'bell', level: 9 }, title: 'A smaller Village Bell',
+        text: 'Every level of the Village Bell is drawn smaller, so its base stays inside its plot instead of covering the tiles around it. Its shop card shows it the same way.' },
+      { version: '0.16.1', icon: { building: 'bell', level: 5 }, title: 'Village Bell card greyed out once built',
+        text: 'Once your bell is rebuilt, its shop card is greyed out and says 1/1 built, like any building you have the most of. Tap the bell in your village to ring or upgrade it.' },
       { version: '0.16.1', icon: { texture: 'deco_grove' }, title: 'Smaller trees, bigger groves',
         text: 'Single trees are now a bit smaller and tree groves a little bigger, so a grove reads as the bigger patch of woods. They still cover the same tiles and cost the same to remove.' },
       { version: '0.16.0', icon: { texture: 'proj_spear' }, title: 'Ballista Bolt flies as a spear',
@@ -80,7 +88,9 @@ export const PATCH_NOTES = {
       { version: '0.16.0', icon: { enemy: 'grunt' }, title: 'Defeated enemies lie where they fell',
         text: 'A defeated enemy\'s picture was drawn halfway into the ground and under nearby buildings. It now lies on the ground where the enemy fell, in front of or behind buildings like the enemy was.' },
       { version: '0.16.0', icon: { spell: 'heat' }, title: 'Spicy Tornado no longer flashes every tick',
-        text: 'Enemies in a Spicy Tornado flashed white and played a hit sound on every damage tick. They now glow orange-red, with one burn number every half second.' }
+        text: 'Enemies in a Spicy Tornado flashed white and played a hit sound on every damage tick. They now glow orange-red, with one burn number every half second.' },
+      { version: '0.16.1', icon: { texture: 'ui_bell_ready' }, title: "The bell's ready icon stays put",
+        text: 'The bell icon over a Village Bell that can ring jumped up when you pointed at the bell. It now stays in one spot, like the Bitcoin over a mine.' }
     ] }
   ],
   get entries() { return allEntries(this); }

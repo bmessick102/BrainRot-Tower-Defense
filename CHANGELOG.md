@@ -4,12 +4,47 @@ The version shows in the bottom-left corner of every screen (`package.json` `ver
 
 ## 0.16.1
 
-Decor sizes. No save format or database change.
+Village Bell follow-ups (10 levels that cost Bitcoin and Shakes, full stats, a guide for existing villages, smaller art,
+a greyed-out card once built, a steady ready icon) and decor sizes. **Save version 11** (`migrateV10`, runs on load: a
+bell's old Level n becomes 2n - 1); `bell.guide` gains the value 4. No database change.
 
 ### Changes
 
+- **Village Bell: 10 levels** (`CONFIG.bell.levels`, was 5; `ART_LEVELS.bell` / `LEVELS_PER_ART_BY_TYPE.bell` 1 -> 2, so
+  the 5 pictures cover 2 levels each). Levels 2-10 cost Bitcoin and Shakes (new level field `shakes`: 200, 300, 600,
+  1,200, 2,000, 3,500, 5,000, 7,500, 10,000; Bitcoin 6,000 ... 350,000; halls 4, 5, 6, 8, 9, 11, 12, 14, 16); the rebuild
+  stays 2,000 Bitcoin. New `upgradeShakes` / `upgradeCosts` (buildings.js); `checkUpgrade` returns `shakes` and refuses
+  when either is short; `upgradeBuilding` spends both; `previewUpgrade`, the upgrade window and the Upgrade button show
+  both prices; `repairCost` counts the Shakes at `shakeGoldValue`. Old Levels 1-5 are the new 1, 3, 5, 7, 9 with the same
+  HP and hall and the same or better ring and pulse (Level 9 = old 5); `save.js migrateV10` moves saved bells there, so
+  a bell keeps its picture. Numbers in docs/BALANCE_LOG.md.
+- **Village Bell stats** (`UIScene.statRows`): the Info panel's Stats tab and the upgrade window show Ring boost, Ring
+  time, Pulses per minute, Pulse radius and Push distance (with RV Lab perks, `bellStats`; the ruin reads 0 with Level 1's
+  gain), replacing the upgrade-only rows; `statIconFor` gives Ring boost the Ring the Bell icon. How to Play's bell page
+  shows the ring boost, ring time, pulses and upgrade prices by level.
+
+- **Bell guide for existing villages** (`src/logic/bell.js`): a new first step `BELL_GUIDE.rebuild` (4, "rebuild it"),
+  started by `startBellGuideIfDue` when the first tutorial is done, the hall is at `CONFIG.bell.unlockTownHall` (3)+, the
+  bell is still a ruin and the guide is off. Called from `GameState.loadFromSave` (so villages from before v0.16 get it on
+  their next load), on `townHallUpgraded` and when the first tutorial ends (`tutorialChanged` with `done`). Rebuilding
+  the bell moves it to the Ring step; Skip ends it. `UIScene.bellGuideFocus` points at the ruin, then its Rebuild button.
+  A village that already rebuilt, skipped or finished the guide is not affected.
+- **Smaller Village Bell** (`src/objects/BuildingView.js`): `BELL_SCALE` / `PER_LEVEL_GROWTH` replaced by
+  `PLOT_SHARE_BY_TIER.bell` (0.60, 0.60, 0.605, 0.61, 0.615, 0.62 for the ruin and pictures 1-5), so the bell is drawn
+  0.60-0.62 of its 2x2 plot wide, was 0.74-0.85. Measured from the pictures' ground outlines: picture 5's red carpet fits
+  the plot's 92% rim up to 0.625. The shop card stands the bell on its tile at that same share (new
+  `plotWidthShare(type, level)`), instead of fitting it to the card's box.
+- **Built bell's shop card** (`UIScene.makeCard`): once rebuilt it is greyed out (locked style) with "1/1 built" and no
+  price, and tapping it does nothing (it used to say "Built: tap it to ring it" and jump to the bell). The ruin's card is
+  unchanged ("Rebuild it: tap the ruin").
 - **Tree and grove sizes** (`src/objects/DecorView.js` `DECOR_ART`): a single tree is drawn 1.15 tile widths wide (was
   1.45), a grove 1.15 per tile, 2.3 across its 2x2 (was 1.05, 2.1). Their tiles, blocking and removal costs are unchanged.
+
+### Bug Fixes
+
+- **Bell ready icon jumped on hover** (`BuildingView.drawBellIcons`): `ui_bell_ready` sat 12 px over the badge row and
+  jumped to 31 px when hovering showed the level badge (the ring timer chip did the same). Both now keep the higher spot
+  all the time, like the Bitcoin Mine's coin.
 
 ## 0.16.0
 

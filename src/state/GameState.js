@@ -18,7 +18,7 @@ import { createClock, startTutorialWave, resumeClockOnLoad, startGrace, startNex
 import { simulate } from '../logic/simulate.js';
 import { deserializeGame, writeGame, SAVE_KEYS } from '../logic/save.js';
 import { newDecorSeed, generateDecor, withDecor, checkRemoveDecor, decorKind, decorId } from '../logic/decor.js';
-import { newBellState, getBell, bellRuinSpot, ringBell, bellGuideEvent, skipBellGuide } from '../logic/bell.js';
+import { newBellState, getBell, bellRuinSpot, ringBell, bellGuideEvent, skipBellGuide, startBellGuideIfDue } from '../logic/bell.js';
 import { addResearchPoints } from '../logic/researchPoints.js';
 import { isWaveActive } from '../logic/util.js';
 import { applyLayout } from '../logic/layout.js';
@@ -85,6 +85,8 @@ export class GameState {
     if (TUTORIAL_EVENTS.includes(name)) this.tutorialEvent(name, data || {});
     if (LAB_GUIDE_EVENTS.includes(name)) advanceLabGuide(this, name, data || {});
     if (name === 'townHallUpgraded') startLabGuideIfDue(this); // Village Hall 4 unlocks the RV Lab
+    // v0.16.1: Village Hall 3 unlocks rebuilding the Village Bell's ruin (also once the first tutorial is over).
+    if (name === 'townHallUpgraded' || (name === 'tutorialChanged' && data && data.done)) startBellGuideIfDue(this);
     if (name === 'labGuideChanged' || name === 'fuelGuideChanged' || name === 'bellGuideChanged') this.save();
     if (name === 'waveStarted') heroesWaveStarted(this);
     if (name === 'waveCleared') { heroesAfterWave(this); this.save(); } // the heroes nap before the save
@@ -193,6 +195,8 @@ export class GameState {
     this.gold = Math.min(data.gold, getCapacity(this));
     // Villages already at Village Hall 4+ that haven't researched anything get the RV Lab guide now.
     startLabGuideIfDue(this);
+    // v0.16.1: a village at Village Hall 3+ whose bell is still a ruin (players from before v0.16) gets its "rebuild it" guide.
+    startBellGuideIfDue(this);
     tipEvent(this, 'tipsChecked'); // e.g. a special wave or Da Baby Car already next
   }
 
@@ -395,6 +399,7 @@ export class GameState {
     if (!check.ok) return check;
     if (check.currency === 'rp') spendResearchPoints(this, check.cost); // costCurrency: 'rp' levels (the RV Lab)
     else spendGold(this, check.cost);
+    if (check.shakes) spendResearchPoints(this, check.shakes); // ...and a level that costs both (the Village Bell, v0.16.1)
     applyLevelUp(b);
     const ids = syncAbilityPicks(this);
     this.emit('buildingUpgraded', { id: b.id, type: b.type, level: b.level });

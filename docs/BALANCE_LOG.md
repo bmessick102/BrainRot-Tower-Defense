@@ -10,6 +10,33 @@ How to add a release: put a `## <version>` section above the last one, keep the 
 defenses, buildings, decor), write every changed number as old -> new with its reason, and list anything that shipped
 differently from its design under "Deviations".
 
+
+## 0.16.1
+
+### Buildings: the Village Bell (10 levels)
+
+Brady: 10 levels instead of 5, stats adjusted per level, and every upgrade costs Bitcoin and Shakes. The old Levels 1-5
+become 1, 3, 5, 7, 9 (save version 11 moves a saved bell there), keeping their picture, hall and HP, with the same or
+better ring and pulse; Level 10 is new.
+
+| Level | Cost | Needs | HP | Ring boost | Ring time | Pulse every | Pulse radius | Was |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 (rebuild) | 2,000 Bitcoin | VH3 | 1,000 | x1.5 | 60 s | 8 s | 4 | old 1, unchanged |
+| 2 | 6,000 + 200 Shakes | VH4 | 1,120 | x1.6 | 60 s | 8 s | 4 | new |
+| 3 | 10,000 + 300 | VH5 | 1,250 | x1.75 | 60 s | 8 s | 4 | old 2 (10,000 Bitcoin) |
+| 4 | 20,000 + 600 | VH6 | 1,400 | x1.85 | 65 s | 8 s | 4 | new |
+| 5 | 40,000 + 1,200 | VH8 | 1,563 | x2.0 | 70 s | 7 s | 4 | old 3 (60 s, 8 s) |
+| 6 | 70,000 + 2,000 | VH9 | 1,750 | x2.1 | 70 s | 7 s | 4.5 | new |
+| 7 | 120,000 + 3,500 | VH11 | 1,953 | x2.25 | 75 s | 7 s | 4.5 | old 4 (60 s, 8 s, 4 tiles) |
+| 8 | 180,000 + 5,000 | VH12 | 2,200 | x2.35 | 80 s | 6.5 s | 4.5 | new |
+| 9 | 250,000 + 7,500 | VH14 | 2,441 | x2.5 | 90 s | 6 s | 5 | old 5, unchanged |
+| 10 | 350,000 + 10,000 | VH16 | 2,750 | x2.75 | 100 s | 6 s | 5 | new |
+
+Why: the Bitcoin prices keep the old levels' prices at their old halls; the new levels sit between them. The Shakes are
+about a third of the Bitcoin's value at 10 Bitcoin a Shake, and each fits the Shake cap of its hall (VH4 700 ... VH16
+27,350; tests/bell.test.js). The rebuild stays Bitcoin only (it is a rebuild, and a VH3 village holds at most 450
+Shakes). Pulses per minute go 7.5 -> 10 and the radius 4 -> 5 over the 10 levels.
+
 ## 0.16.0 (iBTD Fixes and Features 7)
 
 Design: [docs/design/v0.16.0-design.md](design/v0.16.0-design.md) (sections 1-15, and its "As built" section).

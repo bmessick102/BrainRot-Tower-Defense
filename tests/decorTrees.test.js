@@ -136,12 +136,12 @@ describe('save version 10', () => {
   }
 
   it('migrates a v0.15 save: the bell ruin at (25, 29), decor around what it built, everything else kept', () => {
-    expect(SAVE_VERSION).toBe(10);
+    expect(SAVE_VERSION).toBe(11); // (v0.16.1: 11, the bell's 10 levels, migrateV10)
     const old = v15Save();
     const r = parseSave(JSON.stringify(old));
     expect(r.status).toBe('ok');
     const d = r.data;
-    expect(d.version).toBe(10);
+    expect(d.version).toBe(11); // (then migrateV10)
     expect(d.buildings.find((b) => b.type === 'bell')).toMatchObject({ id: 'bell', level: 0, col: 25, row: 29 });
     expect(d.buildings.filter((b) => b.type !== 'bell')).toEqual(old.buildings);
     expect(d.decor.length).toBeGreaterThanOrEqual(13);
@@ -151,7 +151,7 @@ describe('save version 10', () => {
     gs.loadFromSave(d);
     expect(getBell(gs).level).toBe(0);
     expect(gs.gold).toBe(1234);
-    expect(gs.bell).toEqual({ rungThisBreak: false, boostT: 0, guide: 0 });
+    expect(gs.bell).toEqual({ rungThisBreak: false, boostT: 0, guide: 4 }); // (v0.16.1: its hall is 3+, so the "rebuild it" guide starts)
     const trees = decorBlockers(gs.decor);
     for (const b of gs.buildings) for (const t of trees) expect(footprintsOverlap(b, t)).toBe(false);
     // Loaded again: the same decor (saved now, never made again).
