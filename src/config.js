@@ -125,6 +125,7 @@ export const CONFIG = {
     catapult: { flightTime: 1.8 }, // a long, high lob
     spear: { speed: 22 },          // the Spear Thrower's spear flies in a straight line (see fireSpear in combat.js)
     ksi: { speed: 11 },            // the KSI Tower's bottle (spins in flight, bursts into a chilling splash)
+    multiball: { speed: 14 },      // the MultiTurret's small cannonballs (v0.16; combat.js DEFENSE_PROJECTILE)
     slinger: { speed: 10 },
     bomber: { dropTime: 0.4 },
     vaca: { flightTime: 0.8, bounceTime: 0.35 }, // La Vaca Saturno's boulder: the throw, then each bounce
@@ -754,6 +755,35 @@ export const CONFIG = {
         { cost: 280000, hp: 2235, damage: 671 }
       ]
     },
+    // MultiTurret (v0.16, src/logic/multiTurret.js): a swarm and flyer killer. Every fireInterval s (volley start to
+    // volley start) it fires a volley of volley.balls small cannonballs volley.gap s apart; each ball goes to the nearest
+    // enemy in range this volley hasn't shot yet (all shot: it starts over), and the turret turns to face it. Ground and
+    // air, no splash. Light Shot: lightShot.mult damage to huge enemies (Space lightShot.space or more; before enemies
+    // have a Space, the `kinds` listed). HP and damage x1.25 per level; DPS just under a same-level Cannon's.
+    multiTurret: {
+      name: "MultiTurret",
+      hitsGround: true,
+      hitsAir: true,
+      fireInterval: 2.5,
+      range: 6.5,
+      minRange: 0,
+      splashRadius: 0,
+      volley: { balls: 4, gap: 0.15 },
+      lightShot: { space: 10, mult: 0.5, kinds: ['lirili', 'patapim', 'grimace', 'glurbo', 'babycar'] },
+      unlockTownHall: 4,
+      levels: [
+        { cost: 1000, hp: 350, damage: 18 },
+        { cost: 2000, hp: 438, damage: 23 },
+        { cost: 4000, hp: 547, damage: 28 },
+        { cost: 8000, hp: 684, damage: 35 },
+        { cost: 16000, hp: 854, damage: 44 },
+        { cost: 30000, hp: 1068, damage: 55 },
+        { cost: 55000, hp: 1335, damage: 69 },
+        { cost: 100000, hp: 1669, damage: 86 },
+        { cost: 160000, hp: 2086, damage: 107 },
+        { cost: 240000, hp: 2608, damage: 134 }
+      ]
+    },
     // KSI Tower (v0.6): an ice tower (ground and air). It lobs bottles that burst in a splash, dealing light damage and
     // chilling every enemy hit: `slow` (0.3 = 30% slower) for chill.seconds (combat.js chillEnemy). Slows never stack:
     // the strongest slow on an enemy wins (Catapult pools, glue, Hamstring...). Bosses (Da Baby Car) shrug off half the
@@ -1119,6 +1149,38 @@ export const CONFIG = {
       // 77 x 117 px at zoom 1 against Level 8's 55 x 111 (1.39x wider, 1.06x taller); the ring's edge stays about 10% inside
       // the outline all round (its front 20 px below the tile's center, the outline's front corner 32 px).
       art: { key: 'bld_ra_merged', scale: 1.52, standInScale: 1.15, ground: 0.175 }
+    },
+    // Barrage Bastion (v0.16): two Level 10 MultiTurrets. Its cannonballs hit 2x (2x DPS before Spin-Up). Spin-Up
+    // (multiTurret.js): every volley it fires while an enemy is in range adds a step (up to spinUp.steps); each step cuts
+    // the time between volleys by spinUp.cut (abilities.js towerFireInterval: 4 steps = 60% faster, 2.5 s -> 1.0 s). With
+    // nothing in range it loses a step every spinUp.coolSeconds. The barrels glow hotter per step (BuildingView).
+    multiTurret: {
+      name: 'Barrage Bastion',
+      ability: 'Spin-Up',
+      abilityIcon: 'ui_ability_spin_up',
+      abilityShort: 'Every volley spins it up: up to 60% faster after 4 volleys.',
+      description: 'Two MultiTurrets bolted onto one spinning gun deck. Its cannonballs hit twice as hard, and the longer it keeps firing, the faster its barrels spin.',
+      abilityText: 'Every volley it fires while an enemy is in range spins its barrels up a step: 15% less time between volleys per step, up to 4 steps (60% faster). With nothing in range it loses a step every second. The barrels glow hotter with each step.',
+      cost: { gold: 240000, rp: 4500 }, // gold: the MultiTurret's own last upgrade, like every merge
+      hpMult: 2, rangeAdd: 0.5, damageMult: 2, fireIntervalMult: 1,
+      spinUp: { steps: 4, cut: 0.15, coolSeconds: 1 },
+      mastery: {
+        ...masteryPrices,
+        tiers: [
+          { name: 'Belt Feed', desc: 'Volleys fire 6 balls.', fx: { volleyBalls: 6 } },
+          { name: 'Hot Start', desc: 'Each wave starts at 2 Spin-Up steps, and it cools down 1 step every 2 s instead of every 1 s.', fx: { spinStart: 2, spinCoolSeconds: 2 } },
+          { name: 'Incendiary Rounds', desc: 'At full Spin-Up, balls set enemies burning for 10% of the hit every second for 3 s.', fx: { fullSpinBurn: 0.1, fullSpinBurnSeconds: 3 } },
+          { name: 'Flak Curtain', desc: 'At full Spin-Up, a flyer hit is pulled down for 2 s, so ground-only defenses can hit it.', fx: { fullSpinGround: 2 } },
+          { name: 'Meltdown', desc: 'At full Spin-Up, every 6 s it sweeps 12 balls across every enemy in range.', fx: { meltdownEvery: 6, meltdownBalls: 12 } }
+        ]
+      },
+      // The user's merged picture: a spinning drum on a round plinth, widest 15% of the way up the picture, so it stands by
+      // that line (`ground` 0.15 on the footprint's center, like the KSI Frost Fortress). At 1.15 x a Level 10 MultiTurret
+      // it's 1.15x wider (and much taller: a drum on a plinth); its plinth stays inside the tile's outline.
+      art: {
+        key: 'bld_multiTurret_merged_dl', scale: 1.15, standInScale: 1.15, ground: 0.15,
+        facings: { dl: 'bld_multiTurret_merged_dl', dr: 'bld_multiTurret_merged_dr', ul: 'bld_multiTurret_merged_ul', ur: 'bld_multiTurret_merged_ur' }
+      }
     }
   },
   // Per Village Hall level (1-20; 16-20 since v0.11). Every hall from 11 adds 12 walls. v0.8 (user, 2026-11-22; replaced v0.6.1's Bonus
@@ -1153,6 +1215,7 @@ export const CONFIG = {
     firework: [0, 0, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4],
     catapult: [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 3, 3, 4, 4, 5, 5, 5, 6], // the final unlock: from Village Hall 10
     spear: [0, 0, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 6, 6, 7, 7, 7, 8],
+    multiTurret: [0, 0, 0, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4], // v0.16: 2 at VH4, 3 at VH8, 4 at VH12
     ksi: [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8],
     flock: [0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 5, 6, 6, 6, 7, 7, 8],
     mousetrap: [0, 1, 2, 2, 3, 3, 4, 4, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 7, 7],

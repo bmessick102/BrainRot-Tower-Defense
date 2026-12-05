@@ -31,6 +31,7 @@ const BUILDING_LOOK = {
   firework: { color: 0xc0392b, label: 'F' },
   catapult: { color: 0xe86aa8, label: 'Ca' },
   spear: { color: 0x9a6b3a, label: 'Sp' },
+  multiTurret: { color: 0xd98a2a, label: 'MU' },
   ksi: { color: 0x3fa9f5, label: 'KS' },
   flock: { color: 0x4a6a8a, label: 'FT' },
   mousetrap: { color: 0x8a6a3a, label: 'MT' },

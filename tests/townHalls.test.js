@@ -67,6 +67,7 @@ describe('Village Halls 1-20: caps', () => {
       archer: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
       mortar: [5, 5, 6, 6, 7, 8, 9, 9, 10, 10, 10],
       spear: [3, 4, 4, 4, 5, 6, 6, 7, 7, 7, 8],
+      multiTurret: [3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4], // v0.16 (VH4)
       flock: [3, 3, 4, 4, 5, 6, 6, 6, 7, 7, 8],
       firework: [3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4],
       mousetrap: [5, 5, 5, 6, 6, 6, 6, 6, 6, 7, 7],
@@ -87,7 +88,7 @@ describe('Village Halls 1-20: caps', () => {
   it('what each new hall adds (hallUnlocks: the Village Hall panel lists it)', () => {
     const adds = (th) => Object.fromEntries(hallUnlocks(th).map((u) => [u.type, u.add]));
     expect(adds(11)).toEqual({ cannon: 1, archer: 1, wizard: 1, spear: 1, ksi: 1, ra: 1, catapult: 1, mine: 1, storage: 1, house: 1, wall: 12 });
-    expect(adds(12)).toEqual({ cannon: 1, archer: 1, mortar: 1, wizard: 1, firework: 1, flock: 1, ra: 1, wall: 12 });
+    expect(adds(12)).toEqual({ cannon: 1, archer: 1, mortar: 1, wizard: 1, multiTurret: 1, firework: 1, flock: 1, ra: 1, wall: 12 });
     expect(adds(13)).toEqual({ cannon: 1, archer: 1, ksi: 1, mousetrap: 1, catapult: 1, wall: 12 });
     expect(adds(14)).toEqual({ cannon: 1, archer: 1, mortar: 1, spear: 1, flock: 1, ra: 1, shakeCollector: 1, wall: 12 }); // (v0.14: the 4th Shake Collector)
     expect(adds(15)).toEqual({ cannon: 1, archer: 1, mortar: 1, spear: 1, ksi: 1, flock: 1, ra: 1, catapult: 1, mine: 1, house: 1, wall: 12 });
@@ -109,9 +110,9 @@ describe('Village Halls 1-20: caps', () => {
 
   it('Village Halls 11-20 add 4 to 8 defenses each; every mergeable defense ends even at Village Halls 15 and 20', () => {
     const defenses = (th) => DEFENSE_TYPES.reduce((n, t) => n + limitFor(t, th), 0);
-    expect(defenses(10)).toBe(40);
-    expect([11, 12, 13, 14, 15].map(defenses)).toEqual([47, 54, 59, 65, 73]);
-    expect([16, 17, 18, 19, 20].map(defenses)).toEqual([77, 82, 86, 91, 96]); // (v0.11)
+    expect(defenses(10)).toBe(43); // (v0.16: +3 MultiTurrets at VH8-11, +4 from VH12)
+    expect([11, 12, 13, 14, 15].map(defenses)).toEqual([50, 58, 63, 69, 77]);
+    expect([16, 17, 18, 19, 20].map(defenses)).toEqual([81, 86, 90, 95, 100]); // (v0.11)
     // (Cannon and Locklair Tower grow by one every hall, the user's call; every other mergeable defense ends even.)
     for (const th of [15, 20]) for (const t of DEFENSE_TYPES) if (CONFIG.merges[t] && t !== 'cannon' && t !== 'archer') expect(limitFor(t, th) % 2, `${t} VH${th}`).toBe(0);
   });

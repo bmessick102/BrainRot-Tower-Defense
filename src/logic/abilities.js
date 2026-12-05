@@ -192,7 +192,11 @@ export function towerFireInterval(b) {
   // A merged defense: CONFIG.merges[type].fireIntervalMult, and the Mortar's Quick Reload Mastery.
   const merged = mergedConfigOf(b);
   const mergeK = merged ? (merged.fireIntervalMult || 1) * (masteryFxOf(b).fireIntervalMult || 1) : 1;
-  return (cfg.fireInterval * mergeK) / (1 + pct / 100) / lastStand / chill;
+  // MultiTurret Quick Loader (cooldownCutPct: that much less time between volleys) and the Barrage Bastion's Spin-Up
+  // (b.spin steps, each cutting spinUp.cut: multiTurret.js).
+  const cut = 1 - Math.min(90, fx.cooldownCutPct || 0) / 100;
+  const spin = merged && merged.spinUp && b.spin > 0 ? 1 - merged.spinUp.cut * Math.min(b.spin, merged.spinUp.steps) : 1;
+  return (cfg.fireInterval * mergeK * cut * spin) / (1 + pct / 100) / lastStand / chill;
 }
 
 // ---------- checks (reasons are shown on the buttons) ----------

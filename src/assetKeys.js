@@ -67,7 +67,8 @@ export const PROJECTILE_KEYS = {
   // Cluster Shell bomblets are small mortar shells.
   pellet: 'proj_cannon',
   boulder: 'proj_cannon',
-  bomblet: 'proj_mortar'
+  bomblet: 'proj_mortar',
+  multiball: 'proj_cannon'  // a MultiTurret's small cannonball (v0.16)
 };
 
 /** Files whose name differs from the texture key they provide. */
@@ -91,6 +92,7 @@ export const SFX = {
   shakeCollect: 'sfx_shake_collect', // collecting a Shake Collector (v0.14; the coin sound stands in if missing)
   guideMessage: 'sfx_guide_message',
   cannonFire: 'sfx_cannon_fire',
+  multiTurretFire: 'sfx_multiturret_fire', // every MultiTurret ball (v0.16)
   arrowFire: 'sfx_arrow_fire',
   mortarFire: 'sfx_mortar_fire',
   mortarTravel: 'sfx_mortar_travel', // the shell whistling through the air (timed to end as it lands)
@@ -223,5 +225,6 @@ export const FIRE_SFX = {
   mortar: SFX.mortarFire,
   wizard: SFX.wizardFire,
   firework: SFX.fireworkFire,
-  catapult: SFX.catapultFire
+  catapult: SFX.catapultFire,
+  multiball: SFX.multiTurretFire
 };

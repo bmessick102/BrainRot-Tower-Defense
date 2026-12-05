@@ -542,6 +542,37 @@ registerPerkTree('ksi', {
   ] }
 });
 
+// ---------- MultiTurret (v0.16; fx read by src/logic/multiTurret.js and combat.js hitMult / hitEffects) ----------
+// volleyBalls: balls per volley. volleyGapMult: the gap between balls. cooldownCutPct: less time between volleys
+// (abilities.js towerFireInterval). chainFeed: a kill by a ball adds a ball to its volley, up to that many. stormEvery /
+// stormBalls: every Nth volley is that many balls. shrapnelRadius / shrapnelShare: each ball also splashes. noLightShot:
+// full damage to huge enemies; armorBonus: more damage to Bri Bri armor. lastBallStun: the last ball of a volley stuns.
+// flyerPct: more damage to flyers. proximityFuse: balls burst beside a spinning (Pirouette) target, and seeInvisible lets
+// it aim at an unseen Mr. Least. flakSlow / flakSlowSeconds / flakVuln: flyers hit are slowed and take more damage.
+registerPerkTree('multiTurret', {
+  a: { name: 'Barrage', tiers: [
+    t('Extra Drum', 'Volleys fire 5 balls.', { volleyBalls: 5 }),
+    t('Quick Loader', 'Balls fire 30% closer together, and it reloads 10% faster.', { volleyGapMult: 0.7, cooldownCutPct: 10 }),
+    t('Double Drum', 'Volleys fire 6 balls.', { volleyBalls: 6 }),
+    t('Chain Feed', 'Each kill during a volley adds 1 ball to it (up to +3).', { chainFeed: 3 }),
+    t('Bullet Storm', 'Every 4th volley fires 12 balls.', { stormEvery: 4, stormBalls: 12 })
+  ] },
+  b: { name: 'Caliber', tiers: [
+    t('Heavier Balls', '+20% damage.', { damagePct: 20 }),
+    t('Stopping Power', 'Each ball knocks ground enemies back 0.25 tile.', { knockback: 0.25 }),
+    t('Shrapnel Shell', 'Each ball also splashes every enemy within 0.5 tile for 30% of its damage.', { shrapnelRadius: 0.5, shrapnelShare: 0.3 }),
+    t('Armor Breaker', 'No Light Shot penalty against huge enemies, and +50% damage to Bri Bri Bicus Dicus\'s armor.', { noLightShot: 1, armorBonus: 0.5 }),
+    t('Siege Rounds', '+40% damage, and the last ball of each volley stuns for 0.5 s.', { damagePct: 40, lastBallStun: 0.5 })
+  ] },
+  c: { name: 'Tracking', tiers: [
+    t('Long Barrels', '+1 tile range.', { rangeAdd: 1 }),
+    t('Sky Sweeper', '+30% damage to flyers.', { flyerPct: 30 }),
+    t('Wide Arc', '+1 more tile range.', { rangeAdd: 1 }),
+    t('Proximity Fuse', 'Balls burst beside a spinning or hidden target: they hit a pirouetting Ballerina Cappuccina and an unseen Mr. Least.', { proximityFuse: 1, seeInvisible: 1 }),
+    t('Flak Screen', 'Flyers hit are slowed 30% for 2 s and take 15% more damage from everything.', { flakSlow: 0.3, flakSlowSeconds: 2, flakVuln: 0.15 })
+  ] }
+});
+
 // ---------- the Hatsune Queen (her altar's tree; read by src/logic/queen.js through queenStats) ----------
 // queenDamagePct / queenRangeAdd: her bolts' damage and range. queenCrit / queenCritMult: a chance for a bolt to deal
 // more. queenPierce: bolts fly on through that many more enemies. headlinerEvery / headlinerMult / headlinerVuln /

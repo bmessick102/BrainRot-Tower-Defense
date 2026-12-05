@@ -10,6 +10,7 @@ import {
 import { checkMerge, plainName } from '../logic/merge.js';
 import { abilityIcon } from '../objects/MergeIcons.js';
 import { masteryLevel, masteryTierCount, masteryTier } from '../logic/merge.js';
+import { volleyStats } from '../logic/multiTurret.js';
 import { checkRepair, formatGold, repairCost, hallIncomeRate, mineStockCap, mineProduction, storageCapacity } from '../logic/economy.js';
 import { enemiesLeft, nightWaveNumber, nextWaveInfo, wavePlanCounts, themeInfo } from '../logic/waves.js';
 import { liveStars, starText } from '../logic/waveStars.js';
@@ -51,7 +52,7 @@ import { heroStatsFor, heroOfAltar, heroAbilityProgress } from '../logic/heroes.
 import { ensureEncoreTextures, ENCORE_COLOR } from '../objects/EncoreIcon.js';
 import { djStats, hypeNeeded } from '../logic/dj.js';
 import { hotbarGroups, isStored as isStoredIn } from '../logic/layout.js';
-import { hasAbilities, canResearchFor, labLevel, towerRange, towerMinRange, towerFireInterval, towerDamageMult } from '../logic/abilities.js';
+import { abilityFx, hasAbilities, canResearchFor, labLevel, towerRange, towerMinRange, towerFireInterval, towerDamageMult } from '../logic/abilities.js';
 import { openResearchWindow, abilitySummary } from '../objects/AbilityWindow.js';
 import { currentTip } from '../logic/tips.js';
 import { isLabGuideVisible, labGuideStep, labGuideText } from '../logic/labGuide.js';
@@ -1145,6 +1146,7 @@ export class UIScene extends Phaser.Scene {
     if (type === 'mousetrap') return 'Hidden trap';
     if (type === 'ra') return narrow ? 'Beam' : 'Beam · Ground & Air';
     if (type === 'ksi') return narrow ? 'Slows' : 'Slows · Ground & Air';
+    if (type === 'multiTurret') return narrow ? 'Volleys' : 'Volleys · Ground & Air';
     if (isDefense(type)) {
       const cfg = typeConfig(type);
       return cfg.hitsGround && cfg.hitsAir ? 'Ground & Air' : cfg.hitsAir ? 'Air only' : 'Ground only';
@@ -1502,6 +1504,7 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
       'Bitcoin production': (target) => mineProduction(this.gs, target),
       'Production': collectorProduction,
       'Damage': b.type === 'mousetrap' ? (target) => trapStatsFor(target).damage : (target) => levelStats(target.type, target.level).damage * towerDamageMult(target),
+      'Damage per ball': (target) => levelStats(target.type, target.level).damage * towerDamageMult(target), // the MultiTurret (v0.16)
       'Beam damage': beamDamagePerSecond,
       'Hold time': (target) => trapStatsFor(target).hold,
       'Marked damage bonus': (target) => flockMarkBonus(target) * 100,
@@ -1571,7 +1574,7 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
       rows.push(add(row('Range', 'range', 0x4cd6ff, { unit: ' tiles', fmt: (v) => String(v) }), fm ? fm.rangeAdd : 0));
       rows.push(add(row('Marked damage bonus', 'markBonus', 0xff6b3d, { unit: '%' }), fm ? fm.markAdd : 0));
       if (fm && fm.zap) rows.push({ label: `Zap damage (${fm.zap.targets} at once)`, color: 0x58c6ff, value: fm.zap.damage, max: fm.zap.damage, next: null, unit: '' });
-    } else if (isDefense(b.type)) rows.push(row(b.type === 'catapult' ? 'Impact damage' : 'Damage', 'damage', 0xff6b3d));
+    } else if (isDefense(b.type)) rows.push(row(b.type === 'catapult' ? 'Impact damage' : typeConfig(b.type).volley ? 'Damage per ball' : 'Damage', 'damage', 0xff6b3d));
     if (b.type === 'catapult') rows.push(row('Pool damage', 'poolDps', 0xff4fa3, { unit: ' / s' }));
     if (b.type === 'ksi') rows.push(row('Chill (slow)', 'slow', 0x8fd8ff, { unit: '%', fmt: (v) => String(Math.round(v * 100)) }));
     if (b.type === 'mine') {
@@ -1592,7 +1595,7 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     if (merge) {
       const scale = (r, k, round) => { r.value = round(r.value * k); r.max = r.value; r.next = null; };
       scale(rows[0], merge.hpMult, Math.round);
-      const dmg = rows.find((r) => r.label === 'Damage');
+      const dmg = rows.find((r) => r.label === 'Damage' || r.label === 'Damage per ball');
       if (dmg) {
         scale(dmg, merge.triple ? merge.triple.shellMult : merge.damageMult, Math.round);
         if (merge.triple) dmg.label = `Damage per shell (${merge.triple.shells} shells)`;
@@ -1626,10 +1629,13 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
       const r2 = (v) => Math.round(v * 100) / 100;
       const range = preview ? cfg.range : r2(towerRange(b)), minRange = preview ? cfg.minRange : r2(towerMinRange(b));
       const every = preview ? cfg.fireInterval : r2(towerFireInterval(b));
-      const notes = [`Range ${tiles(range)}${minRange ? ` (not within ${minRange})` : ''}`, `Fires every ${every} s`];
+      // The MultiTurret (v0.16): a volley of balls every so often, and its light balls against huge enemies.
+      const balls = cfg.volley ? (preview ? cfg.volley.balls : volleyStats(b).balls) : 0;
+      const notes = [`Range ${tiles(range)}${minRange ? ` (not within ${minRange})` : ''}`, balls ? `Fires ${balls} balls every ${every} s, one after another` : `Fires every ${every} s`];
       notes.push(`Hits ${cfg.hitsGround && cfg.hitsAir ? 'ground & air' : cfg.hitsAir ? 'air only' : 'ground only'}${cfg.splashRadius ? ` · splash ${tiles(cfg.splashRadius)}` : ''}`);
       if (cfg.pool) notes.push(`Pink pool ${tiles(cfg.pool.radius * 2)} wide for ${cfg.pool.duration} s · slows ${Math.round(cfg.pool.slow * 100)}%`);
       if (cfg.chill) notes.push(`Chills everything splashed for ${cfg.chill.seconds} s · bosses take half`);
+      if (cfg.lightShot && (preview || !abilityFx(b).noLightShot)) notes.push(`Light balls: huge enemies take ${Math.round(cfg.lightShot.mult * 100)}% damage`);
       const merge = !preview && mergedConfigOf(b);
       if (merge) notes.push(`${merge.ability}: ${merge.abilityShort}`); // a merged defense's ability, in one plain line
       return notes;

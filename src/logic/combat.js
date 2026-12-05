@@ -18,11 +18,12 @@ import { fireBoulderAt, fireMissileAt, stepEnemyShot, dropGoo } from './specialE
 import { harpoonDue, throwHarpoons, hookEnemy } from './harpoon.js';
 import { shatterFor, markShatter, queueShatter } from './shatter.js';
 import { barrelFor, tarPool, burstBarrel } from './barrelBurst.js';
+import { stepMultiTurret, chainFeedKill, isHugeEnemy } from './multiTurret.js';
 
 export { applySlow, applyStun };
 
 // Which projectile config each defense uses (CONFIG.projectiles keys).
-const DEFENSE_PROJECTILE = { cannon: 'cannon', archer: 'archer', mortar: 'mortar', wizard: 'wizard', firework: 'firework', catapult: 'catapult', spear: 'spear', ksi: 'ksi' };
+const DEFENSE_PROJECTILE = { cannon: 'cannon', archer: 'archer', mortar: 'mortar', wizard: 'wizard', firework: 'firework', catapult: 'catapult', spear: 'spear', ksi: 'ksi', multiTurret: 'multiball' };
 
 // Pools (Catapult): damage is dealt in ticks of this many seconds (poolDps x POOL_TICK per tick).
 export const POOL_TICK = 0.5;
@@ -138,7 +139,7 @@ export function fireDefense(state, b, target, opts = {}) {
   if (pool && opts.poolScale) pool.radius *= opts.poolScale; // Diddypult Big Jug
   const p = {
     id: nextId(state, 'p'),
-    kind: opts.kind || b.type,
+    kind: opts.kind || DEFENSE_PROJECTILE[b.type] || b.type, // (the MultiTurret's balls: 'multiball')
     owner: 'tower',
     sourceId: b.id,
     tower: b.type,
@@ -481,6 +482,8 @@ export function stepDefenses(state, dt) {
       b._noFlyers = !near.some((e) => enemyIsAir(e));                                         // Firework Rapid Display
     }
     const target = chooseTarget(state, b);
+    // MultiTurret / Barrage Bastion: volleys of single balls, Spin-Up (multiTurret.js).
+    if (typeConfig(b.type).volley) { stepMultiTurret(state, b, dt, target); continue; }
     // Mortar Ready Rack: load shells while idle; fire them all as soon as something shows up.
     if (fx.rackMax) {
       if (!target) {
@@ -810,6 +813,8 @@ function hitEffects(state, p, e, dir, area = false) {
   if (enemyIsAir(e)) {
     if (fx.airStun) applyStun(e, fx.airStun);
     if (fx.airBurnDps) burnEnemy(e, p.damage * fx.airBurnDps * n, fx.airBurnSeconds);
+    if (fx.flakSlow) applySlow(e, fx.flakSlow, fx.flakSlowSeconds || 2);                  // MultiTurret Flak Screen
+    if (fx.flakVuln) applyVuln(e, fx.flakVuln, fx.flakSlowSeconds || 2);
   }
   if (fx.poisonDps) poisonEnemy(e, p.damage * fx.poisonDps * n, fx.poisonSeconds || 3, fx.poisonSlow || 0, fx.poisonSpread || 0, fx.poisonRamp || 0);
   if (fx.vulnOnHit) applyVuln(e, fx.vulnOnHit, fx.vulnSeconds || 3);
@@ -938,7 +943,18 @@ function hitMult(p, e, x, y) {
   if (fx.burningBonus && (e.burnTime > 0 || e.inFireT > 0)) m += fx.burningBonus;
   if (fx.poolBonus && e.inPoolT > 0) m += fx.poolBonus;
   if (fx.chilledBonus && e.chillT > 0) m += fx.chilledBonus;   // KSI Snowball Effect
-  return m;
+  if (fx.flyerPct && enemyIsAir(e)) m += fx.flyerPct / 100;     // MultiTurret Sky Sweeper
+  if (fx.armorBonus && e.armor > 0) m += fx.armorBonus;         // MultiTurret Armor Breaker (Bri Bri's armor)
+  // MultiTurret Light Shot: a share of the hit on huge enemies (Space 10+; with Armor Breaker p.lightShot is left off).
+  return p.lightShot && isHugeEnemy(e, p.lightShot) ? m * p.lightShot.mult : m;
+}
+
+/** MultiTurret Shrapnel Shell: every enemy within the radius of the target (it too) takes share x the ball's hit. */
+function shrapnelSplash(state, p, target) {
+  const { x, y } = target;
+  const hit = applySplash(state, x, y, p.shrapnel.radius, p.damage * p.shrapnel.share, p.hitsGround, p.hitsAir, 'shrapnel',
+    { source: 'shrapnel', perEnemy: (e) => hitMult(p, e, x, y) });
+  for (const e of hit) if (!e.alive && e !== target) onTowerKill(state, p, e); // (the target's own kill: the hit below)
 }
 
 /** Locklair Tank Buster: a share of the target's current health on top (capped). */
@@ -980,6 +996,7 @@ function onTowerKill(state, p, e) {
     }
     emit(state, 'celebrate', { id: b.id });
   }
+  if (p.mtStream) chainFeedKill(state, p); // MultiTurret Chain Feed: a kill adds a ball to its volley
   if (fx.deathBurst && !p.groundZero) applySplash(state, e.x, e.y, 1, p.damage * fx.deathBurst, p.hitsGround, p.hitsAir, 'groundZero');
 }
 
@@ -1135,6 +1152,10 @@ function stepTowerProjectile(state, p, dt) {
     if (d <= step) {
       const dir = { x: target.x - p.x, y: target.y - p.y };
       p.x = target.x; p.y = target.y; p.done = true;
+      // MultiTurret Shrapnel Shell: the ball also splashes around its target. An area hit: it lands even when the ball
+      // itself misses a spinning Ballerina, so a dodge check on the single hit below must not skip it.
+      if (p.shrapnel && p.shrapnel.share > 0) shrapnelSplash(state, p, target);
+      if (state.gameOver) return;
       if (p.splashRadius > 0) landSplash(state, p, p.x, p.y, target);
       else {
         damageEnemy(state, target, p.damage * hitMult(p, target, target.x, target.y) + hitFlat(p, target), p.source);

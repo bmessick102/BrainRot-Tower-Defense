@@ -16,6 +16,7 @@ import { hypeFill } from '../logic/dj.js';
 import { hasAbilities, picksOf, MAX_TIER, canResearchSomething } from '../logic/abilities.js';
 import { PATH_COLORS } from '../abilityConfig.js';
 import { facingToward, masteryLevel, masteryTierCount } from '../logic/merge.js';
+import { mergePulseTint } from '../logic/mergeHighlight.js';
 import { requestImages, imageRequested } from '../assetLoader.js';
 import { artGroup, isDeferredImage, ART_TIERS } from '../assetPlan.js';
 
@@ -43,7 +44,7 @@ const BUILDING_LIT_TOP = 0xe2e6f8;
 const BUILDING_LIT_WARMTH = 0.2;
 const LIGHT_COLORS = {
   townHall: 0xffa23c, mine: 0xffa23c, storage: 0xffb43c, house: 0xffc86b, shakeCollector: 0xc070ff, shakeStorage: 0xb36bff, cannon: 0xff8a3c,
-  archer: 0xff9a3c, mortar: 0xff7a3c, wizard: 0xb066ff, firework: 0xff4d6d, catapult: 0xff5fa8, spear: 0xc98a4a, ksi: 0x6cc8ff, flock: 0x4cd6ff, mousetrap: 0xffc24a, ra: 0xff7a2a, rvlab: 0xffd27a, dj: 0xc070ff, altar: 0xffb04a, queenAltar: 0x7ff0e8, mageAltar: 0xc070ff, fuelStation: 0xffc24a
+  archer: 0xff9a3c, mortar: 0xff7a3c, wizard: 0xb066ff, firework: 0xff4d6d, catapult: 0xff5fa8, spear: 0xc98a4a, multiTurret: 0xff8a3c, ksi: 0x6cc8ff, flock: 0x4cd6ff, mousetrap: 0xffc24a, ra: 0xff7a2a, rvlab: 0xffd27a, dj: 0xc070ff, altar: 0xffb04a, queenAltar: 0x7ff0e8, mageAltar: 0xc070ff, fuelStation: 0xffc24a
 };
 
 // Shared rubble art for any building without its own bld_<type>_destroyed picture. Every variant that
@@ -169,12 +170,30 @@ export const MERGED_MUZZLE = {
   bld_spear_merged_dl: { x: 0.16, y: 0.72 }, bld_spear_merged_dr: { x: 0.85, y: 0.72 },
   bld_spear_merged_ul: { x: 0.10, y: 0.89 }, bld_spear_merged_ur: { x: 0.93, y: 0.92 },
   bld_ksi_merged: { x: 0.68, y: 0.84 }, // the KSI Frost Fortress's right-hand Prime bottle (v0.8.11; the left one is at 0.33, 0.84)
+  // The Barrage Bastion's four barrel mouths, the middle of the cluster (v0.16; also where its Spin-Up glow sits).
+  bld_multiTurret_merged_dl: { x: 0.15, y: 0.60 }, bld_multiTurret_merged_dr: { x: 0.85, y: 0.60 },
+  bld_multiTurret_merged_ul: { x: 0.10, y: 0.80 }, bld_multiTurret_merged_ur: { x: 0.90, y: 0.80 },
   bld_ra_merged: { x: 0.5, y: 0.845 }, // the Great Pyramid of Rah's third eye: where its beam / Solar Lance leaves (GameScene.drawBeams)
   // The Locklair Mage's staff tip, the middle of its gem (v0.12.1: measured on the gem's bright facets; v0.12's points
   // sat left of it, pulled by the purple smoke): where his zap leaves and his staff glows (MageFx.js), on each of his 5 pictures.
   bld_mageAltar_lv1: { x: 0.713, y: 0.918 }, bld_mageAltar_lv2: { x: 0.713, y: 0.918 }, bld_mageAltar_lv3: { x: 0.716, y: 0.913 },
   bld_mageAltar_lv4: { x: 0.715, y: 0.914 }, bld_mageAltar_lv5: { x: 0.724, y: 0.914 }
 };
+
+// The Barrage Bastion's Spin-Up glow per step (drawSpinGlow): color, opacity and size (a share of the picture's width).
+const SPIN_GLOW = [
+  { color: 0xb8561e, alpha: 0.65, size: 0.32 }, // 1: dull orange
+  { color: 0xff8a26, alpha: 0.75, size: 0.36 }, // 2: orange
+  { color: 0xff4a18, alpha: 0.8, size: 0.38 },  // 3: orange-red
+  { color: 0xfff2d8, alpha: 0.9, size: 0.42 }   // 4: white-hot (plus the heat shimmer)
+];
+
+/** The enemy a turning defense faces: a MultiTurret's last ball's target (b.aimId, v0.16) while alive, else its target. */
+function aimTarget(gs, b) {
+  if (!gs) return null;
+  const find = (id) => (id ? gs.enemies.find((e) => e.id === id && e.alive) : null);
+  return find(b.aimId) || find(b.targetId);
+}
 
 /** The gear that marks merged buildings (ui_merge_gear; nothing is drawn when its art is missing). */
 export const MERGE_GEAR = 'ui_merge_gear';
@@ -201,7 +220,7 @@ const DEFAULT_SPRITE_SCALE = 0.75;
 // Mortar: 0.585 (was 0.65, v0.8: 10% smaller at every level so the 25% bigger merged Triple Mortar stands out).
 // Shake Collector (v0.14): 0.58 with TIER_GROWTH 0.04, so Level 1 is small (about 50% of its plot wide) and Level 10
 // (about 73%) stays well inside the plot's rim (92% of the footprint). Shake Storage: 0.72 (its Level 11-12 tank about 71%).
-const SPRITE_SCALE = { shakeCollector: 0.58, shakeStorage: 0.72, mortar: 0.585, cannon: 0.63, firework: 0.52, catapult: 0.66, spear: 0.66, ksi: 0.62, flock: 0.9, mousetrap: 1.1, ra: 0.40, rvlab: 0.77, dj: 0.77, altar: 0.66, queenAltar: 0.66, mageAltar: 0.78, fuelStation: 0.8 };
+const SPRITE_SCALE = { shakeCollector: 0.58, shakeStorage: 0.72, mortar: 0.585, cannon: 0.63, firework: 0.52, catapult: 0.66, spear: 0.66, multiTurret: 0.62, ksi: 0.62, flock: 0.9, mousetrap: 1.1, ra: 0.40, rvlab: 0.77, dj: 0.77, altar: 0.66, queenAltar: 0.66, mageAltar: 0.78, fuelStation: 0.8 };
 
 // Buildings grow as they level up: this share of their normal size at Level 1, up to LEVEL_SIZE.max at
 // their top level (Level 10, or the type's own top level). They only grow on upgrades that keep the same
@@ -462,6 +481,7 @@ export class BuildingView {
     }
 
     this.drawMergeGlow(standIn, time);
+    this.drawSpinGlow(b, time);
 
     if (this.researchIcon) {
       // Re-checked a few times a second (it looks through every defense's paths).
@@ -503,8 +523,8 @@ export class BuildingView {
       const moon = this.scene.ambientTint ?? 0xffffff;
       if (b.sprung) this.sprite.setTint(0x7a7a7a); // a sprung trap looks spent until it resets
       else if (b.destroyed && STANDS_WHEN_DESTROYED.has(b.type)) this.sprite.setTint(0x7c7c8e); // the Locklair Mage knocked out: a grey statue
-      // A copy you can merge with (picking the second building, GameScene.beginMergePick): a pulsing gold glow.
-      else if (this.scene.mergeTargets && this.scene.mergeTargets.has(b.id)) this.sprite.setTint(lerpColor(0xffc040, 0xfff6d0, 0.5 + 0.5 * Math.sin(time * 0.008)));
+      // A copy you can merge with (picking the second building, GameScene.beginMergePick): a pulsing green glow (v0.16; gold before).
+      else if (this.scene.mergeTargets && this.scene.mergeTargets.has(b.id)) this.sprite.setTint(mergePulseTint(time));
       else if (b.silencedT > 0 && !b.destroyed) this.sprite.setTint(0x8a8a8a); // silenced by John Pork: switched off, grey
       else if (b.stunT > 0 && !b.destroyed) this.sprite.setTint(0xa8a8b8);       // stunned by Quandale's dash impact: dazed, grey
       // Slowed by a Frigo Camillo's cold aura (v0.7): a frosty blue, gently shimmering.
@@ -659,7 +679,7 @@ export class BuildingView {
     if (facings) {
       const options = Object.keys(facings);
       const gs = this.scene.gs;
-      const t = b.targetId && gs ? gs.enemies.find((e) => e.id === b.targetId && e.alive) : null;
+      const t = aimTarget(gs, b);
       if (t) {
         const a = gridToScreen(b.col + fpW(b) / 2, b.row + fpH(b) / 2), p = gridToScreen(t.x, t.y);
         this.facing = facingToward(options, p.x - a.x, p.y - a.y, this.facing);
@@ -670,11 +690,11 @@ export class BuildingView {
     }
     if (b.destroyed || !/_lv\d+$/.test(key)) return key;
     let variant = null;
-    if (b.type === 'cannon' || b.type === 'mortar' || b.type === 'spear') {
-      // Cannon: 4 facings. Mortar: left (its plain picture) or right (_r). Turned toward the enemy it's shooting;
+    if (b.type === 'cannon' || b.type === 'mortar' || b.type === 'spear' || b.type === 'multiTurret') {
+      // Cannon (and the Spear Thrower and MultiTurret): 4 facings. Mortar: left (its plain picture) or right (_r). Turned toward the enemy it's shooting;
       // with nothing to shoot (between waves too) it looks around now and then, at random (lookAround).
       const gs = this.scene.gs;
-      const t = b.targetId && gs ? gs.enemies.find((e) => e.id === b.targetId && e.alive) : null;
+      const t = aimTarget(gs, b); // (a MultiTurret: each ball's target)
       const four = b.type !== 'mortar'; // Cannon and Spear Thrower: 4 facings
       if (t) {
         const a = gridToScreen(b.col + fpW(b) / 2, b.row + fpH(b) / 2), p = gridToScreen(t.x, t.y);
@@ -814,6 +834,35 @@ export class BuildingView {
       .setDepth(s.depth - 0.005).setAlpha((0.32 + 0.14 * Math.sin(time * 0.004)) * this.baseAlpha * this.fade);
   }
 
+  /**
+   * The Barrage Bastion's Spin-Up (v0.16): an additive glow over its barrel mouths (MERGED_MUZZLE), hotter every step:
+   * 1 dull orange, 2 orange, 3 orange-red, 4 white-hot with a heat shimmer rising off it. Hidden at 0 steps, while
+   * destroyed and on a stand-in picture.
+   */
+  drawSpinGlow(b, time) {
+    const step = b.destroyed ? 0 : Math.min(SPIN_GLOW.length, b.spin || 0);
+    const mp = step > 0 ? this.muzzlePoint() : null;
+    if (!mp) {
+      if (this.spinGlow) { this.spinGlow.setVisible(false); this.spinHaze.setVisible(false); }
+      return;
+    }
+    if (!this.spinGlow) {
+      this.spinGlow = this.scene.add.image(0, 0, TEX.light).setBlendMode('ADD');
+      this.spinHaze = this.scene.add.image(0, 0, TEX.light).setBlendMode('ADD');
+    }
+    const g = SPIN_GLOW[step - 1], s = this.sprite, a = this.baseAlpha * this.fade;
+    const size = s.displayWidth * g.size / this.spinGlow.frame.width;
+    const flicker = 1 + 0.06 * Math.sin(time * 0.023) + 0.04 * Math.sin(time * 0.041);
+    this.spinGlow.setVisible(true).setTint(g.color).setPosition(mp.x, mp.y).setDepth(s.depth + 0.01)
+      .setScale(size * flicker).setAlpha(g.alpha * a);
+    // Heat shimmer (white-hot only): a faint warm haze drifting up off the barrels, wobbling side to side, fading as it rises.
+    if (step < SPIN_GLOW.length) { this.spinHaze.setVisible(false); return; }
+    const k = (time % 700) / 700;
+    this.spinHaze.setVisible(true).setTint(0xffc890).setDepth(s.depth + 0.011)
+      .setPosition(mp.x + Math.sin(time * 0.018) * s.displayWidth * 0.03, mp.y - k * s.displayHeight * 0.18)
+      .setScale(size * (0.8 + 0.5 * k), size * (1.1 + 0.6 * k)).setAlpha(0.35 * (1 - k) * a);
+  }
+
   /** Top-center of the sprite in world pixels (for tutorial arrows and labels). */
   topCenter() {
     return { x: this.sprite.x, y: this.sprite.y - this.sprite.displayHeight };
@@ -849,5 +898,6 @@ export class BuildingView {
     if (this.silencedGfx) this.silencedGfx.destroy();
     if (this.stunGfx) this.stunGfx.destroy();
     if (this.mergeGlow) this.mergeGlow.destroy();
+    if (this.spinGlow) { this.spinGlow.destroy(); this.spinHaze.destroy(); }
   }
 }

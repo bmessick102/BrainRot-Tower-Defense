@@ -57,7 +57,8 @@ export function defenseKind(type) {
   const damage = type === 'ra' ? 'Beam (heats up on one enemy)'
     : type === 'flock' ? 'None (marks enemies)'
       : type === 'mousetrap' ? 'Snaps every enemy nearby'
-        : cfg.splashRadius ? `Splash (${cfg.splashRadius} tiles)` : 'Single target';
+          : cfg.volley ? `Volleys of ${cfg.volley.balls} single shots` // the MultiTurret (v0.16)
+            : cfg.splashRadius ? `Splash (${cfg.splashRadius} tiles)` : 'Single target';
   const targets = cfg.hitsGround && cfg.hitsAir ? 'Ground & Air' : cfg.hitsAir ? 'Air' : 'Ground';
   return { damage, targets };
 }
