@@ -196,7 +196,7 @@ function stepTowerSpecials(state, b, fx, dt) {
     if (flyer) {
       b.flakT = 0;
       emit(state, 'flak', { id: b.id, x: flyer.x, y: flyer.y });
-      damageEnemy(state, flyer, dmg, 'flak');
+      damageEnemy(state, flyer, dmg, 'flak', { single: true }); // (v0.16: a single shot, like the cannon's)
       if (state.gameOver) return;
     }
   }

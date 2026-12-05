@@ -23,7 +23,7 @@ import { emit, isWaveActive, isWaveInProgress, random } from './util.js';
 import { isDark } from './clockLight.js';
 import { getNav } from './pathfinding.js';
 import { MAP } from '../mapTiles.js';
-import { damageEnemy, enemyIsAir, isBurrowedUnseen, applySlow, applyStun } from './combat.js';
+import { damageEnemy, enemyIsAir, isBurrowedUnseen, applySlow, applyStun, dodges } from './combat.js';
 import { knockback, moveToward } from './motion.js';
 
 const H = () => CONFIG.altar.hero;
@@ -330,10 +330,12 @@ function heroHit(state, h, st, target, boost) {
   const hog = fx.wholeHogEvery && h.hits % fx.wholeHogEvery === 0;
   if (hog) dmg *= fx.wholeHogMult;
   const before = target.hp;
-  damageEnemy(state, target, dmg, 'hero');
+  // A spinning Ballerina (v0.16 Pirouette) dodges the swing itself (no damage, slow or knock); the splash perk still lands.
+  const missed = dodges(state, target);
+  if (!missed) damageEnemy(state, target, dmg, 'hero');
   let dealt = before - Math.max(0, target.hp);
-  if (fx.heroSlow && target.alive) applySlow(target, fx.heroSlow, fx.heroSlowSeconds);
-  if (hog && target.alive && fx.wholeHogKnock) {
+  if (fx.heroSlow && target.alive && !missed) applySlow(target, fx.heroSlow, fx.heroSlowSeconds);
+  if (hog && target.alive && fx.wholeHogKnock && !missed) {
     const dx = target.x - h.x, dy = target.y - h.y, dd = Math.hypot(dx, dy) || 1;
     knockback(state, target, dx / dd, dy / dd, fx.wholeHogKnock);
   }

@@ -501,7 +501,8 @@ export class UIScene extends Phaser.Scene {
       const info = nextWaveInfo(this.gs);
       special = info.specialInfo || (info.babyCars ? { name: info.babyCars > 1 ? `${info.babyCars} ${CONFIG.enemies.babycar.name}s` : CONFIG.enemies.babycar.name, hint: 'Raid boss: rams straight at your Village Hall' } : null);
       const n = nightWaveNumber(this.gs);
-      texts = [`Next: Wave ${n}${special ? ` · ${special.name}!` : ''}`, `Wave ${n}${special ? '!' : ''}`];
+      // (v0.16: and its capacity, the Space its enemies fill, when the pill has room for it)
+      texts = [`Next: Wave ${n}${special ? ` · ${special.name}!` : ''} · Capacity ${info.capacity}`, `Next: Wave ${n}${special ? ` · ${special.name}!` : ''}`, `Wave ${n}${special ? '!' : ''}`];
     }
     const text = texts[0] || '';
     this.waveText.setText(text).setColor(special ? COLORS.textBad : COLORS.text);

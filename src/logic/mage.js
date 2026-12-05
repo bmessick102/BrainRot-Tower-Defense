@@ -240,7 +240,7 @@ function zap(state, h, st, altar, target) {
     for (const e of near) { chained.push(e); hits.push({ id: e.id, x: e.x, y: e.y, chain: true }); }
   }
   emit(state, 'mageZap', { sourceId: altar.id, hits, over });
-  damageEnemy(state, target, dmg, over ? 'crit' : 'hero');
+  damageEnemy(state, target, dmg, over ? 'crit' : 'hero', { single: true }); // a spinning Ballerina dodges the zap; the chain still hits
   for (const e of chained) { if (state.gameOver) return; if (e.alive) damageEnemy(state, e, dmg * st.chainPct, 'hero'); }
 }
 

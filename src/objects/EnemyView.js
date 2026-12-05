@@ -19,7 +19,8 @@ const DISPLAY_HEIGHT = {
   grunt: 40, slinger: 44, bomber: 46, tank: 62, shark: 50, thief: 50, breaker: 46, balloon: 84, neegy: 48, babycar: 78, toilet: 50,
   pork: 54, skeleton: 52, bones: 38, vaca: 64, yahu: 56, patapim: 82,
   lirili: 82, chimp: 40, bicus: 56, frigo: 58, bombo: 60, // v0.7
-  quandale: 54, grimace: 80 // v0.8
+  quandale: 54, grimace: 80, // v0.8
+  ballerina: 50, fruli: 38, glurbo: 80, bobrini: 52 // v0.16 (Glurbo as tall as Grimace; Fruli a small swarm bird)
 };
 // A dropped Neegy starts this far up (px) and floats down over its landing time.
 const DROP_HEIGHT = 95;
@@ -34,7 +35,10 @@ const FACES_LEFT = new Set([
   'enemy_shark_attack', 'enemy_shark_death', 'enemy_tank_death', 'enemy_thief_death',
   'enemy_bones', 'enemy_bones_attack',
   'enemy_bicus', 'enemy_frigo', 'enemy_frigo_attack', 'enemy_frigo_death', // v0.7
-  'enemy_quandale', 'enemy_quandale_attack', 'enemy_quandale_death' // v0.8 (Grimace's pictures face right / front)
+  'enemy_quandale', 'enemy_quandale_attack', 'enemy_quandale_death', // v0.8 (Grimace's pictures face right / front)
+  // v0.16: Fruli and Glurbo face left (Glurbo's death picture lies facing right); Ballerina's attack lunges left, her
+  // other pictures face front; Bobrini faces right.
+  'enemy_fruli', 'enemy_fruli_attack', 'enemy_fruli_death', 'enemy_glurbo', 'enemy_glurbo_attack', 'enemy_ballerina_attack'
 ]);
 // Extra poses: enemy_<kind>_attack / enemy_<kind>_death in art-source/enemies/, used when present. v0.6 abilities have
 // their own: enemy_pork_call (John Pork on the phone, while he calls) and enemy_skeleton_rage (Rahhh Skeleton's shield
@@ -44,7 +48,13 @@ const BASH_FLASHES = 3;
 const POSE_HEIGHT = { walk: 1, attack: 1, call: 1, rage: 1, death: 0.85 }; // share of DISPLAY_HEIGHT (lying down is lower)
 // Per-kind overrides of POSE_HEIGHT: Mr. Least is tall and thin standing up but lies stretched out flat, so
 // his death picture is drawn lower to stay about as long as he is tall.
-const POSE_HEIGHT_BY_KIND = { thief: { death: 0.68 } };
+// Ballerina Cappuccina's spin picture is mostly coffee haze around a smaller figure: drawn larger so she matches her
+// idle picture (v0.16, measured against the cup and figure height).
+const POSE_HEIGHT_BY_KIND = { thief: { death: 0.68 }, ballerina: { spin: 1.2 } };
+// Ballerina's Pirouette (e.spinT > 0): the picture flips this often (ms) and wobbles in scale; a light foam swirl.
+const SPIN_FLIP_MS = 70;
+const SPIN_WOBBLE = 0.04;
+const SPIN_FOAM = EFFECT_COLORS.spinning; // the effect color Spinning (cream foam)
 const DEATH_HOLD_MS = 650;           // the death picture stays this long...
 const DEATH_FADE_MS = 450;           // ...then fades out
 // Invisible enemies (Mr. Least before he's revealed) are drawn see-through with a faint shimmer.
@@ -108,7 +118,7 @@ export class EnemyView {
     this.realArt = !(placeholders && placeholders.has(key));
     const real = (k) => scene.textures.exists(k) && !(placeholders && placeholders.has(k));
     const pose = (suffix) => (real(`${key}_${suffix}`) ? `${key}_${suffix}` : null);
-    this.keys = { walk: key, attack: pose('attack'), death: pose('death'), call: pose('call'), rage: pose('rage') };
+    this.keys = { walk: key, attack: pose('attack'), death: pose('death'), call: pose('call'), rage: pose('rage'), spin: pose('spin') };
     this.pose = 'walk';
     this.attackUntil = 0;
     this.movingLeft = false;
@@ -188,6 +198,8 @@ export class EnemyView {
       const step = Math.floor(((total - e.bashT) / total) * BASH_FLASHES * 2); // rage, stance, rage, stance, rage, stance
       pose = step % 2 === 0 ? 'rage' : 'walk';
     }
+    const spinning = e.spinT > 0 && e.alive; // Ballerina's Pirouette (v0.16)
+    if (this.keys.spin && spinning) pose = 'spin';
     if (pose !== this.pose) this.setPose(pose);
     // Face the direction of travel.
     if (this.realArt && this.lastX !== null && Math.abs(s.x - this.lastX) > 0.05) {
@@ -195,6 +207,11 @@ export class EnemyView {
       this.applyFacing();
     }
     this.lastX = s.x;
+    if (this.pose === 'spin') {
+      this.sprite.setFlipX(Math.floor(time / SPIN_FLIP_MS) % 2 === 0);
+      this.sprite.setScale((this.poseHeight('spin') / this.sprite.frame.height) * (1 + SPIN_WOBBLE * Math.sin(time * 0.03 + this.phase)));
+    }
+    this.drawSwirl(spinning, s, depth, time);
     if (e.dashT > 0 && e.alive && !isLowQuality()) this.dashTrail(time);
     // Armored (Bri Bri Bicus Dicus): its bar shows from the start, with the armor bar and shield while it holds.
     const armor = e.maxArmor ? e.armor / e.maxArmor : null;
@@ -229,6 +246,30 @@ export class EnemyView {
       this.glow.setPosition(s.x, cy).setDisplaySize(w, this.air ? w * 0.8 : w * 0.55)
         .setAlpha(gooOn ? (0.55 + 0.25 * Math.sin(time * 0.012 + this.phase)) * this.alpha : night * NIGHT_GLOW_ALPHA * this.alpha).setDepth(depth - 0.3)
         .setTint(gooOn ? EFFECT_COLORS.goo : NIGHT_GLOW_COLOR);
+    }
+  }
+
+  /**
+   * Ballerina's Pirouette: a light cream-foam swirl around her while she spins: two ellipse rings turning opposite ways
+   * (open arcs, so the turning shows) and a few foam puffs drifting round and up. Kept light: the spin picture already
+   * has its coffee haze.
+   */
+  drawSwirl(on, s, depth, time) {
+    if (!on || isLowQuality()) { if (this.swirl) this.swirl.setVisible(false); return; }
+    if (!this.swirl) this.swirl = this.scene.add.graphics();
+    const g = this.swirl.setVisible(true).setDepth(depth + 0.1).setAlpha(this.alpha);
+    g.clear();
+    const h = (DISPLAY_HEIGHT[this.kind] || 40) * this.packScale, rx = h * 0.42, ry = h * 0.14;
+    const ring = (cy, a0, alpha) => {
+      const pts = [];
+      for (let i = 0; i <= 18; i++) { const a = a0 + (i / 18) * Math.PI * 1.4; pts.push({ x: s.x + Math.cos(a) * rx, y: cy + Math.sin(a) * ry }); }
+      g.lineStyle(2, SPIN_FOAM, alpha).strokePoints(pts);
+    };
+    ring(s.y - h * 0.12, time * 0.012 + this.phase, 0.55);
+    ring(s.y - h * 0.5, -time * 0.015 + this.phase, 0.4);
+    for (let i = 0; i < 4; i++) {
+      const a = time * 0.01 + this.phase + (i * Math.PI) / 2, rise = ((time * 0.0006 + i * 0.25) % 1);
+      g.fillStyle(SPIN_FOAM, 0.5 * (1 - rise)).fillCircle(s.x + Math.cos(a) * rx * 0.9, s.y - h * (0.1 + rise * 0.7) + Math.sin(a) * ry, 2.5);
     }
   }
 
@@ -334,6 +375,7 @@ export class EnemyView {
   destroy() {
     if (this.vulnGfx) this.vulnGfx.destroy();
     if (this.pinGfx) this.pinGfx.destroy();
+    if (this.swirl) this.swirl.destroy();
     this.sprite.destroy();
     if (this.shadow) this.shadow.destroy();
     this.glow.destroy();

@@ -51,6 +51,7 @@ export function enemyCategoryOf(kind) {
 
 /** The wave an enemy first comes in (enemyText's enemyDebutWave when it has one), or null (spawned troops). */
 export function enemyDebut(kind) {
+  if (CONFIG.enemies[kind]?.droppedBy) return null; // a spawned troop's card names who brings it instead
   const f = enemyText.enemyDebutWave;
   const own = typeof f === 'function' ? f(kind) : undefined;
   if (own !== undefined) return own ?? null;
