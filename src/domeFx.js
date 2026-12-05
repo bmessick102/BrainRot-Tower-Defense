@@ -9,7 +9,7 @@ export const DOME = {
   pulseS: 1.2,      // one fill pulse
   fill: 0.18,       // fill alpha
   pulse: 0.04,      // +/- on the fill
-  heightShare: 0.62, // dome height over the ground ellipse's half-width (a half-sphere seen from the iso camera)
+  heightShare: 0.85, // dome height over the ground ellipse's half-width (a half-sphere seen from the iso camera's ~30 degrees)
   shells: [0.75, 0.5, 0.25], // the 3 inner shells' heights: stacked, so the glass is deepest low and fades upward
   flashS: 0.5       // Energy Drink's dome flash
 };
