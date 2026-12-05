@@ -318,7 +318,9 @@ export class EnemyView {
     const key = this.keys.death;
     if (!key || !this.realArt) return;
     const scene = this.scene;
-    const img = scene.add.image(this.sprite.x, this.sprite.y + this.hop - (this.sink || 0), key) // (on the ground, even mid-rise).setOrigin(0.5, 1).setDepth(this.sprite.depth);
+    // (On the ground, even mid-rise. v0.16 fix: this comment used to swallow the origin and depth, so every death
+    // picture since v0.6.1 was centered on the feet at depth 0.)
+    const img = scene.add.image(this.sprite.x, this.sprite.y + this.hop - (this.sink || 0), key).setOrigin(0.5, 1).setDepth(this.sprite.depth);
     const scale = this.poseHeight('death') / img.frame.height;
     const artFacesLeft = FACES_LEFT.has(key);
     img.setFlipX(artFacesLeft ? !this.movingLeft : this.movingLeft).setTint(scene.ambientTint ?? 0xffffff).setScale(scale * 1.1).setAlpha(this.alpha);
