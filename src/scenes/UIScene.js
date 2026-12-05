@@ -56,7 +56,7 @@ import { openResearchWindow, abilitySummary } from '../objects/AbilityWindow.js'
 import { currentTip } from '../logic/tips.js';
 import { isLabGuideVisible, labGuideStep, labGuideText } from '../logic/labGuide.js';
 import { isFuelGuideVisible, fuelGuideCurrent, fuelGuideText } from '../logic/fuelGuide.js';
-import { checkRing, bellStats, isBellRinging, isBellGuideVisible, bellGuideCurrent, bellGuideText } from '../logic/bell.js';
+import { getBell, checkRing, bellStats, isBellRinging, isBellGuideVisible, bellGuideCurrent, bellGuideText } from '../logic/bell.js';
 import { checkRemoveDecor, decorKind } from '../logic/decor.js';
 import { isBellRuin } from '../logic/buildings.js';
 import { Modal } from '../objects/Modal.js';
@@ -1188,7 +1188,10 @@ export class UIScene extends Phaser.Scene {
   }
 
   makeCard(type, x, y, w, h) {
-    const st = this.cardState(type);
+    // v0.16: every village has its one Village Bell (a ruin at first): from VH3 its card finds it on the map.
+    const bell = type === 'bell' ? getBell(this.gs) : null;
+    const bellCard = !!bell && this.gs.townHallLevel >= (typeConfig('bell').unlockTownHall ?? 1);
+    const st = bellCard ? { ok: true, reason: '' } : this.cardState(type);
     const th = this.gs.townHallLevel;
     const short = !st.ok && /^Need /.test(st.reason); // only short on gold: stays blue, price turns red
     const locked = !st.ok && !short;
@@ -1199,7 +1202,7 @@ export class UIScene extends Phaser.Scene {
     drawShowcaseCard(g, 0, 0, w, h, { locked, tileY });
 
     // (Walls show the village's wall level: new walls are placed at it.)
-    const icon = this.add.image(cx, tileY + thh * 0.6, buildingTextureKey(this, type, type === 'wall' ? wallLevel(this.gs) : 1)).setOrigin(0.5, 1);
+    const icon = this.add.image(cx, tileY + thh * 0.6, buildingTextureKey(this, type, type === 'wall' ? wallLevel(this.gs) : bell ? bell.level : 1)).setOrigin(0.5, 1);
     fitIcon(icon, w - 46, 96);
     if (locked) { icon.setTint(0x9a9a9a); icon.setAlpha(0.55); }
 
@@ -1228,6 +1231,21 @@ export class UIScene extends Phaser.Scene {
     cost.setX(w / 2 - pw / 2 + cost.width / 2);
     coin.setX(w / 2 + pw / 2 - 12);
     card.add([g, icon, name, trait, builtLabel, built, cost, coin]);
+    if (bellCard) {
+      // The ruin: what rebuilding costs (Level 1's price); built: no price.
+      const ruin = isBellRuin(bell);
+      cost.setText(formatGold(levelStats('bell', 1).cost)).setColor(COLORS.text);
+      cost.setX(w / 2 - (cost.width + 30) / 2 + cost.width / 2);
+      coin.setX(w / 2 + (cost.width + 30) / 2 - 12);
+      cost.setVisible(ruin); coin.setVisible(ruin);
+      const tip = this.add.text(cx, Math.round(h * 0.42), ruin ? 'Rebuild it:
+tap the ruin' : 'Built: tap it
+to ring it', textStyle(14, COLORS.text, { align: 'center' })).setOrigin(0.5);
+      fitWidth(tip, w - 20);
+      const pill = this.add.graphics();
+      pill.fillStyle(0x000000, 0.62).fillRoundedRect(cx - (tip.displayWidth + 18) / 2, tip.y - (tip.displayHeight + 10) / 2, tip.displayWidth + 18, tip.displayHeight + 10, 10);
+      card.add([pill, tip]);
+    }
     // The Brisket King's altar: his portrait beside it.
     if (HERO_TYPES.includes(type)) { const hb = addHeroBadge(this, w - 30, tileY - 22, 38, heroKindOf(type)); if (locked) hb.setAlpha(0.55); card.add(hb); }
     if (locked) {
@@ -1244,9 +1262,10 @@ export class UIScene extends Phaser.Scene {
     hover.fillStyle(0xffffff, 0.16).fillRoundedRect(3, 3, w - 6, h - 6, 10);
     card.add(hover);
     const zone = this.add.zone(0, 0, w, h).setOrigin(0).setInteractive({ useHandCursor: st.ok });
-    zone.on('pointerover', () => hover.setVisible(this.cardState(type).ok));
+    zone.on('pointerover', () => hover.setVisible(bellCard || this.cardState(type).ok));
     zone.on('pointerout', () => hover.setVisible(false));
     zone.on('pointerdown', () => {
+      if (bellCard) { playSfx(this, SFX.uiClick); this.closeShop(); this.world.focusBuilding(bell.id); return; }
       if (!this.cardState(type).ok) { playSfxCapped(this, SFX.invalid, 1); return; }
       playSfx(this, SFX.uiClick);
       this.closeShop();
@@ -2499,12 +2518,14 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
       if (this.tipShown) this.gs.dismissTip();
       else if (this.sideGuide() === 'lab') this.gs.labGuideNext();
       else if (this.sideGuide() === 'fuel') this.gs.fuelGuideNext();
+      else if (this.sideGuide() === 'bell') this.gs.bellGuideNext();
       else this.gs.tutorialEvent('next');
     }, { fontSize: 19, color: COLORS.buttonGood });
     this.guideSkip = new Button(this, 400, 124, 150, 40, 'Skip tutorial', () => {
       if (this.tipShown) this.gs.hideAllTips();
       else if (this.sideGuide() === 'lab') this.gs.skipLabGuide();
       else if (this.sideGuide() === 'fuel') this.gs.skipFuelGuide();
+      else if (this.sideGuide() === 'bell') this.gs.skipBellGuide();
       else this.gs.skipTutorial();
     }, { fontSize: 16, color: COLORS.buttonDark });
     c.add([this.guideBlocker, this.guideBubble, portrait, this.guideText, this.guideProgress, this.guideNext, this.guideSkip]);
@@ -2525,6 +2546,7 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     if (isGuideVisible(this.gs) || Modal.isOpen(this)) return null;
     if (isFuelGuideVisible(this.gs)) return 'fuel';
     if (isLabGuideVisible(this.gs)) return 'lab';
+    if (isBellGuideVisible(this.gs)) return 'bell'; // v0.16: the Village Bell's, after it's rebuilt
     return null;
   }
 
@@ -2533,6 +2555,7 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     const kind = this.sideGuide(), gs = this.gs;
     if (kind === 'lab') return { kind, step: labGuideStep(gs), text: labGuideText(gs), msg: `lab-${gs.labGuideStep}` };
     if (kind === 'fuel') return { kind, step: fuelGuideCurrent(gs), text: fuelGuideText(gs), msg: `fuel-${gs.fuelGuide}` };
+    if (kind === 'bell') return { kind, step: bellGuideCurrent(gs), text: bellGuideText(gs), msg: `bell-${gs.bell.guide}` };
     return null;
   }
 
@@ -2638,12 +2661,27 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     return null;
   }
 
+  /** What the Village Bell guide points at: the bell, then its Ring the Bell button (first step only). */
+  bellGuideFocus() {
+    const step = bellGuideCurrent(this.gs);
+    if (!step || step.key !== 'ring') return null;
+    const selected = this.selectedId ? this.gs.getBuilding(this.selectedId) : null;
+    if (selected && selected.type === 'bell') {
+      const b = this.infoOpen ? this.infoButtons.ring : this.qbButtons.ring;
+      const m = b.getWorldTransformMatrix();
+      return { x: m.tx - b.btnW / 2, y: m.ty - b.btnH / 2, w: b.btnW, h: b.btnH };
+    }
+    const a = this.world.buildingScreenAnchor('bell');
+    return a ? { x: a.x - a.width / 2, y: a.y, w: a.width, h: a.bottom - a.y } : null;
+  }
+
   /** Screen rect the guide currently points at, or null. */
   focusTarget() {
     const gs = this.gs;
     const side = this.sideGuide();
     if (side === 'lab') return this.labGuideFocus();
     if (side === 'fuel') return this.fuelGuideFocus();
+    if (side === 'bell') return this.bellGuideFocus();
     if (!isGuideVisible(gs)) return null;
     const step = currentStep(gs);
     const n = gs.tutorialStep;
@@ -2844,6 +2882,7 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     on(['tutorialChanged'], () => this.refreshAll());
     // The RV Lab guide's bubble: hidden during attacks, back when the wave is beaten.
     on(['labGuideChanged', 'fuelGuideChanged', 'waveStarted', 'waveCleared', 'tipsChanged'], () => this.refreshGuide());
+    on(['bellGuideChanged'], () => this.refreshGuide());
   }
 
   // ---------- achievement toasts ----------

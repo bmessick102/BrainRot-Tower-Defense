@@ -128,7 +128,8 @@ export function openUpgradeWindow(scene, gs, b) {
   const hall = b.type === 'townHall';
   const wall = b.type === 'wall';
   if (HERO_TYPES.includes(b.type)) { ensureEncoreTextures(scene); ensureAegisTexture(scene); }
-  const title = hall && level === 0 ? 'Rebuild the Village Hall?' : wall ? `Upgrade walls to level ${nextLevel}?` : `Upgrade to level ${nextLevel}?`;
+  const bellRuin = b.type === 'bell' && level === 0; // v0.16: the Village Bell's ruin
+  const title = hall && level === 0 ? 'Rebuild the Village Hall?' : bellRuin ? 'Rebuild the Village Bell?' : wall ? `Upgrade walls to level ${nextLevel}?` : `Upgrade to level ${nextLevel}?`;
   const m = new Modal(scene, { width: PREVIEW_W, height: PREVIEW_H, title, onClose: () => scene.refreshGuide() });
   const artKey = levelArtKey(b.type, nextLevel);
   let unlockPage = 0;
@@ -187,7 +188,7 @@ export function openUpgradeWindow(scene, gs, b) {
     drawShowcase(scene, m, g, {
       name: buildingName(b.type),
       picture: { key: buildingTextureKey(scene, b.type, shown), footing: showcaseFooting(b.type, shown) },
-      tag: { small: wall ? 'Wall level' : 'Level', big: hall && level === 0 ? 'Ruin → 1' : `${level} → ${nextLevel}` }
+      tag: { small: wall ? 'Wall level' : 'Level', big: (hall || bellRuin) && level === 0 ? 'Ruin → 1' : `${level} → ${nextLevel}` }
     });
     const { bars, facts } = upgradeContent(scene, gs.getBuilding(b.id), level, nextLevel, status);
     drawStatBars(scene, m, g, bars);
@@ -195,7 +196,7 @@ export function openUpgradeWindow(scene, gs, b) {
     else drawFacts(scene, m, g, facts, 410);
     drawPurchaseFooter(scene, m, g, {
       costs: [{ currency: status.currency || 'gold', amount: status.cost, short: status.short }],
-      label: hall && level === 0 ? 'Rebuild' : '', notes: status.notes, onConfirm: confirm
+      label: (hall || bellRuin) && level === 0 ? 'Rebuild' : '', notes: status.notes, onConfirm: confirm
     });
   };
 

@@ -727,6 +727,16 @@ export class GameScene extends Phaser.Scene {
   }
 
   // ---------- camera ----------
+  /** v0.16: center the camera on a building and select it (the Village Bell's shop card). */
+  focusBuilding(id) {
+    const b = this.gs.getBuilding(id);
+    if (!b || this.editMode) return;
+    const c = footprintCenter(b), s = gridToScreen(c.x, c.y);
+    this.cameras.main.centerOn(s.x, s.y);
+    this.clampCamera();
+    this.select(id);
+  }
+
   setupCamera() {
     const cam = this.cameras.main;
     cam.setZoom(Math.max(zoomLimit(CONFIG.camera.startZoom), this.minZoom()));
