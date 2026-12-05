@@ -1,15 +1,17 @@
 // Missile Silo's Sky Net (src/logic/skyNet.js), drawn in code from the logic's state.nets every frame: the net rocket
-// arcing from the launcher to its spot, then a glowing gold net bursting open over the group (a web of rings and
+// arcing from the launcher to its spot, then a glowing teal net (the netted effect color, v0.16.0) bursting open over the group (a web of rings and
 // spokes in the air, a soft ring on the ground under it) with tether lines from its middle to every enemy it holds.
 // Low graphics quality (src/quality.js): no tethers and no ground ring, just the net.
 import { gridToScreen, rangeEllipse } from '../logic/iso.js';
 import { isLowQuality } from '../quality.js';
+import { EFFECT_COLORS, mixColor } from '../effectColors.js';
 
 const NET_HEIGHT = 34;   // px above the ground where the net hangs (about where flyers fly)
 const ROCKET_ARC = 120;  // px the net rocket climbs on its way
 const OPEN_SECONDS = 0.25;
 const FADE_SECONDS = 0.4;
-const GOLD = 0xffd84a, PALE = 0xfff3c0;
+// (The names stay GOLD / PALE: the net's main and light colors, teal since v0.16.0.)
+const GOLD = EFFECT_COLORS.netted, PALE = mixColor(EFFECT_COLORS.netted, 0xffffff, 0.6);
 
 export class NetFx {
   constructor(scene) {

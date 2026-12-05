@@ -94,10 +94,15 @@ export function inMageAura(altar, st, o) {
   return !o.destroyed && distanceToFootprint(o, c.x, c.y) <= st.auraRadius;
 }
 
-/** Arcane Aegis and Warding Light marks on the buildings in his aura (read by combat.js damageBuilding). */
-function markBuildings(state, h, st, altar) {
+/**
+ * Arcane Aegis and Warding Light marks on the buildings in his aura (read by combat.js damageBuilding), and the
+ * Sanctuary Aura heal marks (_auraHealT, drawn heal green) running down.
+ */
+function markBuildings(state, h, st, altar, dt = 0) {
   const awake = h.status === 'ready';
+  for (const hero of [state.hero, state.queen]) if (hero && hero._auraHealT > 0) hero._auraHealT = Math.max(0, hero._auraHealT - dt);
   for (const b of state.buildings) {
+    if (b._auraHealT > 0) b._auraHealT = Math.max(0, b._auraHealT - dt); // healed by his aura just now: drawn green
     const near = inMageAura(altar, st, b);
     b._mageAegis = near && h.aegisT > 0;
     b._mageWard = near && awake && st.ward ? st.ward : 0;
@@ -143,7 +148,7 @@ export function stepMage(state, dt, recoveryDt = dt) {
     h.worstShare = 0;
     emit(state, 'mageKnockedOut', { id: altar.id });
   }
-  markBuildings(state, h, st, altar);
+  markBuildings(state, h, st, altar, dt);
   if (h.status === 'down') {
     h.downT += dt;
     if (!altar.destroyed) { recoverFromKnockout(state, h); return; }
@@ -207,12 +212,14 @@ function stepAura(state, h, st, altar, dt) {
     const max = maxHp(b);
     if (b.hp >= max) continue;
     b.hp = Math.min(max, b.hp + amount);
+    b._auraHealT = tick + 0.1; // (v0.16.0: the views tint it heal green while this lasts)
     healed++;
   }
   for (const hero of [state.hero, state.queen]) {
     if (!hero || hero.status !== 'ready' || !(hero.hpMax > 0) || hero.hp >= hero.hpMax) continue;
     if (distance(c.x, c.y, hero.x, hero.y) > st.auraRadius) continue;
     hero.hp = Math.min(hero.hpMax, hero.hp + amount);
+    hero._auraHealT = tick + 0.1;
     healed++;
   }
   if (healed) emit(state, 'mageHeal', { id: altar.id, count: healed });

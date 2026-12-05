@@ -10,6 +10,7 @@ import { enemyKey, TEX } from '../assetKeys.js';
 import { HealthBar, HP_TEAM } from './HealthBar.js';
 import { groundDepth } from './depth.js';
 import { isLowQuality } from '../quality.js';
+import { EFFECT_COLORS, enemyEffects, topEffect, effectTint } from '../effectColors.js';
 
 const ENEMY_BADGE = 0x8e1f2a; // level badge on enemy health bars (buildings' is blue)
 
@@ -53,9 +54,7 @@ const HIDDEN_SHIMMER = 0.07;
 // Enemies of a wave that has stalled too long (see src/logic/enrage.js) are tinted this red.
 const ENRAGED_TINT = 0xff7a6a;
 const RESTLESS_TINT = 0xffc2b8; // night attackers (restless nights)
-const GOO_TINT = 0xc58cff;      // enraged by Grimace's goo (e.gooT > 0): a pulsing purple
 const DASH_TRAIL_MS = 45;       // Quandale's dash leaves an afterimage this often
-const CHILL_TINT = 0xa8dcff;    // chilled by a KSI Tower (frozen solid is the Ice Bag's deeper 0x8fd8ff)
 /** Blend two 0xRRGGBB colors (t 0..1). */
 function lerpColor(a, b, t) {
   const ch = (s) => Math.round(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t) << s;
@@ -66,6 +65,29 @@ function mulColor(a, b) {
   const ch = (s) => Math.round((((a >> s) & 255) * ((b >> s) & 255)) / 255) << s;
   return ch(16) | ch(8) | ch(0);
 }
+/**
+ * How strong an effect's tint is right now (0..1 of its cap): frozen is solid, short flashes (Bell knockback, heal,
+ * shock) fade out with their timers, the rest pulse gently so they read as alive.
+ */
+function effectStrength(fx, e, t) {
+  if (fx === 'frozen') return 1;
+  if (fx === 'knockback') return Math.min(1, (e.knockFlashT || 0) / 0.3);
+  if (fx === 'heal' && e.healFlashT > 0) return Math.min(1, e.healFlashT / 0.3);
+  if (fx === 'shocked') return Math.sin(t * 0.05) > -0.3 ? 1 : 0.4; // a crackling flicker
+  return 0.8 + 0.2 * Math.sin(t * 0.01);
+}
+
+/** Ids of the enemies caught in an open Sky Net this frame (the nets keep the list; worked out once per frame). */
+function nettedIds(scene) {
+  const gs = scene.gs, now = scene.time ? scene.time.now : 0;
+  if (scene._nettedAt === now && scene._netted) return scene._netted;
+  const set = new Set();
+  for (const n of (gs && gs.nets) || []) if (!(n.delay > 0)) for (const id of n.caught || []) set.add(id);
+  scene._nettedAt = now;
+  scene._netted = set;
+  return set;
+}
+
 // Wall jumpers arc up this high while they're over a wall.
 const HOP_HEIGHT = 30;
 // Night visibility: a soft warm glow around each enemy, only once it's dark (DARK_AT), fading in from there.
@@ -182,17 +204,14 @@ export class EnemyView {
     this.eye.setVisible(marked);
     if (marked) this.eye.setPosition(s.x, s.y - this.lift - this.sprite.displayHeight - (e.hit ? 26 : 12) + Math.sin(time * 0.006 + this.phase) * 1.5);
     this.drawPin(e, s, depth);
+    this.drawVuln(e, s, depth, time);
     if (this.flashUntil && time > this.flashUntil) this.flashUntil = 0;
     if (!this.flashUntil) {
-      // Moonlit at night; a stalled wave's enraged enemies also glow angry red.
+      // Moonlit at night. Effects (v0.16.0, src/effectColors.js): one color per effect, the highest in priority
+      // shows, blended at most 55% toward it (frozen 70%). With none, a stalled wave's enraged enemies glow angry red.
       const base = this.scene.ambientTint ?? 0xffffff;
-      // Hacked by a F.L.O.C.K Override: purple. Dazzled by Showstopper: a pale flicker.
-      if (e.frozenT > 0) this.sprite.setTint(mulColor(base, 0x8fd8ff)); // held by a Freeze spell (or frozen solid by a KSI Tower): icy blue
-      else if (e.pinT > 0) this.sprite.setTint(mulColor(base, 0xe0cfa8)); // pinned by a Ballista Bolt: a dusty, held-still beige
-      else if (e.chillT > 0) this.sprite.setTint(mulColor(base, CHILL_TINT)); // chilled by a KSI Tower: a paler icy blue
-      else if (e.gooT > 0) this.sprite.setTint(mulColor(base, lerpColor(0xa05cf0, 0xe0baff, 0.5 + 0.5 * Math.sin(time * 0.012 + this.phase)))); // enraged by goo: pulsing purple
-      else if (e.hackedT > 0) this.sprite.setTint(mulColor(base, 0xc58cff));
-      else if (e.disarmT > 0 && Math.sin(time * 0.03) > 0) this.sprite.setTint(mulColor(base, 0xfff3b0));
+      const fx = topEffect(enemyEffects(e, { netted: nettedIds(this.scene).has(e.id) }));
+      if (fx) this.sprite.setTint(effectTint(fx, { ambient: base, strength: effectStrength(fx, e, time + this.phase * 300) }));
       else {
         const w = this.scene.gs && this.scene.gs.wave;
         // Enraged (a stalled wave): angry red. Restless (attacking at night): a lighter red flush.
@@ -209,7 +228,7 @@ export class EnemyView {
       const cy = this.air ? s.y - this.lift - this.sprite.displayHeight * 0.4 : s.y - 4;
       this.glow.setPosition(s.x, cy).setDisplaySize(w, this.air ? w * 0.8 : w * 0.55)
         .setAlpha(gooOn ? (0.55 + 0.25 * Math.sin(time * 0.012 + this.phase)) * this.alpha : night * NIGHT_GLOW_ALPHA * this.alpha).setDepth(depth - 0.3)
-        .setTint(gooOn ? 0xb060ff : NIGHT_GLOW_COLOR);
+        .setTint(gooOn ? EFFECT_COLORS.goo : NIGHT_GLOW_COLOR);
     }
   }
 
@@ -287,7 +306,7 @@ export class EnemyView {
     const g = this.pinGfx.setVisible(true).setDepth(depth + 0.2).setAlpha(Math.min(1, e.pinT / 0.3));
     g.clear();
     const body = s.y - this.lift - this.sprite.displayHeight * 0.45, r = Math.max(10, this.sprite.displayWidth * 0.32);
-    g.lineStyle(2, 0xf5e6c0, 0.9).strokeEllipse(s.x, s.y - this.lift + 2, r * 2.2, r * 0.9);
+    g.lineStyle(2, EFFECT_COLORS.pinned, 0.9).strokeEllipse(s.x, s.y - this.lift + 2, r * 2.2, r * 0.9); // pinned: steel grey
     // The bolt: from upper left through the body, its steel head poking out low right.
     const x0 = s.x - r * 1.3, y0 = body - r * 1.1, x1 = s.x + r * 0.9, y1 = body + r * 0.7;
     g.lineStyle(5, 0x3a2412, 1).lineBetween(x0, y0, x1, y1);
@@ -297,7 +316,23 @@ export class EnemyView {
     g.fillStyle(0xd23c3c, 1).fillTriangle(x0, y0, x0 - Math.cos(a - 0.5) * 9, y0 - Math.sin(a - 0.5) * 9, x0 - Math.cos(a + 0.5) * 9, y0 - Math.sin(a + 0.5) * 9);
   }
 
+  /**
+   * Vulnerable (Hex, Spotlight, Tenderizer, net / freeze vulnerability): a crimson outline ring at its feet (under a
+   * flyer's body), pulsing, while it takes extra damage. (A ring, not a tint, so it adds to whatever color it shows.)
+   */
+  drawVuln(e, s, depth, time) {
+    const on = e.vulnTimer > 0 && (e.vuln || 0) > 0 && e.alive && !e.underground;
+    if (!on) { if (this.vulnGfx) this.vulnGfx.setVisible(false); return; }
+    if (!this.vulnGfx) this.vulnGfx = this.scene.add.graphics();
+    const g = this.vulnGfx.setVisible(true).setDepth(depth - 0.4).setAlpha(Math.min(1, e.vulnTimer / 0.3) * this.alpha);
+    const r = Math.max(12, this.sprite.displayWidth * 0.42), k = 0.5 + 0.5 * Math.sin(time * 0.012 + this.phase);
+    g.clear();
+    g.lineStyle(4, 0x000000, 0.3).strokeEllipse(s.x, s.y - this.lift + 2, r * 2.2, r * 0.95);
+    g.lineStyle(2.5, EFFECT_COLORS.vulnerable, 0.75 + 0.25 * k).strokeEllipse(s.x, s.y - this.lift + 2, r * 2.2, r * 0.95);
+  }
+
   destroy() {
+    if (this.vulnGfx) this.vulnGfx.destroy();
     if (this.pinGfx) this.pinGfx.destroy();
     this.sprite.destroy();
     if (this.shadow) this.shadow.destroy();

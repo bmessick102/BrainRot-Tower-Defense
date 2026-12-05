@@ -6,15 +6,11 @@
 import { drawGlossy, fitIcon } from './uiDraw.js';
 import { COLORS } from '../theme.js';
 import { spellArtKey } from '../assetKeys.js';
+import { EFFECT_COLORS, SPELL_EFFECTS } from '../effectColors.js';
 
-export const SPELL_COLORS = {
-  rage: 0xe2442f,
-  heal: 0x4cbf3a,
-  freeze: 0x4fb8f0,
-  invisibility: 0x9b7be8,
-  heat: 0xf28a1c,
-  lightning: 0x3a3f8f
-};
+// (v0.16.0) Each spell's color is its effect's (src/effectColors.js): rage purple, heal green, freeze ice blue, heat
+// orange-red, invisibility cocoa, lightning electric yellow. Its dome, glyphs and tints share it; the painted icons stay.
+export const SPELL_COLORS = Object.fromEntries(Object.entries(SPELL_EFFECTS).map(([kind, fx]) => [kind, EFFECT_COLORS[fx]]));
 const SIZE = 64;
 
 /** The drawn fallback icon's texture key. */

@@ -22,6 +22,7 @@ import { buildingName } from '../logic/buildings.js';
 import { formatGold } from '../logic/economy.js';
 import { isWaveActive } from '../logic/util.js';
 import { labGuideHint } from '../logic/labGuide.js';
+import { LAB_NOTE, pickFontSize } from '../logic/guideFit.js';
 import { notifyGuideMessage } from '../audio.js';
 import { TEX } from '../assetKeys.js';
 import { isMergeable, hasMergedOf, masteryLevel, masteryTier, masteryTierCount, checkMastery, needsMergeReason } from '../logic/merge.js';
@@ -83,8 +84,9 @@ function infoLine(scene, m, gs, kind, text, width, x = m.x + 24) {
     notifyGuideMessage(scene, gs, `lab-${gs.labGuideStep}`);
     const g = m.add(scene.add.graphics());
     const t = scene.add.text(x + 12, m.y + INFO_Y, `Guide: ${hint}`, bodyStyle(15, '#5a3a00', { fontStyle: 'bold', wordWrap: { width: width - 24 } })).setOrigin(0, 0.5);
-    // At most three lines: a long hint steps its font down so the note stays clear of the title bar and the grid.
-    for (let size = 14; t.height > 58 && size >= 11; size--) t.setFontSize(size);
+    // At most three lines: a long hint steps its font down so the note stays clear of the title bar and the grid
+    // (the guide bubbles' fit, src/logic/guideFit.js).
+    t.setFontSize(pickFontSize((size) => t.setFontSize(size).height, LAB_NOTE.sizes, LAB_NOTE.maxH));
     g.fillStyle(0xffd84a, 0.9).fillRoundedRect(x, m.y + INFO_Y - t.height / 2 - 6, Math.min(width, t.width + 24), t.height + 12, 10);
     m.add(t);
   } else {

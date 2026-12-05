@@ -1,14 +1,20 @@
 // How to Play, in five tabs:
 //   Basics    - controls, waves and the day/night cycle, gold.
-//   Buildings - a browser for every building: picture (level 1 or max), what it is, where it unlocks, its
-//               ability paths, and how its stats grow from level 1 to max (all read from config).
+//   Buildings - category tabs (Economy, Defenses, Walls, Heroes), each a grid of building cards; a card opens its page:
+//               picture (level 1 or max), what it is, where it unlocks, its ability paths, and how its stats grow
+//               from level 1 to max (all read from config).
 //   Upgrades  - leveling buildings and the Village Hall, rebuilding, merging, and the RV Lab abilities
 //               (build the lab -> pick a path per building type; every building of that type gets the perks).
-//   Enemies   - a roster of every enemy on the left (mini picture cards under their category: Ground, Air,
-//               Tanks & Bosses, Special) and the picked one on the right: picture, description, tags, which
-//               defenses can hit it, and stats.
+//   Enemies   - category tabs (Ground, Air, Ranged, Bosses, Spawned), each a grid of enemy cards (picture, name, debut
+//               wave, Space); a card opens its page: picture, description, tags, ability, which defenses can hit it,
+//               and stats.
 //   Leagues   - every league's badge and the wave it takes, with where you stand when logged in.
-// Arrow keys browse the Buildings / Enemies lists (up / down: categories); 1–5 switch tabs; Esc goes back.
+// v0.16.0: the grids (src/howToPlayGrid.js) reflow to the screen (a card is at least 120 screen px wide, 130 on touch
+// screens) and page with arrows, dots, the mouse wheel or a swipe. Which tab an enemy or building goes in comes from
+// its data, so new ones appear without code changes.
+// Keys: 1-5 switch tabs; in a grid, left / right move between cards, up / down switch category, Enter opens a card;
+// on a page, left / right browse, up / down jump category, Esc or Backspace goes back to the grid; Esc in a grid
+// goes back to the title.
 import Phaser from 'phaser';
 import { CONFIG } from '../config.js';
 import { IS_TOUCH } from '../device.js';
@@ -27,7 +33,7 @@ import { buildingTextureKey, artTier } from '../objects/BuildingView.js';
 import { TEX, enemyKey, buildingLevelKey } from '../assetKeys.js';
 import { ASSETS_ADDED } from '../assetLoader.js';
 import { drawWindow, drawShowcaseCard, drawCardStrip, drawStatBar, drawTag, drawGlossy, fitWidth, fitIcon, addHeroBadge, heroKindOf } from '../objects/uiDraw.js';
-import { ENEMY_DESCRIPTIONS, ENEMY_CATEGORIES, ENEMY_ORDER, enemyAbility } from '../enemyText.js';
+import { ENEMY_DESCRIPTIONS, enemyAbility } from '../enemyText.js';
 import { BUILDING_DESCRIPTIONS } from '../buildingText.js';
 import { COLORS, bodyStyle, textStyle, RP_COLOR } from '../theme.js';
 import { rpText } from '../logic/researchPoints.js';
@@ -37,7 +43,11 @@ import { showTitleBackdrop } from './TitleBackdropScene.js';
 import { MERGE_TYPES } from '../logic/merge.js';
 import { MERGE_GEAR } from '../objects/BuildingView.js';
 import { abilityIcon } from '../objects/MergeIcons.js';
-import { VIEW } from '../renderScale.js';
+import { VIEW, VIEW_W, renderScale } from '../renderScale.js';
+import {
+  ENEMY_TABS, BUILDING_TABS, enemyTabKinds, buildingTabKinds, enemyCategoryOf, buildingCategoryOf, enemyDebut, enemySpace,
+  enemyCardLine, buildingCardLine, gridLayout, CARD_GAP
+} from '../howToPlayGrid.js';
 
 // "Cannons, Locklair Towers, Litman Mortars or Firework Launchers": the types that can merge (CONFIG.merges).
 // (The Diddypult: "Diddypults"; Tower of Rah: "Towers of Rah")
@@ -57,40 +67,30 @@ const TABS = [
 const TAB = { y: 134, w: 200, h: 44, gap: 14 };
 const LEFT = 76, RIGHT = 1204;                 // content edges
 const CONTENT_TOP = 174, CONTENT_BOTTOM = 600; // the Back button's top is ~609
-// Both browsers place a roster beside a large picture and its details.
-const BUILDING_ROSTER = { x: LEFT, y: CONTENT_TOP, w: 392, h: CONTENT_BOTTOM - CONTENT_TOP, pad: 14, tileW: 82, tileH: 80, gap: 10 };
-const CARD = { x: 494, y: CONTENT_TOP + 4, w: 190, h: 214 };
+// The Buildings and Enemies tabs (v0.16.0): a row of category tabs over the card grid, which pages (arrows and dots
+// right of the Back button). A card opens the detail page: the picture card on the left, the text right of it, the
+// stats across under them, and a button back to the grid.
+const SUBTAB = { y: CONTENT_TOP + 18, h: 40, gap: 10 };
+const GRID = { x: LEFT, y: CONTENT_TOP + 50, w: RIGHT - LEFT, h: CONTENT_BOTTOM + 2 - (CONTENT_TOP + 50) };
+const PAGER = { x: 1010, y: 720 - 82, spread: 150, size: 48 };
+const SWIPE_PX = 50;   // view px a drag across the grid must cover to turn the page
+const WHEEL_MS = 260;  // the mouse wheel turns at most one page this often
+const CARD = { x: LEFT + 26, y: CONTENT_TOP + 4, w: 190, h: 214 };
 const RX = CARD.x + CARD.w + 30, RW = RIGHT - RX;
 const STAT_COLS = 3, STAT_ROW = 40;
 // Where a browser's parts go: the picture card, the text column right of it (name, tags, description: taller
 // descriptions than descMax drop to a smaller font) and the stat grid.
 const BUILDING_LAYOUT = { card: CARD, rx: RX, rw: RW, descMax: 128, statX: CARD.x, statW: RIGHT - CARD.x };
-// Enemies: the roster panel on the left; the picked enemy's card and text right of it, its "hit by" row and stats
-// across the whole detail area under them. The roster is as wide as its biggest category's row of tiles.
-// Tiles shrink to fit every category's row in the panel's height (v0.7: five categories).
-const ROSTER = { x: LEFT, y: CONTENT_TOP, h: CONTENT_BOTTOM - CONTENT_TOP, pad: 13, tileW: 54, tileH: 58, gap: 5, head: 24, block: 9 };
-ROSTER.tileH = Math.min(58, Math.floor((ROSTER.h - ROSTER.pad * 2 - ENEMY_CATEGORIES.length * (ROSTER.head + ROSTER.block) + ROSTER.block) / ENEMY_CATEGORIES.length));
-ROSTER.tileW = Math.min(54, ROSTER.tileH + 2);
-const ROSTER_COLS = Math.max(...ENEMY_CATEGORIES.map((c) => c.kinds.length));
-ROSTER.w = ROSTER.pad * 2 + ROSTER_COLS * ROSTER.tileW + (ROSTER_COLS - 1) * ROSTER.gap;
-const DX = ROSTER.x + ROSTER.w + 24, DW = RIGHT - DX;
-const ENEMY_CARD = { x: DX + 24, y: CONTENT_TOP + 4, w: 196, h: 226 };
+// Enemies: the picked enemy's card and text, its ability, "hit by" row and stats across the whole width under them.
+const DX = LEFT, DW = RIGHT - DX;
+const ENEMY_CARD = { x: DX + 26, y: CONTENT_TOP + 4, w: 196, h: 226 };
 const ENEMY_LAYOUT = {
   card: ENEMY_CARD, rx: ENEMY_CARD.x + ENEMY_CARD.w + 36, rw: RIGHT - (ENEMY_CARD.x + ENEMY_CARD.w + 36),
   descMax: 104, statX: DX, statW: DW
 };
-// A color per enemy category (the roster's headers).
-const CATEGORY_COLORS = { ground: COLORS.button, air: COLORS.buttonBlue, tanks: 0xb03a2e, special: 0x9b59d0, summoned: 0x23a99a };
-
-// Buildings in the order a player meets them: the base, economy, walls, then defenses and traps.
-const BUILDING_ORDER = ['townHall', 'mine', 'storage', 'house', 'shakeCollector', 'shakeStorage', 'rvlab', 'dj', 'fuelStation', 'wall', 'cannon', 'archer', 'mortar', 'wizard', 'firework', 'spear', 'multiTurret', 'ksi', 'flock', 'ra', 'catapult', 'mousetrap', 'altar', 'queenAltar', 'mageAltar'];
-
-const BUILDING_CATEGORIES = [
-  { label: 'Economy', kinds: ['townHall', ...ECONOMY_TYPES, ...RESEARCH_TYPES, ...UTILITY_TYPES, ...SPELL_TYPES] },
-  { label: 'Defenses', kinds: DEFENSE_TYPES },
-  { label: 'Walls', kinds: WALL_TYPES },
-  { label: 'Heroes', kinds: HERO_TYPES }
-];
+// A color per enemy category (the link cards between an enemy and the troops it brings use the Spawned one).
+const CATEGORY_COLORS = { ground: COLORS.button, air: COLORS.buttonBlue, ranged: 0x9b59d0, bosses: 0xb03a2e, spawned: 0x23a99a };
+const SPACE_COLOR = 0x23a99a; // the Space badge
 
 // Defenses that attack (support towers like the F.L.O.C.K Tower never hit anything).
 const ATTACKERS = DEFENSE_TYPES.filter((t) => !typeConfig(t).support);
@@ -98,12 +98,6 @@ const ATTACKERS = DEFENSE_TYPES.filter((t) => !typeConfig(t).support);
 function defenseHitsEnemy(defType, enemyKind) {
   const cfg = typeConfig(defType);
   return CONFIG.enemies[enemyKind].type === 'air' ? cfg.hitsAir : cfg.hitsGround;
-}
-
-/** First wave whose roster includes this enemy (its scripted stage's first wave), or null if only endless waves bring it. */
-function firstWave(kind) {
-  const i = CONFIG.waves.findIndex((w) => (w[kind] || 0) > 0);
-  return i >= 0 ? CONFIG.rules.waveStages[i] : null;
 }
 
 const round1 = (n) => Math.round(n * 10) / 10;
@@ -328,7 +322,7 @@ export class HowToPlayScene extends Phaser.Scene {
     this.wantedArt = null;
     const onArt = (keys) => {
       if (!this.wantedArt || !keys.includes(this.wantedArt)) return;
-      if (this.tab === 'buildings') this.showBuilding(this.browsers.buildings.index, false);
+      if (this.tab === 'buildings' && this.browsers.buildings.mode === 'detail') this.showBuilding(this.browsers.buildings.index, false);
       else if (this.tab === 'upgrades') this.showTab('upgrades');
     };
     this.game.events.on(ASSETS_ADDED, onArt);
@@ -348,22 +342,55 @@ export class HowToPlayScene extends Phaser.Scene {
     this.tabButtons = TABS.map((t, i) => new Button(this, x0 + i * (TAB.w + TAB.gap), TAB.y, TAB.w, TAB.h, t.label, () => this.showTab(t.key), { fontSize: 20, radius: 10 }));
 
     this.page = this.add.container(0, 0); // the shown tab's content, rebuilt on every switch
+    // The two browsers: their category tabs, each tab's kinds (worked out from the data once), the whole list in tab
+    // order (the detail page's arrows and "n / total" walk it), and where the player is: tab, page, focused card.
+    const browser = (tabs, kindsOf, first, show) => {
+      const byTab = Object.fromEntries(tabs.map((t) => [t.key, kindsOf(t.key)]));
+      const list = tabs.flatMap((t) => byTab[t.key]);
+      return { tabs, byTab, list, count: list.length, tab: first, page: 0, focus: 0, keyNav: false, index: 0, mode: 'grid', show };
+    };
     this.browsers = {
-      buildings: { index: 0, count: BUILDING_ORDER.length, show: (i) => this.showBuilding(i), artMax: false },
-      enemies: { index: 0, count: ENEMY_ORDER.length, show: (i) => this.showEnemy(i) }
+      buildings: { ...browser(BUILDING_TABS, buildingTabKinds, 'economy', (i, a) => this.showBuilding(i, a)), artMax: false, categoryOf: buildingCategoryOf },
+      enemies: { ...browser(ENEMY_TABS, enemyTabKinds, 'ground', (i, a) => this.showEnemy(i, a)), categoryOf: enemyCategoryOf }
     };
 
     new Button(this, width / 2, height - 82, 220, 58, 'Back', back, { color: COLORS.buttonGood, fontSize: 24 });
-    this.input.keyboard.once('keydown-ESC', back);
+    const b = () => this.browsers[this.tab];
+    // Esc: from a detail page back to its grid; anywhere else back to the title.
+    this.input.keyboard.on('keydown-ESC', () => { if (b() && b().mode === 'detail') this.backToGrid(); else back(); });
+    this.input.keyboard.on('keydown-BACKSPACE', () => { if (b() && b().mode === 'detail') this.backToGrid(); });
     const step = (d) => {
-      const b = this.browsers[this.tab];
-      if (b) b.show((b.index + d + b.count) % b.count);
+      const br = b();
+      if (!br) return;
+      if (br.mode === 'grid') this.moveFocus(d);
+      else br.show((br.index + d + br.count) % br.count);
     };
     this.input.keyboard.on('keydown-LEFT', () => step(-1));
     this.input.keyboard.on('keydown-RIGHT', () => step(1));
     this.input.keyboard.on('keydown-UP', () => this.stepCategory(-1));
     this.input.keyboard.on('keydown-DOWN', () => this.stepCategory(1));
+    const open = () => { const br = b(); if (br && br.mode === 'grid') this.openFocused(); };
+    this.input.keyboard.on('keydown-ENTER', open);
+    this.input.keyboard.on('keydown-SPACE', open);
     ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE'].forEach((k, i) => this.input.keyboard.on(`keydown-${k}`, () => this.showTab(TABS[i].key)));
+    // Paging a grid: the mouse wheel, or a swipe across it.
+    this.input.on('wheel', (p, over, dx, dy) => {
+      const br = b();
+      if (!br || br.mode !== 'grid' || Math.abs(dy) + Math.abs(dx) < 1 || this.time.now - (this.lastWheel || 0) < WHEEL_MS) return;
+      this.lastWheel = this.time.now;
+      this.turnPage(Math.sign(Math.abs(dy) >= Math.abs(dx) ? dy : dx));
+    });
+    this.input.on('pointerup', (p) => {
+      const br = b();
+      if (!br || br.mode !== 'grid') return;
+      const s = renderScale(), x0 = p.downX / s, y0 = p.downY / s, dx = (p.upX - p.downX) / s, dy = (p.upY - p.downY) / s;
+      if (y0 < GRID.y || y0 > GRID.y + GRID.h || x0 < GRID.x || x0 > GRID.x + GRID.w) return;
+      if (Math.abs(dx) >= SWIPE_PX && Math.abs(dx) > Math.abs(dy) * 1.5) this.turnPage(dx < 0 ? 1 : -1);
+    });
+    // The window changed size (a phone turned, a resized browser): reflow the grid.
+    const onResize = () => { const br = b(); if (br && br.mode === 'grid') this.time.delayedCall(0, () => this.refreshBrowser()); };
+    this.scale.on('resize', onResize);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off('resize', onResize));
 
     this.showTab('basics');
   }
@@ -376,7 +403,7 @@ export class HowToPlayScene extends Phaser.Scene {
     if (key === 'basics') this.buildBasics();
     else if (key === 'upgrades') this.buildUpgrades();
     else if (key === 'leagues') this.buildLeagues();
-    else this.buildBrowser(key);
+    else { this.browsers[key].mode = 'grid'; this.buildBrowser(key); }
   }
 
   // ---------- shared drawing ----------
@@ -575,114 +602,227 @@ export class HowToPlayScene extends Phaser.Scene {
   }
 
   // ---------- browsers (Buildings / Enemies) ----------
+  /** The shown browser's grid (its category tabs, cards and pager) or its detail page. */
   buildBrowser(key) {
-    const isB = key === 'buildings';
-    const list = isB ? BUILDING_ORDER : ENEMY_ORDER;
-    this.lay = isB ? BUILDING_LAYOUT : ENEMY_LAYOUT;
-    this.rosterTiles = [];
-    if (isB) {
-      const r = BUILDING_ROSTER;
-      this.card(r.x, r.y, r.w, r.h);
-      this.buildingRoster = this.add.container(0, 0);
-      this.buildingCategory = null;
-      this.page.add(this.buildingRoster);
-    } else this.buildRoster();
-    // The picture card's arrows; the card and details are rebuilt per entry in this.detail.
+    const b = this.browsers[key];
+    this.lay = key === 'buildings' ? BUILDING_LAYOUT : ENEMY_LAYOUT;
+    this.gridCards = [];
+    if (b.mode === 'grid') { this.buildGrid(key); return; }
+    // The detail page: the picture card's arrows (the card and details are rebuilt per entry in this.detail) and a
+    // button back to the grid, bottom left.
     this.detail = this.add.container(0, 0);
     this.page.add(this.detail);
     const card = this.lay.card, midY = card.y + card.h / 2;
-    const b = this.browsers[key];
-    const n = list.length;
-    const step = (d) => b.show((b.index + d + n) % n);
+    const step = (d) => b.show((b.index + d + b.count) % b.count);
     const prev = new Button(this, card.x, midY, 44, 44, '', () => step(-1), { color: COLORS.buttonBlue, circle: true, icon: 'left' });
     const next = new Button(this, card.x + card.w, midY, 44, 44, '', () => step(1), { color: COLORS.buttonBlue, circle: true, icon: 'right' });
-    this.page.add([prev, next]);
+    this.backBtn = new Button(this, LEFT + 125, VIEW.height - 78, 250, 48, '', () => this.backToGrid(), { color: COLORS.buttonBlue, fontSize: 20 });
+    this.page.add([prev, next, this.backBtn]);
     b.show(b.index, false);
   }
 
-  showBuildingRoster(type) {
-    const active = BUILDING_CATEGORIES.find((c) => c.kinds.includes(type));
-    if (active === this.buildingCategory) return;
-    this.buildingCategory = active;
-    const r = BUILDING_ROSTER, x = r.x + r.pad;
-    this.buildingRoster.removeAll(true);
-    this.rosterTiles = [];
-    const w = (r.w - r.pad * 2 - r.gap) / 2;
-    BUILDING_CATEGORIES.forEach((cat, i) => {
-      this.buildingRoster.add(new Button(this, x + w / 2 + (i % 2) * (w + r.gap), r.y + 42 + Math.floor(i / 2) * 66,
-        w, 56, cat.label, () => this.showBuilding(BUILDING_ORDER.indexOf(cat.kinds[0])),
-        { color: cat === active ? COLORS.buttonGood : COLORS.buttonDark, fontSize: 20 }));
+  /** Rebuild the shown browser (after a category, page or mode change, or a resize). */
+  refreshBrowser() {
+    if (!this.browsers[this.tab]) return;
+    this.page.removeAll(true);
+    this.detail = null;
+    this.buildBrowser(this.tab);
+  }
+
+  /** Screen px per view px: the 1280 x 720 view is scaled to fit the window (the canvas's shown size over the view's). */
+  displayScale() {
+    const w = this.scale.displaySize && this.scale.displaySize.width;
+    return w > 0 ? w / VIEW_W : 1;
+  }
+
+  /** The grid: category tabs (with counts), the cards of the shown page, and the pager when there's more than one. */
+  buildGrid(key) {
+    const b = this.browsers[key];
+    const tw = (GRID.w - SUBTAB.gap * (b.tabs.length - 1)) / b.tabs.length;
+    b.tabs.forEach((t, i) => {
+      this.page.add(new Button(this, GRID.x + tw / 2 + i * (tw + SUBTAB.gap), SUBTAB.y, tw, SUBTAB.h, `${t.label} · ${b.byTab[t.key].length}`,
+        () => this.pickCategory(t.key), { fontSize: 18, radius: 10, color: t.key === b.tab ? COLORS.buttonGood : COLORS.buttonDark }));
     });
-    active.kinds.forEach((kind, i) => {
-      this.rosterTile(kind, x + (i % 4) * (r.tileW + r.gap), r.y + 151 + Math.floor(i / 4) * (r.tileH + r.gap), true);
+    const kinds = b.byTab[b.tab] || [];
+    const L = this.grid = gridLayout({ areaW: GRID.w, areaH: GRID.h, scale: this.displayScale(), touch: IS_TOUCH, count: kinds.length });
+    if (b.pendingFocus) { // back from a detail page: on that card's page, with the focus on it
+      const at = kinds.indexOf(b.pendingFocus);
+      if (at >= 0) { b.focus = at; b.page = Math.floor(at / L.perPage); }
+      b.pendingFocus = null;
+    }
+    b.page = Math.max(0, Math.min(L.pages - 1, b.page));
+    b.focus = Math.max(0, Math.min(kinds.length - 1, b.focus));
+    const start = b.page * L.perPage;
+    kinds.slice(start, start + L.perPage).forEach((kind, j) => {
+      const col = j % L.cols, row = Math.floor(j / L.cols);
+      this.gridCard(key, kind, GRID.x + col * (L.cardW + CARD_GAP) + L.cardW / 2, GRID.y + row * (L.cardH + CARD_GAP) + L.cardH / 2, L.cardW, L.cardH, start + j);
     });
+    this.showFocus();
+    if (L.pages > 1) this.pager(b, L.pages);
+  }
+
+  /** Page arrows with a dot per page between them (the shown page's dot filled); the dots can be clicked. */
+  pager(b, pages) {
+    const P = PAGER;
+    const prev = new Button(this, P.x - P.spread, P.y, P.size, P.size, '', () => this.turnPage(-1), { color: COLORS.buttonBlue, circle: true, icon: 'left' });
+    const next = new Button(this, P.x + P.spread, P.y, P.size, P.size, '', () => this.turnPage(1), { color: COLORS.buttonBlue, circle: true, icon: 'right' });
+    if (b.page === 0) prev.setAlpha(0.45);
+    if (b.page === pages - 1) next.setAlpha(0.45);
+    this.page.add([prev, next]);
+    const gap = Math.min(26, (P.spread * 2 - P.size - 20) / pages), x0 = P.x - (gap * (pages - 1)) / 2;
+    const g = this.add.graphics();
+    this.page.add(g);
+    for (let i = 0; i < pages; i++) {
+      const x = x0 + i * gap, on = i === b.page;
+      g.fillStyle(COLORS.frame, 1).fillCircle(x, P.y, on ? 9 : 7);
+      g.fillStyle(on ? 0xffd04a : 0xf6f1e6, 1).fillCircle(x, P.y, on ? 7 : 5);
+      const z = this.add.zone(x, P.y, gap, 30).setInteractive({ useHandCursor: true });
+      z.on('pointerup', () => { b.page = i; this.refreshBrowser(); });
+      this.page.add(z);
+    }
+    this.page.add(this.add.text(P.x, P.y + 24, `Page ${b.page + 1} / ${pages}`, bodyStyle(13, COLORS.text)).setOrigin(0.5, 0));
   }
 
   /**
-   * Enemies tab: the roster panel. Every enemy as a mini picture card (the same blue card as the big one), in rows
-   * under its category's header (a colored marker, the name and how many). The shown one gets a gold frame.
+   * One card (centered at cx, cy; w x h view px): the picture on the spotlight tile, the name, a strip with the debut
+   * wave (enemies) or the unlock hall (buildings), and an enemy's Space badge. Sizes follow the card (unit u), so it
+   * reads the same on every screen. Click / tap opens its page; a swipe doesn't.
    */
-  buildRoster() {
-    const R = ROSTER;
-    this.card(R.x, R.y, R.w, R.h);
+  gridCard(key, kind, cx, cy, w, h, pos) {
+    const building = key === 'buildings';
+    const c = this.add.container(cx, cy);
+    const u = Math.min(w, h * 0.75) / 130;
+    const pad = 8 * u, top = -h / 2, bottom = h / 2;
+    const stripH = Math.round(26 * u), stripY = bottom - pad - stripH;
+    const nameSize = Math.max(12, Math.round(16 * u)), lineSize = Math.max(11, Math.round(14 * u));
+    const nameH = nameSize * 2.4, nameTop = stripY - 3 * u - nameH;
+    const picBottom = nameTop - 2 * u;
     const g = this.add.graphics();
-    this.page.add(g);
-    let y = R.y + R.pad;
-    for (const cat of ENEMY_CATEGORIES) {
-      const color = CATEGORY_COLORS[cat.key] ?? COLORS.buttonDark;
-      const x = R.x + R.pad, right = R.x + R.w - R.pad;
-      drawGlossy(g, x, y + 3, 14, 18, color, { radius: 4, lip: 2, shadow: false });
-      const head = this.add.text(x + 22, y + 12, cat.label, textStyle(17)).setOrigin(0, 0.5);
-      const count = this.add.text(right, y + 12, `${cat.kinds.length}`, bodyStyle(14, COLORS.inkDim, { fontStyle: 'bold' })).setOrigin(1, 0.5);
-      const lx = head.x + head.width + 10;
-      g.fillStyle(COLORS.frame, 0.18).fillRect(lx, y + 12, count.x - count.width - 10 - lx, 2);
-      this.page.add([head, count]);
-      y += R.head;
-      cat.kinds.forEach((kind, k) => this.rosterTile(kind, x + k * (R.tileW + R.gap), y));
-      y += R.tileH + R.block;
-    }
-  }
-
-  /** One roster entry at (x, y): mini card + picture; click shows it, hover lifts it. */
-  rosterTile(kind, x, y, building = false) {
-    const R = building ? BUILDING_ROSTER : ROSTER;
-    const key = building ? 'buildings' : 'enemies';
-    const index = (building ? BUILDING_ORDER : ENEMY_ORDER).indexOf(kind);
-    const tile = this.add.container(x + R.tileW / 2, y + R.tileH / 2);
-    const g = this.add.graphics();
-    drawShowcaseCard(g, -R.tileW / 2, -R.tileH / 2, R.tileW, R.tileH, { tileY: R.tileH / 2 - 12, tileW: building ? 32 : 18 });
-    const img = this.add.image(0, R.tileH / 2 - 8, building ? buildingTextureKey(this, kind, 1) : enemyKey(kind)).setOrigin(0.5, 1);
-    fitIcon(img, R.tileW - 10, R.tileH - 12);
-    // The shown enemy's frame: gold, a little outside the card.
+    drawShowcaseCard(g, -w / 2, top, w, h, { tileY: picBottom - 6 * u, tileW: Math.min(64 * u, w * 0.3) });
+    drawCardStrip(g, -w / 2 + 6 * u, stripY, w - 12 * u, stripH);
+    const img = this.add.image(0, picBottom, building ? buildingTextureKey(this, kind, 1) : enemyKey(kind)).setOrigin(0.5, 1);
+    fitIcon(img, w - 24 * u, picBottom - (top + pad + 22 * u));
+    const name = this.add.text(0, nameTop + nameH / 2, building ? buildingName(kind) : CONFIG.enemies[kind].name,
+      textStyle(nameSize, COLORS.text, { align: 'center', wordWrap: { width: w - 14 * u } })).setOrigin(0.5);
+    name.setScale(Math.min(1, nameH / name.height, (w - 10 * u) / name.width));
+    const line = this.add.text(0, stripY + stripH / 2 - 1, building ? buildingCardLine(kind) : enemyCardLine(kind), textStyle(lineSize)).setOrigin(0.5);
+    fitWidth(line, w - 22 * u);
+    c.add([g, img, name, line]);
+    if (!building) c.add(this.spaceBadge(w / 2 - 6 * u, top + 6 * u, enemySpace(kind), Math.max(11, Math.round(13 * u)), true));
+    if (HERO_TYPES.includes(kind)) c.add(addHeroBadge(this, -w / 2 + 22 * u, top + 22 * u, 34 * u, heroKindOf(kind)));
+    // The keyboard's focus: a gold frame a little outside the card.
     const ring = this.add.graphics();
-    ring.lineStyle(4, 0xffd04a, 1).strokeRoundedRect(-R.tileW / 2 - 3, -R.tileH / 2 - 3, R.tileW + 6, R.tileH + 9, 14);
-    ring.lineStyle(1.5, COLORS.frame, 0.9).strokeRoundedRect(-R.tileW / 2 - 5.5, -R.tileH / 2 - 5.5, R.tileW + 11, R.tileH + 14, 16);
+    ring.lineStyle(4, 0xffd04a, 1).strokeRoundedRect(-w / 2 - 4, top - 4, w + 8, h + 10, 14);
+    ring.lineStyle(1.5, COLORS.frame, 0.9).strokeRoundedRect(-w / 2 - 6.5, top - 6.5, w + 13, h + 15, 16);
     ring.setVisible(false);
-    tile.add([g, img, ring]);
-    tile.setSize(R.tileW, R.tileH + 4).setInteractive({ useHandCursor: true });
-    tile.on('pointerover', () => this.tweens.add({ targets: tile, scale: 1.08, duration: 90 }));
-    tile.on('pointerout', () => this.tweens.add({ targets: tile, scale: 1, duration: 90 }));
-    tile.on('pointerup', () => this.browsers[key].show(index));
-    tile.itemIndex = index;
-    tile.ring = ring;
-    (building ? this.buildingRoster : this.page).add(tile);
-    this.rosterTiles.push(tile);
+    c.add(ring);
+    c.setSize(w, h).setInteractive({ useHandCursor: true });
+    c.on('pointerover', () => this.tweens.add({ targets: c, scale: 1.04, duration: 90 }));
+    c.on('pointerout', () => this.tweens.add({ targets: c, scale: 1, duration: 90 }));
+    c.on('pointerup', (p) => {
+      const s = renderScale();
+      if (Math.hypot(p.upX - p.downX, p.upY - p.downY) / s > 14) return; // a swipe, not a tap
+      this.openItem(key, kind);
+    });
+    this.page.add(c);
+    this.gridCards.push({ c, ring, pos });
   }
 
-  /** Up / down selects the first entry of the next or previous category. */
+  /**
+   * A teal "Space N" pill: how much of a wave's capacity the enemy takes. (x, y) is its top-right corner (`right`)
+   * or top-left. Returns a container.
+   */
+  spaceBadge(x, y, space, size, right = false) {
+    const box = this.add.container(0, 0);
+    const t = this.add.text(0, 0, `Space ${space}`, textStyle(size)).setOrigin(0.5);
+    const bw = t.width + size * 1.2, bh = size + 12;
+    const bx = right ? x - bw : x;
+    const g = this.add.graphics();
+    drawGlossy(g, bx, y, bw, bh, SPACE_COLOR, { radius: bh / 2, lip: 2, shadow: false });
+    t.setPosition(bx + bw / 2, y + bh / 2 - 1);
+    box.add([g, t]);
+    return box;
+  }
+
+  /** The keyboard focus ring on the focused card (only once the keys have been used). */
+  showFocus() {
+    const b = this.browsers[this.tab];
+    for (const gc of this.gridCards || []) gc.ring.setVisible(!!b && b.keyNav && gc.pos === b.focus);
+  }
+
+  /** Left / right in a grid: move the focus a card, turning the page when it leaves this one. */
+  moveFocus(d) {
+    const b = this.browsers[this.tab], n = (b.byTab[b.tab] || []).length;
+    if (!n) return;
+    b.keyNav = true;
+    b.focus = (b.focus + d + n) % n;
+    const page = Math.floor(b.focus / this.grid.perPage);
+    if (page !== b.page) { b.page = page; this.refreshBrowser(); } else this.showFocus();
+  }
+
+  /** Enter in a grid: open the focused card. */
+  openFocused() {
+    const b = this.browsers[this.tab], kind = (b.byTab[b.tab] || [])[b.focus];
+    if (kind) this.openItem(this.tab, kind);
+  }
+
+  /** The previous / next page of the shown grid (from the arrows, the wheel or a swipe). */
+  turnPage(d) {
+    const b = this.browsers[this.tab];
+    if (!b || !this.grid) return;
+    const page = Math.max(0, Math.min(this.grid.pages - 1, b.page + d));
+    if (page === b.page) return;
+    b.page = page;
+    b.focus = page * this.grid.perPage;
+    this.refreshBrowser();
+  }
+
+  /** A category tab: its grid from the first page. */
+  pickCategory(tab) {
+    const b = this.browsers[this.tab];
+    if (!b || !b.byTab[tab]) return;
+    b.tab = tab;
+    b.page = 0;
+    b.focus = 0;
+    b.mode = 'grid';
+    this.refreshBrowser();
+  }
+
+  /** Open a card's detail page. */
+  openItem(key, kind) {
+    const b = this.browsers[key];
+    b.index = Math.max(0, b.list.indexOf(kind));
+    b.mode = 'detail';
+    this.refreshBrowser();
+  }
+
+  /** From a detail page back to the grid it belongs to, on the page that holds it. */
+  backToGrid() {
+    const b = this.browsers[this.tab];
+    if (!b) return;
+    b.mode = 'grid';
+    b.pendingFocus = b.list[b.index];
+    b.tab = b.categoryOf(b.list[b.index]);
+    this.refreshBrowser();
+  }
+
+  /** Up / down: the next or previous category (in a grid its tab; on a page the category's first entry). */
   stepCategory(d) {
     const b = this.browsers[this.tab];
     if (!b) return;
-    const building = this.tab === 'buildings';
-    const cats = building ? BUILDING_CATEGORIES : ENEMY_CATEGORIES;
-    const order = building ? BUILDING_ORDER : ENEMY_ORDER;
-    const at = cats.findIndex((c) => c.kinds.includes(order[b.index]));
-    b.show(order.indexOf(cats[(at + d + cats.length) % cats.length].kinds[0]));
+    const tabs = b.tabs.filter((t) => b.byTab[t.key].length);
+    const at = tabs.findIndex((t) => t.key === (b.mode === 'grid' ? b.tab : b.categoryOf(b.list[b.index])));
+    const next = tabs[(at + d + tabs.length) % tabs.length];
+    if (b.mode === 'grid') this.pickCategory(next.key);
+    else b.show(b.list.indexOf(b.byTab[next.key][0]));
   }
 
-  /** Highlight the selected card and start a fresh detail view. */
+  /** Start a fresh detail view for entry `index`: the back button names its category. */
   beginDetail(index) {
-    this.rosterTiles.forEach((t) => t.ring.setVisible(t.itemIndex === index));
+    const b = this.browsers[this.tab];
+    b.tab = b.categoryOf(b.list[index]);
+    const label = b.tabs.find((t) => t.key === b.tab)?.label || '';
+    if (this.backBtn) this.backBtn.setLabel(`‹ All ${label}`);
     const p = this.detail;
     p.removeAll(true);
     const g = this.add.graphics();
@@ -746,14 +886,13 @@ export class HowToPlayScene extends Phaser.Scene {
   showBuilding(index, animate = true) {
     const b = this.browsers.buildings;
     b.index = index;
-    const type = BUILDING_ORDER[index];
-    this.showBuildingRoster(type);
+    const type = b.list[index];
     const g = this.beginDetail(index);
     const top = maxLevel(type);
     const level = b.artMax ? top : 1;
     this.wantedArt = buildingLevelKey(type, artTier(level, type));
     const strip = type === 'townHall' ? 'Your base' : formatGold(buildCost(type));
-    this.pictureCard(g, buildingTextureKey(this, type, level), index, BUILDING_ORDER.length, strip, type !== 'townHall', animate);
+    this.pictureCard(g, buildingTextureKey(this, type, level), index, b.count, strip, type !== 'townHall', animate);
     if (type === 'altar' || type === 'queenAltar' || type === 'mageAltar') this.detail.add(addHeroBadge(this, CARD.x + CARD.w - 30, CARD.y + 32, 42, heroKindOf(type))); // the hero's portrait
     // Level 1 / Max level picture toggle under the card.
     const p = this.detail;
@@ -826,8 +965,8 @@ export class HowToPlayScene extends Phaser.Scene {
   /** A clickable card in the enemy detail's right column: `kind`'s picture, a label and a › arrow; opens that enemy's page. */
   linkCard(kind, label, y) {
     const { rx, rw } = ENEMY_LAYOUT, h = 46, w = Math.min(rw, 330);
-    const btn = new Button(this, rx + w / 2, y + h / 2, w, h, '', () => this.browsers.enemies.show(ENEMY_ORDER.indexOf(kind)),
-      { radius: 11, color: CATEGORY_COLORS.summoned, onRelease: true });
+    const btn = new Button(this, rx + w / 2, y + h / 2, w, h, '', () => this.browsers.enemies.show(this.browsers.enemies.list.indexOf(kind)),
+      { radius: 11, color: CATEGORY_COLORS.spawned, onRelease: true });
     const pic = this.add.image(-w / 2 + 32, h / 2 - 8, enemyKey(kind)).setOrigin(0.5, 1);
     fitIcon(pic, 44, h - 10);
     const text = this.add.text(-w / 2 + 62, -2, label, textStyle(16)).setOrigin(0, 0.5);
@@ -840,11 +979,13 @@ export class HowToPlayScene extends Phaser.Scene {
   showEnemy(index, animate = true) {
     const b = this.browsers.enemies;
     b.index = index;
-    const kind = ENEMY_ORDER[index];
+    const kind = b.list[index];
     const cfg = CONFIG.enemies[kind];
     const g = this.beginDetail(index);
     const p = this.detail;
-    this.pictureCard(g, enemyKey(kind), index, ENEMY_ORDER.length, `Bounty ${cfg.bounty}`, true, animate);
+    this.pictureCard(g, enemyKey(kind), index, b.count, `Bounty ${cfg.bounty}`, true, animate);
+    // v0.16.0: its Space (how much of a wave's capacity it takes), on the card's top right.
+    p.add(this.spaceBadge(ENEMY_CARD.x + ENEMY_CARD.w - 8, ENEMY_CARD.y + 8, enemySpace(kind), 15, true));
 
     let y = this.nameBlock(cfg.name, cfg.role);
     const tags = [cfg.type === 'air' ? ['Flying', COLORS.buttonBlue] : ['Ground', COLORS.button]];
@@ -870,11 +1011,10 @@ export class HowToPlayScene extends Phaser.Scene {
     // v0.8.
     if (cfg.dash) tags.push(['Dashes to buildings', 0xd0583c], [`Impact hit ${cfg.dash.impactMult}x + stun ${cfg.dash.stunSeconds} s`, 0xb03a2e], ['Walls stop the dash', 0x5b7a99]);
     if (cfg.goo) tags.push([`Goo trail: enrages troops +${Math.round((cfg.goo.damageMult - 1) * 100)}%`, 0x8a3fd1], ['Big puddle when he falls', 0xc98a12]);
-    const fw = firstWave(kind);
+    const fw = enemyDebut(kind);
     const dropper = cfg.droppedBy && CONFIG.enemies[cfg.droppedBy];
-    const bossFrom = cfg.boss && CONFIG.rules.babyCar ? `From wave ${CONFIG.rules.babyCar.fromWave}`
-      : cfg.fromWave ? `From wave ${cfg.fromWave}` : null;
-    tags.push([dropper ? `From ${dropper.name}s` : bossFrom || (fw ? `From wave ${fw}` : 'Endless waves'), COLORS.buttonDark]);
+    tags.push([dropper ? `From ${dropper.name}s` : fw ? `From wave ${fw}` : 'Endless waves', COLORS.buttonDark]);
+    tags.push([`Space ${enemySpace(kind)}${cfg.droppedBy ? ' (not counted in waves)' : ''}`, SPACE_COLOR]);
     y = this.tagRow(p, ENEMY_LAYOUT.rx, y + 6, tags);
     y = this.description(ENEMY_DESCRIPTIONS[kind], y + 4);
     // A carrier links to the troop it brings, and that troop links back: a small picture card that opens its page.

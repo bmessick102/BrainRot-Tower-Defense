@@ -14,6 +14,7 @@ import { addSpellIcon, SPELL_COLORS } from './SpellIcons.js';
 import { COLORS, bodyStyle, textStyle } from '../theme.js';
 import { isWaveActive } from '../logic/util.js';
 import { fuelGuideHint } from '../logic/fuelGuide.js';
+import { FUEL_NOTE, pickFontSize } from '../logic/guideFit.js';
 import { notifyGuideMessage } from '../audio.js';
 import {
   SPELL_KINDS, spellConfig, spellStats, spellSummary, spellFullName, checkBrew, brewCost, brewedSpells, spellCount, spellSlots, fuelLevel, fuelStation, spellUnlocked
@@ -85,8 +86,9 @@ function infoLine(scene, m, gs, x, width) {
   notifyGuideMessage(scene, gs, `fuel-${gs.fuelGuide}`);
   const g = m.add(scene.add.graphics());
   const t = scene.add.text(x + 12, m.y + INFO_Y, `Guide: ${hint}`, bodyStyle(14, '#5a3a00', { fontStyle: 'bold', wordWrap: { width: width - 24 } })).setOrigin(0, 0.5);
-  // At most three lines: a long hint steps its font down so it stays clear of the title bar and the spells.
-  for (let size = 13; t.height > 52 && size >= 10; size--) t.setFontSize(size);
+  // At most three lines: a long hint steps its font down so it stays clear of the title bar and the spells (the
+  // guide bubbles' fit, src/logic/guideFit.js).
+  t.setFontSize(pickFontSize((size) => t.setFontSize(size).height, FUEL_NOTE.sizes, FUEL_NOTE.maxH));
   g.fillStyle(0xffd84a, 0.9).fillRoundedRect(x, m.y + INFO_Y - t.height / 2 - 5, Math.min(width, t.width + 24), t.height + 10, 10);
   m.add(t);
 }
