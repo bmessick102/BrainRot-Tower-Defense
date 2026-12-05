@@ -49,7 +49,7 @@ export class DecorLayer {
         sprite.setOrigin(0.5, 0.75).setPosition(c.x, c.y).setDepth(FIREFLY_DEPTH).setBlendMode('ADD').setAlpha(0);
         const dots = [];
         for (let i = 0; i < DOTS; i++) {
-          dots.push({ ox: (Math.random() - 0.5) * w * 0.8, oy: -Math.random() * w * 0.45, ph: Math.random() * 6.28, sp: 0.6 + Math.random() * 0.8, r: 1.6 + Math.random() * 1.4 });
+          dots.push({ ox: (Math.random() - 0.5) * w * 0.8, oy: -Math.random() * w * 0.45, ph: Math.random() * 6.28, sp: 0.6 + Math.random() * 0.8, r: 2 + Math.random() * 1.6 });
         }
         this.pieces.set(id, { d, sprite, dots, x: c.x, y: c.y });
       } else {

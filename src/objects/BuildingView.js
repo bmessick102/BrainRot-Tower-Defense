@@ -669,13 +669,13 @@ export class BuildingView {
    */
   drawBellIcons(b, x, top, time, rowBusy) {
     const gs = this.scene.gs;
-    const rowY = top - 12 - (rowBusy ? 20 : 0);
+    const rowY = top - 12; // the level badge's row (busy: the badge shows, so these go just above it)
     const ready = !!gs && !b.destroyed && checkRing(gs).ok && !this.scene.editMode;
     if (this.bellReady) {
       this.bellReady.setVisible(ready);
       if (ready) {
-        const base = 44 / this.bellReady.frame.height;
-        this.bellReady.setPosition(x, rowY - 22 + Math.sin(time * 0.006) * 3).setScale(base * (1 + 0.06 * Math.sin(time * 0.012)));
+        const base = 38 / this.bellReady.frame.height;
+        this.bellReady.setPosition(x, rowY - (rowBusy ? 31 : 12) + Math.sin(time * 0.006) * 3).setScale(base * (1 + 0.06 * Math.sin(time * 0.012)));
       }
     }
     const ringing = !!gs && isBellRinging(gs) && !b.destroyed;
@@ -685,7 +685,7 @@ export class BuildingView {
     const left = Math.ceil(gs.bell.boostT);
     const label = `x${bellStats(b).boost} · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
     if (this.bellChipText.text !== label) this.bellChipText.setText(label);
-    const w = this.bellChipText.width + 16, h = 20, y = rowY - 12;
+    const w = this.bellChipText.width + 16, h = 20, y = rowY - (rowBusy ? 22 : 0);
     this.bellChipText.setPosition(x, y);
     this.bellChip.clear();
     this.bellChip.fillStyle(0x000000, 0.35).fillRoundedRect(x - w / 2, y - h / 2 + 2, w, h, h / 2);

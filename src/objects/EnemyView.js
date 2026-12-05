@@ -182,6 +182,7 @@ export class EnemyView {
     this.eye.setVisible(marked);
     if (marked) this.eye.setPosition(s.x, s.y - this.lift - this.sprite.displayHeight - (e.hit ? 26 : 12) + Math.sin(time * 0.006 + this.phase) * 1.5);
     this.drawPin(e, s, depth);
+    this.drawKnock(e, s, depth);
     if (this.flashUntil && time > this.flashUntil) this.flashUntil = 0;
     if (!this.flashUntil) {
       // Moonlit at night; a stalled wave's enraged enemies also glow angry red.
@@ -297,7 +298,20 @@ export class EnemyView {
     g.fillStyle(0xd23c3c, 1).fillTriangle(x0, y0, x0 - Math.cos(a - 0.5) * 9, y0 - Math.sin(a - 0.5) * 9, x0 - Math.cos(a + 0.5) * 9, y0 - Math.sin(a + 0.5) * 9);
   }
 
+  /** Pushed back by the Village Bell's pulse (v0.16, knockFlashT): a bronze ring widening around its feet as it fades. */
+  drawKnock(e, s, depth) {
+    const on = e.knockFlashT > 0 && e.alive;
+    if (!on) { if (this.knockGfx) this.knockGfx.setVisible(false); return; }
+    if (!this.knockGfx) this.knockGfx = this.scene.add.graphics();
+    const k = Math.min(1, e.knockFlashT / 0.3), r = Math.max(12, this.sprite.displayWidth * 0.4) * (1.5 - 0.5 * k);
+    const g = this.knockGfx.setVisible(true).setDepth(depth + 0.2).setAlpha(k);
+    g.clear();
+    g.lineStyle(4, 0x5a3412, 0.6).strokeEllipse(s.x, s.y - this.lift + 2, r * 2.2, r * 0.95);
+    g.lineStyle(2.5, 0xcd8a3a, 1).strokeEllipse(s.x, s.y - this.lift + 2, r * 2.2, r * 0.95);
+  }
+
   destroy() {
+    if (this.knockGfx) this.knockGfx.destroy();
     if (this.pinGfx) this.pinGfx.destroy();
     this.sprite.destroy();
     if (this.shadow) this.shadow.destroy();
