@@ -1238,9 +1238,7 @@ export class UIScene extends Phaser.Scene {
       cost.setX(w / 2 - (cost.width + 30) / 2 + cost.width / 2);
       coin.setX(w / 2 + (cost.width + 30) / 2 - 12);
       cost.setVisible(ruin); coin.setVisible(ruin);
-      const tip = this.add.text(cx, Math.round(h * 0.42), ruin ? 'Rebuild it:
-tap the ruin' : 'Built: tap it
-to ring it', textStyle(14, COLORS.text, { align: 'center' })).setOrigin(0.5);
+      const tip = this.add.text(cx, Math.round(h * 0.42), ruin ? 'Rebuild it:\ntap the ruin' : 'Built: tap it\nto ring it',textStyle(14, COLORS.text, { align: 'center' })).setOrigin(0.5);
       fitWidth(tip, w - 20);
       const pill = this.add.graphics();
       pill.fillStyle(0x000000, 0.62).fillRoundedRect(cx - (tip.displayWidth + 18) / 2, tip.y - (tip.displayHeight + 10) / 2, tip.displayWidth + 18, tip.displayHeight + 10, 10);

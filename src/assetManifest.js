@@ -515,6 +515,7 @@ export const AUDIO_FILES = [
   { key: 'sfx_ballerina_spin', path: 'assets/audio/sfx_ballerina_spin.mp3' },
   { key: 'sfx_balloon_died', path: 'assets/audio/sfx_balloon_died.mp3' },
   { key: 'sfx_beat_drop', path: 'assets/audio/sfx_beat_drop.mp3' },
+  { key: 'sfx_bell_pulse', path: 'assets/audio/sfx_bell_pulse.mp3' },
   { key: 'sfx_bell_ring', path: 'assets/audio/sfx_bell_ring.mp3' },
   { key: 'sfx_bicus_armor_break', path: 'assets/audio/sfx_bicus_armor_break.mp3' },
   { key: 'sfx_bicus_voice', path: 'assets/audio/sfx_bicus_voice.mp3' },
