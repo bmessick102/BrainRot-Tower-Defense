@@ -1845,6 +1845,30 @@ export class GameScene extends Phaser.Scene {
       if (!d.bounce) this.cameras.main.shake(100, 0.003);
       playSfxCapped(this, SFX.vacaImpact, 3);
     });
+    // v0.16: Ballerina Cappuccina's Pirouette (the spin itself is drawn by her EnemyView): its sound, at most 2 at once.
+    on('enemySpin', () => playSfxCapped(this, SFX.ballerinaSpin, 2));
+    // A single-target shot slipped past her spin: "MISS!" (the logic throttles it to one per 0.25 s per Ballerina).
+    on('enemyMissed', (d) => {
+      const s = enemyPos(d), v = this.views.enemies.get(d.id);
+      floatText(this, s.x, s.y - (v ? v.sprite.displayHeight : 40) - 6, 'MISS!', '#f5e6c8', 15);
+    });
+    // Bobrini Cocosini's Coconut Water: a green ring over its reach, "+" over each enemy it healed and "+N" on the
+    // biggest heal; the heal spell's sound at 60%, at most once per 0.5 s across the whole map.
+    on('enemyHeal', (d) => {
+      const s = enemyPos(d);
+      splashRing(this, s.x, s.y - 2, d.radius, 0x5fe07a, { duration: 420, depth: 2710 });
+      const healed = d.healed || [];
+      if (!healed.length) return; // nobody hurt in reach: just the ring
+      const top = healed.reduce((a, b) => (b.amount > a.amount ? b : a));
+      for (const h of healed) {
+        const p = enemyPos(h), v = this.views.enemies.get(h.id);
+        floatText(this, p.x, p.y - (v ? v.sprite.displayHeight : 40) - 4, h === top ? `+${Math.round(top.amount)}` : '+', '#5fe07a', h === top ? 15 : 14);
+      }
+      if (this.time.now - (this.coconutSfxAt ?? -Infinity) >= 500) {
+        this.coconutSfxAt = this.time.now;
+        playSfx(this, SPELL_SFX.heal, { volume: 0.6 });
+      }
+    });
     // v0.8: Quandale Dingle's dash: a dust kick as he sets off; the impact: a heavy hit, a burst, a jolt, the stunned building.
     on('enemyDash', (d) => {
       const s = enemyPos(d);

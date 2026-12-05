@@ -162,6 +162,7 @@ export const SFX = {
   patapimQuake: 'sfx_patapim_quake',      // the earthquake (Lirili Larila since v0.7; Brr Brr Patapim before): a clip per quake
   bicusArmorBreak: 'sfx_bicus_armor_break', // Bri Bri Bicus Dicus's armor breaking (v0.7)
   quandaleDash: 'sfx_quandale_dash',        // Quandale Dingle starts a dash (v0.8)
+  ballerinaSpin: 'sfx_ballerina_spin',      // Ballerina Cappuccina starts a Pirouette (v0.16; at most 2 at once)
   quandaleVoice: 'sfx_quandale_voice'       // ...and his random line
 };
 
@@ -201,7 +202,8 @@ export const ENEMY_ATTACK_SFX = {
   lirili: SFX.enemyHitBig,
   patapim: SFX.enemyHitBig,
   quandale: SFX.enemyHitSmall, // v0.8
-  grimace: SFX.enemyHitBig
+  grimace: SFX.enemyHitBig,
+  glurbo: SFX.enemyHitBig // v0.16 (Fruli Frula is silent)
 };
 
 /** Enemies that say their line now and then while they're on the map (see GameScene.enemyChatter). */
