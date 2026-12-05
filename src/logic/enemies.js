@@ -11,7 +11,7 @@ import { getNav, distanceField, nextStep } from './pathfinding.js';
 import { emit, nextId, random } from './util.js';
 import { enrageFactor } from './enrage.js';
 import { walkToward, moveToward } from './motion.js';
-import { stepEnemyAbility, breatheFire } from './specialEnemies.js';
+import { stepEnemyAbility, breatheFire, stepPirouette, coconutWater } from './specialEnemies.js';
 
 /** The stage wave number n fights (1 .. rules.waveStages.length, v0.9.5): its base wave, themes and most entrances. */
 export function waveStage(n) {
@@ -190,13 +190,19 @@ export function findNearestBuilding(state, x, y, onlyTypes = null, exclude = nul
 
 /**
  * Nearest building this enemy wants: for picky enemies (config `prefers`, e.g. Mr. Least)
- * the nearest standing building of those types, and only when none are left, the nearest of any.
+ * the nearest standing building of those types, and only when none are left, the nearest of any. An enemy that
+ * targetsWalls (Glurbo Fruttodrillo, v0.16) takes the nearest of any kind, a wall included when one is the closest.
  */
 export function pickTarget(state, e) {
   const cfg = enemyConfig(e.kind);
   for (const tier of [cfg.prefers, cfg.thenPrefers]) {
     const t = tier && findNearestBuilding(state, e.x, e.y, tier);
     if (t) return t;
+  }
+  if (cfg.targetsWalls) {
+    const any = findNearestBuilding(state, e.x, e.y), wall = findNearestBuilding(state, e.x, e.y, ['wall']);
+    if (wall && (!any || distanceToFootprint(wall, e.x, e.y) < distanceToFootprint(any, e.x, e.y))) return wall;
+    return any;
   }
   return findNearestBuilding(state, e.x, e.y);
 }
@@ -334,6 +340,8 @@ function stepEnemyBody(state, e, dt, nav) {
   if (!e.alive) return;
   const cfg = enemyConfig(e.kind);
   e.cooldown = Math.max(0, e.cooldown - dt);
+  if (cfg.pirouette) stepPirouette(state, e, cfg, dt); // Ballerina Cappuccina spins whatever else she's doing (v0.16)
+  if (e.healFlashT > 0) e.healFlashT = Math.max(0, e.healFlashT - dt); // healed by Coconut Water: the glow fades
   if (e.pinT > 0) e.pinT = Math.max(0, e.pinT - dt); // pinned by a Ballista Bolt: drawn while it lasts (the hold is e.held)
   // Slowed (a Catapult pool): stepPools refreshes slowTimer while the enemy stands in one.
   const slowed = e.slowTimer > 0 ? 1 - (e.slow || 0) : 1;
@@ -443,14 +451,15 @@ function stepEnemyBody(state, e, dt, nav) {
       emit(state, 'enemyAttack', { id: e.id, kind: e.kind, targetId: attackTarget.id });
       return;
     }
-    if (cfg.type === 'ground') {
-      // Jammed / melted enemies hit softer; Spiked Plating hits back.
+    if (cfg.type === 'ground' || cfg.melee) {
+      // Jammed / melted enemies hit softer; Spiked Plating hits back. (cfg.melee: a flyer that bites, Fruli Frula.)
       const dealt = enemyDamageVs(cfg, attackTarget) * rage.damage * (e.pack || 1) * (1 - enemyWeaken(e));
       damageBuilding(state, attackTarget, dealt, e);
       const thorns = abilityFx(attackTarget).thorns;
       if (thorns && e.alive && !attackTarget.destroyed) damageEnemy(state, e, dealt * thorns, 'thorns');
     }
     else fireEnemyProjectile(state, e, attackTarget);
+    if (cfg.heal && e.alive) coconutWater(state, e, cfg); // Bobrini Cocosini heals the crowd around it
     emit(state, 'enemyAttack', { id: e.id, kind: e.kind, targetId: attackTarget.id });
   }
 }
@@ -520,6 +529,7 @@ function fightHero(state, e, cfg, step, rage) {
   if (e.cooldown > 0 || e.disarmT > 0) return true;
   e.cooldown = cfg.attackInterval;
   hitHero(state, h, cfg.damage * rage.damage * (e.pack || 1) * (1 - enemyWeaken(e)), melee);
+  if (cfg.heal && e.alive) coconutWater(state, e, cfg); // (a hit on a hero is an attack too)
   emit(state, 'enemyAttack', { id: e.id, kind: e.kind, targetId: h === state.queen ? 'queen' : 'hero' });
   return true;
 }

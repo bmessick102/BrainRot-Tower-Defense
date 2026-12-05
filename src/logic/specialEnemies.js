@@ -18,15 +18,64 @@
 //                              where he dies (combat.js); other enemies standing in goo are enraged (stepPools).
 //   Big Yahu (yahu)          - calls a missile down on one building, with a warning ring first; it hits only that
 //                              building (v0.7.1; it used to blast everything around it) (fireMissileAt / stepEnemyShot).
+//   Ballerina Cappuccina (ballerina) - v0.16 Pirouette: spins every pirouette.every s for pirouette.seconds (e.spinT);
+//                              single-target hits miss her meanwhile (combat.js dodges) (stepPirouette).
+//   Bobrini Cocosini (bobrini) - v0.16 Coconut Water: each attack heals every enemy within heal.radius (coconutWater).
 // stepEnemyAbility runs inside stepEnemy (enemies.js); stepSpecialEnemies once per step (simulate.js).
 import { CONFIG } from '../config.js';
 import { footprintCenter, distanceToFootprint, fpW, fpH } from './grid.js';
 import { distance } from './iso.js';
 import { towerRange } from './abilities.js';
-import { emit, nextId } from './util.js';
+import { emit, nextId, random } from './util.js';
 import { createPool } from './combat.js';
 
 const cfgOf = (e) => CONFIG.enemies[e.kind];
+
+/** How long a "MISS!" waits before the next one on the same spinning Ballerina (s). */
+export const MISS_FLOAT_GAP = 0.25;
+/** How long an enemy healed by Coconut Water glows (e.healFlashT, s; EnemyView tints it the Heal color). */
+export const HEAL_FLASH_SECONDS = 0.4;
+
+/**
+ * Ballerina Cappuccina's Pirouette (cfg.pirouette, v0.16), every step of hers: the first spin starts firstMin..firstMax
+ * s after she spawns (random, so a crowd doesn't spin in sync), then one every `every` s, each lasting `seconds`
+ * (e.spinT counts it down; she keeps walking and attacking). 'enemySpin' when one starts. Also runs down e.missCd
+ * (the "MISS!" float's gap, combat.js dodges).
+ */
+export function stepPirouette(state, e, cfg, dt) {
+  const P = cfg.pirouette;
+  if (e.missCd > 0) e.missCd = Math.max(0, e.missCd - dt);
+  if (e.spinNext === undefined) e.spinNext = P.firstMin + random(state) * (P.firstMax - P.firstMin);
+  if (e.spinT > 0) e.spinT = Math.max(0, e.spinT - dt);
+  e.spinNext -= dt;
+  if (e.spinNext <= 0) {
+    e.spinNext += P.every;
+    e.spinT = P.seconds;
+    emit(state, 'enemySpin', { id: e.id, kind: e.kind, x: e.x, y: e.y, seconds: P.seconds });
+  }
+}
+
+/**
+ * Bobrini Cocosini's Coconut Water (cfg.heal, v0.16), on each of its attacks: every living enemy within heal.radius
+ * tiles of it (itself included) gets heal.pct of its own max health back (a boss, Da Baby Car: heal.bossPct), never
+ * past full; armor isn't restored. Each one healed glows (e.healFlashT). 'enemyHeal' lists them (the splash ring and
+ * the "+" floats).
+ */
+export function coconutWater(state, e, cfg) {
+  const H = cfg.heal;
+  const healed = [];
+  for (const o of state.enemies) {
+    if (!o.alive || distance(e.x, e.y, o.x, o.y) > H.radius) continue;
+    const pct = CONFIG.enemies[o.kind].boss ? H.bossPct : H.pct;
+    const amount = Math.min(o.maxHp - o.hp, o.maxHp * pct);
+    if (!(amount > 0)) continue;
+    o.hp += amount;
+    o.healFlashT = HEAL_FLASH_SECONDS;
+    healed.push({ id: o.id, x: o.x, y: o.y, amount });
+  }
+  emit(state, 'enemyHeal', { id: e.id, kind: e.kind, x: e.x, y: e.y, radius: H.radius, healed });
+  return healed;
+}
 
 /** Can an enemy's ability hit this building? (Hidden traps and buildings under an Invisibility spell can't be.) */
 function hittable(b) {

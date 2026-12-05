@@ -18,6 +18,7 @@ import { fireBoulderAt, fireMissileAt, stepEnemyShot, dropGoo } from './specialE
 import { harpoonDue, throwHarpoons, hookEnemy } from './harpoon.js';
 import { shatterFor, markShatter, queueShatter } from './shatter.js';
 import { barrelFor, tarPool, burstBarrel } from './barrelBurst.js';
+import { MISS_FLOAT_GAP } from './specialEnemies.js';
 
 export { applySlow, applyStun };
 
@@ -196,7 +197,11 @@ export function fireDefense(state, b, target, opts = {}) {
   } else {
     p.homing = true;
     p.speed = pcfg.speed * (1 + (fx.projSpeedPct || 0) / 100); // Firework Skyrocket
+    // A homing shot with no splash hits one enemy: it misses a spinning Ballerina (v0.16 Pirouette), unless it opts
+    // out (noDodge: e.g. a proximity-fused ball that bursts beside its target).
+    p.single = !(p.splashRadius > 0);
   }
+  if (opts.noDodge) p.noDodge = true;
   state.projectiles.push(p);
   if (!opts.quiet) emit(state, 'projectileFired', { id: p.id, kind: p.kind, sourceId: b.id, mega: !!p.mega, bolt: !!p.bolt });
   return p;
@@ -270,7 +275,7 @@ function fireSpear(state, b, target, damage, cfg, pcfg, opts) {
     travel: dist + cfg.pierce.length + (fx.spearLengthAdd || 0), pierce: cfg.pierce.max + (fx.spearPierceAdd || 0),
     falloff: Math.max(0, cfg.pierce.falloff + (fx.spearFalloffAdd || 0)),
     hitRadius: 0.55, damage, hitsGround: !air && !!cfg.hitsGround, hitsAir: air && !!cfg.hitsAir, fx,
-    source: opts.source || 'spear'
+    source: opts.source || 'spear', single: true // (its first target only: v0.16 Pirouette, stepLineProjectile)
   });
   if (opts.harpoon) p.harpoon = opts.harpoon; // Harpoon Ballista's Reel In: hooks its target when it hits it (harpoon.js)
   return p;
@@ -574,10 +579,34 @@ function economyBountyMult(state, e) {
   return 1 + (bank + vault) / 100;
 }
 
-/** Damage one enemy; on death add its bounty (up to capacity). `source` tags the hit for the view (e.g. 'pool'). */
-export function damageEnemy(state, e, amount, source = null) {
+/** Ballerina Cappuccina mid-Pirouette (e.spinT, v0.16): single-target hits aimed at her miss. */
+export function isSpinning(e) {
+  return !!e && e.alive && e.spinT > 0;
+}
+
+/**
+ * A single-target hit aimed at `e` (v0.16 Pirouette; the design's table: homing tower shots with no splash, a line
+ * throw's first target, the Rah beam's main target, the heroes' own hits): true if it misses because she's spinning.
+ * The caller then skips the damage and every on-hit effect. 'enemyMissed' (the "MISS!" float) at most once every
+ * MISS_FLOAT_GAP s per enemy (e.missCd, run down by stepPirouette).
+ */
+export function dodges(state, e) {
+  if (!isSpinning(e)) return false;
+  if (!(e.missCd > 0)) {
+    e.missCd = MISS_FLOAT_GAP;
+    emit(state, 'enemyMissed', { id: e.id, kind: e.kind, x: e.x, y: e.y });
+  }
+  return true;
+}
+
+/**
+ * Damage one enemy; on death add its bounty (up to capacity). `source` tags the hit for the view (e.g. 'pool').
+ * `single`: a single-target hit, which misses a spinning Ballerina (dodges).
+ */
+export function damageEnemy(state, e, amount, source = null, { single = false } = {}) {
   if (!e.alive) return;
   if (isBurrowedUnseen(e)) return; // underground, unseen: nothing reaches it
+  if (single && dodges(state, e)) return;
   // Marked by a F.L.O.C.K Tower: takes extra damage from everything. Held by a Tenderizer trap: more still.
   // F.L.O.C.K Weak Point Scan: the mark counts double on an enemy under its health threshold.
   const mark = (e.markBonus || 0) * (e.markExecute && e.hp / (e.maxHp || e.hp || 1) < e.markExecute ? 2 : 1);
@@ -996,6 +1025,7 @@ export function fireLine(state, x, y, dx, dy, o) {
     damage: o.damage, hitsGround: o.hitsGround ?? true, hitsAir: o.hitsAir ?? false, fx: o.fx || {}, done: false
   };
   if (o.falloff) p.falloff = o.falloff; // Spear Thrower: each enemy pierced takes this much less (pierceMultiplier)
+  if (o.single) p.single = true;        // its first target misses a spinning Ballerina (the pierce hits after it don't)
   if (o.source) p.source = o.source;
   state.projectiles.push(p);
   if (o.sourceId) emit(state, 'projectileFired', { id: p.id, kind: p.kind, sourceId: o.sourceId });
@@ -1075,7 +1105,10 @@ function stepLineProjectile(state, p, dt) {
   hits.sort((a, b) => a.t - b.t);
   for (const { e } of hits) {
     if (p.pierceLeft <= 0) break;
-    const mult = p.falloff ? pierceMultiplier(p.hitIds.length, p.falloff) : 1;
+    // A spear's first target, spinning (Pirouette): it passes through her, and the next one in line is its first.
+    if (p.single && !p.struck && !p.noDodge && dodges(state, e)) { p.hitIds.push(e.id); p.dodged = (p.dodged || 0) + 1; continue; }
+    p.struck = true;
+    const mult = p.falloff ? pierceMultiplier(p.hitIds.length - (p.dodged || 0), p.falloff) : 1;
     p.hitIds.push(e.id);
     p.pierceLeft--;
     damageEnemy(state, e, p.damage * mult, p.source);
@@ -1093,13 +1126,14 @@ function stepLineProjectile(state, p, dt) {
  * Rolling Thunder: the Mega Cannon's ball, having hit its target, rolls on `roll.length` tiles along the ground the way it
  * was going, hitting every ground enemy near its path once (full damage, the cannon's knockback / stun perks).
  */
-function startRoll(state, p, target, dir) {
+function startRoll(state, p, target, dir, missed = false) {
   let dx = dir.x, dy = dir.y;
   if (Math.hypot(dx, dy) < 1e-6) { dx = target.x - p.startX; dy = target.y - p.startY; }
   const len = Math.hypot(dx, dy) || 1, R = p.roll;
   Object.assign(p, {
     done: false, homing: false, line: true, rolling: true, dirX: dx / len, dirY: dy / len, speed: R.speed, travelLeft: R.length,
-    pierceLeft: Infinity, hitIds: [target.id], hitRadius: R.hitRadius, hitsGround: true, hitsAir: false, targetId: null, rolled: 0, trailNext: 0
+    // (a ball that missed a spinning Ballerina still rolls over her: the roll isn't a single-target hit)
+    pierceLeft: Infinity, hitIds: missed ? [] : [target.id], struck: true, hitRadius: R.hitRadius, hitsGround: true, hitsAir: false, targetId: null, rolled: 0, trailNext: 0
   });
   emit(state, 'megaRoll', { id: p.id, x: p.x, y: p.y });
 }
@@ -1134,8 +1168,10 @@ function stepTowerProjectile(state, p, dt) {
     if (d <= step) {
       const dir = { x: target.x - p.x, y: target.y - p.y };
       p.x = target.x; p.y = target.y; p.done = true;
+      // A single-target shot at a spinning Ballerina misses (v0.16 Pirouette): no damage, no on-hit effects.
+      const missed = p.splashRadius > 0 ? false : p.single && !p.noDodge && dodges(state, target);
       if (p.splashRadius > 0) landSplash(state, p, p.x, p.y, target);
-      else {
+      else if (!missed) {
         damageEnemy(state, target, p.damage * hitMult(p, target, target.x, target.y) + hitFlat(p, target), p.source);
         if (p.kind === 'archer') emit(state, 'arrowHit', { x: target.x, y: target.y }); // the arrow's hit sound
         if (!target.alive) onTowerKill(state, p, target);
@@ -1143,6 +1179,9 @@ function stepTowerProjectile(state, p, dt) {
         const fx = p.fx || {};
         if (fx.chainCount) chainLightning(state, p, target, p.x, p.y);
         if (p.bolt && target.alive) pinEnemy(state, target, p.bolt); // Ballista Bolt
+      }
+      if (!(p.splashRadius > 0)) {
+        const fx = p.fx || {};
         // Locklair Citadel's Skewer (Mastery): the bolt flies on through and pins one more enemy behind, in its layer.
         if (p.bolt && p.bolt.skewer && !state.gameOver) {
           let dx = dir.x, dy = dir.y;
@@ -1150,7 +1189,7 @@ function stepTowerProjectile(state, p, dt) {
           const len = Math.hypot(dx, dy) || 1, air = enemyIsAir(target);
           Object.assign(p, {
             done: false, homing: false, line: true, dirX: dx / len, dirY: dy / len, speed: PIERCE_SPEED, hitsAir: air, hitsGround: !air,
-            travelLeft: p.bolt.skewer, pierceLeft: 1, hitIds: [target.id], targetId: null, bolt: { ...p.bolt, skewer: 0 }
+            travelLeft: p.bolt.skewer, pierceLeft: 1, hitIds: [target.id], struck: true, targetId: null, bolt: { ...p.bolt, skewer: 0 }
           });
           emit(state, 'projectilePierced', { id: p.id });
         }
@@ -1161,13 +1200,13 @@ function stepTowerProjectile(state, p, dt) {
           const len = Math.hypot(dx, dy) || 1;
           Object.assign(p, {
             done: false, homing: false, line: true, dirX: dx / len, dirY: dy / len, speed: PIERCE_SPEED,
-            travelLeft: fx.pierceLength || 2, pierceLeft: fx.pierce, hitIds: [target.id], targetId: null
+            travelLeft: fx.pierceLength || 2, pierceLeft: fx.pierce, hitIds: [target.id], struck: true, targetId: null
           });
           emit(state, 'projectilePierced', { id: p.id });
         }
       }
       // Mega Cannon's Rolling Thunder: the ball rolls on along the ground through everything in its way.
-      if (p.roll && !state.gameOver) startRoll(state, p, target, dir);
+      if (p.roll && !state.gameOver) startRoll(state, p, target, dir, missed);
     } else {
       p.x += ((target.x - p.x) / d) * step;
       p.y += ((target.y - p.y) / d) * step;
