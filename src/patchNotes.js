@@ -19,8 +19,8 @@ const allEntries = (release) => release.sections.flatMap((s) => s.entries);
 
 export const PATCH_NOTES = {
   release: '0.16',
-  version: '0.16.0',
-  title: "What's New in v0.16",
+  version: '0.16.1',
+  title: "What's New in v0.16.1",
   sections: [
     { type: 'feature', entries: [
       { version: '0.16.0', icon: { building: 'multiTurret', level: 10 }, title: 'New defense: MultiTurret (from Village Hall 4)',
@@ -57,6 +57,8 @@ export const PATCH_NOTES = {
         text: 'Each effect has one color everywhere: rage purple, Drop the Beat pink, healing green, Arcane Aegis white flashes, frozen ice blue, burning orange-red, stunned and shocked yellow, oil amber, Sky Net teal. Gnomes glow pink near a DJ Babyface.' },
       { version: '0.16.0', icon: { texture: 'ui_merge_arrow' }, title: 'Merge partners glow green',
         text: 'When you pick the second copy for a merge, every copy you can use glows green (it was orange) with a see-through green arrow bobbing over it.' },
+      { version: '0.16.1', icon: { texture: 'deco_grove' }, title: 'Smaller trees, bigger groves',
+        text: 'Single trees are now a bit smaller and tree groves a little bigger, so a grove reads as the bigger patch of woods. They still cover the same tiles and cost the same to remove.' },
       { version: '0.16.0', icon: { texture: 'proj_spear' }, title: 'Ballista Bolt flies as a spear',
         text: "The Locklair Citadel's Ballista Bolt now looks like the Spear Thrower's spear instead of a big arrow. It works the same: it pins its target in place." },
       { version: '0.16.0', icon: { building: 'queenAltar', level: 9 }, title: 'Encore Cloak notes rise from her head',

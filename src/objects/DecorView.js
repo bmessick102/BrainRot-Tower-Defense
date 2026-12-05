@@ -15,8 +15,8 @@ import { darkness } from './DayNight.js';
 // footprint's ground point, `front` of the way from its center to its front corner. Measured on the game copies (deco_tree
 // 256 x 410, deco_grove 256 x 272): the tree's roots and flowers end ~4% above its bottom edge, the grove's stones ~3%.
 export const DECOR_ART = {
-  tree: { key: 'deco_tree', width: 1.45, base: 0.97, front: 0.45 },
-  grove: { key: 'deco_grove', width: 1.05, base: 0.97, front: 0.4 },
+  tree: { key: 'deco_tree', width: 1.15, base: 0.97, front: 0.45 },     // (v0.16.1: 1.45 before, Brady: smaller)
+  grove: { key: 'deco_grove', width: 1.15, base: 0.97, front: 0.4 },     // (v0.16.1: 1.05 before, Brady: slightly bigger)
   fireflies: { key: 'deco_fireflies', width: 1.6 }
 };
 const FIREFLY_DEPTH = 4900;   // over buildings and enemies, under labels

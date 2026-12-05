@@ -2,6 +2,15 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.16.1
+
+Decor sizes. No save format or database change.
+
+### Changes
+
+- **Tree and grove sizes** (`src/objects/DecorView.js` `DECOR_ART`): a single tree is drawn 1.15 tile widths wide (was
+  1.45), a grove 1.15 per tile, 2.3 across its 2x2 (was 1.05, 2.1). Their tiles, blocking and removal costs are unchanged.
+
 ## 0.16.0
 
 iBTD Fixes and Features 7: four new enemies (Ballerina Cappuccina, Fruli Frula, Glurbo Fruttodrillo, Bobrini Cocosini),
