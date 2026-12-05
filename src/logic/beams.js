@@ -16,7 +16,7 @@
 // tiles ({ x1, y1, x2, y2 }, for the view too) or null; chains never lance.
 import { CONFIG } from '../config.js';
 import { ABILITY_RULES } from '../abilityConfig.js';
-import { isValidTarget, damageEnemy, areaDamage, findEnemy, applySlow, applySplash, burnEnemy } from './combat.js';
+import { isValidTarget, damageEnemy, areaDamage, findEnemy, applySlow, applySplash, burnEnemy, isSpinning } from './combat.js';
 import { levelStats, maxHp } from './buildings.js';
 import { abilityFx, towerDamageMult } from './abilities.js';
 import { footprintCenter, distanceToFootprint } from './grid.js';
@@ -104,8 +104,9 @@ export function stepBeams(state, dt) {
       const top = cfg.stages.length - 1;
       // Overheat Hotter Peak: the top stage burns hotter.
       const mult = stage.index === top && fx.peakMult ? Math.max(stage.mult, fx.peakMult) : stage.mult;
-      if (fx.scorch) applySlow(target, fx.scorch, 0.3);                                             // Scorch
-      if (fx.melt) { target.melt = fx.melt; target.meltTimer = ABILITY_RULES.meltSeconds; }          // Melt Armor
+      // A spinning Ballerina (v0.16 Pirouette) slips the beam: no Scorch or Melt on her, and its ticks miss her.
+      if (fx.scorch && !isSpinning(target)) applySlow(target, fx.scorch, 0.3);                       // Scorch
+      if (fx.melt && !isSpinning(target)) { target.melt = fx.melt; target.meltTimer = ABILITY_RULES.meltSeconds; }          // Melt Armor
       // Heating up to a hotter stage: 'beamHeatUp' (its sound).
       if (stage.index > beam.stage) emit(state, 'beamHeatUp', { id: b.id, stage: stage.index, targetId: target.id });
       beam.stage = stage.index;
@@ -119,7 +120,7 @@ export function stepBeams(state, dt) {
       while (beam.tick >= cfg.tickInterval && target.alive) {
         beam.tick -= cfg.tickInterval;
         beam.lastDps = dps * mult;
-        damageEnemy(state, target, dps * mult * cfg.tickInterval, 'beam');
+        damageEnemy(state, target, dps * mult * cfg.tickInterval, 'beam', { single: true });
         for (const c of chained) {
           if (c.alive) damageEnemy(state, c, dps * (fx.chainHeat ? mult : 1) * fx.chainPct * cfg.tickInterval, 'beam');
         }

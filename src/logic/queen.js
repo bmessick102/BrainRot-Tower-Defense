@@ -24,7 +24,7 @@ import { abilityFx } from './abilities.js';
 import { footprintCenter, distanceToFootprint } from './grid.js';
 import { distance } from './iso.js';
 import { emit, isWaveActive, random, nextId } from './util.js';
-import { damageEnemy, enemyIsAir, isBurrowedUnseen, applyVuln } from './combat.js';
+import { damageEnemy, enemyIsAir, isBurrowedUnseen, applyVuln, dodges } from './combat.js';
 import { heroStep, roam, syncHeroMaxHp, bedtime, restAtNight, wakeFromRest } from './hero.js';
 
 export const QUEEN_TYPE = 'queenAltar';
@@ -299,6 +299,8 @@ function stepBolts(state, dt, st) {
 /** A bolt lands on `e`: damage, Headliner's mark, and Fan Favorite's heal if it was a kill. */
 function boltHit(state, p, e, st) {
   const fx = st.fx;
+  // A spinning Ballerina (v0.16 Pirouette) dodges a bolt's first hit; a pierce flying on through still hits her.
+  if (!p.hitIds.length && dodges(state, e)) { p.hitIds.push(e.id); return; }
   p.hitIds.push(e.id);
   damageEnemy(state, e, p.damage, p.crit || p.head ? 'crit' : 'hero');
   if (p.head && e.alive && fx.headlinerVuln) applyVuln(e, fx.headlinerVuln, fx.headlinerSeconds || 3);
