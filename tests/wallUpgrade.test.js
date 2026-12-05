@@ -121,6 +121,7 @@ describe('new walls start at the village wall level', () => {
     expect(buildCost('wall', gs)).toBe(10 + 20 + 40 + 80);
     expect(buildCost('wall')).toBe(10); // no state: the Level 1 price
     const before = gs.gold;
+    gs.decor = []; // (no tree on that spot, v0.16)
     const r = gs.placeNew('wall', 12, 22);
     expect(r.ok).toBe(true);
     const w = gs.getBuilding(r.id);

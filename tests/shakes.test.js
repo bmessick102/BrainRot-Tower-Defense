@@ -1,6 +1,7 @@
 // v0.14: Shakes (research points, `rp`, shown as Shakes): Shake Collectors, the Village Hall's trickle, the cap from the
 // hall plus Shake Storages (the RV Lab no longer sets it), the counts per hall, the "biggest price fits" rule, and older
 // saves over the new cap.
+import { withDecor } from '../src/logic/decor.js';
 import { describe, it, expect } from 'vitest';
 import { CONFIG } from '../src/config.js';
 import { checkBuy, checkUpgrade, limitFor, maxLevel, levelStats, ECONOMY_TYPES } from '../src/logic/buildings.js';
@@ -37,7 +38,7 @@ function village(th) {
 function place(state, type, level = 1) {
   const { w, h } = footprintDims(type);
   for (let row = 0; row < MAP.rows; row++) for (let col = 0; col < MAP.cols; col++) {
-    if (canPlaceRect(state.buildings, col, row, w, h).ok) {
+    if (canPlaceRect(withDecor(state), col, row, w, h).ok) { // (v0.16: not on a tree)
       const b = createBuilding(state, type, col, row, level);
       state.buildings.push(b);
       return b;

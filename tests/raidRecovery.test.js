@@ -23,7 +23,7 @@ describe('hero recovery during raids', () => {
 
     const back = new GameState({ storage });
     back.loadFromSave(loadGame(storage, SAVE_KEYS.checkpoint).data);
-    expect(back.buildings.slice(1).map((b) => b.heroSleep)).toEqual([0.024, 0.24, 0.54]);
+    expect(back.buildings.filter((b) => b.type !== 'bell').slice(1).map((b) => b.heroSleep)).toEqual([0.024, 0.24, 0.54]); // (not the Village Bell's ruin, v0.16)
     expect(back.startWave().ok).toBe(true);
     expect(back.startWaveNow()).toBe(true);
     back.update(0.016, 0.004);

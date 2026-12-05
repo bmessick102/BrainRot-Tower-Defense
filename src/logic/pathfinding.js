@@ -9,7 +9,7 @@
 // downhill. Fields are cached and rebuilt only when buildings change (placed, moved, destroyed...).
 import { CONFIG } from '../config.js';
 import { MAP } from '../mapTiles.js';
-import { maxHp } from './buildings.js';
+import { maxHp, isBellRuin } from './buildings.js';
 import { fpW, fpH, distanceToFootprint } from './grid.js';
 
 const COLS = MAP.cols;
@@ -40,7 +40,7 @@ export function getNav(state) {
   const cost = new Float32Array(COLS * ROWS).fill(1);
   const costJump = new Float32Array(COLS * ROWS).fill(1); // for wall jumpers: walls cost nothing extra
   for (const b of state.buildings) {
-    if (b.destroyed || CONFIG.defenses[b.type]?.trap) continue; // rubble and hidden traps are walkable
+    if (b.destroyed || CONFIG.defenses[b.type]?.trap || isBellRuin(b)) continue; // rubble, hidden traps and the Village Bell's ruin are walkable
     const extra = breakCost(b);
     for (let r = b.row; r < b.row + fpH(b); r++) {
       for (let c = b.col; c < b.col + fpW(b); c++) {

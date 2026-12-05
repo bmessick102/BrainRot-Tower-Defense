@@ -19,6 +19,7 @@ import { getTownHall, levelStats, maxHp } from './buildings.js';
 import { distanceToFootprint, footprintCenter } from './grid.js';
 import { emit, isWaveActive } from './util.js';
 import { gnomeBoost } from './dj.js';
+import { bellGnomeBoost } from './bell.js';
 import { abilityFx } from './abilities.js';
 import { addGold } from './economy.js';
 import { addResearchPoints } from './researchPoints.js';
@@ -222,7 +223,7 @@ export function stepGnomeMining(state, dt, assignments) {
     if (w.mineId !== mine.id) { w.phase = 'mining'; w.timer = 0; w.mineId = mine.id; }
     const shakes = minesShakes(mine);
     if (!!w.shakes !== shakes) { w.sack = 0; w.shakes = shakes; } // (switched between a Mine and a Collector)
-    const rate = gnomeMiningRate(mine, a.level) * gnomeBoost(state, mine) * gnomeMinePerk(state, a, mine); // DJ + perks
+    const rate = gnomeMiningRate(mine, a.level) * gnomeBoost(state, mine) * gnomeMinePerk(state, a, mine) * bellGnomeBoost(state); // DJ + perks (+ the bell's Worker's Chime)
     const home = state.buildings.find((h) => h.id === a.homeId);
     const full = rate * V().sackSeconds * (1 + (home ? abilityFx(home).sackPct || 0 : 0) / 100); // Bigger Sacks
     if (w.phase === 'mining') {

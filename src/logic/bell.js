@@ -1,0 +1,297 @@
+// The Village Bell (v0.16, CONFIG.bell): a utility building every village has exactly one of. It starts as a Level 0 ruin
+// (enemies ignore it: not a target, walked over like rubble, never damaged; it can't be moved or stored in Edit Mode).
+// Rebuilding it (Level 1, Village Hall 3) unlocks:
+//   - Ring the Bell: between waves, once per break (recharged when a wave is cleared). For ringSeconds every Bitcoin Mine
+//     and Shake Collector makes ringBoost x as much (bellBoost, read by economy.js mineProduction and shakes.js
+//     collectorProduction). Gnome trips aren't boosted, unless the Richer path's Worker's Chime (bellGnomeBoost).
+//   - Pulses: during a wave, while an enemy (ground or air) is near, a shockwave every pulseEvery s pushes the enemies
+//     within pulseRadius tiles of its center straight away from it (pushTiles; big ones bigShare as far), stopping at a
+//     wall or building for ground enemies, and cuts a Quandale Dingle dash short. No damage.
+//   - The Bell guide: three steps after the rebuild (ringing and its boost, once per break, the pulses), like the Fuel
+//     Station's (fuelGuide.js).
+// state.bell (saved): { rungThisBreak, boostT (seconds of boost left), guide (the guide's step) }.
+// Pure rules, no Phaser.
+import { CONFIG } from '../config.js';
+import { levelStats, footprintDims, isBellRuin } from './buildings.js';
+import { abilityFx } from './abilities.js';
+import { knockback, applySlow } from './motion.js';
+import { canPlaceRect, footprintCenter, isRectOnGrass } from './grid.js';
+import { distance } from './iso.js';
+import { emit, isWaveActive } from './util.js';
+import { GRID_SIZE } from '../gridConfig.js';
+
+const B = () => CONFIG.bell;
+
+/** A fresh bell state (a new village, or an older save). */
+export const newBellState = () => ({ rungThisBreak: false, boostT: 0, guide: 0 });
+
+/** The village's bell state, made on first use. */
+export function bellState(state) {
+  if (!state.bell || typeof state.bell !== 'object') state.bell = newBellState();
+  return state.bell;
+}
+
+/** The village's Village Bell (ruin or not), or null. */
+export function getBell(state) {
+  return (state.buildings || []).find((b) => b.type === 'bell') || null;
+}
+
+// ---------- where the ruin stands ----------
+/**
+ * Where a village's bell ruin goes: CONFIG.bell.ruinSpot (25, 29) when its 2 x 2 tiles are free grass, else the nearest
+ * free 2 x 2 grass spot (rings of growing size around it, like save.js onGrass). `blockers`: decor to keep clear of too.
+ * Returns { col, row } or null (no room at all).
+ */
+export function bellRuinSpot(buildings, blockers = []) {
+  const { w, h } = footprintDims('bell');
+  const [c0, r0] = B().ruinSpot;
+  const list = [...(buildings || []), ...blockers];
+  const free = (c, r) => isRectOnGrass(c, r, w, h) && canPlaceRect(list, c, r, w, h, null, undefined, 0).ok;
+  if (free(c0, r0)) return { col: c0, row: r0 };
+  for (let d = 1; d < GRID_SIZE; d++) {
+    for (let dr = -d; dr <= d; dr++) for (let dc = -d; dc <= d; dc++) {
+      if (Math.max(Math.abs(dc), Math.abs(dr)) !== d) continue;
+      if (free(c0 + dc, r0 + dr)) return { col: c0 + dc, row: r0 + dr };
+    }
+  }
+  return null;
+}
+
+// ---------- numbers with perks ----------
+/**
+ * A bell's numbers at its level with its RV Lab perks: radius (+Bronze Lip, Great Bell, Thunder Bell), push (Deep Toll),
+ * bigShare (Thunder Bell: big enemies go half as far), slow / slowSeconds (Shock Toll), every (-Oiled Yoke, Light Clapper,
+ * Clockwork Toll), sense (Quick Ears: how far past the radius an enemy starts the pulse cycle), echoPush / echoDelay (Echo
+ * Toll), boost (+Golden Toll, Jubilee), seconds (+Market Day, Long Festival) and gnomes (Worker's Chime). The ruin: null.
+ */
+export function bellStats(b) {
+  if (!b || b.level < 1) return null;
+  const l = levelStats('bell', b.level);
+  const fx = abilityFx(b);
+  return {
+    radius: l.pulseRadius + (fx.bellRadiusAdd || 0),
+    push: Math.max(B().pushTiles, fx.bellPush || 0),
+    bigShare: Math.max(B().bigShare, fx.bellBigShare || 0),
+    slow: fx.bellSlow || 0,
+    slowSeconds: fx.bellSlowSeconds || 0,
+    every: Math.max(1, l.pulseEvery + (fx.bellEveryAdd || 0)),
+    sense: fx.bellSenseAdd || 0,
+    echoPush: fx.bellEchoPush || 0,
+    echoDelay: fx.bellEchoDelay || 0,
+    boost: l.ringBoost + (fx.ringBoostAdd || 0),
+    seconds: l.ringSeconds + (fx.ringSecondsAdd || 0),
+    gnomes: !!fx.ringGnomes
+  };
+}
+
+// ---------- Ring the Bell ----------
+/** Can the player ring the bell now? { ok, reason }. */
+export function checkRing(state) {
+  const b = getBell(state);
+  if (!b) return { ok: false, reason: 'No Village Bell' };
+  if (isBellRuin(b)) return { ok: false, reason: 'Rebuild it first' };
+  if (b.destroyed) return { ok: false, reason: 'Destroyed' };
+  if (state.gameOver || isWaveActive(state)) return { ok: false, reason: 'Between waves only' };
+  if (bellState(state).rungThisBreak) return { ok: false, reason: 'Rung: ready after the next wave' };
+  return { ok: true, reason: '' };
+}
+
+/** Ring the Bell: the boost starts (or starts over) for its full time. Returns { ok, reason, seconds, boost }. */
+export function ringBell(state) {
+  const check = checkRing(state);
+  if (!check.ok) return check;
+  const b = getBell(state), st = bellStats(b), s = bellState(state);
+  s.rungThisBreak = true;
+  s.boostT = st.seconds;
+  emit(state, 'bellRung', { id: b.id, seconds: st.seconds, boost: st.boost });
+  return { ok: true, reason: '', seconds: st.seconds, boost: st.boost };
+}
+
+/** Is the ring boost running? */
+export const isBellRinging = (state) => !!state.bell && state.bell.boostT > 0 && !!getBell(state) && !isBellRuin(getBell(state));
+
+/** The ring boost on Bitcoin Mine and Shake Collector production right now (1 when not ringing). */
+export function bellBoost(state) {
+  if (!state || !isBellRinging(state)) return 1;
+  return bellStats(getBell(state)).boost;
+}
+
+/** The ring boost on gnome trips (only with Worker's Chime; else 1). */
+export function bellGnomeBoost(state) {
+  if (!state || !isBellRinging(state)) return 1;
+  const st = bellStats(getBell(state));
+  return st.gnomes ? st.boost : 1;
+}
+
+/** A wave was beaten: the bell can ring again. */
+export function bellAfterWave(state) {
+  if (!state.bell && !getBell(state)) return;
+  bellState(state).rungThisBreak = false;
+}
+
+// ---------- pulses ----------
+/** Is this enemy big (pushed only CONFIG.bell.bigShare as far): Space >= bigSpace, or one of bigKinds (Da Baby Car...)? */
+export function isBigEnemy(kind) {
+  const cfg = CONFIG.enemies[kind] || {};
+  return (cfg.space ?? 0) >= B().bigSpace || B().bigKinds.includes(kind);
+}
+
+const isAir = (e) => (CONFIG.enemies[e.kind] || {}).type === 'air';
+
+/**
+ * Push one enemy `dist` tiles straight away from (cx, cy) (big enemies: dist x bigShare). A flyer glides freely; a ground
+ * enemy is shoved with knockback (motion.js), which stops before a wall or building (it then finds its way again from
+ * where it stands, like every knockback: ground movement follows the distance field from its tile each step). A
+ * Quandale Dingle dash ends with no impact. The enemy flashes bronze (e.knockFlashT). Returns how far it moved.
+ */
+export function pushFromBell(state, e, cx, cy, dist, bigShare = B().bigShare) {
+  if (!e.alive || !(dist > 0)) return 0;
+  const want = isBigEnemy(e.kind) ? dist * bigShare : dist;
+  let dx = e.x - cx, dy = e.y - cy;
+  if (Math.hypot(dx, dy) < 1e-6) { dx = 0; dy = 1; } // right on the bell's center: straight down
+  if (e.dashT > 0) { e.dashT = 0; e.dashTargetId = null; } // a dash is cut off
+  e.knockFlashT = 0.3;
+  if (isAir(e)) {
+    const len = Math.hypot(dx, dy);
+    e.x += (dx / len) * want;
+    e.y += (dy / len) * want;
+    return want;
+  }
+  return knockback(state, e, dx, dy, want);
+}
+
+/** Enemies within `r` tiles of the bell's center. */
+function enemiesNear(state, c, r) {
+  return state.enemies.filter((e) => e.alive && !e.burrowed && distance(c.x, c.y, e.x, e.y) <= r);
+}
+
+/** One ring of a pulse: push (and with Shock Toll slow) every enemy in the radius. */
+function pulse(state, b, st, echo) {
+  const c = footprintCenter(b);
+  const hit = enemiesNear(state, c, st.radius);
+  for (const e of hit) {
+    pushFromBell(state, e, c.x, c.y, echo ? st.echoPush : st.push, st.bigShare);
+    if (!echo && st.slow > 0) applySlow(e, st.slow, st.slowSeconds);
+  }
+  emit(state, 'bellPulse', { id: b.id, x: c.x, y: c.y, radius: st.radius, echo, count: hit.length });
+}
+
+/**
+ * Each step: the ring boost runs down (day and night, waves too), and during a wave a standing bell pulses. Its pulse
+ * timer (b.pulseT, not saved) only runs while an enemy is within radius + sense tiles; once it reaches pulseEvery the
+ * bell pulses as soon as an enemy is within the radius (it waits, charged, until one is). Between waves it starts over.
+ */
+export function stepBell(state, dt) {
+  const s = state.bell;
+  if (s && s.boostT > 0) {
+    s.boostT = Math.max(0, s.boostT - dt);
+    if (s.boostT === 0) emit(state, 'bellBoostEnded', {});
+  }
+  const b = getBell(state);
+  if (!b) return;
+  if (!isWaveActive(state) || b.destroyed || b.level < 1) { b.pulseT = 0; b.echoT = 0; return; }
+  const st = bellStats(b);
+  if (b.echoT > 0) {
+    b.echoT = Math.max(0, b.echoT - dt);
+    if (b.echoT === 0) pulse(state, b, st, true);
+  }
+  const c = footprintCenter(b);
+  const sensed = state.enemies.some((e) => e.alive && !e.burrowed && distance(c.x, c.y, e.x, e.y) <= st.radius + st.sense);
+  if (sensed) b.pulseT = Math.min(st.every, (b.pulseT || 0) + dt);
+  if ((b.pulseT || 0) < st.every - 1e-9) return;
+  if (!enemiesNear(state, c, st.radius).length) return;
+  b.pulseT = 0;
+  pulse(state, b, st, false);
+  if (st.echoPush > 0) b.echoT = st.echoDelay;
+}
+
+/** Each enemy's bronze "knocked back" flash runs down (e.knockFlashT; drawn by the enemy tint). */
+export function stepKnockFlash(state, dt) {
+  for (const e of state.enemies) if (e.knockFlashT > 0) e.knockFlashT = Math.max(0, e.knockFlashT - dt);
+}
+
+// ---------- saving ----------
+/** The bell's saved part: { rungThisBreak, boostT, guide } (boostT to 0.1 s). */
+export function serializeBell(state) {
+  const s = state.bell || newBellState();
+  return { rungThisBreak: !!s.rungThisBreak, boostT: Math.round((s.boostT || 0) * 10) / 10, guide: s.guide || 0 };
+}
+
+/** A saved bell state: missing (older saves) or { rungThisBreak: bool, boostT: 0..600, guide: a guide step }. */
+export function validBellState(v) {
+  if (v === undefined) return true;
+  return !!v && typeof v === 'object' && typeof v.rungThisBreak === 'boolean' && typeof v.boostT === 'number'
+    && Number.isFinite(v.boostT) && v.boostT >= 0 && v.boostT <= 600 && validBellGuide(v.guide);
+}
+
+export function deserializeBell(v) {
+  return v && validBellState(v) ? { rungThisBreak: v.rungThisBreak, boostT: v.boostT, guide: v.guide || 0 } : newBellState();
+}
+
+// ---------- the Bell guide (like the Fuel Station's, fuelGuide.js) ----------
+export const BELL_GUIDE = { off: 0, ring: 1, once: 2, pulse: 3, done: 99 };
+const ORDER = [BELL_GUIDE.ring, BELL_GUIDE.once, BELL_GUIDE.pulse];
+const L1 = () => CONFIG.bell.levels[0];
+
+/** Each step: key, text(), advanceOn and showNext (finished by Next), like FUEL_GUIDE_STEPS. */
+export const BELL_GUIDE_STEPS = {
+  [BELL_GUIDE.ring]: {
+    key: 'ring',
+    text: () => `Your Village Bell is rebuilt! Click it and press Ring the Bell: for ${L1().ringSeconds} s your Bitcoin Mines and Shake Collectors make ${L1().ringBoost}x as much.`,
+    advanceOn: 'bellRung'
+  },
+  [BELL_GUIDE.once]: {
+    key: 'once',
+    text: () => 'It rings once between waves. Beat the next wave and it\'s ready again: the bell icon over it shows when it is.',
+    showNext: true, advanceOn: 'next'
+  },
+  [BELL_GUIDE.pulse]: {
+    key: 'pulse',
+    text: () => `In a wave it rings by itself: every ${L1().pulseEvery} s an enemy is within ${L1().pulseRadius} tiles, a shockwave pushes enemies back ${CONFIG.bell.pushTiles} tile. Upgrade it for a bigger boost.`,
+    showNext: true, advanceOn: 'next'
+  }
+};
+
+export const bellGuideStep = (state) => (state.bell && state.bell.guide) || 0;
+export const isBellGuideActive = (state) => ORDER.includes(bellGuideStep(state));
+export const bellGuideCurrent = (state) => (isBellGuideActive(state) ? BELL_GUIDE_STEPS[bellGuideStep(state)] : null);
+export const bellGuideText = (state) => { const s = bellGuideCurrent(state); return s ? s.text() : ''; };
+
+/** The bubble shows between waves only, after the first tutorial. */
+export function isBellGuideVisible(state) {
+  return isBellGuideActive(state) && !!state.tutorialDone && !isWaveActive(state);
+}
+
+function setGuide(state, n) {
+  bellState(state).guide = n;
+  emit(state, 'bellGuideChanged', { step: n, done: n === BELL_GUIDE.done });
+}
+
+/**
+ * Feed the guide an event: rebuilding the bell (it reaches Level 1) starts it; ringing finishes the first step (also when
+ * done early), Next the other two. Returns true when the step changed.
+ */
+export function bellGuideEvent(state, name, data = {}) {
+  const step = bellGuideStep(state);
+  if (name === 'buildingUpgraded') {
+    if (data.type === 'bell' && data.level === 1 && step === BELL_GUIDE.off) { setGuide(state, BELL_GUIDE.ring); return true; }
+    return false;
+  }
+  const at = ORDER.indexOf(step);
+  if (at < 0) return false;
+  const s = BELL_GUIDE_STEPS[step];
+  if (s.advanceOn !== name) return false;
+  setGuide(state, at + 1 < ORDER.length ? ORDER[at + 1] : BELL_GUIDE.done);
+  return true;
+}
+
+/** Skip: the guide is over for this village. */
+export function skipBellGuide(state) {
+  if (!isBellGuideActive(state)) return false;
+  setGuide(state, BELL_GUIDE.done);
+  return true;
+}
+
+export function validBellGuide(v) {
+  return v === undefined || v === BELL_GUIDE.off || v === BELL_GUIDE.done || ORDER.includes(v);
+}

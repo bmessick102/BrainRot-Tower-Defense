@@ -3,7 +3,7 @@
 // play out when it lands (pierce, knockback, slows, stuns, fire patches, chains, sparklers, bomblets...).
 import { CONFIG } from '../config.js';
 import { ABILITY_RULES } from '../abilityConfig.js';
-import { typeConfig, isDefense, isSupport, maxHp, mergedConfigOf, mergeShotMult, masteryFxOf } from './buildings.js';
+import { typeConfig, isDefense, isSupport, maxHp, mergedConfigOf, mergeShotMult, masteryFxOf, isBellRuin } from './buildings.js';
 import { abilityFx, towerRange, towerMinRange, towerDamageMult, towerFireInterval, auraOf } from './abilities.js';
 import { footprintCenter, distanceToFootprint } from './grid.js';
 import { distance } from './iso.js';
@@ -717,6 +717,7 @@ export function applySplash(state, x, y, radius, damage, hitsGround, hitsAir, ki
 export function damageBuilding(state, b, amount, attacker = null) {
   if (b.destroyed || state.gameOver) return;
   if (CONFIG.defenses[b.type]?.trap) return; // hidden traps can't be hit
+  if (isBellRuin(b)) return;                 // nor the Village Bell's ruin (v0.16: enemies ignore it)
   if (b.spellInvisT > 0) return;             // nor can buildings under an Invisibility spell (spells.js)
   if (b._mageAegis) { emit(state, 'aegisBlocked', { id: b.id }); return; } // the Locklair Mage's Arcane Aegis (mage.js)
   const fx = abilityFx(b);

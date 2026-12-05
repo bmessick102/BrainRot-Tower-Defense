@@ -10,7 +10,9 @@ import { session } from '../net/account.js';
 import { AchievementTracker } from '../net/AchievementTracker.js';
 import { gridToScreen, screenToGrid, rangeEllipse } from '../logic/iso.js';
 import { canPlaceRect, footprintCenter, fpW, fpH, rectTiles } from '../logic/grid.js';
-import { checkBuy, footprintDims, isDefense, typeConfig, defenseRange, wallLevel } from '../logic/buildings.js';
+import { checkBuy, footprintDims, isDefense, typeConfig, defenseRange, wallLevel, isBellRuin } from '../logic/buildings.js';
+import { withDecor, decorAt, decorId, decorKind } from '../logic/decor.js';
+import { DecorLayer } from '../objects/DecorView.js';
 import { readLayoutDraft, writeLayoutDraft, draftBuildings, layoutChanged, isStored, storeAll, storeBuilding, hotbarGroups, checkDraftPlacement, placeInDraft, shiftLayout, wallRun, checkGroupMove, moveGroupInDraft, wallStrokeTiles, placeWallStroke } from '../logic/layout.js';
 import { tutorialAllows } from '../logic/tutorial.js';
 import { isWaveActive, isWaveInProgress, clamp } from '../logic/util.js';
@@ -177,6 +179,12 @@ export class GameScene extends Phaser.Scene {
     // overlaps (drawPlots). Above the map, below lights and buildings.
     this.plotGfx = this.add.graphics().setDepth(-9000);
     this.grassTufts = new GrassTufts(this, gs.decorSeed); // the village's grass tufts (Ground.js), hidden under buildings
+    // v0.16: its trees, groves and fireflies (DecorView.js; logic/decor.js). A tapped tree is selected (selectedDecor) for
+    // the quick bar's Remove.
+    this.decorLayer = new DecorLayer(this);
+    this.decorLayer.setList(gs.decor);
+    this.hoverDecor = null;
+    this.selectedDecor = null;
     this.plotKey = '';
     this.tuftKey = '';
     this.ghost = null;
@@ -434,6 +442,7 @@ export class GameScene extends Phaser.Scene {
     this.mapDetail.update(time);
     if (this.gridOverlay) this.gridOverlay.update(this.gs.clock);
     this.grassTufts.setTint(this.ambientTint ?? 0xffffff);
+    this.decorLayer.update(time, this.night || 0, this.ambientTint ?? 0xffffff);
     // Day / night ambience: follows how dark it is, and steps aside for the attack music during a wave.
     updateAmbience(this.night || 0, !isWaveInProgress(this.gs) && !this.endingGame, Math.min(delta / 1000, MAX_STEP));
     this.villagers.update(Math.min(delta / 1000, MAX_STEP), time);
@@ -649,7 +658,11 @@ export class GameScene extends Phaser.Scene {
       + `|${this.placement ? this.placement.id : ''}`;
     const key = `${layoutKey}|${color}`;
     if (key === this.plotKey) return;
-    if (layoutKey !== this.tuftKey) { this.tuftKey = layoutKey; this.grassTufts.layout(list, this.placement ? this.placement.id : null); }
+    if (layoutKey !== this.tuftKey) {
+      this.tuftKey = layoutKey;
+      this.grassTufts.layout(list, this.placement ? this.placement.id : null);
+      this.decorLayer.layout(list); // (fireflies hide under buildings)
+    }
     this.plotKey = key;
     this.drawPlots(list, color);
   }
@@ -677,6 +690,9 @@ export class GameScene extends Phaser.Scene {
       const w = this.screenToWorld(p.x, p.y);
       const b = this.pickBuilding(w.x, w.y);
       id = b ? b.id : null;
+      // v0.16: a tree or grove under the pointer gets the white outline too.
+      const d = !b && !this.editMode ? this.pickDecor(w.x, w.y) : null;
+      if ((d && decorId(d)) !== (this.hoverDecor && decorId(this.hoverDecor))) { this.hoverDecor = d; this.hoverDirty = false; this.drawHover(); }
       // Over an incoming-wave marker: it lights up and the hand shows (a click opens / folds its troops; v0.7.1).
       const hand = !b && !this.editMode ? this.waveMarkers.hoverAt(w.x, w.y) : this.waveMarkers.hoverAt(null, null);
       if (hand !== !!this.markerHand) { this.markerHand = hand; this.input.setDefaultCursor(hand ? 'pointer' : 'default'); }
@@ -691,6 +707,13 @@ export class GameScene extends Phaser.Scene {
   /** A thin white outline on the hovered building's tiles (the selected one has its own gold outline). */
   drawHover() {
     this.hoverGfx.clear();
+    const hd = this.hoverDecor && this.hoverDecor !== this.selectedDecor ? this.hoverDecor : null;
+    if (hd) {
+      const n = decorKind(hd.kind).size;
+      const pts = [gridToScreen(hd.col, hd.row), gridToScreen(hd.col + n, hd.row), gridToScreen(hd.col + n, hd.row + n), gridToScreen(hd.col, hd.row + n)];
+      this.hoverGfx.fillStyle(0xffffff, 0.12).fillPoints(pts, true);
+      this.hoverGfx.lineStyle(2, 0xffffff, 0.85).strokePoints(pts, true);
+    }
     const b = this.hoverId && this.hoverId !== this.selectedId ? this.layoutList?.find((x) => x.id === this.hoverId) : null;
     if (!b) return;
     const pts = [
@@ -738,6 +761,16 @@ export class GameScene extends Phaser.Scene {
   }
 
   // ---------- camera ----------
+  /** v0.16: center the camera on a building and select it (the Village Bell's shop card). */
+  focusBuilding(id) {
+    const b = this.gs.getBuilding(id);
+    if (!b || this.editMode) return;
+    const c = footprintCenter(b), s = gridToScreen(c.x, c.y);
+    this.cameras.main.centerOn(s.x, s.y);
+    this.clampCamera();
+    this.select(id);
+  }
+
   setupCamera() {
     const cam = this.cameras.main;
     cam.setZoom(Math.max(zoomLimit(CONFIG.camera.startZoom), this.minZoom()));
@@ -865,7 +898,7 @@ export class GameScene extends Phaser.Scene {
         for (let dc = -rad; dc <= rad; dc++) {
           for (let dr = -rad; dr <= rad; dr++) {
             if (Math.max(Math.abs(dc), Math.abs(dr)) !== rad) continue;
-            if (canPlaceRect(this.gs.buildings, c0 + dc, r0 + dr, pl.w, pl.h).ok) { this.ghostToGrid(c0 + dc, r0 + dr); return; }
+            if (canPlaceRect(withDecor(this.gs), c0 + dc, r0 + dr, pl.w, pl.h).ok) { this.ghostToGrid(c0 + dc, r0 + dr); return; }
           }
         }
       }
@@ -1022,6 +1055,8 @@ export class GameScene extends Phaser.Scene {
     if (this.editMode) {
       // Edit mode: clicking a building picks it up to move; nothing else happens. With Select Row on, a wall
       // brings its whole straight run along.
+      // (The Village Bell's ruin can't be picked up: rebuild it first. Shift still moves it with the rest.)
+      if (b && isBellRuin(b)) { playSfx(this, SFX.invalid); this.gs.emit('layoutRejected', { reason: 'Rebuild the Village Bell first, then it can move' }); return; }
       if (b) { playSfx(this, SFX.buildingSelect); if (this.rowSelect && b.type === 'wall') this.beginRowMove(b.id); else this.beginMove(b.id); }
       return;
     }
@@ -1040,7 +1075,13 @@ export class GameScene extends Phaser.Scene {
       if (altar) { playVoiceLine(this, [SFX.queenSelect], 'queenSelect'); this.queenView.selectPose(this.time.now); this.select(altar.id); }
       return;
     }
-    if (!b) { this.select(null); return; }
+    if (!b) {
+      // v0.16: a tree or grove: selected, for the quick bar's Remove.
+      const d = this.pickDecor(w.x, w.y);
+      if (d && this.gs.tutorialDone) { playSfx(this, SFX.buildingSelect); this.selectDecor(d); return; }
+      this.select(null);
+      return;
+    }
     // A Bitcoin Mine or Shake Collector showing its ready icon: the tap collects from every one of that type that has
     // stock (GameState.collect; the coin sound and "+n" come from the mineCollected / shakesCollected events). If that
     // storage is full nothing is collected: "Bitcoin storage full!" / "Shake storage full!" and the invalid sound
@@ -1070,6 +1111,20 @@ export class GameScene extends Phaser.Scene {
     return null;
   }
 
+  /** The tree or grove under world point (x, y): on its tiles first, else its picture (v0.16). */
+  pickDecor(wx, wy) {
+    const g = screenToGrid(wx, wy);
+    return decorAt(this.gs.decor, Math.floor(g.x), Math.floor(g.y)) || this.decorLayer.hitTest(wx, wy);
+  }
+
+  /** Select a tree or grove (its gold outline; UIScene shows its Remove bar). */
+  selectDecor(d) {
+    this.select(null);
+    this.selectedDecor = d;
+    this.updateSelectionVisuals();
+    this.gs.emit('decorSelected', { decor: d });
+  }
+
   openPause() {
     if (this.gs.gameOver || this.endingGame) return;
     this.scene.pause('GameScene');
@@ -1079,6 +1134,7 @@ export class GameScene extends Phaser.Scene {
 
   // ---------- selection ----------
   select(id) {
+    if (this.selectedDecor) { this.selectedDecor = null; this.gs.emit('decorSelected', { decor: null }); }
     this.selectedId = id;
     this.updateSelectionVisuals();
     this.gs.emit('selectionChanged', { id });
@@ -1104,6 +1160,11 @@ export class GameScene extends Phaser.Scene {
     const b = this.selectedId ? this.gs.getBuilding(this.selectedId) : null;
     this.selectionGfx.clear();
     this.drawHover(); // the hover outline steps aside for the selection
+    const sd = this.selectedDecor;
+    if (sd) {
+      const n = decorKind(sd.kind).size;
+      this.selectionGfx.lineStyle(3, COLORS.panelEdge, 1).strokePoints([gridToScreen(sd.col, sd.row), gridToScreen(sd.col + n, sd.row), gridToScreen(sd.col + n, sd.row + n), gridToScreen(sd.col, sd.row + n)], true);
+    }
     if (!b) {
       if (!this.placement) this.rangeCircle.hide();
       return;
@@ -1392,11 +1453,12 @@ export class GameScene extends Phaser.Scene {
       // Edit mode: checked against the draft layout. Dropped onto exactly one other building, the two
       // trade places: snap onto it and preview the swap.
       const check = checkDraftPlacement(this.gs, this.layout, pl.id, pl.col, pl.row, pl.orient);
-      spot = { ok: check.ok && !check.swap };
+      spot = { ok: check.ok && !check.swap, reason: check.reason };
       if (check.swap) { swap = check.swap; pl.col = swap.to.col; pl.row = swap.to.row; }
     } else {
-      spot = canPlaceRect(this.gs.buildings, pl.col, pl.row, pl.w, pl.h);
+      spot = canPlaceRect(withDecor(this.gs), pl.col, pl.row, pl.w, pl.h); // (v0.16: trees and groves block)
     }
+    pl.reason = spot.ok ? '' : spot.reason;
     this.showSwapPreview(swap);
     pl.valid = (spot.ok || !!swap) && (pl.mode === 'buy' ? checkBuy(this.gs, pl.type).ok : !isWaveActive(this.gs));
 
@@ -1477,7 +1539,11 @@ export class GameScene extends Phaser.Scene {
   confirmPlacement() {
     const pl = this.placement;
     if (!pl) return;
-    if (!pl.valid) { playSfx(this, SFX.invalid); return; }
+    if (!pl.valid) {
+      playSfx(this, SFX.invalid);
+      if (pl.reason === 'Clear the tree first') this.gs.emit('layoutRejected', { reason: 'Clear the tree first: tap it and remove it' }); // v0.16
+      return;
+    }
     if (pl.mode === 'row' && this.layout) {
       if (!moveGroupInDraft(this.gs, this.layout, pl.ids, pl.col - pl.base.col, pl.row - pl.base.row).ok) { playSfx(this, SFX.invalid); return; }
       this.playEditWallSound();
@@ -1631,6 +1697,33 @@ export class GameScene extends Phaser.Scene {
     // Skibidi Toilet: a puff of dirt where it pops up or dives back down.
     on('enemySurfaced', (d) => { const s = gridToScreen(d.x, d.y); splashRing(this, s.x, s.y, 0.45, 0x8f673d, { duration: 320, depth: 2710 }); playSfxCapped(this, SFX.toiletSurface, 2); });
     on('enemyBurrowed', (d) => { const s = gridToScreen(d.x, d.y); splashRing(this, s.x, s.y, 0.35, 0x6b4a2b, { duration: 260, depth: 2710 }); playSfxCapped(this, SFX.toiletDig, 2); });
+    // v0.16: the Village Bell. Ringing: the full ring, 3 swings, a gold ring over the village. A pulse: a bronze shockwave
+    // over its radius, one swing and the short toll (an echo ring: just a fainter shockwave).
+    on('bellRung', (d) => {
+      const v = this.views.buildings.get(d.id), bell = this.gs.getBuilding(d.id);
+      if (v && v.swing) v.swing(this.time.now, 3);
+      playSfx(this, SFX.bellRing, { volume: 1 });
+      if (bell) { const c = footprintCenter(bell), s = gridToScreen(c.x, c.y); splashRing(this, s.x, s.y, 3, 0xffd24a, { duration: 900, depth: 2710 }); }
+    });
+    on('bellPulse', (d) => {
+      const s = gridToScreen(d.x, d.y);
+      splashRing(this, s.x, s.y, d.radius, 0xcd8a3a, { duration: d.echo ? 450 : 650, depth: 2710 }).setAlpha(d.echo ? 0.6 : 1);
+      if (d.echo) return;
+      splashRing(this, s.x, s.y, d.radius * 0.55, 0xe8b070, { duration: 450, depth: 2710 });
+      const v = this.views.buildings.get(d.id);
+      if (v && v.swing) v.swing(this.time.now, 1);
+      playSfxCapped(this, SFX.bellPulse, 1);
+    });
+    // v0.16: a tree or grove removed: it tips over in a puff of leaves, "+3 Shakes".
+    on('decorRemoved', (d) => {
+      this.decorLayer.fall(d);
+      if (this.selectedDecor && decorId(this.selectedDecor) === d.id) this.select(null);
+      if (this.hoverDecor && decorId(this.hoverDecor) === d.id) { this.hoverDecor = null; this.drawHover(); }
+      playSfx(this, SFX.treeRemoved);
+      const s = gridToScreen(d.col + d.size / 2, d.row + d.size / 2);
+      if (d.shakes) floatText(this, s.x, s.y - 40 * d.size, `+${d.shakes} Shakes`, '#d8a8ff', 18);
+    });
+    on('baseReset', () => this.decorLayer.setList(this.gs.decor));
     // DJ Babyface drops the beat: a party ring over its range, a big label, and the boosted defenses pop.
     on('beatDropped', (d) => {
       const dj = this.gs.getBuilding(d.id);

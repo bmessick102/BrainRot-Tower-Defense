@@ -20,6 +20,7 @@ import { villageImageKeys } from '../assetPlan.js';
 import { session } from '../net/account.js';
 import { zoomLimit, dragThreshold, toView } from '../renderScale.js';
 import { MapDetail } from '../objects/MapDetail.js';
+import { DecorLayer } from '../objects/DecorView.js';
 import { DayNight } from '../objects/DayNight.js';
 import { RangeCircle } from '../objects/RangeCircle.js';
 import { stepFlockTowers } from '../logic/flock.js';
@@ -151,6 +152,10 @@ Tap Back to return.`, textStyle(24)).setOrigin(0.5).setAlign('center').setScroll
     // The ground (v0.9.1, as in your own village): solid grass under every building and wall, and the village's grass tufts.
     drawGroundPlots(this.add.graphics().setDepth(-9000), data.buildings, groundColor(null));
     new GrassTufts(this, data.decorSeed).layout(data.buildings);
+    // v0.16: its trees, groves and fireflies (look only).
+    this.decorLayer = new DecorLayer(this);
+    this.decorLayer.setList(data.decor || []);
+    this.decorLayer.layout(data.buildings);
     for (const b of data.buildings) {
       try { this.views.set(b.id, b.type === 'wall' ? new WallView(this, b) : new BuildingView(this, b)); } catch (e) { console.error('VisitScene: could not draw', b.type, e); }
     }
@@ -166,6 +171,7 @@ Tap Back to return.`, textStyle(24)).setOrigin(0.5).setAlign('center').setScroll
     if (time - this.audioCheckAt > 1000) { this.audioCheckAt = time; keepAudioAlive(this); }
     if (!this.gs) return;
     updateAmbience(this.night || 0, true, Math.min(delta / 1000, 0.1));
+    if (this.decorLayer) this.decorLayer.update(time, this.night || 0, this.ambientTint ?? 0xffffff);
     for (const b of this.gs.buildings) {
       const v = this.views.get(b.id);
       if (!v || this.brokenViews.has(b.id)) continue;

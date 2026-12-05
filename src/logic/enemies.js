@@ -179,6 +179,7 @@ export function findNearestBuilding(state, x, y, onlyTypes = null, exclude = nul
   for (const b of state.buildings) {
     if (b.destroyed || (exclude && exclude.includes(b.id))) continue;
     if (CONFIG.defenses[b.type]?.trap) continue; // hidden traps: enemies can't see them
+    if (b.type === 'bell' && b.level === 0) continue; // nor the Village Bell's ruin (v0.16)
     if (b.spellInvisT > 0) continue;             // nor buildings under an Invisibility spell (spells.js)
     if (b.type === 'wall' && !(onlyTypes && onlyTypes.includes('wall'))) continue;
     if (onlyTypes && !matchesTypes(b, onlyTypes)) continue;
@@ -219,7 +220,7 @@ export function ensureTarget(state, e) {
 /** Ground enemy walked into another standing building? Returns that building or null. (Fallback when off the nav grid.) */
 export function findBumpedBuilding(state, e) {
   for (const b of state.buildings) {
-    if (b.destroyed || b.id === e.targetId || b.type === 'wall' || CONFIG.defenses[b.type]?.trap) continue;
+    if (b.destroyed || b.id === e.targetId || b.type === 'wall' || CONFIG.defenses[b.type]?.trap || (b.type === 'bell' && b.level === 0)) continue;
     if (isInsideFootprint(b, e.x, e.y, BUMP_PADDING)) return b;
   }
   return null;
@@ -486,7 +487,7 @@ function stepBabyCar(state, e, cfg, hall, step, dt, rage) {
   moveToward(e, c.x, c.y, step);
   // Hit something new? (The building whose tile the car is on, or the one just ahead of it.)
   const col = Math.floor(e.x), row = Math.floor(e.y);
-  const b = state.buildings.find((o) => !o.destroyed && o.id !== hall.id && isInsideFootprint(o, e.x, e.y));
+  const b = state.buildings.find((o) => !o.destroyed && o.id !== hall.id && !(o.type === 'bell' && o.level === 0) && isInsideFootprint(o, e.x, e.y));
   if (!b || (e.rammed && e.rammed.includes(b.id))) return;
   (e.rammed || (e.rammed = [])).push(b.id);
   const wall = b.type === 'wall';

@@ -222,6 +222,7 @@ export class EnemyView {
     if (marked) this.eye.setPosition(s.x, s.y - this.lift - this.sprite.displayHeight - (e.hit ? 26 : 12) + Math.sin(time * 0.006 + this.phase) * 1.5);
     this.drawPin(e, s, depth);
     this.drawVuln(e, s, depth, time);
+    this.drawKnock(e, s, depth);
     if (this.flashUntil && time > this.flashUntil) this.flashUntil = 0;
     if (!this.flashUntil) {
       // Moonlit at night. Effects (v0.16.0, src/effectColors.js): one color per effect, the highest in priority
@@ -372,8 +373,21 @@ export class EnemyView {
     g.lineStyle(2.5, EFFECT_COLORS.vulnerable, 0.75 + 0.25 * k).strokeEllipse(s.x, s.y - this.lift + 2, r * 2.2, r * 0.95);
   }
 
+  /** Pushed back by the Village Bell's pulse (v0.16, knockFlashT): a bronze ring widening around its feet as it fades. */
+  drawKnock(e, s, depth) {
+    const on = e.knockFlashT > 0 && e.alive;
+    if (!on) { if (this.knockGfx) this.knockGfx.setVisible(false); return; }
+    if (!this.knockGfx) this.knockGfx = this.scene.add.graphics();
+    const k = Math.min(1, e.knockFlashT / 0.3), r = Math.max(12, this.sprite.displayWidth * 0.4) * (1.5 - 0.5 * k);
+    const g = this.knockGfx.setVisible(true).setDepth(depth + 0.2).setAlpha(k);
+    g.clear();
+    g.lineStyle(4, 0x5a3412, 0.6).strokeEllipse(s.x, s.y - this.lift + 2, r * 2.2, r * 0.95);
+    g.lineStyle(2.5, EFFECT_COLORS.knockback, 1).strokeEllipse(s.x, s.y - this.lift + 2, r * 2.2, r * 0.95);
+  }
+
   destroy() {
     if (this.vulnGfx) this.vulnGfx.destroy();
+    if (this.knockGfx) this.knockGfx.destroy();
     if (this.pinGfx) this.pinGfx.destroy();
     if (this.swirl) this.swirl.destroy();
     this.sprite.destroy();

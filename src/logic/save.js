@@ -6,7 +6,8 @@ import { BUILDING_TYPES, COLLECTOR_TYPES, HERO_TYPES, WALL_ORIENTS, footprintDim
 import { collectorStockCap } from './shakes.js';
 import { isRectOnGrass, footprintsOverlap } from './grid.js';
 import { MAP } from '../mapTiles.js';
-import { validDecorSeed } from './decor.js';
+import { validDecorSeed, newDecorSeed, generateDecor, validDecorList, cleanDecor } from './decor.js';
+import { bellRuinSpot, serializeBell, validBellState, deserializeBell } from './bell.js';
 import { GRID_SIZE, LEGACY_GRID, GRID_40 } from '../gridConfig.js';
 import { serializeResearch, validResearch, deserializeResearch, hasAbilities, convertOldResearch, convertMixedResearch, picksFor } from './abilities.js';
 import { validLabGuide } from './labGuide.js';
@@ -27,7 +28,8 @@ import { isMergeable, serializeMastery, validMastery, validFreeRespecs } from '.
 // Version 7: the Spear Thrower (5 -> 10 levels) and Fuel Station (4 -> 8) got a picture per 2 levels; see migrateV6.
 // Version 8 (v0.11): walls went from 8 levels to 10, with a new Level 6; see migrateV7.
 // Version 9 (v0.13): the Storage went from 10 levels to 20, with a new Level 1; see migrateV8.
-export const SAVE_VERSION = 9;
+// Version 10 (v0.16): the Village Bell (a level 0 ruin every village has), its saved state, and the decor list; see migrateV9.
+export const SAVE_VERSION = 10;
 // Wall segments were 3 tiles long up to save version 2.
 const V2_WALL_LENGTH = 3;
 export const SAVE_KEYS = {
@@ -72,6 +74,8 @@ export function serializeGame(state, now = new Date()) {
     ...(validDecorSeed(state.decorSeed) ? { decorSeed: state.decorSeed } : {}), // where its grass tufts grow (decor.js); v0.9.1
     debuted: [...(state.debuted || [])], // enemies whose debut wave this village has had (waves.js); missing in older saves
     mastery: serializeMastery(state),           // merged defenses' Mastery tiers per type ({ cannon: 2 }, merge.js); missing in older saves
+    bell: serializeBell(state),                 // the Village Bell's ring and guide (bell.js); v0.16
+    decor: (state.decor || []).map((d) => ({ kind: d.kind, col: d.col, row: d.row })), // trees, groves, fireflies left (decor.js); v0.16
     buildings: state.buildings.map((b) => {
       const out = { id: b.id, type: b.type, level: b.level, col: b.col, row: b.row };
       if (COLLECTOR_TYPES.includes(b.type)) out.stock = Math.round((b.stock || 0) * 100) / 100; // a mine's gold, a Shake Collector's Shakes (v0.14)
@@ -217,6 +221,33 @@ export function migrateV8(obj) {
 }
 
 /**
+ * Version 9 -> version 10 (v0.16): every village gets the Village Bell as a level 0 ruin at CONFIG.bell.ruinSpot (25, 29),
+ * or the nearest free 2 x 2 grass spot when that's taken (bell.js bellRuinSpot), and its decor (decor.js generateDecor:
+ * trees, groves and fireflies from its decor seed, only on free grass around what it has built, so nothing it has moves
+ * or stops fitting). A save without a decor seed (from before v0.9.1) gets one now. Everything else is kept.
+ */
+export function migrateV9(obj) {
+  if (!Array.isArray(obj.buildings)) return { ...obj, version: 10 };
+  const fps = obj.buildings.filter((b) => b && BUILDING_TYPES.includes(b.type) && isInt(b.col) && isInt(b.row))
+    .map((b) => ({ type: b.type, col: b.col, row: b.row, ...footprintDims(b.type, b.orient || 'x') }));
+  let buildings = obj.buildings;
+  if (!fps.some((b) => b.type === 'bell')) {
+    const spot = bellRuinSpot(fps);
+    if (spot) {
+      let maxId = 0;
+      for (const b of obj.buildings) { const n = parseInt(String(b && b.id).replace(/\D/g, ''), 10); if (Number.isFinite(n)) maxId = Math.max(maxId, n); }
+      const id = obj.buildings.some((b) => b && b.id === 'bell') ? `b${maxId + 1}` : 'bell'; // (its own id, as GameState.ensureBell)
+      const bell = { id, type: 'bell', level: 0, col: spot.col, row: spot.row };
+      buildings = [...obj.buildings, bell];
+      fps.push({ type: 'bell', col: spot.col, row: spot.row, ...footprintDims('bell') });
+    }
+  }
+  const decorSeed = validDecorSeed(obj.decorSeed) ? obj.decorSeed : newDecorSeed();
+  const decor = Array.isArray(obj.decor) ? obj.decor : generateDecor(decorSeed, fps);
+  return { ...obj, version: 10, buildings, decorSeed, decor };
+}
+
+/**
  * Older grids. Saves from before v0.9.0 have no `grid` field: their buildings sit on the old 32 x 31 grid (Village Hall
  * at (17, 15)), and every building moves by the same shift, so the old hall lands on the new one's anchor (25, 25).
  * v0.9.0-0.9.1 saves say `grid: 40`: that grid is the middle of today's 52 x 52 one, so everything moves GRID_EXTEND (6)
@@ -285,6 +316,7 @@ export function validateSave(obj) {
   // changes validity, but ignored on load (v0.8.3 removed free resets; an unused one is dropped).
   if (!validMastery(obj.mastery) || !validFreeRespecs(obj.freeRespecs)) return false;
   if (obj.decorSeed !== undefined && !validDecorSeed(obj.decorSeed)) return false;
+  if (!validBellState(obj.bell) || !validDecorList(obj.decor)) return false; // v0.16
   if (obj.wallLevel !== undefined && (!isInt(obj.wallLevel) || obj.wallLevel < 1 || obj.wallLevel > Math.min(maxLevel('wall'), Math.max(1, obj.townHallLevel)))) return false;
 
   const seen = new Set();
@@ -294,7 +326,7 @@ export function validateSave(obj) {
     if (!b || typeof b !== 'object' || typeof b.id !== 'string' || seen.has(b.id)) return false;
     seen.add(b.id);
     if (!BUILDING_TYPES.includes(b.type)) return false;
-    if (!isInt(b.level) || b.level < (b.type === 'townHall' ? 0 : 1) || b.level > maxLevel(b.type)) return false;
+    if (!isInt(b.level) || b.level < (b.type === 'townHall' || b.type === 'bell' ? 0 : 1) || b.level > maxLevel(b.type)) return false; // (the Village Bell's ruin: level 0, v0.16)
     if (!isInt(b.col) || !isInt(b.row)) return false;
     if (b.type === 'wall' && !WALL_ORIENTS.includes(b.orient)) return false;
     const fp = { col: b.col, row: b.row, ...footprintDims(b.type, b.orient) };
@@ -313,6 +345,7 @@ export function validateSave(obj) {
     if (b.merged !== undefined && (b.merged !== true || !isMergeable(b.type) || b.level !== maxLevel(b.type))) return false;
   }
   if (townHalls !== 1) return false;
+  if (obj.buildings.filter((b) => b.type === 'bell').length > 1) return false; // one Village Bell per village
   // Level 1 buildings are allowed beside the ruined level 0 hall (the skip-tutorial starter base). A Storage may be one
   // level above the hall: migrateV8 moved every Storage up one level (v0.13), even one already at its hall's level.
   return obj.buildings.every((b) => b.level <= Math.max(1, obj.townHallLevel) + (b.type === 'storage' ? 1 : 0));
@@ -360,6 +393,8 @@ export function deserializeGame(obj) {
     researchPoints: obj.researchPoints || 0,
     spells: deserializeSpells(obj.spells),
     fuelGuide: obj.fuelGuide || 0,
+    bell: deserializeBell(obj.bell), // v0.16: the Village Bell's ring and guide
+    decor: Array.isArray(obj.decor) ? cleanDecor(obj.decor, buildings) : null, // v0.16 (null: GameState makes it)
     wallLevel: walls,
     decorSeed: validDecorSeed(obj.decorSeed) ? obj.decorSeed : null, // null: a save from before v0.9.1 (GameState makes one)
     // null = a save from before debut waves (GameState fills it in for its hall: waves.js legacyDebuted).
@@ -383,6 +418,8 @@ export function parseSave(text) {
   if (obj && typeof obj === 'object' && obj.version === 7) obj = migrateV7(obj);
   if (obj && typeof obj === 'object' && obj.version === 8) obj = migrateV8(obj);
   if (obj && typeof obj === 'object' && (obj.grid === undefined || obj.grid === GRID_40.size)) obj = migrateGrid(obj);
+  // v0.16 (after the grid moves, so the bell and decor land on today's grid): the Village Bell's ruin and the decor.
+  if (obj && typeof obj === 'object' && obj.version === 9) obj = migrateV9(obj);
   // A planned wave from an entrance the map no longer has (v0.9.1 dropped the left waterfall): plan it again on load.
   if (obj && typeof obj === 'object' && obj.wavePlan && Array.isArray(obj.wavePlan.paths) && !obj.wavePlan.paths.every((x) => PATHS.includes(x))) obj = { ...obj, wavePlan: null };
   if (!validateSave(obj)) return { status: 'invalid', data: null };

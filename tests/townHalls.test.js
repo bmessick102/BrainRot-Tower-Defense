@@ -79,7 +79,8 @@ describe('Village Halls 1-20: caps', () => {
       wall: [132, 144, 156, 168, 180, 192, 204, 216, 228, 240, 252],
       townHall: one, rvlab: one, dj: one, fuelStation: one, altar: one,
       queenAltar: one, // the Hatsune Queen (from VH8)
-      mageAltar: one   // the Locklair Mage (from VH10, v0.12)
+      mageAltar: one,  // the Locklair Mage (from VH10, v0.12)
+      bell: one        // the Village Bell (every village has its one, v0.16)
     };
     expect(Object.keys(expected).sort()).toEqual([...BUILDING_TYPES].sort());
     for (const [t, caps] of Object.entries(expected)) expect([10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20].map((th) => limitFor(t, th)), t).toEqual(caps);
@@ -195,7 +196,7 @@ describe('a village over its caps (built with Bonus Slots before v0.8)', () => {
     gs.loadFromSave(JSON.parse(JSON.stringify(save)));
     expect(countOwned(gs.buildings, 'ra')).toBe(7);
     expect(gs.buildings.filter((b) => b.type === 'ra').every((b) => b.level === 8 && !b.destroyed)).toBe(true);
-    expect(gs.buildings).toHaveLength(save.buildings.length);
+    expect(gs.buildings.filter((b) => b.type !== 'bell')).toHaveLength(save.buildings.length); // (+ the Village Bell's ruin, v0.16)
   });
 
   it("can't build another of that type until under the cap; upgrading, moving and other types still work", () => {
