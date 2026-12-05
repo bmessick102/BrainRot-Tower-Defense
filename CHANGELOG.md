@@ -128,6 +128,9 @@ game differs); numbers and reasons: [docs/BALANCE_LOG.md](docs/BALANCE_LOG.md). 
   holds the Shake icon and deliveries show a purple float with the shake sound; the Collector's Info gets the "Gnome
   workers: n / 2" line. "By day" became "Between waves" in the house note, the Gnome Worker table, the house and Collector
   descriptions and the loading tip. AchievementTracker's "mined" counts gnome Bitcoin only.
+- **Village Bell in How to Play**: its page has a "Ring the Bell" ability row with `ui_ability_ring_bell` (boost and
+  time from `CONFIG.bell.levels`, Level 1 to 5) and the "Utility" subtitle, like DJ Babyface. The Villager House's Gnome
+  Worker row "Between waves" reads "+X% to storage" (was "Mines +X% to storage": gnomes work Collectors too).
 - **How to Play** (`src/scenes/HowToPlayScene.js`, data in the new `src/howToPlayGrid.js`): enemies in Ground / Air /
   Ranged / Bosses / Spawned tabs (`enemyCategory` in enemyText.js: droppedBy, then boss or Space >= 10, then air, then
   attack range > 0.5), buildings in Economy / Defenses / Walls / Heroes, each sorted by debut wave (`enemyDebutWave`)
@@ -148,7 +151,7 @@ game differs); numbers and reasons: [docs/BALANCE_LOG.md](docs/BALANCE_LOG.md). 
   pink), HeroView (Feast purple, Encore cocoa, chill, aura heal), Villagers (pink near a DJ), PoolView (oil amber, fire
   orange-red, goo magenta) and NetFx (teal). New state fields (not saved): `e.shockT` (`SHOCK_SECONDS` 0.6, lightning),
   `e.heatT` (in a Spicy Tornado), `b._auraHealT` / `hero._auraHealT` (Sanctuary Aura). Tests: tests/effectColors.test.js.
-- **Merge partner highlight** (the new `src/logic/mergeHighlight.js`): partners pulse green 0x56e06a <-> 0xd8ffd0 (was
+- **Merge partner highlight** (the new `src/logic/mergeHighlight.js`): partners pulse light green 0xa6eeae <-> 0xe6ffe6 (lighter than the design's 0x56e06a <-> 0xd8ffd0, which made the pictures dark; was
   gold 0xffc040) on a green tile glow, with `ui_merge_arrow` over each: 36 world px wide, tip 30 px over the picture,
   bobbing 6 px over 1.2 s at 0.7 +/- 0.1 alpha, depth 5000 (under every UIScene window); removed in `cancelMergePick`
   (pick, Cancel, Esc, right click, wave start).
@@ -190,6 +193,8 @@ game differs); numbers and reasons: [docs/BALANCE_LOG.md](docs/BALANCE_LOG.md). 
   row and hotbar follow it. The RV Lab and Fuel Station "Guide:" notes use `pickFontSize` (`LAB_NOTE` / `FUEL_NOTE`).
   Tests: tests/guideFit.test.js lays out every tutorial, RV Lab and Fuel Station guide step, every tip and the in-window
   notes (the Bell guide goes through the same `refreshGuide` path).
+  With the Next button now right under the text, tutorial step 9's focus arrow (drawn above its target) covered the
+  last line: `focusTarget` step 9 returns `side: 'left'` and `drawFocus` points that arrow at the button from its left.
 - **Enemy death pictures** (`EnemyView.spawnCorpse`): since v0.6.1 a `//` comment swallowed `.setOrigin(0.5, 1)
   .setDepth(...)`, so every death picture was centered on the enemy's feet at depth 0 (half in the ground, under
   buildings). It now stands on the ground at the enemy's depth.

@@ -238,15 +238,16 @@ describe('Barrage Bastion: Spin-Up and Mastery', () => {
 });
 
 describe('merge-partner highlight (v0.16)', () => {
-  it('pulses green between 0x56e06a and 0xd8ffd0 (not gold)', () => {
-    expect(MERGE_PULSE).toMatchObject({ from: 0x56e06a, to: 0xd8ffd0 });
+  it('pulses a light green between 0xa6eeae and 0xe6ffe6 (not gold, never darker than 65% red)', () => {
+    expect(MERGE_PULSE).toMatchObject({ from: 0xa6eeae, to: 0xe6ffe6 });
     const seen = [0, 100, 196, 300, 400, 589].map(mergePulseTint);
     for (const c of seen) {
       const g = (c >> 8) & 0xff, r = c >> 16;
       expect(g).toBeGreaterThan(r); // always greener than red
+      expect(r).toBeGreaterThanOrEqual(0xa6); // light enough that the picture doesn't go dark
     }
-    expect(mergePulseTint(Math.PI / 2 / MERGE_PULSE.speed)).toBe(0xd8ffd0);
-    expect(mergePulseTint(-Math.PI / 2 / MERGE_PULSE.speed)).toBe(0x56e06a);
+    expect(mergePulseTint(Math.PI / 2 / MERGE_PULSE.speed)).toBe(0xe6ffe6);
+    expect(mergePulseTint(-Math.PI / 2 / MERGE_PULSE.speed)).toBe(0xa6eeae);
   });
 
   it('the arrow: 36 px wide, 30 px over the picture, bobbing 6 px over 1.2 s at 60-80% opacity', () => {

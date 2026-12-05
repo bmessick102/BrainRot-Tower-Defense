@@ -2453,7 +2453,7 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     const cur = gnomeStats(b.level);
     const nxt = b.level < maxLevel('house') ? gnomeStats(b.level + 1) : null;
     const rows = [
-      ['Between waves', `Mines +${pct(cur.mine)} to storage`, nxt && nxt.mine > cur.mine ? `+${pct(nxt.mine - cur.mine)}` : ''],
+      ['Between waves', `+${pct(cur.mine)} to storage`, nxt && nxt.mine > cur.mine ? `+${pct(nxt.mine - cur.mine)}` : ''],
       ['In attacks', `Repairs ${pct(cur.repair)} HP / s`, nxt && nxt.repair > cur.repair ? `+${pct(nxt.repair - cur.repair)}` : ''],
       ['Enemies', 'Ignore gnomes', '']
     ];
@@ -2747,7 +2747,8 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
         const s = this.world.spawnMarkerScreen();
         return s ? { x: s.x - 40, y: s.y - 40, w: 80, h: 80 } : null;
       }
-      case 9: return btnRect(this.guideNext);
+      // (The bubble's own Next button sits right under its text: the arrow points at it from the left, v0.16.)
+      case 9: return { ...btnRect(this.guideNext), side: 'left' };
       default: return null;
     }
   }
@@ -2764,6 +2765,24 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     const pulse = 0.55 + 0.45 * Math.sin(time * 0.008);
     g.lineStyle(4, 0xffe066, pulse).strokeRoundedRect(r.x - 6, r.y - 6, r.w + 12, r.h + 12, 12);
     const bounce = Math.abs(Math.sin(time * 0.006)) * 12;
+    if (t.side === 'left') {
+      // Pointing right at the target from its left (a button inside the guide bubble, where above it is the text).
+      const cy = r.y + r.h / 2, tipX = r.x - 10 - bounce;
+      g.fillStyle(0xffe066, 1);
+      g.lineStyle(3, 0x3a2400, 1);
+      g.beginPath();
+      g.moveTo(tipX, cy);
+      g.lineTo(tipX - 22, cy - 16);
+      g.lineTo(tipX - 22, cy - 6);
+      g.lineTo(tipX - 42, cy - 6);
+      g.lineTo(tipX - 42, cy + 6);
+      g.lineTo(tipX - 22, cy + 6);
+      g.lineTo(tipX - 22, cy + 16);
+      g.closePath();
+      g.fillPath();
+      g.strokePath();
+      return;
+    }
     const cx = r.x + r.w / 2;
     const above = r.y > 70;
     const tipY = above ? r.y - 10 - bounce : r.y + r.h + 10 + bounce;

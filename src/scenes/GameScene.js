@@ -1992,7 +1992,7 @@ export class GameScene extends Phaser.Scene {
     // A single-target shot slipped past her spin: "MISS!" (the logic throttles it to one per 0.25 s per Ballerina).
     on('enemyMissed', (d) => {
       const s = enemyPos(d), v = this.views.enemies.get(d.id);
-      floatText(this, s.x, s.y - (v ? v.sprite.displayHeight : 40) - 6, 'MISS!', '#f5e6c8', 15);
+      floatText(this, s.x, s.y - (v ? v.sprite.displayHeight : 40) - 6, 'MISS!', '#f5e6c8', 18);
     });
     // Bobrini Cocosini's Coconut Water: a green ring over its reach, "+" over each enemy it healed and "+N" on the
     // biggest heal; the heal spell's sound at 60%, at most once per 0.5 s across the whole map.

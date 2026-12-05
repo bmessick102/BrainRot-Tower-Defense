@@ -2,8 +2,11 @@
 // green (BuildingView.sync tints its picture), its tile glows green (GameScene.updateMergePick), and an arrow
 // (ui_merge_arrow) floats and bobs over it. Pure numbers and helpers here; the scene draws them.
 
-/** The partner's picture pulses between these two (it was gold 0xffc040 before v0.16). */
-export const MERGE_PULSE = { from: 0x56e06a, to: 0xd8ffd0, speed: 0.008 };
+/**
+ * The partner's picture pulses between these two (it was gold 0xffc040 before v0.16). A light green: the tint multiplies
+ * the picture, so a deeper green (0x56e06a at first) turned its orange and gold trim olive and the turret dark.
+ */
+export const MERGE_PULSE = { from: 0xa6eeae, to: 0xe6ffe6, speed: 0.008 };
 /** The partner's tile glow: fill and outline. */
 export const MERGE_TILE = { fill: 0x56e06a, line: 0xd8ffd0 };
 /**

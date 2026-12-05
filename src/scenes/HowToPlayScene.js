@@ -904,7 +904,7 @@ export class HowToPlayScene extends Phaser.Scene {
     });
 
     const cfg = typeConfig(type);
-    const sub = type === 'townHall' ? 'The heart of your village' : isDefense(type) ? (cfg.trap ? 'Trap' : isSupport(type) ? 'Support tower' : 'Defense') : type === 'wall' ? 'Wall' : type === 'rvlab' ? 'Research' : type === 'altar' || type === 'queenAltar' || type === 'mageAltar' ? 'Hero' : type === 'dj' ? 'Utility' : type === 'fuelStation' ? 'Spells' : 'Economy';
+    const sub = type === 'townHall' ? 'The heart of your village' : isDefense(type) ? (cfg.trap ? 'Trap' : isSupport(type) ? 'Support tower' : 'Defense') : type === 'wall' ? 'Wall' : type === 'rvlab' ? 'Research' : type === 'altar' || type === 'queenAltar' || type === 'mageAltar' ? 'Hero' : type === 'dj' || type === 'bell' ? 'Utility' : type === 'fuelStation' ? 'Spells' : 'Economy';
     let y = this.nameBlock(buildingName(type), sub);
     y = this.tagRow(p, RX, y + 6, buildingTags(type));
     y = this.description(BUILDING_DESCRIPTIONS[type], y + 4) + 10;
@@ -924,6 +924,12 @@ export class HowToPlayScene extends Phaser.Scene {
     // Mergeable defenses: what two top-level ones become (the gear, its name, its ability in one line).
     const merge = CONFIG.merges && CONFIG.merges[type];
     if (merge) y = this.abilityRow(p, detailX, y, { gear: true, tag: `Merge 2 x Level ${top}: ${merge.name}`, icon: merge.abilityIcon, line: `${merge.ability}: ${merge.abilityShort}` });
+    // The Village Bell (v0.16): its Ring the Bell boost, with the button's icon.
+    if (type === 'bell') {
+      const L = CONFIG.bell.levels, a = L[0], z = L[L.length - 1];
+      y = this.abilityRow(p, detailX, y, { tag: 'Ring the Bell', icon: TEX.ringBell,
+        line: `Mines and Shake Collectors x${a.ringBoost}-x${z.ringBoost} for ${a.ringSeconds}-${z.ringSeconds} s, once per break` });
+    }
     if (type === 'fuelStation') {
       // Its six spells, in even columns: the item's picture, its name and (under it) its effect.
       const colW = detailW / SPELL_KINDS.length, textW = colW - 44;
