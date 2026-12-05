@@ -2,6 +2,200 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.16.0
+
+iBTD Fixes and Features 7: four new enemies (Ballerina Cappuccina, Fruli Frula, Glurbo Fruttodrillo, Bobrini Cocosini),
+the MultiTurret and its merge the Barrage Bastion, the Village Bell, trees / groves / fireflies, Space and
+capacity-based waves, the 1 Shake = 10 Bitcoin economy with gnomes at Shake Collectors, a card-grid How to Play, spell
+domes, one color per effect, a green merge highlight, guide bubbles that fit their text and the enemy death-picture
+fix. Design: [docs/design/v0.16.0-design.md](docs/design/v0.16.0-design.md) (its "As built" section lists where the
+game differs); numbers and reasons: [docs/BALANCE_LOG.md](docs/BALANCE_LOG.md). **Save format: version 10**
+(`migrateV9` in `src/logic/save.js`: adds the Village Bell ruin and the decor list). No database change.
+
+### New Features
+
+- **MultiTurret** (`CONFIG.defenses.multiTurret`, rules in the new `src/logic/multiTurret.js`, a volley branch in
+  `combat.js stepDefenses`): a ground-and-air defense from VH4 (`limits.multiTurret` 0,0,0,2,2,2,2,3,3,3,3, then 4 to
+  VH20; `BUILDING_TYPES` / `DEFENSE_TYPES` after `spear`). Range 6.5, `fireInterval` 2.5 s from volley start to volley
+  start, `volley { balls: 4, gap: 0.15 }`, no splash. Each ball targets the nearest enemy in range this volley hasn't
+  shot yet (then starts over, so one enemy takes all 4); the turret turns to each ball's target (`b.aimId`, the
+  Cannon's `_dl/_dr/_ul/_ur` pictures `bld_multiTurret_lv1`-`lv5`, `SPRITE_SCALE` 0.62). **Light Shot:** enemies with
+  `space` >= 10 (else the `lightShot.kinds` list: lirili, patapim, grimace, glurbo, babycar) take x0.5 per ball. Levels
+  1-10: 1,000 / 2,000 / 4,000 / 8,000 / 16,000 / 30,000 / 55,000 / 100,000 / 160,000 / 240,000 Bitcoin, HP 350 to
+  2,608, damage per ball 18 to 134. Projectile kind `multiball` (`proj_cannon` at 9 px, speed 14; Barrage Bastion
+  balls drawn x1.3); `sfx_multiturret_fire` once per ball (`playSfxClip`, minGapMs 0, maxAtOnce 4). RV Lab tree
+  (`src/abilityConfig.js`): *Barrage* (Extra Drum 5 balls, Quick Loader gap x0.7 and -10% cooldown, Double Drum 6
+  balls, Chain Feed +1 ball per kill up to +3, Bullet Storm every 4th volley 12 balls), *Caliber* (Heavier Balls +20%,
+  Stopping Power 0.25-tile knockback, Shrapnel Shell 0.5-tile splash at 30%, Armor Breaker: no Light Shot penalty and
+  +50% to armor, Siege Rounds +40% and a 0.5 s stun on the last ball), *Tracking* (Long Barrels +1 range, Sky Sweeper
+  +30% to flyers, Wide Arc +1 range, Proximity Fuse `noDodge` + seeInvisible, Flak Screen 30% slow 2 s and +15%
+  damage taken on flyers). Shop, How to Play, Info, Stats and the upgrade window show it ("Damage per ball", "Fires
+  every ... (4 balls)", "Huge enemies 50% damage"). `tests/townHalls.test.js`: per-hall defense totals now 43 at VH10,
+  50 / 58 / 63 / 69 / 77 at VH11-15 and 81 / 86 / 90 / 95 / 100 at VH16-20. Tests: tests/multiTurret.test.js.
+- **Barrage Bastion** (`CONFIG.merges.multiTurret`, `MERGE_TYPES` + 'multiTurret'): two Level 10 MultiTurrets, 240,000
+  Bitcoin + 4,500 Shakes; `hpMult` 2, `rangeAdd` 0.5, `damageMult` 2, `fireIntervalMult` 1 (5,216 HP, 268 per ball;
+  `merge.js fightStats` counts balls per volley, `volley: true`). **Spin-Up** (`spinUp { steps: 4, cut: 0.15,
+  coolSeconds: 1 }`): each volley fired with an enemy in range adds a step, cooldown x(1 - 0.15 x steps) (2.125 /
+  1.75 / 1.375 / 1.0 s); with nothing in range it loses a step a second. Glow: an additive `fx_light` over the muzzle,
+  0xb8561e / 0xff8a26 / 0xff4a18 / 0xfff2d8 for steps 1-4 plus a warm haze at step 4. Art
+  `bld_multiTurret_merged_dl/_dr/_ul/_ur` (scale 1.15, ground 0.15, `MERGED_MUZZLE`), icon `ui_ability_spin_up`.
+  Mastery (shared `masteryPrices`): Belt Feed (6 balls), Hot Start (2 steps at wave start, held until the first volley;
+  cools a step per 2 s), Incendiary Rounds (burn 10%/s for 3 s at full spin), Flak Curtain (grounds a flyer 2 s at full
+  spin), Meltdown (12-ball sweep every 6 s at full spin).
+- **Village Bell** (`CONFIG.bell`, `src/logic/bell.js`, `UTILITY_TYPES`, `RUIN_TYPES`): one per village (limit 1 at
+  every hall), 2x2, a level 0 ruin at `ruinSpot` (25, 29) in every new and existing village (`bellRuinSpot`: else the
+  nearest free 2x2 grass spot, ring search). The ruin is never targeted or damaged and is walked over
+  (`isBellRuin`); it can't be moved or stored until rebuilt (Shift moves it with the rest). Levels 1-5 cost 2,000 /
+  10,000 / 40,000 / 120,000 / 250,000 Bitcoin, need VH3 / 5 / 8 / 11 / 14, HP 1,000 to 2,441. **Ring the Bell**
+  (`ringBell`, quick bar and Info, between waves, once per break, `state.bell.rungThisBreak` reset when a wave is
+  cleared): `bellBoost(state)` multiplies `economy.js mineProduction` and `shakes.js collectorProduction` by
+  `ringBoost` (x1.5 / 1.75 / 2.0 / 2.25 / 2.5) for `ringSeconds` (60 s, 90 s at Level 5); gnome trips only with
+  Worker's Chime (Collector gnomes too). `sfx_bell_ring`, the `_swung` pictures, `ui_bell_ready` over the bell and a
+  timer chip (neither in visited villages). **Pulses** (`stepBell`, in a wave): the timer only fills while an enemy is
+  within `pulseRadius` (+ Quick Ears); every `pulseEvery` (8 s, 6 s at Level 5) it pushes every enemy within 4 tiles (5
+  at Level 5), ground and air, `pushTiles` 1 straight away from the bell (ground enemies stop at walls and buildings),
+  big ones (`space` >= 10 or `bigKinds`) `bigShare` 0.25 as far; a Quandale dash is cut; no damage. Pushed enemies get
+  `knockFlashT` 0.3 (a bronze ring, `EFFECT_COLORS.knockback`); `sfx_bell_pulse` (new: the first 1.2 s of the ring at
+  -8 dB with a 0.2 s fade). RV Lab tree (Economy tab): *Louder* (Bronze Lip +0.5 radius, Deep Toll push 1.25, Great Bell
+  +0.5, Shock Toll 30% slow 2 s, Thunder Bell +1 radius and big share 0.5), *Faster* (Oiled Yoke -1 s, Quick Ears sense
+  +1 tile, Light Clapper -1 s, Echo Toll a 0.5-tile push 0.6 s later, Clockwork Toll -1 s; never under 1 s), *Richer*
+  (Market Day +15 s, Golden Toll +0.25x, Worker's Chime, Long Festival +15 s, Jubilee +0.25x). Shop card from VH3:
+  "Rebuild it: tap the ruin" (then "Built: tap it to ring it"); tapping it closes the shop and centers on the bell
+  (`GameScene.focusBuilding`). Bell guide: 3 steps after the rebuild (`bellGuideEvent`, saved in `state.bell.guide`).
+  Tests: tests/bell.test.js.
+- **Ballerina Cappuccina** (`ballerina`): ground, 140 HP, speed 1.35, 12 per 1 s, Space 2, `fromWave` 8, `baseCount`
+  2, bounty 10. **Pirouette** (`pirouette { every: 5, seconds: 2, firstMin: 1, firstMax: 3 }`, `stepPirouette` in
+  specialEnemies.js, `e.spinT`): while she spins, single-target hits aimed at her miss through one `dodges(e, hit)`
+  check: homing non-splash tower shots, the first target of a spear / harpoon line (it doesn't use a pierce), the Rah
+  beam on her as its main target, the Brisket King's swing, the Hatsune Queen's first hit, the Mage zap's main target,
+  Flak. Splash, chains, pierce extras, rolls, pools, traps, spells and damage over time still hit; `fireDefense(...,
+  { noDodge: true })` opts out (Proximity Fuse). MultiTurret Shrapnel splash runs before the dodge check. "MISS!" float
+  at most every 0.25 s per Ballerina (`MISS_FLOAT_GAP`), events `enemySpin` / `enemyMissed`. Spin pose
+  `enemy_ballerina_spin` drawn 1.2x, flipped every 70 ms with a +/-4% wobble, cream foam swirl
+  (`EFFECT_COLORS.spinning`), `sfx_ballerina_spin` (at most 2 at once). Icon `ui_enemy_ability_ballerina`.
+- **Fruli Frula** (`fruli`): air, `melee: true` (bites its building, no bomb), 70 HP, speed 1.5, 9 per 0.6 s, Space 1,
+  `fromWave` 9, `baseCount` 5, bounty 4. Comes in `pack { min: 4, max: 6, gap: 0.15 }` (size seeded by the wave
+  number; each entrance queues whole packs back to back, 0.15 s apart); its counts round to whole packs. Silent except
+  the shared hit and death sounds.
+- **Glurbo Fruttodrillo** (`glurbo`): ground, 2,400 HP, speed 0.5, 300 per 2.5 s (range 0.6), Space 15, `fromWave`
+  31, `baseCount` 1, bounty 60, `targetsWalls: true` (the nearest building of any kind, walls included). Drawn 80 px
+  (Grimace's height); his hit uses `sfx_enemy_big_hit`.
+- **Bobrini Cocosini** (`bobrini`): ground, 650 HP, speed 0.8, 16 per 1.5 s, Space 5, `fromWave` 16, `baseCount` 1,
+  bounty 20. **Coconut Water** (`heal { radius: 2.5, pct: 0.04, bossPct: 0.01 }`, `coconutWater` in
+  specialEnemies.js): every attack heals each enemy within 2.5 tiles (itself too) for 4% of its max HP (bosses 1%),
+  capped at max HP, never armor; `healFlashT` 0.4 s, event `enemyHeal { radius, healed }`, a "+N" float on the biggest
+  heal and "+" on the rest, `sfx_spell_heal` at 60% at most every 0.5 s. Icon `ui_enemy_ability_bobrini`.
+- **Decor** (`CONFIG.decor`, `src/logic/decor.js`, drawn by the new `src/objects/DecorView.js`): `state.decor` (saved
+  `{ kind, col, row }` list) made once from the village's `decorSeed`: trees 6-10 (1x1), groves 3-5 (2x2), firefly
+  groups 4-6 (1x1), on free grass, at least `entranceGap` 3 tiles from entrances and (new villages) `hallGap` 6 from the
+  hall. Trees and groves block building (`withDecor` into `canPlaceRect` / Edit Mode drops, swaps and Shift: "Clear the
+  tree first"); fireflies never block and only show at night. Tap a tree or grove between waves: "Remove · 100" (grove
+  300) Bitcoin, gives back 3 (grove 8) Shakes through the cap (`GameState.removeDecor`, event `decorRemoved`,
+  `sfx_tree_removed`). Enemies walk through decor. Visited villages show it read-only. Tests: tests/decorTrees.test.js.
+
+### Changes
+
+- **1 Shake = 10 Bitcoin** (`rules.shakeGoldValue` 15 -> 10). Every Bitcoin number is unchanged; Shake income and
+  storage are their Bitcoin twins / 10 and Shake prices ~1.5x (full tables in the Balance section and
+  docs/BALANCE_LOG.md). Kill Shakes come from `killResearchPoints(kind)` = bounty / 10 with the fraction carried in
+  `state.rpFrac` (`addKillResearchPoints`; not saved, `GameState.reset` sets it to 0); the per-kind `researchPoints` config fields
+  are no longer read. `enemyKilled.rp` is the whole Shakes added, so kill floats only show for a whole Shake. Gold perks
+  still don't apply to Shakes; Data Leech still adds a whole 1. **Older saves:** `GameState.loadFromSave` cuts the
+  Shake balance to `rpCap` on every load (a VH10 village with 19,000 Shakes loads with 12,650); `deserializeGame` cuts
+  each Shake Collector's stock to `collectorStockCap(b)` (with its perks). A balance pushed over the cap at runtime (a
+  merge refund) is still not cut.
+- **Space and capacity-based waves** (`src/logic/waves.js`): every enemy has `space` (grunt 1, slinger 2, thief 1,
+  bomber 3, shark 2, breaker 2, balloon 6, tank 5, pork 4, toilet 3, bicus 4, skeleton 5, frigo 6, babycar 30, vaca 8,
+  quandale 4, yahu 6, bombo 8, lirili 10, patapim 10, grimace 12, neegy 2, bones 1, chimp 1, plus the four new ones).
+  `waveCapacity(n)` = round(`rules.waveCapacity[stage - 1]` x `waveRamp(n).count`), with `rules.waveCapacity` [7, 17,
+  50, 71, 162, 193, 230, 265, 311, 351, 420, 443, 466, 479, 494] (each stage's v0.15 base wave measured in Space). A
+  plain wave fills its capacity by Space shares (`fillCapacity`: round(capacity x share / space), at least 1); a kind
+  that joins later takes its base Space out of `rules.lateKindPool` (grunt, slinger, bomber, tank, shark, thief, each
+  cut at most `lateKindMaxCut` 0.55), replacing v0.6-v0.15's `lateKindOffset`. Themed waves keep their HP budget (filling
+  them by Space put most combinations outside +/-10%). `nextWaveInfo.capacity` adds Da Baby Cars' 30 each, shown as
+  "Capacity N" in the next-wave pill. Theme mixes: air bomber .45 / fruli .08 / balloon .24 / vaca .1 / bombo .13;
+  boneMarch skeleton .5 / bicus .3 / bobrini .2; ironLegion bicus .6 / tank .25 / bobrini .15; gooParade grimace .45 /
+  glurbo .15 / grunt .25 / tank .15; siege tank .7 / lirili .1 / glurbo .12 / breaker .065; `headlinerCap.kinds` +
+  ballerina, bobrini, glurbo; boss `skip: ['glurbo']`, `capMult` 3.5. Total HP and DPS of waves 5-60 (plain and every
+  theme) stay within +/-10% of v0.15 except wave 10 plain DPS (+13%), pinned by tests/v016enemies.test.js against
+  tests/fixtures/wave-strength-v0.15.json (+/-15% DPS allowed on that row).
+- **Gnomes at Shake Collectors** (`src/logic/villagers.js`): `GNOME_WORKPLACES = ['mine', 'shakeCollector']`;
+  `assignGnomes` gives 2 gnomes to each standing Mine and Collector, one round at a time, closest home first (a village
+  with few gnomes has fewer on its Mines). A Collector gnome's rate is the Collector's base production x the house share
+  x the DJ boost and perks (the same formula as a Mine, so exactly 1/10 of a same-level Mine's), carried to the nearest
+  standing Shake Storage or the Village Hall (`nearestDropoff`, never a Bitcoin Storage) through
+  `addResearchPoints(state, n, 'collector')`. A gnome moved between a Mine and a Collector drops its sack. The gnome
+  holds the Shake icon and deliveries show a purple float with the shake sound; the Collector's Info gets the "Gnome
+  workers: n / 2" line. "By day" became "Between waves" in the house note, the Gnome Worker table, the house and Collector
+  descriptions and the loading tip. AchievementTracker's "mined" counts gnome Bitcoin only.
+- **How to Play** (`src/scenes/HowToPlayScene.js`, data in the new `src/howToPlayGrid.js`): enemies in Ground / Air /
+  Ranged / Bosses / Spawned tabs (`enemyCategory` in enemyText.js: droppedBy, then boss or Space >= 10, then air, then
+  attack range > 0.5), buildings in Economy / Defenses / Walls / Heroes, each sorted by debut wave (`enemyDebutWave`)
+  or unlock hall. Card grids: picture, name, "Wave N" / "From <dropper>" / "Village Hall N", a teal Space badge;
+  columns from the real display scale (`CARD_MIN` 120 px mouse / 130 touch, 150 tall, `CARD_GAP` 12): 8x2 at 1280x720,
+  4x1 at 844x390, 2x1 at 390x844; pages by arrows, dots, wheel and swipe; reflows on resize. The detail page is full
+  width (the roster panel is gone), with a Space tag ("not counted in waves" for spawned troops) and "‹ All <category>"
+  back to the grid; spawned troops' cards name who brings them. Keys: 1-5 tabs; arrows, Enter / Space in the grid; Esc / Backspace back. Tests:
+  tests/howToPlayGrid.test.js.
+- **Spell domes** (`src/domeFx.js` `DOME`, `SpellFx.drawDome`): a ground rim, outline, 3 inner shells, a specular arc,
+  fill 0.18, height 0.85 x the ground radius; rises over 0.35 s, pulses +/-0.04 every 1.2 s, sinks over the last 0.6 s;
+  Energy Drink flashes one for 0.5 s. `SPELL_COLORS` come from the effect colors.
+- **One color per effect** (the new `src/effectColors.js`: `EFFECT_COLORS`, `EFFECT_PRIORITY` Frozen > Stunned >
+  Invincible > Hidden > Spinning > Shocked > Burning > the rest, `effectTint` capped at `BLEND_CAP` 0.55 (`FROZEN_CAP`
+  0.7) and multiplied by the night light). Applied in EnemyView (incl. `spinT`, `healFlashT`, `knockFlashT`; netted
+  from `gs.nets[].caught`; vulnerable as a crimson ring at the feet; pin ring steel grey, goo magenta), BuildingView
+  (stunned yellow, Aegis white flashes, hidden cocoa, heal green, chill, silenced grey, rage purple, Drop the Beat
+  pink), HeroView (Feast purple, Encore cocoa, chill, aura heal), Villagers (pink near a DJ), PoolView (oil amber, fire
+  orange-red, goo magenta) and NetFx (teal). New state fields (not saved): `e.shockT` (`SHOCK_SECONDS` 0.6, lightning),
+  `e.heatT` (in a Spicy Tornado), `b._auraHealT` / `hero._auraHealT` (Sanctuary Aura). Tests: tests/effectColors.test.js.
+- **Merge partner highlight** (the new `src/logic/mergeHighlight.js`): partners pulse green 0x56e06a <-> 0xd8ffd0 (was
+  gold 0xffc040) on a green tile glow, with `ui_merge_arrow` over each: 36 world px wide, tip 30 px over the picture,
+  bobbing 6 px over 1.2 s at 0.7 +/- 0.1 alpha, depth 5000 (under every UIScene window); removed in `cancelMergePick`
+  (pick, Cancel, Esc, right click, wave start).
+
+### Balance
+
+- **Shake income and storage** (old -> new): Collector production per s (L1-10) 0.078 ... 0.663 -> 0.2, 0.4, 0.6, 0.9,
+  1.2, 1.8, 2.4, 3.1, 3.9, 4.8 (`stockCap` 160 ... 1,460 -> 12, 30, 54, 90, 144, 242, 361, 522, 736, 1,015: a same-level
+  Mine / 10); Shake Storage capacity (L1-16) 1,050 ... 16,250 -> 100, 200, 350, 550, 800, 1,200, 1,800, 2,700, 4,050,
+  6,100, 7,300, 8,500, 9,700, 10,900, 12,100, 13,300 (Bitcoin Storage / 10); hall `shakeCapacity` 100 x level -> the
+  hall's Bitcoin capacity / 10 (ruin and VH1 50, VH2 75, VH3 100, VH4 150, VH5 200, then +50 a hall to 950 at VH20);
+  `rules.hallShakeIncome` 1/60 + 0.5/60 per level a second -> `{ base: 0.1, perLevel: 0.05, batch: 1 }` (6 to 63 a
+  minute). Largest Shake cap per hall (hall + its allowed Shake Storages at top level): VH3 450, VH4 700, VH5 1,000, VH6
+  1,450, VH7 2,100, VH8 5,750, VH9 8,500, VH10 12,650, VH11 15,100, VH12 17,550, VH13 20,000, VH14 22,450, VH15 24,900,
+  VH20 27,550 (VH20 was 34,500).
+- **Shakes earned**: per kill bounty / 10 (grunt 0.3, tank 2.5, Da Baby Car 15; was per-kind 1 ... 50);
+  `rules.researchPointsPerWave` 22 -> 33.
+- **Shake prices** (~1.5x, trimmed to fit each hall's cap): `ABILITY_COSTS.research` 80 / 240 / 600 / 1,400 / 3,000
+  -> 120 / 360 / 900 / 1,800 / 4,500; RV Lab L2-5 300 / 800 / 2,000 / 4,000 -> 450 / 1,200 / 1,800 / 5,000; Fuel
+  Station L2-8 100 ... 3,000 -> 150 / 300 / 500 / 900 / 1,500 / 2,700 / 4,500; brews (rage, heal, freeze, heat,
+  invisibility, lightning) 40 / 50 / 80 / 100 / 120 / 180 -> 60 / 75 / 120 / 150 / 180 / 270; merges 3,000 (Diddy
+  Trebuchet 3,500) -> 4,500 (5,250); `masteryPrices.costs` 1,200 / 2,000 / 3,000 / 4,200 / 5,600 -> 1,800 / 3,000 /
+  4,500 / 6,300 / 8,400 (the Great Pyramid of Rah, the only merge at VH8: 1,800 / 3,000 / 4,500 / 4,750 / 5,000);
+  Brisket King L2-20 -> 225 ... 15,000; Hatsune Queen L2-20 -> 2,250 ... 15,000; Locklair Mage L2-20 -> 3,000 ...
+  15,000 (+750 a level). Rebuilding a Shake-priced level costs max(build, cost x 10) x 0.3 Bitcoin (was x 15). The
+  Fuel Station's Level 2 (150) no longer fits a bare VH3 hall (100): it fits once the VH3 Shake Storage is built.
+- **Debuts**: John Pork `fromWave` 10 -> 11, Brr Brr Patapim 40 -> 41, so a village playing in order meets Boss Waves 10
+  and 40 again (a debut used to take their place). Debuts in a full playthrough: Ballerina 8, Fruli 9, Pork 11, Toilet
+  14, Bicus 15, Bobrini 16, Skeleton 18, Frigo 19, Vaca 23, Quandale 24, Yahu 28, Bombo 29, Glurbo 31, Lirili 34,
+  Patapim 41, Grimace 48.
+
+### Bug Fixes
+
+- **Guide bubbles overflowing** (the new `src/logic/guideFit.js` `layoutGuide` / `fitGuide`, used by
+  `UIScene.refreshGuide`): the bubble was a fixed 486 x 152 with text wrapped at 440 and buttons at a fixed y, so long
+  steps ran into the buttons. It now grows from 152 to 300 px tall (keeping its bottom edge; portrait, tail and click
+  blocker move with it), buttons under the text, and only shrinks the font if 300 px isn't enough (18 -> 16 -> 15 -> 14
+  for the tutorial, 16 -> 14 -> 13 for tips and guides). `guideRect()` uses the measured height, so the quick bar, edit
+  row and hotbar follow it. The RV Lab and Fuel Station "Guide:" notes use `pickFontSize` (`LAB_NOTE` / `FUEL_NOTE`).
+  Tests: tests/guideFit.test.js lays out every tutorial, RV Lab and Fuel Station guide step, every tip and the in-window
+  notes (the Bell guide goes through the same `refreshGuide` path).
+- **Enemy death pictures** (`EnemyView.spawnCorpse`): since v0.6.1 a `//` comment swallowed `.setOrigin(0.5, 1)
+  .setDepth(...)`, so every death picture was centered on the enemy's feet at depth 0 (half in the ground, under
+  buildings). It now stands on the ground at the enemy's depth.
+- **Spicy Tornado ticks**: 'heat' joined GameScene's damage-over-time list, so a tick no longer flashes the enemy white or
+  plays the hit sound; its damage shows as one orange-red number per enemy every 0.5 s.
+
 ## 0.15.11
 
 Credits the Da Baby Car's voice line and the Hatsune Queen's voice effects in the game. No save format or database change.

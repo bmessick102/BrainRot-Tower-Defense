@@ -1767,8 +1767,7 @@ export const CONFIG = {
       damage: 9,
       attackInterval: 0.6,
       attackRange: 0,
-      bounty: 4,
-      researchPoints: 1 // (round(4 / 10) would be 0; every kind pays at least 1)
+      bounty: 4 // (0.4 Shakes a kill: researchPoints.js killResearchPoints carries the fraction)
     },
     // A pure damage tank: slow, 300 per hit, and it goes for the nearest building of any kind, walls included when a
     // wall is the closest (targetsWalls).
@@ -1832,7 +1831,7 @@ export const CONFIG = {
     // had goes to the wave's other troops instead, so the strength stays the same.
     headlinerCap: { mult: 3, extra: 2, kinds: ['toilet', 'pork', 'skeleton', 'vaca', 'yahu', 'patapim', 'lirili', 'bicus', 'frigo', 'bombo', 'quandale', 'grimace', 'ballerina', 'bobrini', 'glurbo'] },
     boss: { every: 10, name: 'Boss Wave', hint: 'The toughest enemies you have met, led by the raid boss', headliners: 4, share: 0.6, strength: 1.15, bonusBounty: 1,
-      // v0.16 (kept within 10% of v0.15's strength: tests/waveCapacity.test.js): Glurbo Fruttodrillo (120 damage per
+      // v0.16 (kept within 10% of v0.15's strength: tests/v016enemies.test.js): Glurbo Fruttodrillo (120 damage per
       // second) is never a headliner, and a Boss Wave's headliner cap is capMult x (headlinerCap.mult for the others).
       skip: ['glurbo'], capMult: 3.5 },
     order: ['swarm', 'sneak', 'ironLegion', 'air', 'boneMarch', 'heist', 'frozenFront', 'bombSquad', 'skyFire', 'ground',
