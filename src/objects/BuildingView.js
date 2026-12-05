@@ -182,9 +182,9 @@ export const MERGED_MUZZLE = {
 
 // The Barrage Bastion's Spin-Up glow per step (drawSpinGlow): color, opacity and size (a share of the picture's width).
 const SPIN_GLOW = [
-  { color: 0xa8521e, alpha: 0.45, size: 0.30 }, // 1: dull orange
-  { color: 0xff8a26, alpha: 0.6, size: 0.34 },  // 2: orange
-  { color: 0xff4a18, alpha: 0.75, size: 0.38 }, // 3: orange-red
+  { color: 0xb8561e, alpha: 0.65, size: 0.32 }, // 1: dull orange
+  { color: 0xff8a26, alpha: 0.75, size: 0.36 }, // 2: orange
+  { color: 0xff4a18, alpha: 0.8, size: 0.38 },  // 3: orange-red
   { color: 0xfff2d8, alpha: 0.9, size: 0.42 }   // 4: white-hot (plus the heat shimmer)
 ];
 
