@@ -56,6 +56,9 @@ import { openResearchWindow, abilitySummary } from '../objects/AbilityWindow.js'
 import { currentTip } from '../logic/tips.js';
 import { isLabGuideVisible, labGuideStep, labGuideText } from '../logic/labGuide.js';
 import { isFuelGuideVisible, fuelGuideCurrent, fuelGuideText } from '../logic/fuelGuide.js';
+import { checkRing, bellStats, isBellRinging, isBellGuideVisible, bellGuideCurrent, bellGuideText } from '../logic/bell.js';
+import { checkRemoveDecor, decorKind } from '../logic/decor.js';
+import { isBellRuin } from '../logic/buildings.js';
 import { Modal } from '../objects/Modal.js';
 import { openUpgradeWindow, statIconFor } from '../objects/UpgradeWindow.js';
 import { openMergeWindow } from '../objects/MergeWindow.js';
@@ -213,6 +216,11 @@ export class UIScene extends Phaser.Scene {
       this.heroTabAt = time + 500;
       const b = this.selectedId && this.gs.getBuilding(this.selectedId);
       if (b && HERO_TYPES.includes(b.type)) this.refreshInfo();
+    }
+    // The Ring the Bell button counts its boost down (v0.16).
+    if (this.selectedId && time >= (this.bellBtnAt || 0) && isBellRinging(this.gs) && this.gs.getBuilding(this.selectedId)?.type === 'bell') {
+      this.bellBtnAt = time + 500;
+      this.refreshInfo();
     }
     this.drawFocus(time);
     this.abilityBar.update(time);
@@ -1157,6 +1165,7 @@ export class UIScene extends Phaser.Scene {
     if (type === 'wall') return CONFIG.walls.segmentLength > 1 ? `${CONFIG.walls.segmentLength}-tile segment` : 'Joins any wall';
     if (type === 'rvlab') return 'Defense abilities';
     if (type === 'dj') return 'Boosts gnomes and defenses';
+    if (type === 'bell') return 'Rings for a boost';
     if (type === 'fuelStation') return narrow ? 'Spells' : `Brews spells (${RP_NAME})`;
     if (type === 'altar') return narrow ? 'Hero' : 'Hero: the Brisket King';
     if (type === 'queenAltar') return narrow ? 'Hero' : 'Hero: the Hatsune Queen';
@@ -1370,6 +1379,8 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
       research: new Button(this, INFO_W / 2, 0, bw, INFO_BTN_H, 'Research', () => this.openResearch(), { color: COLORS.button, fontSize: 19, invalidFeedback: true }),
       // Fuel Station: its brewing window.
       brew: new Button(this, INFO_W / 2, 0, bw, INFO_BTN_H, 'Brew Spells', () => this.openFuelStation(), { color: 0x8e5bd6, fontSize: 19, invalidFeedback: true }),
+      // v0.16: the Village Bell's Ring the Bell.
+      ring: this.makeRingButton(INFO_W / 2, 0, bw, INFO_BTN_H, 19),
       // A max-level Cannon / Locklair / Mortar: Merge (in the Upgrade button's place: it has nothing left to upgrade).
       merge: new Button(this, INFO_W / 2, 0, bw, INFO_BTN_H, 'Merge', () => this.onMerge(), { color: MERGE_COLOR, invalidFeedback: true, fontSize: 19 }),
       // Below its top level: a greyed Merge beside Upgrade ("Needs Level 10"); a tap says how merging works.
@@ -1462,8 +1473,53 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     this.gs.emit('researchOpened', {}); // RV Lab guide
   }
 
+  /** v0.16: a Ring the Bell button: a Button with the bell icon on its left. */
+  makeRingButton(x, y, w, h, fontSize) {
+    const bt = new Button(this, x, y, w, h, 'Ring the Bell', () => this.gs.ringBell(), { color: 0xc98a2e, fontSize, invalidFeedback: true });
+    bt.ringIcon = this.add.image(0, -2, TEX.ringBell);
+    bt.ringIcon.setScale((h - 14) / Math.max(1, bt.ringIcon.height));
+    bt.add(bt.ringIcon);
+    bt.label.setX(16);
+    bt.sub.setX(16);
+    const redraw = bt.redraw.bind(bt);
+    bt.redraw = () => { redraw(); bt.ringIcon.setX(-bt.btnW / 2 + 8 + bt.ringIcon.displayWidth / 2).setAlpha(bt.enabled ? 1 : 0.6); };
+    bt.redraw();
+    return bt;
+  }
+
+  /** The Village Bell's Ring the Bell button: { show, label, sub, ok } (none on the ruin). */
+  ringButtonState(b) {
+    if (b.type !== 'bell' || isBellRuin(b)) return { show: false };
+    const r = checkRing(this.gs), st = bellStats(b);
+    const left = isBellRinging(this.gs) ? Math.ceil(this.gs.bell.boostT) : 0;
+    const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    const sub = left > 0 ? `x${st.boost} · ${mmss(left)} left`
+      : r.ok ? `x${st.boost} for ${st.seconds} s` : this.gs.bell.rungThisBreak ? 'Ready after the next wave' : r.reason;
+    return { show: true, label: 'Ring the Bell', sub, ok: r.ok };
+  }
+
+  /** v0.16: a selected tree or grove: its name and the Remove button in the quick bar. */
+  refreshDecorBar(d) {
+    const k = decorKind(d.kind);
+    const r = checkRemoveDecor(this.gs, d);
+    this.qbName.setText(k.name);
+    this.qbLevel.setText(k.blocks ? `Clear it: +${r.shakes} Shakes` : '');
+    const btn = this.qbButtons.remove;
+    btn.setCosts([{ currency: 'gold', amount: k.removeCost || 0 }], 'Remove', r.ok ? '' : r.reason).setEnabled(r.ok);
+    btn.resize(Math.max(QB.upgradeW, Math.ceil(btn.contentWidth) + 24));
+    this.layoutQuickBar(k.blocks ? [btn] : []);
+  }
+
+  onRemoveDecor() {
+    const d = this.selectedDecor;
+    if (!d) return;
+    const r = this.gs.removeDecor(`${d.kind}:${d.col},${d.row}`);
+    if (!r.ok && r.reason) this.showBanner(r.reason);
+  }
+
   /** Abilities / Research button state for building b: { show, label, sub, ok }. */
   abilityButtonState(b) {
+    if (isBellRuin(b)) return { show: false };
     if (b.type === 'rvlab') {
       const lvl = b.destroyed ? 0 : b.level;
       return { show: true, key: 'research', label: 'Research', sub: lvl ? `Tiers 1-${lvl}` : 'Rebuild first', ok: !b.destroyed };
@@ -1528,6 +1584,11 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
       add('Range', 0x4cd6ff, (t) => djStats(t).range, ' tiles');
       add('Firing speed boost', RP_COLOR, (t) => djStats(t).beatPct, '%');
       add('Boost duration', 0xffc93c, (t) => djStats(t).beatSeconds, ' s');
+    }
+    if (b.type === 'bell') {
+      add('Ring boost', 0xffc93c, (t) => (t.level >= 1 ? bellStats(t).boost : 0), 'x');
+      add('Ring time', RP_COLOR, (t) => (t.level >= 1 ? bellStats(t).seconds : 0), ' s');
+      add('Pulse radius', 0x4cd6ff, (t) => (t.level >= 1 ? bellStats(t).radius : 0), ' tiles');
     }
     if (HERO_TYPES.includes(b.type)) {
       if (b.type !== 'mageAltar') add('Hero health', values[0].color, (t) => heroStatsFor(t).maxHp);
@@ -1651,7 +1712,7 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     if (b.type === 'shakeCollector') {
       const per = (n) => `${Math.round(n * 600) / 10} Shakes a minute`;
       if (preview) return [`Makes ${per(levelStats(b.type, 1).production)}`, 'Click it when the Shake shows (not in a wave)'];
-      return [`Stock now ${formatGold(b.stock || 0)} / ${formatGold(collectorStockCap(b))} · ${per(collectorProduction(b))}`,
+      return [`Stock now ${formatGold(b.stock || 0)} / ${formatGold(collectorStockCap(b))} · ${per(collectorProduction(b, this.gs))}`,
         'Click it when the Shake shows (not in a wave). It stops when full.'];
     }
     if (b.type === 'shakeStorage') {
@@ -1677,6 +1738,13 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
       const status = !h ? '' : b.destroyed || h.status === 'down' ? 'knocked out' : h.status === 'asleep' ? `asleep (${Math.floor(Math.ceil(h.sleepT) / 60)}:${String(Math.ceil(h.sleepT) % 60).padStart(2, '0')})` : h.status === 'waking' ? 'waking up' : h.resting ? 'sleeping (night)' : 'ready';
       return [`Locklair Mage Lv ${b.level}: ${formatGold(Math.round(st.damage))} per zap, ground & air ${st.attackRange} tiles${preview ? '' : ` · ${status}`}`,
         `Heals buildings and heroes ${Math.round(st.heal)} HP/s within ${st.auraRadius} tiles · Arcane Aegis ${st.aegisCharges}x per wave`];
+    }
+    if (b.type === 'bell') {
+      const s = bellStats(b);
+      if (!s) return ['In ruins: rebuild it to ring it', `Ring the Bell: Bitcoin Mines and Shake Collectors make ${CONFIG.bell.levels[0].ringBoost}x for ${CONFIG.bell.levels[0].ringSeconds} s`];
+      const left = !preview && isBellRinging(this.gs) ? ` · ringing, ${Math.ceil(this.gs.bell.boostT)} s left` : '';
+      return [`Ring the Bell once between waves: mines and Shake Collectors make ${s.boost}x for ${s.seconds} s${left}`,
+        `In a wave: every ${s.every} s an enemy is within ${s.radius} tiles, it pushes them back ${s.push} tile${s.push === 1 ? '' : 's'}`];
     }
     if (b.type === 'dj') {
       const s = djStats(b);
@@ -2009,6 +2077,7 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     if (this.mergePicking) { this.hideQuickBar(); this.hideInfo(); return; }
     const b = this.selectedId ? this.gs.getBuilding(this.selectedId) : null;
     if (!b || this.infoOpen) this.hideQuickBar();
+    if (!b && this.selectedDecor) { this.hideInfo(); this.refreshDecorBar(this.selectedDecor); return; }
     if (!b) { this.hideInfo(); return; }
     if (!this.infoOpen) { this.hideInfo(); this.refreshQuickBar(b); return; }
     this.refreshInfoPanel();
@@ -2034,6 +2103,9 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
       abilities: new Button(this, 0, QB.h / 2, QB.abilityW, QB.btnH, 'Abilities', () => this.openAbilities(), { color: COLORS.button, fontSize: 17 }),
       research: new Button(this, 0, QB.h / 2, QB.abilityW, QB.btnH, 'Research', () => this.openResearch(), { color: COLORS.button, fontSize: 17, invalidFeedback: true }),
       brew: new Button(this, 0, QB.h / 2, QB.abilityW, QB.btnH, 'Brew', () => this.openFuelStation(), { color: 0x8e5bd6, fontSize: 17, invalidFeedback: true }),
+      ring: this.makeRingButton(0, QB.h / 2, QB.abilityW, QB.btnH, 17),
+      // v0.16: a selected tree or grove's Remove.
+      remove: new Button(this, 0, QB.h / 2, QB.upgradeW, QB.btnH, 'Remove', () => this.onRemoveDecor(), { color: COLORS.buttonGood, fontSize: 17, invalidFeedback: true }),
       info: new Button(this, 0, QB.h / 2, QB.infoW, QB.btnH, 'Info', () => this.openInfo(), { color: COLORS.buttonBlue, fontSize: 17 }),
       merge: new Button(this, 0, QB.h / 2, QB.upgradeW, QB.btnH, 'Merge', () => this.onMerge(), { color: MERGE_COLOR, invalidFeedback: true, fontSize: 17 }),
       mergePreview: new Button(this, 0, QB.h / 2, MERGE_PREVIEW_W.qb, QB.btnH, 'Merge', null,
@@ -2070,7 +2142,7 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
   refreshQuickBar(b) {
     const gs = this.gs;
     const btn = this.qbButtons;
-    const ruin = b.type === 'townHall' && b.level === 0;
+    const ruin = (b.type === 'townHall' || b.type === 'bell') && b.level === 0;
     this.qbName.setText(displayName(b));
     this.qbLevel.setText(`Level ${b.level} / ${maxLevel(b.type)}${b.destroyed ? '  ·  Destroyed' : ruin ? '  ·  In ruins' : b.merged ? '  ·  Merged' : ''}`);
     const shown = [];
@@ -2099,6 +2171,12 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
         shown.push(btn.mergePreview);
       }
     }
+    const rg = b.destroyed ? { show: false } : this.ringButtonState(b);
+    if (rg.show) {
+      btn.ring.setLabel(rg.label, rg.sub).setEnabled(rg.ok);
+      btn.ring.resize(Math.max(QB.abilityW, Math.ceil(btn.ring.contentWidth) + 58));
+      shown.push(btn.ring);
+    }
     const ab = this.abilityButtonState(b);
     if (ab.show) {
       btn[ab.key].setLabel(ab.label, ab.sub).setEnabled(ab.ok);
@@ -2106,6 +2184,12 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     }
     if (ab.show && b.merged && !b.destroyed && ab.key === 'abilities') shown.push(btn.mastery);
     shown.push(btn.info);
+    this.layoutQuickBar(shown);
+  }
+
+  /** Lay the quick bar out with these buttons shown (a building's, or a tree's Remove). */
+  layoutQuickBar(shown) {
+    const btn = this.qbButtons;
     for (const bt of Object.values(btn)) bt.setVisible(shown.includes(bt));
     // Layout: title on the left, buttons in a row, right-aligned left of the Edit / Shop buttons.
     const textW = Math.max(this.qbName.width, this.qbLevel.width) + 30;
@@ -2234,7 +2318,7 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
       drawGlossy(this.infoTagBg, tx, 13, tagW, 22, MERGE_COLOR, { radius: 8, lip: 2 });
       this.infoTagText.setPosition(tx + tagW / 2, 23);
     }
-    const ruin = b.type === 'townHall' && b.level === 0;
+    const ruin = (b.type === 'townHall' || b.type === 'bell') && b.level === 0;
     // Walls all share one level: the count of walls it applies to.
     const walls = b.type === 'wall' ? `  ·  all ${countOwned(gs.buildings, 'wall')} walls` : '';
     this.infoLevel.setText(`Level ${b.level} / ${maxLevel(b.type)}${b.destroyed ? '  ·  Destroyed' : ruin ? '  ·  In ruins' : walls}`);
@@ -2271,6 +2355,9 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
 
     // RV Lab: a defense's Abilities, or the RV Lab's Research. (Not on ruins: Rebuild takes that row, which
     // keeps the tallest panel at three buttons, clear of the Settings icon.)
+    const rg = b.destroyed ? { show: false } : this.ringButtonState(b);
+    btn.ring.setVisible(rg.show);
+    if (rg.show) { btn.ring.setLabel(rg.label, rg.sub).setEnabled(rg.ok); visible.push(btn.ring); }
     const ab = b.destroyed ? { show: false } : this.abilityButtonState(b);
     for (const k of ['abilities', 'research', 'brew']) btn[k].setVisible(ab.show && ab.key === k);
     if (ab.show) {
@@ -2664,6 +2751,13 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     });
     on(['waveStarted', 'waveCleared'], () => {
       if (this.selectedId && gs.collectionStatus(this.selectedId)) this.refreshInfo();
+    });
+    // v0.16: the Village Bell's Ring button, and a selected tree's Remove.
+    on(['bellRung', 'bellBoostEnded', 'waveStarted', 'waveCleared'], () => { if (this.selectedId || this.selectedDecor) this.refreshInfo(); });
+    on(['decorSelected'], (d) => {
+      this.selectedDecor = d.decor || null;
+      if (d.decor && this.shopOpen) this.closeShop();
+      this.refreshInfo();
     });
     on(['selectionChanged'], (d) => {
       // A new selection starts with the quick bar; the RV Lab opens its full panel straight away (its Research button).
