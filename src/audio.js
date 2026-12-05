@@ -175,7 +175,9 @@ export function playSfx(scene, key, config = undefined) {
   const live = liveSfxCount();
   if (live >= MAX_LIVE_SFX) return; // crowded: skipped
   const now = performance.now();
-  if (now - (lastPlayed.get(key) || 0) < SFX_MIN_GAP_MS * (1 + live / CROWD_GAP_PER)) return;
+  // (A key never played isn't held back: right after the page loads performance.now() is small, and "last played at 0"
+  // skipped first sounds; v0.16.0, seen as a failing test on a fast CI runner.)
+  if (lastPlayed.has(key) && now - lastPlayed.get(key) < SFX_MIN_GAP_MS * (1 + live / CROWD_GAP_PER)) return;
   lastPlayed.set(key, now);
   if (sfxLevel <= 0) return;
   const base = config && config.volume !== undefined ? config.volume : 1;

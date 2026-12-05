@@ -33,6 +33,18 @@ describe('crowded sound effects', () => {
     expect(sounds.at(-1).key).toBe('sfx_crowd_after');
   });
 
+  it('a sound never played before is not held back, even right after the page loads (clock near 0)', () => {
+    const spy = vi.spyOn(performance, 'now').mockReturnValue(5);
+    try {
+      const { scene, sounds } = fakeScene();
+      for (let i = 0; i < 4; i++) playSfx(scene, `sfx_fresh_${i}`);
+      expect(sounds.filter((s) => s.isPlaying).map((s) => s.key)).toEqual(['sfx_fresh_0', 'sfx_fresh_1', 'sfx_fresh_2', 'sfx_fresh_3']);
+      playSfx(scene, 'sfx_fresh_0'); // the same key again at once: still held back by the gap
+      expect(sounds).toHaveLength(4);
+      for (const s of sounds) { s.isPlaying = false; (s.handlers.complete || []).forEach((fn) => fn()); }
+    } finally { spy.mockRestore(); }
+  });
+
   it('keepAudioAlive resumes a suspended audio context, but not before the first click', () => {
     let resumed = 0;
     const ctx = { state: 'suspended', resume: () => { resumed++; return Promise.resolve(); } };

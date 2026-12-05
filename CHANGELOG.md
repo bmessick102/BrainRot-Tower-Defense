@@ -204,6 +204,9 @@ game differs); numbers and reasons: [docs/BALANCE_LOG.md](docs/BALANCE_LOG.md). 
   notes (the Bell guide goes through the same `refreshGuide` path).
   With the Next button now right under the text, tutorial step 9's focus arrow (drawn above its target) covered the
   last line: `focusTarget` step 9 returns `side: 'left'` and `drawFocus` points that arrow at the button from its left.
+- **First sounds after loading** (`src/audio.js` `playSfx`): a key never played counted as last played at time 0, so in
+  the first moments after the page loaded (small `performance.now()`) a crowd of first-time sounds could be skipped. A
+  key with no last play is never held back now (tests/audioCrowd.test.js; it failed on a fast CI runner).
 - **Enemy death pictures** (`EnemyView.spawnCorpse`): since v0.6.1 a `//` comment swallowed `.setOrigin(0.5, 1)
   .setDepth(...)`, so every death picture was centered on the enemy's feet at depth 0 (half in the ground, under
   buildings). It now stands on the ground at the enemy's depth.
