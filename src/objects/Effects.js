@@ -593,3 +593,29 @@ export function breakerExplosion(scene, x, y, radiusTiles, lightKey) {
   ring.fillStyle(0xffa23a, 0.22).fillEllipse(0, 0, rx * 2, ry * 2);
   scene.tweens.add({ targets: ring, scale: 1.1, alpha: 0, duration: 480, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
 }
+
+const CLEAR_TOPS = new Map();
+/**
+ * The share of a sprite's frame height that is clear (no art) at its top, measured once per picture (v0.16): pictures
+ * share a trimmed canvas, so a lower level or a pose can have clear space over it. 0 when it can't be measured.
+ */
+export function artClearTop(sprite) {
+  const f = sprite.frame, id = `${sprite.texture.key}/${f.name}`;
+  if (CLEAR_TOPS.has(id)) return CLEAR_TOPS.get(id);
+  let share = 0;
+  try {
+    // One small copy of the frame (at most 96 px wide), then the first row with any solid pixel.
+    const w = f.cutWidth, h = f.cutHeight, k = Math.min(1, 96 / w);
+    const cw = Math.max(1, Math.round(w * k)), ch = Math.max(1, Math.round(h * k));
+    const c = document.createElement('canvas');
+    c.width = cw; c.height = ch;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(f.source.image, f.cutX, f.cutY, w, h, 0, 0, cw, ch);
+    const data = ctx.getImageData(0, 0, cw, ch).data;
+    outer: for (let y = 0; y < ch; y++) {
+      for (let x = 0; x < cw; x++) if (data[(y * cw + x) * 4 + 3] > 40) { share = y / ch; break outer; }
+    }
+  } catch { share = 0; }
+  CLEAR_TOPS.set(id, share);
+  return share;
+}

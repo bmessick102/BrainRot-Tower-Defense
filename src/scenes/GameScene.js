@@ -37,13 +37,13 @@ import { GrassTufts, drawGroundPlots, groundColor } from '../objects/Ground.js';
 import { Villagers } from '../objects/Villagers.js';
 import { AirHum } from '../objects/AirHum.js';
 import { BeamHum } from '../objects/BeamHum.js';
-import { floatText, rpGainText, splashRing, fireballImpact, frostImpact, fireworkBurst, breakerExplosion, fireBreathFx, upgradeBurst, levelUpText } from '../objects/Effects.js';
+import { floatText, rpGainText, artClearTop, splashRing, fireballImpact, frostImpact, fireworkBurst, breakerExplosion, fireBreathFx, upgradeBurst, levelUpText } from '../objects/Effects.js';
 import { TEX, SFX, MUSIC, FIRE_SFX, ENEMY_ATTACK_SFX, ENEMY_VOICE, SPELL_SFX, PROJECTILE_KEYS } from '../assetKeys.js';
 import { missileWarningFx, quakeFx, ICE_BLUE } from '../objects/EnemyFx.js';
 import { playSfxClip, playSfx, playSfxCapped, playSfxEndingIn, playVoiceLine, playMusic, pauseMusic, resumeMusic, stopMusic, crossfadeMusic, fadeOutMusic, hasAmbience, startAmbience, updateAmbience, stopAmbience, soundDuration, prefetchMusic, hasMusicFile, releaseMusic, keepAudioAlive, playBuildingSelect, playQueenEncore } from '../audio.js';
 import { requestAudio, requestImages } from '../assetLoader.js';
 import { villageImageKeys, reachableImageKeys } from '../assetPlan.js';
-import { COLORS, RP_TEXT_COLOR } from '../theme.js';
+import { COLORS, RP_TEXT_COLOR, textStyle } from '../theme.js';
 import { abilityFx, towerRange } from '../logic/abilities.js';
 import { chainLightningFx, arrowStormFx, meteorFx, solarFlareFx, sparklerFx, drawFireRing } from '../objects/AbilityFx.js';
 import { Modal, confirmDialog } from '../objects/Modal.js';
@@ -531,11 +531,15 @@ export class GameScene extends Phaser.Scene {
       arrows.set(id, a.setScale(MERGE_ARROW.width / a.frame.width));
     }
     const pose = mergeArrowPose(time);
+    const view = this.cameras.main.worldView;
     for (const [id, a] of arrows) {
       const v = this.views.buildings.get(id), s = v && v.sprite;
       if (!s) { a.setVisible(false); continue; }
-      const top = s.y - s.originY * s.displayHeight;
-      a.setVisible(true).setPosition(s.x, top - MERGE_ARROW.above + pose.dy).setAlpha(pose.alpha);
+      // The visible art's top (pictures share a trimmed canvas, so a lower level has clear space above it).
+      const top = s.y - s.originY * s.displayHeight + artClearTop(s) * s.displayHeight;
+      // Kept on screen, under the HUD's top row, when zoomed in on a tall building.
+      const y = Math.max(view.y + a.displayHeight + 150 / this.cameras.main.zoom, top - MERGE_ARROW.above + pose.dy); // (clear of the merge banner)
+      a.setVisible(true).setPosition(s.x, y).setAlpha(pose.alpha);
     }
   }
 
@@ -1721,7 +1725,19 @@ export class GameScene extends Phaser.Scene {
       if (this.hoverDecor && decorId(this.hoverDecor) === d.id) { this.hoverDecor = null; this.drawHover(); }
       playSfx(this, SFX.treeRemoved);
       const s = gridToScreen(d.col + d.size / 2, d.row + d.size / 2);
-      if (d.shakes) floatText(this, s.x, s.y - 40 * d.size, `+${d.shakes} Shakes`, '#d8a8ff', 18);
+      if (d.shakes) {
+        // "+3" and the Shake, big and held a moment before it fades (a kill's quick float was too faint to read here).
+        const y0 = s.y - 40 * d.size;
+        const t = this.add.text(s.x, y0, `+${d.shakes}`, textStyle(26, RP_TEXT_COLOR)).setOrigin(1, 1).setDepth(6000);
+        const parts = [t];
+        if (this.textures.exists(TEX.researchPoint)) {
+          const icon = this.add.image(s.x + 3, y0, TEX.researchPoint).setOrigin(0, 1).setDepth(6000);
+          icon.setScale(30 / icon.frame.height);
+          parts.push(icon);
+        }
+        this.tweens.add({ targets: parts, y: y0 - 46, duration: 1500, ease: 'Sine.easeOut' });
+        this.tweens.add({ targets: parts, alpha: 0, delay: 700, duration: 800, onComplete: () => parts.forEach((o) => o.destroy()) });
+      }
     });
     on('baseReset', () => this.decorLayer.setList(this.gs.decor));
     // DJ Babyface drops the beat: a party ring over its range, a big label, and the boosted defenses pop.

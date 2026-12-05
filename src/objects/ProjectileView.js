@@ -16,7 +16,7 @@ const DISPLAY_WIDTH = {
 const MEGA_BALL_WIDTH = 40; // a Mega Cannon's cannonball (Rolling Thunder), nearly three times a cannonball
 // Other shots from merged defenses are drawn this much bigger than their kind's width (the Missile Silo's rockets).
 const MERGED_SCALE = { cannon: 2.6, firework: 1.8, multiball: 1.3 }; // (the Barrage Bastion's balls: a little bigger)
-const BOLT_WIDTH = 56;      // a Locklair Citadel's Ballista Bolt: a big arrow
+const BOLT_WIDTH = 60;      // a Locklair Citadel's Ballista Bolt: the spear picture, a little longer than a thrown spear (52)
 const BARREL_WIDTH = 34;    // a Diddy Trebuchet's giant barrel (Barrel Burst), about twice an oil jug
 const BARREL_SPIN = 0.07;   // radians per frame: it tumbles slowly through its lob
 export const BARREL_TEX = 'proj_barrel';
@@ -71,11 +71,13 @@ export class ProjectileView {
     this.id = p.id;
     this.kind = p.kind;
     this.barrel = !!p.barrel; // a Diddy Trebuchet's giant barrel (Barrel Burst)
-    this.image = scene.add.image(0, 0, this.barrel ? ensureBarrelTexture(scene) : PROJECTILE_KEYS[p.kind]).setDepth(2000);
+    // (A Locklair Citadel's Ballista Bolt flies as the Spear Thrower's spear, v0.16; a tinted big arrow before.)
+    const key = this.barrel ? ensureBarrelTexture(scene) : p.bolt && scene.textures.exists(PROJECTILE_KEYS.spear) ? PROJECTILE_KEYS.spear : PROJECTILE_KEYS[p.kind];
+    this.image = scene.add.image(0, 0, key).setDepth(2000);
     // Merged defenses' shots: the Mega Cannon's huge cannonball, the Locklair Citadel's ballista bolt, the Diddy Trebuchet's barrel.
     const w = p.mega ? MEGA_BALL_WIDTH : p.bolt ? BOLT_WIDTH : this.barrel ? BARREL_WIDTH : (DISPLAY_WIDTH[p.kind] || 12) * (p.merged ? MERGED_SCALE[p.kind] || 1 : 1);
     this.image.setScale(w / this.image.frame.width);
-    if (p.bolt) this.image.setTint(0xffe2b0);
+    if (p.bolt && key !== PROJECTILE_KEYS.spear) this.image.setTint(0xffe2b0);
     this.last = null;
     this.launchOff = this.launchOffset(p); // screen offset of the muzzle from the shot's ground start
     this.hitOff = { x: 0, y: 0 };          // screen offset of the hit point from the target's ground spot

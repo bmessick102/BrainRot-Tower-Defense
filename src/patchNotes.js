@@ -56,7 +56,11 @@ export const PATCH_NOTES = {
       { version: '0.16.0', icon: { spell: 'rage' }, title: 'One color for every effect',
         text: 'Each effect has one color everywhere: rage purple, Drop the Beat pink, healing green, Arcane Aegis white flashes, frozen ice blue, burning orange-red, stunned and shocked yellow, oil amber, Sky Net teal. Gnomes glow pink near a DJ Babyface.' },
       { version: '0.16.0', icon: { texture: 'ui_merge_arrow' }, title: 'Merge partners glow green',
-        text: 'When you pick the second copy for a merge, every copy you can use glows green (it was orange) with a see-through green arrow bobbing over it.' }
+        text: 'When you pick the second copy for a merge, every copy you can use glows green (it was orange) with a see-through green arrow bobbing over it.' },
+      { version: '0.16.0', icon: { texture: 'proj_spear' }, title: 'Ballista Bolt flies as a spear',
+        text: "The Locklair Citadel's Ballista Bolt now looks like the Spear Thrower's spear instead of a big arrow. It works the same: it pins its target in place." },
+      { version: '0.16.0', icon: { building: 'queenAltar', level: 9 }, title: 'Encore Cloak notes rise from her head',
+        text: "While the Hatsune Queen's Encore Cloak lasts, its music notes now start at the top of her head and float up, instead of from her middle." }
     ] },
     { type: 'balance', entries: [
       { version: '0.16.0', icon: { building: 'rvlab', level: 5 }, title: 'Shake prices',

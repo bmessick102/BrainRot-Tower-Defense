@@ -111,6 +111,10 @@ function upgradeContent(scene, b, level, nextLevel, preview) {
     .filter((r) => r.label !== 'Attack range' && r.label !== 'Attack speed')
     .map((r) => ({ ...r, label: r.label === 'HP' ? 'Hit points' : r.label, icon: statIconFor(r.label, b.type) }));
   if (b.type === 'townHall') rows.splice(0, 0, ...rows.splice(1, 2)); // the capacities first, then hit points
+  // The Village Bell's ruin has no ring yet: its rows show what Level 1 gives (not "0x" with a gain).
+  if (b.type === 'bell' && level === 0) {
+    for (const r of rows) if (['Ring boost', 'Ring time', 'Pulse radius'].includes(r.label)) r.value = r.next;
+  }
   let facts;
   if (b.type === 'wall') {
     facts = [{ label: 'Walls upgraded', value: `${preview.count} (every wall goes up together)` },

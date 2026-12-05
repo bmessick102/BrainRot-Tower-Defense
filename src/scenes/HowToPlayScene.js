@@ -943,7 +943,7 @@ export class HowToPlayScene extends Phaser.Scene {
       });
       y += 42;
     } else if (type === 'rvlab') {
-      p.add(this.add.text(detailX, y, `Researches the ability paths of all ${Object.keys(ABILITIES).length} defenses (see the Upgrades tab).`, bodyStyle(14, COLORS.inkDim, { fontStyle: 'bold' })));
+      p.add(this.add.text(detailX, y, `Researches the ability paths of all ${Object.keys(ABILITIES).length} buildings that have them (see the Upgrades tab).`, bodyStyle(14, COLORS.inkDim, { fontStyle: 'bold' })));
       y += 26;
     }
     p.add(this.add.text(detailX, y, `Stats · Level 1 → Level ${top}`, bodyStyle(14, COLORS.inkDim)));

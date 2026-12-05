@@ -19,6 +19,7 @@ function village(level = 10) {
   gs.startNew();
   gs.skipTutorial();
   gs.townHall.level = level;
+  gs.decor = []; // (v0.16: a new village's trees come from a random seed and could sit on these tests' tiles)
   return gs;
 }
 

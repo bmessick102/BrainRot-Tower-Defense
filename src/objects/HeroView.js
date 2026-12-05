@@ -14,7 +14,7 @@ import { ensureEncoreTextures, NOTE_TEX, ENCORE_COLOR } from './EncoreIcon.js';
 import { HealthBar, HP_TEAM } from './HealthBar.js';
 import { spriteHit } from './BuildingView.js';
 import { groundDepth } from './depth.js';
-import { floatText } from './Effects.js';
+import { floatText, artClearTop } from './Effects.js';
 import { textStyle } from '../theme.js';
 import { SFX, TEX, PROJECTILE_KEYS } from '../assetKeys.js';
 import { darkness } from './DayNight.js';
@@ -220,7 +220,8 @@ export class HeroView {
     // Encore Cloak: she shimmers, half see-through, with music notes floating up around her.
     this.sprite.setAlpha(cloaked ? 0.55 + 0.15 * Math.sin(time * 0.012) : 1);
     if (this.notes) {
-      this.notes.setPosition(s.x, this.sprite.y - this.sprite.displayHeight * 0.55);
+      // (From the top of her head, v0.16.0: they rose from her middle before.)
+      this.notes.setPosition(s.x, this.sprite.y - this.sprite.displayHeight * (1 - artClearTop(this.sprite)));
       this.notes.emitting = cloaked;
     }
     this.anger.setPosition(s.x, this.sprite.y - this.sprite.displayHeight * 0.8);

@@ -128,6 +128,15 @@ game differs); numbers and reasons: [docs/BALANCE_LOG.md](docs/BALANCE_LOG.md). 
   holds the Shake icon and deliveries show a purple float with the shake sound; the Collector's Info gets the "Gnome
   workers: n / 2" line. "By day" became "Between waves" in the house note, the Gnome Worker table, the house and Collector
   descriptions and the loading tip. AchievementTracker's "mined" counts gnome Bitcoin only.
+- **Ballista Bolt as a spear** (`ProjectileView`): the Locklair Citadel's bolt uses `proj_spear` (the Spear Thrower's
+  spear, untinted, `BOLT_WIDTH` 60; was the archer arrow tinted 0xffe2b0 at 56). It still points along its flight.
+- **Encore Cloak notes** (`HeroView`): the Hatsune Queen's music-note particles start at the top of her head (the
+  picture's first solid row, `artClearTop` in Effects.js) instead of 55% of her height.
+- **Merge arrows** (`GameScene.updateMergeArrows`): measured from the picture's visible top (`artClearTop`: pictures share
+  a trimmed canvas, so lower levels have clear space above them), and kept below the merge banner when zoomed in.
+- **Tree removal Shakes**: "+N" with the Shake icon at 26 px, held 0.7 s before it fades (the shared float faded too fast
+  to read). The bell ruin's rebuild window shows Level 1's ring boost, time and radius (was "0x" with a gain). The RV
+  Lab's How to Play line says "all 23 buildings that have them" (was "defenses": 11 of them aren't).
 - **Village Bell in How to Play**: its page has a "Ring the Bell" ability row with `ui_ability_ring_bell` (boost and
   time from `CONFIG.bell.levels`, Level 1 to 5) and the "Utility" subtitle, like DJ Babyface. The Villager House's Gnome
   Worker row "Between waves" reads "+X% to storage" (was "Mines +X% to storage": gnomes work Collectors too).
