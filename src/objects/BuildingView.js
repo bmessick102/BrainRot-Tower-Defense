@@ -668,7 +668,7 @@ export class BuildingView {
    * the heroes' ready icons), and a small bronze chip with the ring boost and its time left while that runs.
    */
   drawBellIcons(b, x, top, time, rowBusy) {
-    const gs = this.scene.gs;
+    const gs = this.scene.gs && this.scene.gs.ringBell ? this.scene.gs : null; // (a visited village's stand-in: neither icon)
     const rowY = top - 12; // the level badge's row (busy: the badge shows, so these go just above it)
     const ready = !!gs && !b.destroyed && checkRing(gs).ok && !this.scene.editMode;
     if (this.bellReady) {
