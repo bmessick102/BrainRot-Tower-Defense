@@ -147,6 +147,7 @@ export const CONFIG = {
     ksi: { speed: 11 },            // the KSI Tower's bottle (spins in flight, bursts into a chilling splash)
     multiball: { speed: 14 },      // the MultiTurret's small cannonballs (v0.16; combat.js DEFENSE_PROJECTILE)
     slinger: { speed: 10 },
+    cookie: { speed: 9 },          // v0.17: the Rizzler's cookie (spins like the Slinger's shuriken)
     bomber: { dropTime: 0.4 },
     vaca: { flightTime: 0.8, bounceTime: 0.35 }, // La Vaca Saturno's boulder: the throw, then each bounce
     missile: { fallTime: 1.5 }                   // Big Yahu's missile: the red target shows this long before it lands
@@ -1833,6 +1834,51 @@ export const CONFIG = {
       attackRange: 0.5,
       bounty: 20
     },
+    // ---------- v0.17 enemies (Brady's characters; logic in src/logic/levelUp.js and src/logic/dazzle.js) ----------
+    // Steve, a support brawler: every levelUp.every s (the first firstMin..firstMax s after he spawns) he raises every
+    // non-boss enemy within levelUp.radius tiles, himself too, one level, up to maxLevel. Each level: +hpPer of its
+    // health (healed by the same amount), +damagePer damage, +speedPer speed (enrage.js enrageFactor reads e.boosts).
+    // A support: a plain melee troop otherwise, and fragile (107 HP per Space, Bobrini's 130), so the answer is to
+    // pick him out of the crowd before he shouts again. (Wave 42: in wave stage 10, where his Space rounds cleanly.)
+    steve: {
+      name: "Steve",
+      role: "Level-Up Support",
+      space: 3,
+      radius: 0.3,
+      type: "ground",
+      levelUp: { every: 8, firstMin: 3, firstMax: 5, radius: 3, maxLevel: 3, hpPer: 0.2, damagePer: 0.15, speedPer: 0.05, poseSeconds: 0.9 },
+      fromWave: 42,
+      baseCount: 1,
+      hp: 320,
+      speed: 0.8,
+      damage: 18,
+      attackInterval: 1.2,
+      attackRange: 0.5,
+      bounty: 15
+    },
+    // The Rizzler, a ranged dazzler: throws cookies (shot: 'cookie') and goes for defenses first. Every dazzle.every s
+    // (the first firstMin..firstMax s after he starts attacking) he dazzles the defense he's throwing at for
+    // dazzle.seconds: it stops defending and shoots the nearest other defense in its range for damageMult of its
+    // damage (combat.js stepDefenses -> stepDazzled). A support: fragile (93 HP per Space) and
+    // hangs back at range, so the answer is a defense that reaches him first.
+    rizzler: {
+      name: "Rizzler",
+      role: "Dazzle Support",
+      space: 3,
+      radius: 0.28,
+      type: "ranged",
+      shot: "cookie",
+      prefers: ["cannon", "archer", "mortar", "wizard", "firework", "spear", "multiTurret", "ksi", "flock", "ra", "catapult"],
+      dazzle: { every: 9, firstMin: 3, firstMax: 5, seconds: 5, damageMult: 0.4, poseSeconds: 0.9 },
+      fromWave: 45,
+      baseCount: 1,
+      hp: 280,
+      speed: 0.9,
+      damage: 25,
+      attackInterval: 1.6,
+      attackRange: 5.5,
+      bounty: 15
+    },
     // ---------- v0.17 boss (docs/design/v0.17.0-design-bosses.md; logic in src/logic/bosses.js, schedule in
     // src/logic/bossSchedule.js). Like Da Baby Car: `boss: true` (added on top of the wave's capacity, never packed,
     // half effect from slows, never frozen / pinned / pulled / dragged, never stop for heroes), health x the wave's health
@@ -1887,7 +1933,7 @@ export const CONFIG = {
     // Enemies with abilities that pile up badly (auras, summoners, artillery...): a theme never brings more than
     // `mult` x the normal wave's count of one (or `extra` more, whichever is higher); the health budget it would have
     // had goes to the wave's other troops instead, so the strength stays the same.
-    headlinerCap: { mult: 3, extra: 2, kinds: ['toilet', 'pork', 'skeleton', 'vaca', 'yahu', 'patapim', 'lirili', 'bicus', 'frigo', 'bombo', 'quandale', 'grimace', 'ballerina', 'bobrini', 'glurbo'] },
+    headlinerCap: { mult: 3, extra: 2, kinds: ['toilet', 'pork', 'skeleton', 'vaca', 'yahu', 'patapim', 'lirili', 'bicus', 'frigo', 'bombo', 'quandale', 'grimace', 'ballerina', 'bobrini', 'glurbo', 'steve', 'rizzler'] },
     boss: { every: 10, name: 'Boss Wave', hint: 'The toughest enemies you have met, led by the raid boss', headliners: 4, share: 0.6, strength: 1.15, bonusBounty: 1,
       // v0.16 (kept within 10% of v0.15's strength: tests/v016enemies.test.js): Glurbo Fruttodrillo (120 damage per
       // second) is never a headliner, and a Boss Wave's headliner cap is capMult x (headlinerCap.mult for the others).

@@ -190,7 +190,7 @@ function countQueues(queues) {
  * instead of one type arriving back-to-back.
  */
 // Every kind a wave queues (Neegies only come from balloons), in the order their shares are dealt to the paths.
-const QUEUE_ORDER = ['babycar', 'tropy', 'grimace', 'glurbo', 'patapim', 'lirili', 'tank', 'frigo', 'bicus', 'quandale', 'breaker', 'skeleton', 'pork', 'bobrini', 'grunt', 'ballerina', 'slinger', 'yahu', 'thief', 'toilet', 'shark', 'bomber', 'fruli', 'bombo', 'vaca', 'balloon'];
+const QUEUE_ORDER = ['babycar', 'tropy', 'grimace', 'glurbo', 'patapim', 'lirili', 'tank', 'frigo', 'bicus', 'quandale', 'breaker', 'skeleton', 'pork', 'bobrini', 'steve', 'grunt', 'ballerina', 'slinger', 'yahu', 'rizzler', 'thief', 'toilet', 'shark', 'bomber', 'fruli', 'bombo', 'vaca', 'balloon'];
 
 export function buildSpawnQueues(comp, paths, packsOut = null, leadOut = null) {
   const share = Object.fromEntries(paths.map((p) => [p, Object.fromEntries(ENEMY_KINDS.map((k) => [k, 0]))]));
@@ -749,7 +749,7 @@ export function checkWaveCleared(state) {
   resetTraps(state); // every Mousetrap is set again for the next wave
   // Once per night: Last Stand; Spellsteal and Ready Rack start over. DJ Babyface's hype meter empties (v0.11.1, the
   // user's call: every wave starts from zero, so the meter never shows a charge between waves).
-  for (const b of state.buildings) { b.lastStandUsed = false; b.lastStandT = 0; b.hallStomps = 0; b.stealStacks = 0; b.rack = 0; b.djBoostT = 0; if (b.type === 'dj') b.hype = 0; }
+  for (const b of state.buildings) { b.lastStandUsed = false; b.lastStandT = 0; b.hallStomps = 0; b.dazzleT = 0; b.stealStacks = 0; b.rack = 0; b.djBoostT = 0; if (b.type === 'dj') b.hype = 0; }
   bellAfterWave(state); // v0.16: the Village Bell can ring again
   // No working mine and too broke to rebuild one: the gnomes salvage the cheapest for free.
   const salvaged = salvageMine(state);

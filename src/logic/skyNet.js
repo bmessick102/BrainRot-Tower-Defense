@@ -82,7 +82,7 @@ export function fireNets(state, b) {
 export function stepSkyNets(state, dt) {
   for (const b of state.buildings) {
     if (b.destroyed || !b.merged || b.type !== 'firework' || !mergedConfigOf(b)?.net) continue;
-    if (b.stunT > 0 || b.silencedT > 0) continue;
+    if (b.stunT > 0 || b.dazzleT > 0 || b.silencedT > 0) continue; // (v0.17: dazzled by the Rizzler)
     b.netT = (b.netT || 0) + dt;
     if (b.netT >= mergedConfigOf(b).net.every && fireNets(state, b).length) b.netT = 0;
   }

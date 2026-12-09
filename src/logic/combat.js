@@ -11,6 +11,7 @@ import { distance } from './iso.js';
 import { repeatBitcoin } from './endless.js';
 import { overdriveMult } from './overdrive.js';
 import { hallStompCheck } from './hallPerks.js';
+import { stepDazzled } from './dazzle.js'; // v0.17: the Rizzler's dazzle
 import { addGold, setGold, storageDrainAmount } from './economy.js';
 import { emit, nextId, random } from './util.js';
 import { enrageFactor, nightLootMult } from './enrage.js';
@@ -477,6 +478,8 @@ export function isShooter(b) {
 /** Count down cooldowns, pick targets, fire. Destroyed defenses never fire. */
 export function stepDefenses(state, dt) {
   for (const b of state.buildings) {
+    // Dazzled by the Rizzler (v0.17, dazzle.js): it shoots another defense instead of defending, whatever kind it is.
+    if (b.dazzleT > 0 && !b.destroyed) { stepDazzled(state, b, dt, damageBuilding); continue; }
     if (b.destroyed || !isShooter(b)) continue;
     if (b.stunT > 0) continue; // stunned by Quandale's dash impact: no firing (the cooldown and bursts wait)
     b.cooldown = Math.max(0, (b.cooldown || 0) - dt);
@@ -804,9 +807,9 @@ export function fireEnemyProjectile(state, e, building) {
     p.elapsed = 0;
     p.flightTime = CONFIG.projectiles.bomber.dropTime;
   } else {
-    p.kind = 'slinger';
+    p.kind = cfg.shot || 'slinger'; // (v0.17: the Rizzler's cookie, shot: 'cookie')
     p.homing = true;
-    p.speed = CONFIG.projectiles.slinger.speed;
+    p.speed = (CONFIG.projectiles[p.kind] || CONFIG.projectiles.slinger).speed;
   }
   state.projectiles.push(p);
   emit(state, 'projectileFired', { id: p.id, kind: p.kind, sourceId: e.id });

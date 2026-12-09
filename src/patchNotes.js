@@ -31,6 +31,10 @@ export const PATCH_NOTES = {
         text: 'After the Siege, the RV Lab gets an Overdrive tab: spend Bitcoin and Shakes for more damage and health on every defense of a type (merged ones too) and each Level 20 hero, up to almost +50%. Hover an Overdriven defense to see its level and a blue glow.' },
       { version: '0.17.0', icon: { enemy: 'tropy' }, title: 'New boss: Tropy (from wave 60)',
         text: 'A flying cat lobster. It flies straight over everything to your Village Hall and bombs it; only defenses that hit air can reach it. Shot down, it crashes for 500 damage and drops an army where it falls, so bring it down outside your walls.' },
+      { version: '0.17.0', icon: { enemy: 'steve' }, title: 'New enemy: Steve (from wave 42)',
+        text: 'A support miner. Every 8 seconds he shouts and every enemy within 3 tiles, himself too, gains a level (up to 3): more health, damage and speed, shown by gold chevrons. Bosses never level up. Pick him off before his crowd stacks up.' },
+      { version: '0.17.0', icon: { enemy: 'rizzler' }, title: 'New enemy: Rizzler (from wave 45)',
+        text: 'A support who throws cookies at your defenses from range. Every 9 seconds he dazzles the one he is hitting: it glows pink and shoots your other defenses for 5 seconds at 40% of its base damage. Traps are immune. Reach him first.' },
       { version: '0.17.0', icon: { building: 'townHall', level: 20 }, title: 'Village Hall perks (RV Lab, Economy tab)',
         text: 'Research the Village Hall: Command rallies the defenses near it for 10 s after every spell you cast and adds a spell slot, Treasury boosts its Bitcoin, Shakes and your storages, and Bulwark toughens it when low, with a Royal Stomp once a raid.' }
     ] },

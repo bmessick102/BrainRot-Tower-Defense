@@ -47,7 +47,7 @@ describe('effect colors (design doc table)', () => {
     const tints = Object.keys(EFFECT_COLORS).filter((k) => k !== 'vulnerable');
     expect([...EFFECT_PRIORITY].sort()).toEqual([...tints].sort());
     expect(new Set(EFFECT_PRIORITY).size).toBe(EFFECT_PRIORITY.length);
-    expect(EFFECT_PRIORITY.slice(0, 7)).toEqual(['frozen', 'stunned', 'invincible', 'hidden', 'spinning', 'shocked', 'burning']);
+    expect(EFFECT_PRIORITY.slice(0, 8)).toEqual(['frozen', 'stunned', 'dazzled', 'invincible', 'hidden', 'spinning', 'shocked', 'burning']); // (v0.17: + dazzled)
   });
 
   it('the highest effect wins', () => {

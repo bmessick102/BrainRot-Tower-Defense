@@ -22,7 +22,8 @@ const DISPLAY_HEIGHT = {
   quandale: 54, grimace: 80, // v0.8
   ballerina: 50, fruli: 38, glurbo: 80, bobrini: 52, // v0.16 (Glurbo as tall as Grimace; Fruli a small swarm bird)
   // v0.17 boss: Tropy, about as big as Da Baby Car (106 x 78 px) or a little bigger, measured by visible area.
-  tropy: 98
+  tropy: 98,
+  steve: 58, rizzler: 56 // v0.17: Steve a burly miner, Rizzler a tall kid (his idle picture is narrow)
 };
 // A dropped Neegy starts this far up (px) and floats down over its landing time.
 const DROP_HEIGHT = 95;
@@ -42,14 +43,17 @@ const FACES_LEFT = new Set([
   // other pictures face front; Bobrini faces right.
   'enemy_fruli', 'enemy_fruli_attack', 'enemy_fruli_death', 'enemy_glurbo', 'enemy_glurbo_attack', 'enemy_ballerina_attack',
   // v0.17: Da Baby Car's defeated picture faces left (Tropy's three pictures face right).
-  'enemy_babycar_death'
+  'enemy_babycar_death',
+  // v0.17: Steve walks front-left (his pickaxe swing goes right, his Level Up! pose faces front); Rizzler faces front and
+  // throws to the right.
+  'enemy_steve'
 ]);
 // Extra poses: enemy_<kind>_attack / enemy_<kind>_death in art-source/enemies/, used when present. v0.6 abilities have
 // their own: enemy_pork_call (John Pork on the phone, while he calls) and enemy_skeleton_rage (Rahhh Skeleton's shield
 // bash as he summons: it flashes BASH_FLASHES times while the bash lasts).
 const ATTACK_POSE_MS = 320;          // the attack picture shows this long after each hit
 const BASH_FLASHES = 3;
-const POSE_HEIGHT = { walk: 1, attack: 1, call: 1, rage: 1, death: 0.85 }; // share of DISPLAY_HEIGHT (lying down is lower)
+const POSE_HEIGHT = { walk: 1, attack: 1, call: 1, rage: 1, spin: 1, ability: 1, death: 0.85 }; // share of DISPLAY_HEIGHT (lying down is lower)
 // Per-kind overrides of POSE_HEIGHT: Mr. Least is tall and thin standing up but lies stretched out flat, so
 // his death picture is drawn lower to stay about as long as he is tall.
 // Ballerina Cappuccina's spin picture is mostly coffee haze around a smaller figure: drawn larger so she matches her
@@ -59,7 +63,9 @@ const POSE_HEIGHT = { walk: 1, attack: 1, call: 1, rage: 1, death: 0.85 }; // sh
 // (its smoke puff makes it taller).
 const POSE_HEIGHT_BY_KIND = {
   thief: { death: 0.68 }, ballerina: { spin: 1.2 },
-  babycar: { death: 1.25 }, tropy: { attack: 0.91, death: 0.51 }
+  babycar: { death: 1.25 }, tropy: { attack: 0.91, death: 0.51 },
+  // v0.17: Steve crouches into his swing; Rizzler winds up low to throw (both measured against the idle figure).
+  steve: { attack: 0.85, ability: 1, death: 0.8 }, rizzler: { attack: 0.84, ability: 1, death: 0.8 }
 };
 // Ballerina's Pirouette (e.spinT > 0): the picture flips this often (ms) and wobbles in scale; a light foam swirl.
 const SPIN_FLIP_MS = 70;
@@ -73,6 +79,9 @@ const UNDERGROUND_SEEN_ALPHA = 0.45; // a tunneling Skibidi Toilet seen by a F.L
 const HIDDEN_SHIMMER = 0.07;
 // Enemies of a wave that has stalled too long (see src/logic/enrage.js) are tinted this red.
 const ENRAGED_TINT = 0xff7a6a;
+// Steve's Level Up! (v0.17): a gold chevron over the head per level gained, and a gold flash as it lands.
+const LEVEL_GOLD = 0xffc83a;
+const LEVEL_FLASH_TINT = 0xffe9a0;
 const RESTLESS_TINT = 0xffc2b8; // night attackers (restless nights)
 const DASH_TRAIL_MS = 45;       // Quandale's dash leaves an afterimage this often
 // v0.17 bosses: a wider health bar.
@@ -130,7 +139,7 @@ export class EnemyView {
     this.realArt = !(placeholders && placeholders.has(key));
     const real = (k) => scene.textures.exists(k) && !(placeholders && placeholders.has(k));
     const pose = (suffix) => (real(`${key}_${suffix}`) ? `${key}_${suffix}` : null);
-    this.keys = { walk: key, attack: pose('attack'), death: pose('death'), call: pose('call'), rage: pose('rage'), spin: pose('spin') };
+    this.keys = { walk: key, attack: pose('attack'), death: pose('death'), call: pose('call'), rage: pose('rage'), spin: pose('spin'), ability: pose('ability') };
     const cfg = CONFIG.enemies[e.kind];
     this.boss = !!cfg.boss;
     // v0.17: a boss faces the way it came in (bossOnSpawn sets e.faceLeft from its side of the screen) for good.
@@ -217,6 +226,7 @@ export class EnemyView {
     }
     const spinning = e.spinT > 0 && e.alive; // Ballerina's Pirouette (v0.16)
     if (this.keys.spin && spinning) pose = 'spin';
+    if (this.keys.ability && e.abilityPoseT > 0 && e.alive) pose = 'ability'; // v0.17: Steve's Level Up!, Rizzler's Dazzle
     if (pose !== this.pose) this.setPose(pose);
     // Face the direction of travel (a boss keeps the facing it came in with).
     if (this.realArt && !this.fixedFacing && this.lastX !== null && Math.abs(s.x - this.lastX) > 0.05) {
@@ -238,6 +248,7 @@ export class EnemyView {
     this.eye.setVisible(marked);
     if (marked) this.eye.setPosition(s.x, s.y - this.lift - this.sprite.displayHeight - (e.hit ? 26 : 12) + Math.sin(time * 0.006 + this.phase) * 1.5);
     this.drawPin(e, s, depth);
+    this.drawBoosts(e, s, depth);
     this.drawVuln(e, s, depth, time);
     this.drawKnock(e, s, depth);
     if (this.flashUntil && time > this.flashUntil) this.flashUntil = 0;
@@ -246,7 +257,8 @@ export class EnemyView {
       // shows, blended at most 55% toward it (frozen 70%). With none, a stalled wave's enraged enemies glow angry red.
       const base = this.scene.ambientTint ?? 0xffffff;
       const fx = topEffect(enemyEffects(e, { netted: nettedIds(this.scene).has(e.id) }));
-      if (fx) this.sprite.setTint(effectTint(fx, { ambient: base, strength: effectStrength(fx, e, time + this.phase * 300) }));
+      if (e.levelFlashT > 0 && e.alive) this.sprite.setTint(LEVEL_FLASH_TINT); // just leveled up by Steve
+      else if (fx) this.sprite.setTint(effectTint(fx, { ambient: base, strength: effectStrength(fx, e, time + this.phase * 300) }));
       else {
         const w = this.scene.gs && this.scene.gs.wave;
         // Enraged (a stalled wave): angry red. Restless (attacking at night): a lighter red flush.
@@ -373,6 +385,23 @@ export class EnemyView {
    * Pinned by a Locklair Citadel's Ballista Bolt: a big bolt stuck through it at an angle and a ring on the ground (or
    * under a flyer's body), fading as the pin runs out.
    */
+  /** Leveled up by Steve (e.boosts): one gold chevron per level, side by side over its head (above the HP bar). */
+  drawBoosts(e, s, depth) {
+    const n = e.alive ? e.boosts || 0 : 0;
+    if (n <= 0 || e.underground) { if (this.boostGfx) this.boostGfx.setVisible(false); return; }
+    if (!this.boostGfx) this.boostGfx = this.scene.add.graphics();
+    const g = this.boostGfx.setVisible(true).setDepth(5002).setAlpha(this.alpha);
+    g.clear();
+    const marked = (e.markBonus || 0) > 0; // the F.L.O.C.K eye takes that spot: go above it
+    const y = s.y - this.lift - this.sprite.displayHeight - (e.hit ? 24 : 8) - (marked ? 16 : 0), w = 6, gap = 9;
+    for (let i = 0; i < n; i++) {
+      const x = s.x + (i - (n - 1) / 2) * gap;
+      const pts = [{ x: x - w, y: y + 3 }, { x, y: y - 3 }, { x: x + w, y: y + 3 }];
+      g.lineStyle(5, 0x3a2408, 0.9).strokePoints(pts);
+      g.lineStyle(3, LEVEL_GOLD, 1).strokePoints(pts);
+    }
+  }
+
   drawPin(e, s, depth) {
     const on = e.pinT > 0 && e.alive;
     if (!on) { if (this.pinGfx) this.pinGfx.setVisible(false); return; }
@@ -421,6 +450,7 @@ export class EnemyView {
     if (this.vulnGfx) this.vulnGfx.destroy();
     if (this.knockGfx) this.knockGfx.destroy();
     if (this.pinGfx) this.pinGfx.destroy();
+    if (this.boostGfx) this.boostGfx.destroy();
     if (this.swirl) this.swirl.destroy();
     this.sprite.destroy();
     if (this.shadow) this.shadow.destroy();

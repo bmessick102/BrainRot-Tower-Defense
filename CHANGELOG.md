@@ -5,7 +5,8 @@ The version shows in the bottom-left corner of every screen (`package.json` `ver
 ## 0.17.0
 
 The late game (Fixes and Features 8): the Final Siege at wave 150, Endless with checkpoints, village-wide Overdrive,
-Siege trophies and Overdrive Power online, and a new boss (Tropy, a flying cat lobster). Also a minimum
+Siege trophies and Overdrive Power online, a new boss (Tropy, a flying cat lobster) and two support enemies
+(Steve and the Rizzler). Also a minimum
 spawn rate for waves from few entrances. **Save version 12** (`migrateV11`, runs on load: adds `finaleBeaten: false`,
 `endless: { start: 0, checkpoint: 0, best: 0 }`, `overdrive: {}`; all progress kept). **Database:** run
 `supabase/migration-2026-12-09-late-game.sql` (also in `supabase/schema.sql`); the game works before it runs (no
@@ -13,6 +14,29 @@ trophy or Power column until then).
 
 ### New Features
 
+- **Steve** (`steve`, "Level-Up Support", art `enemy_steve` / `_attack` / `_ability` / `_death`, sound
+  `sfx_steve_level_up`; [src/logic/levelUp.js](src/logic/levelUp.js)): from wave 42. Ground melee, 320 HP, speed 0.8,
+  18 per 1.2 s, Space 3, bounty 15 (1.5 Shakes per kill). **Level Up** (`levelUp`): every 8 s (first 3-5 s after
+  spawning) every living non-boss enemy within 3 tiles, himself too, gains a level (`e.boosts`, max 3): maxHp x (1 +
+  0.2 per level) of its pre-level health, healed by what that adds; damage +15% and speed +5% per level through
+  `enrageFactor` (enrage.js), so every attack and movement path gets them. `enemyLevel` adds `e.boosts` to the health
+  bar badge; EnemyView draws a gold chevron per level over the head, a gold flash (`levelFlashT`) and his
+  `_ability` pose (`abilityPoseT`, 0.9 s); GameScene `enemyLevelUp`: two gold rings, "LEVEL UP!", the shout.
+- **Rizzler** (`rizzler`, "Dazzle Support", art `enemy_rizzler` / `_attack` / `_ability` / `_death`, projectile
+  `proj_cookie`, sounds `sfx_rizzler_cookie` and `sfx_rizzler_dazzle`; [src/logic/dazzle.js](src/logic/dazzle.js)): from
+  wave 45. Ranged (5.5 tiles), 280 HP, speed 0.9, 25 per 1.6 s, Space 3, bounty 15, prefers defenses; cookies via
+  `shot: 'cookie'` (`fireEnemyProjectile` now takes the enemy's `shot` kind, `CONFIG.projectiles.cookie`). **Dazzle**
+  (`dazzle`): after 9 s of attacking (first 3-5 s) the defense he's hitting gets `b.dazzleT` 5 s (a non-defense target:
+  the timer waits; traps never). A dazzled defense stops defending everywhere a stun stops it (combat.js
+  `stepDefenses`, beams.js, flockZap.js, skyNet.js, wizardWall.js) and instead shoots the nearest other standing
+  defense in its range with its **base attack only** (Brady): level damage at the type's `fireInterval` (a merged
+  defense keeps its merge; a beam: dps every 1 s) x `damageMult` 0.4; no perks, auras, spells or buffs. New effect
+  color `dazzled` hot pink `0xff3fa4` (priority after Stunned), floating hearts (`BuildingView.drawDazzle`), pink
+  tracers (`dazzleShot`). Cleared at every wave's end. Both are supports (107 and 93 HP per Space; Bobrini 130), in
+  `headlinerCap.kinds`, on How to Play's Ground tab with Brady's ability icons (`ui_enemy_ability_steve`,
+  `ui_enemy_ability_rizzler`; prompts in docs/design/v0.17.0-icon-prompts.md). Debuts 42 / 45: anywhere in waves 34-39 Steve's
+  Space rounding pushed wave stage 9 past its 5% capacity band (tests/waves.test.js). Siege sims unchanged in outcome
+  (docs/BALANCE_LOG.md).
 - **The Final Siege** (`src/logic/finale.js`, `CONFIG.rules.finale`): wave 150 (`finale.wave`) replaces
   `bossesForWave` with `finale.bosses`: every enemy in How to Play's Bosses tab, 2 each (Brady): Da Baby Car,
   Tropy, Grimace Golem, Glurbo Fruttodrillo, Brr Brr Patapim and Lirili Larila (224 Space; a kind the game doesn't

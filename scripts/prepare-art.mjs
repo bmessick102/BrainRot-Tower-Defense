@@ -105,7 +105,7 @@ const TARGETS = [
   { match: /^deco_(tree|grove)$/, width: 256, trim: true, needsAlpha: true },
   { match: /^deco_fireflies$/, width: 256, trim: false, needsAlpha: true },
   { match: /^deco_/, width: 128, trim: true, needsAlpha: true },
-  { match: /^proj_(slinger|bomb)$/, width: 48, trim: true, needsAlpha: true },
+  { match: /^proj_(slinger|bomb|cookie)$/, width: 48, trim: true, needsAlpha: true }, // (v0.17: the Rizzler's cookie)
   { match: /^proj_cannon$/, width: 48, trim: true, needsAlpha: true },
   { match: /^proj_mortar$/, width: 64, trim: true, needsAlpha: true },
   // KSI Tower's bottle (tall: fit by its longer side) and La Vaca Saturno's boulder.

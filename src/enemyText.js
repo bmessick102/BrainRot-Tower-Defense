@@ -32,6 +32,9 @@ export const ENEMY_DESCRIPTIONS = {
   fruli: 'A small flyer that comes in packs of four to six and bites the nearest building. Weak alone; defenses that hit many flyers at once wipe out a pack.',
   glurbo: 'A huge, slow crocodile that hits anything in front of it, walls included, for massive damage. Stall it with walls and burn it down from range.',
   bobrini: 'A capybara in a coconut. Each time it attacks it splashes coconut water that heals every enemy around it, itself too. Take it out first.',
+  // v0.17
+  steve: 'A burly miner who swings a heavy pickaxe. Every few seconds he levels up every enemy around him, himself too: more health, harder hits and faster feet. Take him out before his crowd stacks up.',
+  rizzler: 'Stays back and throws cookies at your defenses. Every few seconds he dazzles the one he is hitting: it glows pink and shoots your other defenses for a while, for less damage. Take him out fast and keep defenses spread out.',
   // v0.17 boss
   tropy: 'A flying cat lobster and a raid boss. It flies straight at your Village Hall over everything and bombs it. Shot down, it crashes and drops an army where it falls, so bring it down outside your walls.'
 };
@@ -42,14 +45,14 @@ export const ENEMY_CATEGORIES = [
   { key: 'ground', label: 'Ground', kinds: ['grunt', 'slinger', 'shark', 'thief', 'ballerina', 'bicus', 'frigo', 'quandale'] },
   { key: 'air', label: 'Air', kinds: ['bomber', 'fruli', 'balloon', 'vaca', 'bombo'] },
   { key: 'tanks', label: 'Tanks & Bosses', kinds: ['tank', 'lirili', 'patapim', 'grimace', 'glurbo', 'babycar', 'tropy'] },
-  { key: 'special', label: 'Special', kinds: ['breaker', 'toilet', 'pork', 'skeleton', 'bobrini', 'yahu'] },
+  { key: 'special', label: 'Special', kinds: ['breaker', 'toilet', 'pork', 'skeleton', 'bobrini', 'steve', 'yahu', 'rizzler'] },
   // v0.7: the troops other enemies bring with them (never in a wave's queue).
   { key: 'summoned', label: 'Summoned', kinds: ['neegy', 'bones', 'chimp'] }
 ];
 export const ENEMY_ORDER = ENEMY_CATEGORIES.flatMap((c) => c.kinds);
 
 // ---------- Special abilities (v0.15.8, How to Play) ----------
-// The 16 enemies with a special ability: its name, its icon (ui_enemy_ability_<kind>, art-source/ui/, installed in
+// The enemies with a special ability (16 in v0.15.8): its name, its icon (ui_enemy_ability_<kind>, art-source/ui/, installed in
 // v0.15.9; if one is ever missing the page shows the enemy's own picture in the same gold box) and one line on what it does. The
 // numbers come from CONFIG.enemies, so the text always says what the game does. The 8 plain troops have none.
 const E = (kind) => CONFIG.enemies[kind];
@@ -75,6 +78,9 @@ export const ENEMY_ABILITIES = {
   // v0.16
   ballerina: { name: 'Pirouette', text: (c) => `Every ${c.pirouette.every} s she spins for ${c.pirouette.seconds} s: single-target shots miss her; splash still hits.` },
   bobrini: { name: 'Coconut Water', text: (c) => `Each attack heals all enemies within ${c.heal.radius} tiles, itself too, ${Math.round(c.heal.pct * 100)}% of max health.` },
+  // v0.17
+  steve: { name: 'Level Up', text: (c) => `Every ${c.levelUp.every} s, enemies in ${c.levelUp.radius} tiles: +${Math.round(c.levelUp.hpPer * 100)}% health, +${Math.round(c.levelUp.damagePer * 100)}% damage, +${Math.round(c.levelUp.speedPer * 100)}% speed (${c.levelUp.maxLevel}x max).` },
+  rizzler: { name: 'Dazzle', text: (c) => `Every ${c.dazzle.every} s, his target shoots your other defenses for ${c.dazzle.seconds} s at ${Math.round(c.dazzle.damageMult * 100)}% damage.` },
   // v0.17 boss
   tropy: { name: 'Crash Landing', text: (c) => `Shot down, it crashes for ${c.crash.damage} within ${c.crash.radius} tiles and drops ${c.deathSpawn.base}+ troops.` }
 };

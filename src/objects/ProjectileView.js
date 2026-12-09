@@ -9,7 +9,7 @@ import { attachFireballFx, attachRocketFx, attachFrostFx } from './Effects.js';
 
 // On-screen width in pixels for each projectile kind.
 const DISPLAY_WIDTH = {
-  cannon: 14, archer: 34, mortar: 34, wizard: 34, firework: 28, catapult: 16, spear: 52, slinger: 18, bomb: 18, pellet: 8, boulder: 26, bomblet: 18,
+  cannon: 14, archer: 34, mortar: 34, wizard: 34, firework: 28, catapult: 16, spear: 52, slinger: 18, cookie: 20, bomb: 18, pellet: 8, boulder: 26, bomblet: 18,
   ksi: 11, ksiBounce: 9, vaca: 24, missile: 30,
   multiball: 9 // a MultiTurret's small cannonball (v0.16)
 };
@@ -42,7 +42,7 @@ const SHURIKEN_SPIN = 0.35; // radians per frame the Slinger's shuriken turns in
 // The bomb picture's nose points left (180°): turn it so the nose leads the way down.
 const BOMB_NOSE_ANGLE = Math.PI;
 // Flight height in pixels for straight shots.
-const SHOT_HEIGHT = { cannon: 30, archer: 40, wizard: 44, firework: 52, slinger: 14, ksi: 44, multiball: 30 };
+const SHOT_HEIGHT = { cannon: 30, archer: 40, wizard: 44, firework: 52, slinger: 14, cookie: 18, ksi: 44, multiball: 30 };
 // Homing shots that still arc a little on the way (the KSI Tower's bottle is thrown, not shot).
 const HOMING_ARC = { ksi: 36 };
 // Big Yahu's missile drops from this high above the spot it lands on (px).
@@ -173,7 +173,7 @@ export class ProjectileView {
         ? Math.atan2(y - this.last.y, x - this.last.x) : this.last ? null : Math.PI / 2;
       if (dir !== null) this.image.setRotation(dir - BOMB_NOSE_ANGLE);
     }
-    if (p.kind === 'slinger') this.image.rotation += SHURIKEN_SPIN;
+    if (p.kind === 'slinger' || p.kind === 'cookie') this.image.rotation += SHURIKEN_SPIN;
     if (LOBBED[p.kind] || p.kind === 'ksi') this.image.rotation += this.barrel ? BARREL_SPIN : p.kind === 'catapult' || p.kind === 'ksi' || p.kind === 'ksiBounce' ? 0.18 : 0.12;
     // A bouncing boulder leaves from the ground again at each hop.
     if (p.kind === 'vaca' && p.fromBlast && !this.bouncing) { this.bouncing = true; this.launchOff = { x: 0, y: -6 }; }

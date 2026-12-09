@@ -21,6 +21,10 @@
 //   Ballerina Cappuccina (ballerina) - v0.16 Pirouette: spins every pirouette.every s for pirouette.seconds (e.spinT);
 //                              single-target hits miss her meanwhile (combat.js dodges) (stepPirouette).
 //   Bobrini Cocosini (bobrini) - v0.16 Coconut Water: each attack heals every enemy within heal.radius (coconutWater).
+//   Steve (steve)            - v0.17 Level Up!: every levelUp.every s raises every non-boss enemy within levelUp.radius
+//                              a level, up to levelUp.maxLevel (more health, damage and speed) (levelUp.js).
+//   Rizzler (rizzler)        - v0.17 Dazzle: every dazzle.every s of attacking, the defense he throws cookies at
+//                              shoots its own side's defenses for dazzle.seconds at dazzle.damageMult damage (dazzle.js).
 // stepEnemyAbility runs inside stepEnemy (enemies.js); stepSpecialEnemies once per step (simulate.js).
 import { CONFIG } from '../config.js';
 import { footprintCenter, distanceToFootprint, fpW, fpH } from './grid.js';

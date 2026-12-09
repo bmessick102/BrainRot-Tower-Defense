@@ -62,6 +62,7 @@ export const PROJECTILE_KEYS = {
   catapult: 'proj_catapult',
   spear: 'proj_spear',
   slinger: 'proj_slinger',
+  cookie: 'proj_cookie',    // v0.17: the Rizzler's cookie
   bomb: 'proj_bomb',
   ksi: 'proj_ksi',          // the KSI Tower's bottle
   ksiBounce: 'proj_ksi',    // ...bouncing on (KSI Avalanche)
@@ -171,6 +172,9 @@ export const SFX = {
   patapimQuake: 'sfx_patapim_quake',      // the earthquake (Lirili Larila since v0.7; Brr Brr Patapim before): a clip per quake
   bicusArmorBreak: 'sfx_bicus_armor_break', // Bri Bri Bicus Dicus's armor breaking (v0.7)
   quandaleDash: 'sfx_quandale_dash',        // Quandale Dingle starts a dash (v0.8)
+  steveLevelUp: 'sfx_steve_level_up',      // v0.17: Steve levels up the crowd around him
+  rizzlerCookie: 'sfx_rizzler_cookie',     // v0.17: the Rizzler throws a cookie (at most 2 at once)
+  rizzlerDazzle: 'sfx_rizzler_dazzle',     // v0.17: the Rizzler dazzles a defense
   ballerinaSpin: 'sfx_ballerina_spin',      // Ballerina Cappuccina starts a Pirouette (v0.16; at most 2 at once)
   quandaleVoice: 'sfx_quandale_voice',      // ...and his random line
   // v0.17 boss. Until Brady's real file exists it plays a stand-in (SFX_STAND_IN); dropping
@@ -221,7 +225,8 @@ export const ENEMY_ATTACK_SFX = {
   patapim: SFX.enemyHitBig,
   quandale: SFX.enemyHitSmall, // v0.8
   grimace: SFX.enemyHitBig,
-  glurbo: SFX.enemyHitBig // v0.16 (Fruli Frula is silent)
+  glurbo: SFX.enemyHitBig, // v0.16 (Fruli Frula is silent)
+  steve: SFX.enemyHitBig // v0.17: his pickaxe (Rizzler's cookie sound plays as he throws: GameScene 'projectileFired')
 };
 
 /** Enemies that say their line now and then while they're on the map (see GameScene.enemyChatter). */

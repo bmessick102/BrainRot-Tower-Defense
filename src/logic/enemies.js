@@ -13,6 +13,8 @@ import { enrageFactor } from './enrage.js';
 import { walkToward, moveToward } from './motion.js';
 import { stepEnemyAbility, breatheFire, stepPirouette, coconutWater } from './specialEnemies.js';
 import { bossOnSpawn, stepBoss, bossDeaths, groundSpot } from './bosses.js'; // v0.17 bosses
+import { stepLevelUp, stepLevelFlash } from './levelUp.js';   // v0.17: Steve
+import { stepDazzleAbility } from './dazzle.js';             // v0.17: the Rizzler
 
 /** The stage wave number n fights (1 .. rules.waveStages.length, v0.9.5): its base wave, themes and most entrances. */
 export function waveStage(n) {
@@ -51,7 +53,7 @@ export function hallWaveGrowth(from, to, which = 'count') {
 // Re-exported: they live in combat.js so a Wall Breaker can blow up from any death (being shot included).
 export { matchesTypes, enemyDamageVs, explode };
 
-export const ENEMY_KINDS = ['grunt', 'slinger', 'bomber', 'tank', 'shark', 'thief', 'breaker', 'balloon', 'neegy', 'babycar', 'tropy', 'toilet', 'pork', 'skeleton', 'bones', 'vaca', 'yahu', 'patapim', 'lirili', 'chimp', 'bicus', 'frigo', 'bombo', 'quandale', 'grimace', 'ballerina', 'fruli', 'glurbo', 'bobrini'];
+export const ENEMY_KINDS = ['grunt', 'slinger', 'bomber', 'tank', 'shark', 'thief', 'breaker', 'balloon', 'neegy', 'babycar', 'tropy', 'toilet', 'pork', 'skeleton', 'bones', 'vaca', 'yahu', 'patapim', 'lirili', 'chimp', 'bicus', 'frigo', 'bombo', 'quandale', 'grimace', 'ballerina', 'fruli', 'glurbo', 'bobrini', 'steve', 'rizzler'];
 // A Neegy dropped by a balloon floats down for this long (no moving or attacking) before it lands.
 export const LANDING_SECONDS = 0.7;
 
@@ -107,7 +109,8 @@ export function isAirKind(kind) {
  */
 export function enemyLevel(e) {
   const base = enemyConfig(e.kind).hp;
-  return Math.max(1, Math.round((e.maxHp || base) / base));
+  // v0.17: Steve's levels (e.boosts) add on top of the level its spawn health gave it (kept in baseMaxHp).
+  return Math.max(1, Math.round((e.baseMaxHp || e.maxHp || base) / base)) + (e.boosts || 0);
 }
 
 export function createEnemy(state, kind, spawnX, spawnY, hpMultiplier = 1) {
@@ -344,6 +347,9 @@ function stepEnemyBody(state, e, dt, nav) {
   const cfg = enemyConfig(e.kind);
   e.cooldown = Math.max(0, e.cooldown - dt);
   if (cfg.pirouette) stepPirouette(state, e, cfg, dt); // Ballerina Cappuccina spins whatever else she's doing (v0.16)
+  if (cfg.levelUp) stepLevelUp(state, e, cfg, dt);     // v0.17: Steve levels up the crowd around him
+  if (cfg.dazzle) stepDazzleAbility(state, e, cfg, dt); // v0.17: the Rizzler dazzles the defense he's throwing at
+  stepLevelFlash(e, dt);
   if (e.healFlashT > 0) e.healFlashT = Math.max(0, e.healFlashT - dt); // healed by Coconut Water: the glow fades
   if (e.pinT > 0) e.pinT = Math.max(0, e.pinT - dt); // pinned by a Ballista Bolt: drawn while it lasts (the hold is e.held)
   // Slowed (a Catapult pool): stepPools refreshes slowTimer while the enemy stands in one.

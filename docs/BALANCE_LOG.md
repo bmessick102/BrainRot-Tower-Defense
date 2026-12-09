@@ -26,6 +26,23 @@ Brief's starting values, all kept. Boss hits don't grow with the wave (like Da B
 | --- | --- | --- | --- | --- | --- | --- |
 | Tropy (`tropy`, air; built as the Brainrot Blimp) | 7,000 (71,890 at wave 60) | 0.35 | 35 | 200 | wave 60 | Bombs the hall 250 / 2.5 s; crash 500 within 2 tiles, then Da Baby Car's army (6, +1 per 5 waves past 10, up to 24) |
 
+### Enemies: two supports
+
+| Enemy (key) | Layer | HP | Speed | Damage / interval | Space | Debut | `baseCount` | Bounty | Shakes per kill | Ability |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Steve (`steve`) | ground | 320 | 0.8 | 18 / 1.2 s (melee) | 3 | 42 | 1 | 15 | 1.5 | Level Up: every 8 s, non-boss enemies within 3 tiles (himself too) +1 level, max 3; per level +20% HP (healed), +15% damage, +5% speed |
+| Rizzler (`rizzler`) | ranged (5.5) | 280 | 0.9 | 25 / 1.6 s | 3 | 45 | 1 | 15 | 1.5 | Dazzle: after 9 s attacking, his defense target shoots other defenses for 5 s with its base attack x 0.4 |
+
+Why: Brady asked for supports, not tanks. First draft Steve 1,000 HP / Space 6 and Rizzler 520 / 5 read as tanks
+(167 HP per Space, beside the Tank's 180) and, as Boss Wave headliners, pushed wave 40's DPS to +31% of v0.15. Now
+107 and 93 HP per Space, under Bobrini's 130 (the other support): their worth is the ability, and a defense that
+picks them out removes it. Dazzled shots use base attacks only (Brady): perks never make a tower a worse traitor.
+Debuts: wave 42 and 45; at 37 (any of 34-39, wave stage 9) Steve's Space rounding took the stage 5.1% over its
+capacity (the band is 5%). Wave strength stays within 10% of v0.15 at waves 5-60 (tests/v016enemies.test.js).
+Sims after (live, seeds 7 / 14 / 4): wave 100 cleared on all three with 0 buildings lost, played and hands-off; wave
+150 played cleared 1 / 4 / 8 entrances (4 / 2 / 2 buildings lost), hands-off cleared 1 and 4 (4 and 12 lost) and
+fell on 8 (42 lost): the same outcomes as before them.
+
 ### Waves
 
 | What | Old | New | Reason |

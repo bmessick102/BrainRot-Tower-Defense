@@ -30,7 +30,7 @@ import { WallView, placeWallTile } from '../objects/WallView.js';
 import { ProjectileView } from '../objects/ProjectileView.js';
 import { PoolView, POOL_COLOR } from '../objects/PoolView.js';
 import { BossFx } from '../objects/BossFx.js';
-import { effectCss } from '../effectColors.js';
+import { effectCss, EFFECT_COLORS } from '../effectColors.js';
 import { RangeCircle } from '../objects/RangeCircle.js';
 import { DayNight } from '../objects/DayNight.js';
 import { GridOverlay } from '../objects/GridOverlay.js';
@@ -2068,6 +2068,37 @@ export class GameScene extends Phaser.Scene {
       floatText(this, t.x, t.y - 30, 'Stunned!', '#ffe14a', 15);
       v.pop();
     });
+    // v0.17 Steve's Level Up!: a gold ring over his area, his shout, and "LEVEL UP!" over him (each enemy it raised
+    // flashes gold and gets a chevron in EnemyView).
+    on('enemyLevelUp', (d) => {
+      const s = enemyPos(d), v = this.views.enemies.get(d.id);
+      splashRing(this, s.x, s.y - 2, d.radius, 0xffc83a, { duration: 520, depth: 2710 });
+      splashRing(this, s.x, s.y - 2, d.radius * 0.55, 0xffe9a0, { duration: 420, depth: 2710 });
+      if (d.ids.length) floatText(this, s.x, s.y - (v ? v.sprite.displayHeight : 50) - 16, 'LEVEL UP!', '#ffc83a', 16);
+      playSfxCapped(this, SFX.steveLevelUp, 2, { volume: 0.8 });
+    });
+    // v0.17 the Rizzler's Dazzle: a pink burst on the defense he dazzled and his charm sound (its hearts and pink tint
+    // stay while it lasts: BuildingView.drawDazzle).
+    on('buildingDazzled', (d) => {
+      const v = this.views.buildings.get(d.id);
+      if (!v) return;
+      const t = v.topCenter();
+      splashRing(this, t.x, t.y + 24, 0.7, EFFECT_COLORS.dazzled, { duration: 420, depth: 2710 });
+      floatText(this, t.x, t.y - 30, 'Dazzled!', effectCss('dazzled'), 15);
+      v.pop();
+      playSfxCapped(this, SFX.rizzlerDazzle, 2, { volume: 0.8 });
+    });
+    // A dazzled defense shoots another defense: a pink tracer from it to its target and a small pink puff there.
+    on('dazzleShot', (d) => {
+      const a = this.views.buildings.get(d.fromId), b = this.views.buildings.get(d.toId);
+      if (!a || !b) return;
+      const p = a.topCenter(), q = b.topCenter(), y0 = p.y + 22, y1 = q.y + 26;
+      const g = this.add.graphics().setDepth(2712);
+      g.lineStyle(5, EFFECT_COLORS.dazzled, 0.35).lineBetween(p.x, y0, q.x, y1);
+      g.lineStyle(2, 0xffd6ec, 1).lineBetween(p.x, y0, q.x, y1);
+      g.fillStyle(EFFECT_COLORS.dazzled, 0.8).fillCircle(q.x, y1, 6);
+      this.tweens.add({ targets: g, alpha: 0, duration: 260, ease: 'Quad.easeIn', onComplete: () => g.destroy() });
+    });
     // KSI Tower Fully Frozen: an enemy freezes solid.
     on('enemyFrozen', (d) => { const s = enemyPos(d); splashRing(this, s.x, s.y - 4, 0.45, 0xffffff, { duration: 360, depth: 2710 }); playSfxCapped(this, SFX.enemyFrozen, 2); });
     // Melee hits: a horde swinging at once would be a wall of noise, so only a few overlap.
@@ -2089,6 +2120,7 @@ export class GameScene extends Phaser.Scene {
       this.tweens.add({ targets: puff, scale: 0.55, alpha: 0, duration: 360, ease: 'Cubic.easeOut', onComplete: () => puff.destroy() });
     });
     on('projectileFired', (d) => {
+      if (d.kind === 'cookie') { playSfxCapped(this, SFX.rizzlerCookie, 2, { volume: 0.7 }); return; } // v0.17: the Rizzler throws
       // A MultiTurret ball (0.15 s apart, less at 2x/4x): a clip, so playSfx's same-sound gap doesn't swallow balls.
       if (d.kind === 'multiball') playSfxClip(this, SFX.multiTurretFire, { minGapMs: 0, maxAtOnce: 4 });
       else playSfx(this, d.kind === 'spear' ? SFX.spearFire[Math.floor(Math.random() * SFX.spearFire.length)] : FIRE_SFX[d.kind]);

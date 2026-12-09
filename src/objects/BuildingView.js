@@ -529,6 +529,7 @@ export class BuildingView {
     if (b.type === 'bell') this.drawBellIcons(b, front.x, top, time);
     if (this.silencedGfx) this.drawSilenced(b, front.x, top - 36, time);
     if (b.stunT > 0 || this.stunGfx) this.drawStun(b, front.x, top + 24, time);
+    if (b.dazzleT > 0 || this.dazzleGfx) this.drawDazzle(b, front.x, top + 24, time);
 
     if (this.coin) {
       const shake = b.type === 'shakeCollector';
@@ -890,6 +891,33 @@ export class BuildingView {
   }
 
   /**
+   * Dazzled by the Rizzler (v0.17): three pink hearts bobbing up over the building while it shoots its own side (its
+   * picture takes the Dazzled pink from src/effectColors.js), fading as the dazzle runs out.
+   */
+  drawDazzle(b, x, y, time) {
+    const on = b.dazzleT > 0 && !b.destroyed;
+    if (!this.dazzleGfx) {
+      if (!on) return;
+      this.dazzleGfx = this.scene.add.graphics().setDepth(OVERLAY_DEPTH + 1);
+    }
+    const g = this.dazzleGfx;
+    g.setVisible(on);
+    if (!on) return;
+    g.clear().setAlpha(Math.min(1, b.dazzleT / 0.4));
+    const rx = Math.max(20, this.sprite.displayWidth * 0.2);
+    for (let i = 0; i < 3; i++) {
+      const rise = (time * 0.0007 + i / 3) % 1; // each heart floats up and fades, then starts again
+      const hx = x + (i - 1) * rx * 0.8 + Math.sin(time * 0.004 + i * 2) * 4, hy = y - 12 - rise * 34, r = 7;
+      const a = rise < 0.2 ? rise / 0.2 : 1 - (rise - 0.2) / 0.8;
+      g.fillStyle(0x5a0a32, 0.5 * a).fillCircle(hx - r * 0.55, hy + 1, r * 0.75).fillCircle(hx + r * 0.55, hy + 1, r * 0.75)
+        .fillTriangle(hx - r * 1.25, hy + 1.5, hx + r * 1.25, hy + 1.5, hx, hy + r * 1.6 + 1);
+      g.fillStyle(EFFECT_COLORS.dazzled, a).fillCircle(hx - r * 0.55, hy, r * 0.7).fillCircle(hx + r * 0.55, hy, r * 0.7)
+        .fillTriangle(hx - r * 1.2, hy + 0.5, hx + r * 1.2, hy + 0.5, hx, hy + r * 1.5);
+      g.fillStyle(0xffffff, 0.7 * a).fillCircle(hx - r * 0.6, hy - r * 0.25, 1.8);
+    }
+  }
+
+  /**
    * Arcane Aegis (invincible, v0.16.0): white flashes over the picture, a white copy of the sprite fading in and out
    * (at most 55% toward white, so the building stays recognizable), about every 0.7 s while the aura protects it.
    */
@@ -1022,6 +1050,7 @@ export class BuildingView {
     if (this.researchIcon) this.researchIcon.destroy();
     if (this.silencedGfx) this.silencedGfx.destroy();
     if (this.stunGfx) this.stunGfx.destroy();
+    if (this.dazzleGfx) this.dazzleGfx.destroy();
     if (this.mergeGlow) this.mergeGlow.destroy();
     if (this.odGlow) { this.odGlow.destroy(); this.odTag.destroy(); }
     if (this.spinGlow) { this.spinGlow.destroy(); this.spinHaze.destroy(); }

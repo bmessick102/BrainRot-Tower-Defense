@@ -7,8 +7,8 @@ Compiled by Brady Messick (creator: concept, design and every item on this list)
 | | |
 | --- | --- |
 | **Released in** | v0.17.0 (December 9, 2026) |
-| **Items** | 23 |
-| **Status** | 16 completed, 4 completed with changes, 3 cancelled |
+| **Items** | 25 |
+| **Status** | 18 completed, 4 completed with changes, 3 cancelled |
 
 **Continues List 7.** Every item shipped together as one minor release, v0.17.0: the late game and new bosses. Claude
 Code built the bosses and led the release; Codex built the late game (the Final Siege, Endless, Overdrive and the online
@@ -44,6 +44,8 @@ docs/design/v0.17.0-design-lategame.md; the balance numbers, old and new, are in
 | 21 | Village Hall perks | Feature | Completed | 0.17.0 | Dec 9, 2026 |
 | 22 | Every boss in the Final Siege | Change | Completed | 0.17.0 | Dec 9, 2026 |
 | 23 | Ranged tab folded into Ground | Change | Completed | 0.17.0 | Dec 9, 2026 |
+| 24 | New support enemy: Steve | Feature | Completed | 0.17.0 | Dec 9, 2026 |
+| 25 | New support enemy: Rizzler | Feature | Completed | 0.17.0 | Dec 9, 2026 |
 
 ## Items
 
@@ -296,3 +298,34 @@ the 3x army stays.
 **Outcome.** How to Play's enemy tabs are now Ground, Air, Bosses and Spawned. Cappuccino Assasino and Big Yahu walk
 in like other ground enemies, so they moved to Ground (now 15 enemies); their pages still show the purple Ranged tag
 and their attack range. Checked on a desktop and a phone-sized touch screen.
+
+### 24. New support enemy: Steve
+**Type:** Feature · **Status:** Completed · **Version:** 0.17.0 · **Date:** December 9, 2026
+
+**Request.** Brady drew a new enemy, Steve: a normal melee troop whose ability raises the level of every enemy around
+him, so their stats go up. Give him his own niche and add him to How to Play.
+
+**Outcome.** Steve, a bearded miner with a pickaxe, joins the waves from wave 42. Every 8 seconds he shouts and every
+enemy within 3 tiles, himself too, gains a level, up to 3: 20% more health (and healed by that much), 15% more damage
+and 5% more speed per level. Bosses never level up. Each level shows as a gold chevron over the enemy and one more on
+its health bar's level number, with a gold flash, two gold rings, "LEVEL UP!" and his shout pose and sound. Brady
+asked for a support, not a tank: he has 320 health for 3 Space (Bobrini, the other support, has 650 for 5), so his
+worth is his shout and a defense that picks him out of the crowd removes it. His first wave moved from 37 to 42 so the
+waves keep their size. He is on How to Play's Ground tab with his ability and Brady's icon for it (a gold chevron on a
+pickaxe). Checked on a desktop and a phone-sized touch screen.
+
+### 25. New support enemy: Rizzler
+**Type:** Feature · **Status:** Completed · **Version:** 0.17.0 · **Date:** December 9, 2026
+
+**Request.** Brady drew a second new enemy, the Rizzler: a ranged enemy who throws cookies at buildings. Every so often
+he dazzles the defense he is attacking; it shows a color the player can see and attacks the village's other defenses
+for reduced damage. Give him his own niche and add him to How to Play.
+
+**Outcome.** The Rizzler joins from wave 45. He stays back 5.5 tiles, goes for defenses first and throws spinning
+cookies. After 9 seconds of attacking, the defense he is hitting is dazzled for 5 seconds: it turns hot pink with
+floating hearts, stops defending and shoots the nearest of the village's other defenses with pink shots at 40% of its
+damage. Brady chose base attacks only: the dazzled shot is the building's level damage at its normal fire rate, with
+no perks, so upgrading a defense never makes it a worse traitor. Traps are never dazzled, and every wave starts clear.
+Like Steve he is a support (280 health for 3 Space). No dazzle icon was needed: the effect is drawn by the game. His
+ability icon, a cookie with a pink heart, is Brady's. Checked on a desktop and a
+phone-sized touch screen.

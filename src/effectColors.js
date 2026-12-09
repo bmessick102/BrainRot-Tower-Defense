@@ -26,7 +26,8 @@ export const EFFECT_COLORS = {
   spinning: 0xf5e6c8,   // Ballerina Cappuccina's Pirouette: cream foam
   poison: 0xa6e22e,     // Locklair Venom: toxic lime (kept apart from heal green)
   vulnerable: 0xff4d6d, // Hex, Spotlight, Tenderizer, net / freeze vulnerability: a crimson outline, not a tint
-  hacked: 0xc58cff      // F.L.O.C.K Override: keeps its violet
+  hacked: 0xc58cff,     // F.L.O.C.K Override: keeps its violet
+  dazzled: 0xff3fa4     // v0.17: dazzled by the Rizzler: hot pink with hearts (a defense shooting its own side)
 };
 
 /** Other effects found in the code, mapped to the nearest color above. */
@@ -52,12 +53,13 @@ export const EFFECT_ALIASES = {
   pin: 'pinned',
   stun: 'stunned',
   spin: 'spinning',
-  aegis: 'invincible'
+  aegis: 'invincible',
+  dazzle: 'dazzled'
 };
 
 /** A unit with several effects shows the first of these it has (the outline-only vulnerable mark is drawn apart). */
 export const EFFECT_PRIORITY = [
-  'frozen', 'stunned', 'invincible', 'hidden', 'spinning', 'shocked', 'burning',
+  'frozen', 'stunned', 'dazzled', 'invincible', 'hidden', 'spinning', 'shocked', 'burning',
   // the rest: short flashes first, then holds, then lasting states, then buffs
   'knockback', 'heal', 'netted', 'pinned', 'hacked', 'goo', 'poison', 'oiled', 'chilled', 'silenced', 'rage', 'haste'
 ];
@@ -157,6 +159,7 @@ export function buildingEffects(b, { defense = true, damaged = true } = {}) {
   if (!b || b.destroyed) return [];
   const out = [];
   if (b.stunT > 0) out.push('stunned');
+  if (b.dazzleT > 0) out.push('dazzled');
   if (b._mageAegis) out.push('invincible');
   if (b.spellInvisT > 0) out.push('hidden');
   if ((b.spellHealT > 0 || b._auraHealT > 0) && damaged) out.push('heal');
