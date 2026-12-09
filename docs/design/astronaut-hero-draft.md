@@ -1,7 +1,7 @@
-# Astronaut hero: draft spec
+# Captain Case-O (astronaut hero): draft spec
 
-**Status:** idea stage (December 9, 2026). Not scheduled; planned after v0.17 ships. The name is still to come from
-Brady ("the astronaut" below). The numbers are starting points to check by simulation before any build, as was done
+**Status:** idea stage (December 9, 2026). Not scheduled; planned after v0.17 ships. Name (Brady): **Captain
+Case-O** (suggested key `caseo`: `CONFIG.caseoAltar`, art `hero_caseo*`, `bld_caseoAltar_lv1-5`). The numbers are starting points to check by simulation before any build, as was done
 for the other heroes; nothing here is in the game yet.
 
 ## Role
@@ -56,12 +56,30 @@ The same picture set as the King and the Queen (art-source/heroes/), all facing 
 | Attack (`_attack`) | floating, ray gun firing (no ground attack pose: he never attacks from the ground) |
 | Defeated (`_defeated`) | ground: crash-landed, jetpack sputtering smoke |
 | Select (`_select`) | floating, a confident pose |
-| Sleep (`_sleep`) | Brady's choice: floating asleep and curled up, or landed on his altar (landed needs a small code change to draw him at ground height between waves) |
+| Sleep (`_sleep`) | landed: Brady's picture has him sitting asleep on the ground, so he's drawn at ground height between waves (a small code change: heroes have no lift today) |
 | Wake (`_wake`) | the same as his sleep pose, waking |
 | Zero-G cast (optional) | floating, one hand raised with violet energy |
 
 - His altar: 5 pictures, one per altar level (`bld_<key>Altar_lv1` to `lv5`), like the Queen's and the Mage's.
-- Sounds: ray gun shot, Zero-G whoosh, a voice line or two.
+- Sounds: ray gun shot, Zero-G whoosh, a select (tap) sound; knocked out, snore and ready can use the shared hero sounds.
+
+### Delivered (Brady, December 9; source files in the project folder, not installed until he's built)
+
+| File (as dropped) | Becomes |
+| --- | --- |
+| Captain Case O. Floating Idle.png | `hero_caseo.png` (faces right, ray gun in hand) |
+| Captain Case O. Attack Pose.png | `hero_caseo_attack.png` (floating, firing right) |
+| Captain Case O. Defeated Pose.png | `hero_caseo_defeated.png` (slumped on the ground) |
+| Captain Case O. Sleeping Pose.png | `hero_caseo_sleep.png` (sitting asleep on the ground) |
+| Captain Case O. Alter level 1-5.png | `bld_caseoAltar_lv1` to `lv5` (a landing pad, growing per level) |
+| ui_zerog_ready.png | `ui_zerog_ready.png` (the helmet in the violet vortex) |
+| Captain Case O. attack sound.mp3 | `sfx_caseo_attack.mp3` |
+| Captain Case-O Ability sound effect.mp3 | `sfx_caseo_zerog.mp3` |
+| Captain Case-O Interact Sound Effect.mp3 | `sfx_caseo_select.mp3` |
+
+Still missing: the select pose (`_select`) and the wake pose (`_wake`); the King and Queen have both. Optional: a
+Zero-G cast pose. Note for Brady: his suit has the NASA logo and a US flag patch. NASA's insignia is protected, and
+the game is public, so a made-up mission patch would be safer before he ships.
 
 **Zero-G icon** (`ui_zerog_ready.png`, the hotbar and the ready icon over him). Add the shared hero icon style from
 docs/phase3/team/hero-ability-icon-prompts.md to the end:
