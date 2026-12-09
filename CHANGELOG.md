@@ -113,7 +113,8 @@ trophy or Power column until then).
 
 - **Siege trophy and Overdrive Power online** (`src/net/session.js`, `supabaseBackend.js`, `localBackend.js`,
   `ProfileWindow.js`, `LeaderboardWindow.js`, `PlayerCardWindow.js`): the profile and village leaderboard show the
-  verified Final Siege trophy and Overdrive Power (sum of the village's Overdrive levels); the board adds a Power
+  verified Final Siege trophy (Brady's `ui_final_siege_trophy`, `art-source/ui/`, replacing the stand-in) and
+  Overdrive Power (sum of the village's Overdrive levels); the board adds a Power
   column when the RPC returns it. Rank and leagues still use the furthest wave. The migration stores server-owned
   progress, checks claims in `check_base` and extends `get_village_leaderboard` / `get_player_profile`; older RPC
   shapes still work.

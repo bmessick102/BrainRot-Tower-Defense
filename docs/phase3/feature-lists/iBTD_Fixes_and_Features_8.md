@@ -215,8 +215,8 @@ tables are in docs/design/v0.17.0-design-lategame.md.
 **Request.** Write image prompts for the new icons, with stand-ins until the pictures exist.
 
 **Outcome.** The prompts are in docs/design/v0.17.0-icon-prompts.md: Tropy's Crash Landing ability icon, the
-Overdrive icon and the Final Siege trophy. Brady supplied the Crash Landing and Overdrive icons; until the trophy
-exists a stand-in fills in. Tropy's arrival sound is Brady's too.
+Overdrive icon and the Final Siege trophy. Brady supplied all three (and Tropy's arrival sound), so no stand-ins
+are left.
 
 ### 17. Art and sound installation
 **Type:** Task · **Status:** Completed · **Version:** 0.17.0 · **Date:** December 9, 2026
