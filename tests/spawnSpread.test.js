@@ -1,7 +1,7 @@
 // v0.12.5: many-sided waves spawn more slowly per entrance, and their entrances open one at a time.
 import { describe, it, expect } from 'vitest';
 import { CONFIG } from '../src/config.js';
-import { triggerWave, stepWaveSpawning, spawnGap, startingEntrances } from '../src/logic/waves.js';
+import { triggerWave, stepWaveSpawning, spawnGap, spawnTiming, startingEntrances } from '../src/logic/waves.js';
 import { makeStateWithTownHall } from './helpers.js';
 
 const S = CONFIG.rules.spawnSpread;
@@ -39,6 +39,38 @@ describe('spawn spread', () => {
     expect(w.open).toBe(start + 1);
     for (let t = 0; t < 2; t += 0.1) stepWaveSpawning(s, 0.1);
     expect(sides()).toBe(start + 1);
+  });
+
+  it('v0.17: a wave from few entrances spawns faster, in groups, at least minRate a second in total', () => {
+    const late = S.minRateFrom + 10;
+    // One entrance: groups of 3, a little more often than the old 1 every 0.8 s; the total meets minRate.
+    const one = spawnTiming(1, 1, late);
+    expect(one.group).toBe(3);
+    expect(one.group / one.gap).toBeCloseTo(S.minRate);
+    expect(one.group / one.gap).toBeGreaterThan(2.5 / spawnGap(1));
+    // Two entrances: each sends half the minimum.
+    const two = spawnTiming(2, 2, late);
+    expect((2 * two.group) / two.gap).toBeCloseTo(S.minRate);
+    // Four or more entrances already send more than minRate: unchanged.
+    for (const n of [4, 8]) expect(spawnTiming(n, n, late)).toEqual({ group: 1, gap: spawnGap(n) });
+    // The first waves stay a single file.
+    expect(spawnTiming(1, 1, S.minRateFrom - 1)).toEqual({ group: 1, gap: spawnGap(1) });
+  });
+
+  it('v0.17: a one-entrance wave sends its group at once, and the crowd-cap pack still stretches the gap', () => {
+    const s = makeStateWithTownHall({ tutorialDone: true, tutorialStep: 10, wavesCleared: 60 }, 13);
+    triggerWave(s, 0);
+    const w = s.wave;
+    w.paths = [w.paths[0]];
+    w.queues = { [w.paths[0]]: Array(30).fill('grunt') };
+    w.pack = 2;
+    const t = spawnTiming(1, 1, w.number);
+    stepWaveSpawning(s, 0.01);
+    expect(s.enemies.length).toBe(t.group);
+    stepWaveSpawning(s, t.gap * 2 - 0.05); // not yet: the gap is twice as long at pack 2
+    expect(s.enemies.length).toBe(t.group);
+    stepWaveSpawning(s, 0.1);
+    expect(s.enemies.length).toBe(2 * t.group);
   });
 
   it("an entrance that runs out doesn't hold the next one back", () => {

@@ -106,6 +106,25 @@ describe('Villager Houses and gnome workers', () => {
     expect(mine.hp).toBeCloseTo(100 + 2 * gnomeStats(5).repair * CONFIG.mine.levels[0].hp);
   });
 
+  it("v0.17: Brave Gnomes repair under fire until the wave's enemies enrage (so a wave can't stall forever)", () => {
+    const s = play();
+    const home = addBuilding(s, 'house', 13, 11, 5);
+    home.picks = ['b', 'b']; // Toolbelts, Brave Gnomes
+    const mine = addBuilding(s, 'mine', 9, 16);
+    s.wave.phase = 'active';
+    const gnome = new Map([['x', { id: 'x', homeId: home.id, level: 5, task: 'repair', targetId: mine.id, slot: 0 }]]);
+    mine.hp = 100; mine.underFire = 5;
+    stepGnomeRepairs(s, 1, gnome);
+    expect(mine.hp).toBeGreaterThan(100); // brave: repairing under fire
+    s.wave.enraged = true;
+    mine.hp = 100; mine.underFire = 5;
+    stepGnomeRepairs(s, 1, gnome);
+    expect(mine.hp).toBe(100); // the anti-stall: no repairs under fire any more
+    mine.underFire = 0;
+    stepGnomeRepairs(s, 1, gnome);
+    expect(mine.hp).toBeGreaterThan(100); // out of fire it's repaired as usual
+  });
+
   it('gnome stats come from their house level', () => {
     const s = play();
     const mine = addBuilding(s, 'mine', 9, 16);

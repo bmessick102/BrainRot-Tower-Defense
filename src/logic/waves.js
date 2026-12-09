@@ -566,7 +566,22 @@ export function spawnGap(open) {
 }
 
 /**
- * The countdown ('waveTick' each second), then one enemy per open entrance every spawnGap(open) seconds. The wave's
+ * v0.17: how each open entrance spawns: { group, gap } = `group` enemies at once, then `gap` s (before the crowd-cap
+ * pack stretch). Normally 1 every spawnGap(open). From wave spawnSpread.minRateFrom, a wave with `planned` entrances
+ * sends at least spawnSpread.minRate enemies a second in total (minRate / planned per entrance): the gap shrinks to
+ * meet it, and once that's ~1.5 or more per spawnGap they come out in groups (1 entrance: 3 every 0.83 s).
+ */
+export function spawnTiming(open, planned = open, n = Infinity) {
+  const gap = spawnGap(open);
+  const S = CONFIG.rules.spawnSpread;
+  const rate = S.minRate && n >= (S.minRateFrom || 0) ? S.minRate / Math.max(1, planned) : 0; // per entrance
+  if (rate * gap <= 1) return { group: 1, gap };
+  const group = Math.max(1, Math.round(rate * gap));
+  return { group, gap: group / rate };
+}
+
+/**
+ * The countdown ('waveTick' each second), then from each open entrance spawnTiming's group every gap s. The wave's
  * entrances open in turn (v0.12.5): startingEntrances at first, then one more every spawnSpread.every s
  * ('entranceOpened'); an entrance with nothing left to send doesn't hold the next one back.
  */
@@ -601,17 +616,24 @@ export function stepWaveSpawning(state, dt) {
   if (w.phase === 'active') stepPackBursts(state, w, dt);
   while (w.spawnTimer <= 0 && queuedCount(state) > 0) {
     const open = w.paths.slice(0, w.open === undefined ? w.paths.length : w.open);
+    const timing = spawnTiming(open.length, w.paths.length, w.number);
     let spawned = 0;
     for (const path of open) {
       if (w.bursts && w.bursts[path]) { spawned++; continue; } // its pack is still coming out
-      const kind = w.queues[path].shift();
-      if (kind) { spawnEnemy(state, kind, path, w.hpMultiplier, w.pack || 1); spawned++; startPack(w, path, kind); }
+      for (let i = 0; i < timing.group; i++) { // v0.17: a group side by side when the wave has few entrances
+        const kind = w.queues[path].shift();
+        if (!kind) break;
+        spawnEnemy(state, kind, path, w.hpMultiplier, w.pack || 1);
+        spawned++;
+        startPack(w, path, kind);
+        if (w.bursts && w.bursts[path]) break; // a pack started: the rest of it comes out first
+      }
     }
     // The open entrances are empty: no gap, so the next entrance sends its first enemy the moment it opens.
     if (!spawned) { w.spawnTimer = 0; break; }
     // Crowd cap: packed enemies come proportionally further apart, so the wave arrives at the same strength
     // per second as the uncapped one would (just fewer, tougher enemies).
-    w.spawnTimer += spawnGap(open.length) * (w.pack || 1);
+    w.spawnTimer += timing.gap * (w.pack || 1);
   }
   // Restless nights: tell the UI when the enemies turn restless (it got dark) or calm down (it got light).
   const restless = isRestless(state);

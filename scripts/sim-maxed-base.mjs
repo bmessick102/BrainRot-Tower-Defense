@@ -151,7 +151,10 @@ function proposalWave(n, escorts = 1) {
 
 function startBattle(state, n, mode) {
   state.wavesCleared = n - 1;
-  state.debuted = debutKindsAt(n);
+  // A village this far in has met every enemy due by now, and every boss that debuted on an earlier wave (the boss
+  // schedule keeps met bosses in the same list; the one whose fromWave is n still debuts here).
+  const bossesMet = Object.keys(CONFIG.enemies).filter(k => CONFIG.enemies[k].boss && CONFIG.enemies[k].fromWave < n);
+  state.debuted = [...new Set([...debutKindsAt(n), ...bossesMet])];
   if (mode === 'live' && CONFIG.rules.finale && n > finale.wave) {
     state.finaleBeaten = true;
     state.endless = { start: finale.wave, best: n - 1,
@@ -243,22 +246,26 @@ function battle(wave, seed) {
 // Scope alternative balance numbers to this headless trial. The live mode always uses the actual schedule.
 function run(wave, seed) {
   const r = CONFIG.rules;
-  const interval = r.spawnInterval, extra = r.spawnSpread.perEntrance;
+  const interval = r.spawnInterval, extra = r.spawnSpread.perEntrance, minRate = r.spawnSpread.minRate;
   const configuredWave = r.finale?.wave;
   try {
     if (values.mode === 'siege') {
       if (r.finale) r.finale.wave = wave;
 
-      // Preserve the usual time between packed spawns when changing the amount of troop Space.
+      // The game stretches every spawn gap by the wave's crowd-cap pack factor (waves.js stepWaveSpawning). Extra escort
+      // Space only raises that pack, so divide the extra back out: the same ~400 troops come at the ordinary 1x times,
+      // each one stronger. A Siege built from these numbers must do the same (gap x the 1x pack, not the Siege's pack).
       const cadence = gap * proposalWave(wave).pack / proposalWave(wave, escorts).pack;
       r.spawnInterval *= cadence;
       r.spawnSpread.perEntrance *= cadence;
+      if (minRate) r.spawnSpread.minRate = minRate / cadence;
     }
     battle(wave, seed);
   } finally {
     if (r.finale) r.finale.wave = configuredWave;
     r.spawnInterval = interval;
     r.spawnSpread.perEntrance = extra;
+    if (minRate) r.spawnSpread.minRate = minRate;
   }
 }
 

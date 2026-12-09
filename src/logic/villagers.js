@@ -283,7 +283,9 @@ export function stepGnomeRepairs(state, dt, assignments) {
     const b = state.buildings.find((x) => x.id === id);
     if (!b || b.destroyed) continue;
     let rate = base;
-    if (isUnderFire(b)) { if (!brave.get(id)) continue; rate *= brave.get(id); }
+    // Brave Gnomes keep repairing under fire, but not once the wave's enemies enrage (the anti-stall): a lone enemy
+    // no defense can reach could otherwise never out-damage the repairs, and the wave would never end (v0.17).
+    if (isUnderFire(b)) { if (!brave.get(id) || (state.wave && state.wave.enraged)) continue; rate *= brave.get(id); }
     const max = maxHp(b);
     if (b.hp >= max) continue;
     const before = Math.floor((b.hp / max) * 20);

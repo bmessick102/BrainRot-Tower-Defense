@@ -77,7 +77,11 @@ export const CONFIG = {
     // 1 entrance 0.8 s, 2 -> 0.9, 4 -> 1.1, 8 -> 1.5. v0.15: perEntrance 0.1, halfway between the flat 0.8 s before
     // v0.12.5 and v0.12.5's 0.2 (8 entrances: 2.2 s), which players found too slow. Entrances still open one at a time:
     // a wave starts from startingEntrances (2 when it has `startTwoFrom` or more, else 1) and the next joins every `every` s.
-    spawnSpread: { perEntrance: 0.1, every: 8, startTwoFrom: 5 },
+    // v0.17 minimum rate (waves.js spawnTiming): from wave `minRateFrom`, a wave sends at least `minRate` enemies a second
+    // in total, shared by its planned entrances, so a wave from one or two sides isn't a slow single file: each entrance
+    // spawns sooner and, past ~1.5 per gap, in a group side by side (1 entrance: 3 every 0.83 s instead of 1 every 0.8 s;
+    // 2: 2 every 1.1 s each; 4 or more: as before). The crowd-cap pack still stretches every gap.
+    spawnSpread: { perEntrance: 0.1, every: 8, startTwoFrom: 5, minRate: 3.6, minRateFrom: 5 },
     // Anti-stall (src/logic/enrage.js): `after` s after a wave's last enemy spawns, enemies start to enrage.
     enrage: { after: 90, ramp: 30, maxDamage: 5, maxSpeed: 2 },
     // Restless nights (src/logic/enrage.js): while it's dark, attacking enemies deal `damage`x damage and move
