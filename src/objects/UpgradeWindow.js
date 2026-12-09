@@ -3,6 +3,8 @@
 // version lists what the new level unlocks as a row of cards instead of the facts. Walls upgrade all together.
 // Layout: PurchasePreview.js. What can be bought: src/logic/upgradePreview.js. It redraws when the money, the hall or
 // the wave changes, and buys through GameState.upgradeBuilding with the level it showed (a stale window can't buy twice).
+import { openOverdrive } from './LateGameWindow.js';
+import { overdriveOffer } from '../logic/overdrive.js';
 import { Modal } from './Modal.js';
 import { Button } from './Button.js';
 import { buildingTextureKey, showcaseFooting } from './BuildingView.js';
@@ -130,7 +132,7 @@ function upgradeContent(scene, b, level, nextLevel, preview) {
 
 export function openUpgradeWindow(scene, gs, b) {
   const initial = previewUpgrade(gs, b);
-  if (initial.cost === null) return null;
+  if (initial.cost === null) return overdriveOffer(gs, b) ? openOverdrive(scene, gs, b) : null;
   const { level, nextLevel } = initial;
   const hall = b.type === 'townHall';
   const wall = b.type === 'wall';
@@ -190,6 +192,7 @@ export function openUpgradeWindow(scene, gs, b) {
     if (!status) { m.close(); return; }
     m.clear();
     const g = m.add(scene.add.graphics());
+    if (overdriveOffer(gs, b)) m.add(new Button(scene, m.x + 78, m.y + 30, 124, 38, 'Overdrive', () => openOverdrive(scene, gs, b), { color: COLORS.buttonBlue, fontSize: 16 }));
     const loaded = !artKey || scene.textures.exists(artKey);
     const shown = loaded ? nextLevel : Math.max(1, level); // the level whose picture shows
     drawShowcase(scene, m, g, {

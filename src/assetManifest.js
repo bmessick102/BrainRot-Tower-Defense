@@ -2,6 +2,9 @@
 // Every file listed here exists under public/assets/. BootScene loads these and draws placeholders for the rest.
 
 export const IMAGE_FILES = [
+  // v0.17 late game
+  { key: 'ui_overdrive', path: 'assets/images/ui/ui_overdrive.webp' },
+  { key: 'ui_final_siege_trophy', path: 'assets/images/ui/ui_final_siege_trophy.webp' },
   { key: 'bld_altar_lv1', path: 'assets/images/buildings/bld_altar_lv1.webp' },
   { key: 'bld_altar_lv2', path: 'assets/images/buildings/bld_altar_lv2.webp' },
   { key: 'bld_altar_lv3', path: 'assets/images/buildings/bld_altar_lv3.webp' },

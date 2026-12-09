@@ -16,7 +16,7 @@ import { damageBuilding } from '../src/logic/combat.js';
 import { getNav } from '../src/logic/pathfinding.js';
 import { checkWaveCleared } from '../src/logic/waves.js';
 import { createLayoutDraft, storeAll, checkDraftPlacement, shiftLayout } from '../src/logic/layout.js';
-import { serializeGame, parseSave, validateSave } from '../src/logic/save.js';
+import { serializeGame, parseSave, validateSave, SAVE_VERSION } from '../src/logic/save.js';
 import { ABILITIES } from '../src/abilityConfig.js';
 import { TUTORIAL_DONE_STEP } from '../src/logic/tutorial.js';
 
@@ -151,7 +151,7 @@ describe('rebuild and levels', () => {
       old.buildings.find((b) => b.id === bell.id).level = from;
       const r = parseSave(JSON.stringify(old));
       expect(r.status).toBe('ok');
-      expect(r.data.version).toBe(11);
+      expect(r.data.version).toBe(SAVE_VERSION);
       expect(r.data.buildings.find((b) => b.id === bell.id).level, `old Lv${from}`).toBe(to);
     }
   });

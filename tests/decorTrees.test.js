@@ -136,12 +136,12 @@ describe('save version 10', () => {
   }
 
   it('migrates a v0.15 save: the bell ruin at (25, 29), decor around what it built, everything else kept', () => {
-    expect(SAVE_VERSION).toBe(11); // (v0.16.1: 11, the bell's 10 levels, migrateV10)
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(10);
     const old = v15Save();
     const r = parseSave(JSON.stringify(old));
     expect(r.status).toBe('ok');
     const d = r.data;
-    expect(d.version).toBe(11); // (then migrateV10)
+    expect(d.version).toBe(SAVE_VERSION); // (then migrateV10)
     expect(d.buildings.find((b) => b.type === 'bell')).toMatchObject({ id: 'bell', level: 0, col: 25, row: 29 });
     expect(d.buildings.filter((b) => b.type !== 'bell')).toEqual(old.buildings);
     expect(d.decor.length).toBeGreaterThanOrEqual(13);

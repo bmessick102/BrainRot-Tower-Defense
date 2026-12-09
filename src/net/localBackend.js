@@ -7,6 +7,9 @@ import { mergeVillageCounters } from '../logic/achievements.js';
 import { conflictError, sessionReplacedError } from './errors.js';
 import { boardPage } from './paging.js';
 
+import { overdrivePower } from '../logic/overdrive.js';
+
+const lateFields = b => ({ finaleBeaten: b.save?.finaleBeaten === true, overdrivePower: overdrivePower(b.save?.overdrive) });
 const DB_KEY = 'ibtd.dev.db';
 const SESSION_KEY = 'ibtd.dev.session';
 const DELAY_MS = 120; // feel a little like a network call
@@ -246,7 +249,7 @@ export class LocalBackend {
       seen.add(b.userId);
       const hidden = u && u.publicBases === false && !isMe;
       return {
-        rank: i + 1, username: u ? u.username : '?', villageName: hidden ? null : b.name, bestWave: b.bestWave, bestTownHall: b.townHall || 0,
+        ...lateFields(b), rank: i + 1, username: u ? u.username : '?', villageName: hidden ? null : b.name, bestWave: b.bestWave, bestTownHall: b.townHall || 0,
         isMe, first, baseId: hidden ? null : b.id
       };
     });
@@ -303,7 +306,7 @@ export class LocalBackend {
       achievements: open || isMe ? d.achievements.filter((a) => a.userId === u.id && own.some((b) => b.id === a.baseId && b.save))
         .map((a) => ({ id: a.id, baseId: a.baseId, earnedAt: a.earnedAt })) : [],
       bases: open || isMe ? own.filter((b) => b.save)
-        .map((b) => ({ id: b.id, name: b.name, townHall: b.townHall, bestWave: b.bestWave, wave: b.wave, rank: rankOf.get(b.id) || null })) : []
+        .map((b) => ({ ...lateFields(b), id: b.id, name: b.name, townHall: b.townHall, bestWave: b.bestWave, wave: b.wave, rank: rankOf.get(b.id) || null })) : []
     };
   }
 

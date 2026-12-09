@@ -114,7 +114,10 @@ export class PlayerCardWindow {
       fitWidth(rank, 50);
       fitWidth(name, w - 470);
       const achRight = left + w - (this.onVisit ? VISIT_W + 18 : 6);
-      m.add(s.add.text(achRight - achievementW - 16, ry + rowH / 2, `Hall ${b.townHall || '-'} · Wave ${b.bestWave || 0}`,
+      if (b.finaleBeaten) fitIcon(m.add(s.add.image(left + 52, ry + rowH / 2, 'ui_final_siege_trophy')), 22);
+      if (b.overdrivePower != null) m.add(s.add.text(achRight - achievementW - 16, ry + 32, `Overdrive Power ${b.overdrivePower}`,
+        bodyStyle(13, COLORS.inkDim)).setOrigin(1, 0.5));
+      m.add(s.add.text(achRight - achievementW - 16, ry + (b.overdrivePower == null ? rowH / 2 : 14), `Hall ${b.townHall || '-'} · Wave ${b.bestWave || 0}`,
         bodyStyle(15, COLORS.inkDim)).setOrigin(1, 0.5));
       const awards = p.achievements.filter((a) => a.baseId === b.id);
       const ach = m.add(new Button(s, achRight - achievementW / 2, ry + rowH / 2, achievementW, 38, 'Achievements',

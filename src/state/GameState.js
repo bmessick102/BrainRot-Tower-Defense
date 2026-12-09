@@ -16,7 +16,9 @@ import { createIdleWave, skipCountdown, cancelCountdown, legacyDebuted } from '.
 import { advanceTutorial, applyStarterBase, canSkipTutorial, tutorialAllows, TUTORIAL_DONE_STEP, TUTORIAL_NIGHT_STEP } from '../logic/tutorial.js';
 import { createClock, startTutorialWave, resumeClockOnLoad, startGrace, startNextWave } from '../logic/dayNight.js';
 import { simulate } from '../logic/simulate.js';
-import { deserializeGame, writeGame, SAVE_KEYS } from '../logic/save.js';
+import { emptyEndless } from '../logic/endless.js';
+import { purchaseOverdrive } from '../logic/overdrive.js';
+import { deserializeGame, serializeGame, matchingEndlessBase, rewindEndless, writeKey, writeGame, SAVE_KEYS } from '../logic/save.js';
 import { newDecorSeed, generateDecor, withDecor, checkRemoveDecor, decorKind, decorId } from '../logic/decor.js';
 import { newBellState, getBell, bellRuinSpot, ringBell, bellGuideEvent, skipBellGuide, startBellGuideIfDue } from '../logic/bell.js';
 import { addResearchPoints } from '../logic/researchPoints.js';
@@ -78,6 +80,12 @@ export class GameState {
   }
 
   emit(name, data) {
+    // v0.17 late game: settle the clear/loss before the victory or defeat window opens.
+    if (name === 'waveCleared' && this.finaleBeaten) { heroesAfterWave(this); this.save(); }
+    if (name === 'gameOver' && this.finaleBeaten) {
+      data.restartWave = this.endless.checkpoint + 1;
+      data.rewound = rewindEndless(this.storage, this);
+    }
     for (const l of [...(this.listeners.get(name) || [])]) l.fn.call(l.ctx, data);
     if (name !== 'tipsChanged' && name !== 'fuelGuideChanged') fuelGuideEvent(this, name, data || {}); // Fuel Station guide, before its tips
     if (name !== 'tipsChanged' && name !== 'bellGuideChanged') bellGuideEvent(this, name, data || {}); // the Village Bell's guide (v0.16)
@@ -89,9 +97,9 @@ export class GameState {
     if (name === 'townHallUpgraded' || (name === 'tutorialChanged' && data && data.done)) startBellGuideIfDue(this);
     if (name === 'labGuideChanged' || name === 'fuelGuideChanged' || name === 'bellGuideChanged') this.save();
     if (name === 'waveStarted') heroesWaveStarted(this);
-    if (name === 'waveCleared') { heroesAfterWave(this); this.save(); } // the heroes nap before the save
+    if (name === 'waveCleared' && !this.finaleBeaten) { heroesAfterWave(this); this.save(); }
     // Each night's wave: the checkpoint (for Retry) is the base as dusk falls.
-    if (name === 'waveTriggered') { this.writeCheckpoint(); this.save(); }
+    if (name === 'waveTriggered') { if (!this.finaleBeaten) this.writeCheckpoint(); this.save(); }
   }
 
   // ---------- setup ----------
@@ -126,6 +134,10 @@ export class GameState {
     this.wave = createIdleWave();
     this.wavePlan = null;        // the next wave's spawn corners ({ number, paths }, waves.js), saved
     this.debuted = [];           // enemies whose debut wave this village has had (waves.js themed waves), saved
+    this.finaleBeaten = false;
+    this.endless = emptyEndless();
+    this.endlessBase = null;
+    this.overdrive = {};
     this.wavesCleared = 0;      // nights survived
     this.nightsAtMaxTownHall = 0;
     this.clock = createClock();
@@ -182,6 +194,10 @@ export class GameState {
     this.spells = data.spells || [];
     this.fuelGuide = data.fuelGuide || 0;
     this.wavesCleared = data.wavesCleared;
+    this.finaleBeaten = data.finaleBeaten;
+    this.endless = data.endless;
+    this.overdrive = data.overdrive;
+    if (this.finaleBeaten) this.endlessBase = this.wavesCleared === this.endless.checkpoint ? obj : matchingEndlessBase(this.storage, this);
     this.nightsAtMaxTownHall = data.nightsAtMaxTownHall;
     // An older save already met its hall's enemies, except the ones new (or reworked) in v0.7.
     this.debuted = data.debuted || legacyDebuted((data.wavesCleared || 0) + 1); // (an old save: kinds due by its next wave)
@@ -198,6 +214,7 @@ export class GameState {
     startLabGuideIfDue(this);
     // v0.16.1: a village at Village Hall 3+ whose bell is still a ruin (players from before v0.16) gets its "rebuild it" guide.
     startBellGuideIfDue(this);
+    if (this.finaleBeaten && this.wavesCleared === this.endless.checkpoint) this.save(); // complete an interrupted boundary write
     tipEvent(this, 'tipsChecked'); // e.g. a special wave or Da Baby Car already next
   }
 
@@ -571,6 +588,13 @@ export class GameState {
 
   /** The Start Wave button: the next wave starts now, at whatever time of day it is. */
   startWave() {
+    if (this.finaleBeaten && this.storage && this.wavesCleared === this.endless.checkpoint && !this.save()) {
+      return { ok: false, reason: 'Could not save the Endless checkpoint. Free device storage and try again.' };
+    }
+    if (this.finaleBeaten && this.storage && this.wavesCleared > this.endless.checkpoint && !this.endlessBase) {
+      this.endlessBase = matchingEndlessBase(this.storage, this);
+      if (!this.endlessBase) return { ok: false, reason: 'Restore the matching Endless checkpoint to start this wave.' };
+    }
     return startNextWave(this); // the checkpoint + autosave happen on 'waveTriggered'
   }
 
@@ -591,10 +615,19 @@ export class GameState {
     simulate(this, dt, recoveryDt);
   }
 
+  upgradeOverdrive(id, expectedLevel) {
+    return purchaseOverdrive(this, id, expectedLevel);
+  }
+
   // ---------- saving ----------
   /** Autosave / manual save. Never stores mid-wave state. */
   save() {
     if (isWaveActive(this) || this.gameOver) return false;
+    if (this.finaleBeaten && this.wavesCleared === this.endless.checkpoint) {
+      const base = serializeGame(this), text = JSON.stringify(base);
+      this.endlessBase = base;
+      return writeKey(this.storage, SAVE_KEYS.save, text) && writeKey(this.storage, SAVE_KEYS.checkpoint, text);
+    }
     return writeGame(this.storage, this, SAVE_KEYS.save);
   }
 

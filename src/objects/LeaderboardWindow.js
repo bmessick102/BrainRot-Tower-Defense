@@ -84,10 +84,13 @@ export class LeaderboardWindow {
     nextBtn.setEnabled(!!hasMore);
     const left = m.x + 28, w = W - 56;
     const cols = { rank: left + 34, badge: left + 82, name: left + 110, hall: left + w - 220, wave: left + w - 110 };
+    const hasPower = [...top, mine].some(r => r?.overdrivePower != null);
+    if (hasPower) { cols.hall = left + w - 282; cols.power = left + w - 190; }
     const hy = m.y + 116;
     m.add(s.add.text(cols.rank, hy, 'Rank', bodyStyle(14, COLORS.inkDim)).setOrigin(0.5));
     m.add(s.add.text(cols.name, hy, 'Player · Village', bodyStyle(14, COLORS.inkDim)).setOrigin(0, 0.5));
     m.add(s.add.text(cols.hall, hy, 'Village Hall', bodyStyle(14, COLORS.inkDim)).setOrigin(0.5));
+    if (hasPower) m.add(s.add.text(cols.power, hy, 'Overdrive Power', bodyStyle(13, COLORS.inkDim)).setOrigin(0.5));
     m.add(s.add.text(cols.wave, hy, 'Wave', bodyStyle(14, COLORS.inkDim)).setOrigin(0.5));
 
     let y = m.y + 136;
@@ -149,6 +152,10 @@ export class LeaderboardWindow {
     if (r.isMe) m.add(s.add.text(cols.name + name.displayWidth + 6, name.y, '(you)', bodyStyle(13, COLORS.inkAccent)).setOrigin(0, 0.5));
     if (hasVillage) fitWidth(m.add(s.add.text(cols.name, cy + 9, r.villageName, bodyStyle(12, COLORS.inkDim)).setOrigin(0, 0.5)), maxW);
     m.add(s.add.text(cols.hall, cy, String(r.bestTownHall || '-'), bodyStyle(18, COLORS.ink)).setOrigin(0.5));
+    if (cols.power && r.overdrivePower != null) {
+      if (r.finaleBeaten) fitIcon(m.add(s.add.image(cols.power - 27, cy, 'ui_final_siege_trophy')), 25);
+      fitWidth(m.add(s.add.text(cols.power + 9, cy, String(r.overdrivePower), bodyStyle(16, COLORS.ink)).setOrigin(0.5)), 44);
+    }
     m.add(s.add.text(cols.wave, cy, String(wave), textStyle(22, COLORS.textGold)).setOrigin(0.5));
     // The row opens the player's card, and so does its Profile button.
     if (this.onOpenPlayer) {

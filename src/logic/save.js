@@ -30,7 +30,14 @@ import { isMergeable, serializeMastery, validMastery, validFreeRespecs } from '.
 // Version 9 (v0.13): the Storage went from 10 levels to 20, with a new Level 1; see migrateV8.
 // Version 10 (v0.16): the Village Bell (a level 0 ruin every village has), its saved state, and the decor list; see migrateV9.
 // Version 11 (v0.16.1): the Village Bell went from 5 levels to 10 (a picture per 2 levels); see migrateV10.
-export const SAVE_VERSION = 11;
+import { emptyEndless, validEndless } from './endless.js';
+import { validTracks, overdrivePower } from './overdrive.js';
+
+export const SAVE_VERSION = 12;
+
+export function migrateV11(obj) {
+  return { ...obj, version: 12, finaleBeaten: false, endless: emptyEndless(), overdrive: {} };
+}
 // Wall segments were 3 tiles long up to save version 2.
 const V2_WALL_LENGTH = 3;
 export const SAVE_KEYS = {
@@ -53,6 +60,7 @@ export function serializeGame(state, now = new Date()) {
   const clock = state.clock || { phase: 'day', t: 0 };
   return {
     version: SAVE_VERSION,
+    finaleBeaten: !!state.finaleBeaten, endless: { ...(state.endless || emptyEndless()) }, overdrive: { ...state.overdrive },
     grid: GRID_SIZE, // the grid it was saved on (52 since v0.9.2; 40 in v0.9.0-0.9.1; none: the 32 x 31 map; see migrateGrid)
     savedAt: now.toISOString(),
     gold: Math.floor(state.gold),
@@ -306,7 +314,8 @@ function onGrass(buildings) {
 /** True only for a well-formed version 7 save whose buildings all sit on grass without overlapping. */
 export function validateSave(obj) {
   if (!obj || typeof obj !== 'object') return false;
-  if (obj.version !== SAVE_VERSION) return false;
+  if (obj.version !== SAVE_VERSION || !validEndless(obj) || !validTracks(obj.overdrive)) return false;
+  if (!obj.finaleBeaten && overdrivePower(obj.overdrive) > 0) return false;
   if (!isInt(obj.nightsAtMaxTownHall) || obj.nightsAtMaxTownHall < 0) return false;
   if (!obj.clock || !CLOCK_PHASES.includes(obj.clock.phase) || typeof obj.clock.t !== 'number' || !Number.isFinite(obj.clock.t) || obj.clock.t < -MAX_GRACE_SECONDS) return false;
   if (typeof obj.gold !== 'number' || !Number.isFinite(obj.gold) || obj.gold < 0) return false;
@@ -357,6 +366,7 @@ export function validateSave(obj) {
     if (b.merged !== undefined && (b.merged !== true || !isMergeable(b.type) || b.level !== maxLevel(b.type))) return false;
   }
   if (townHalls !== 1) return false;
+  if (HERO_TYPES.some(type => obj.overdrive[type] > 0 && !obj.buildings.some(b => b.type === type && b.level === maxLevel(type)))) return false;
   if (obj.buildings.filter((b) => b.type === 'bell').length > 1) return false; // one Village Bell per village
   // Level 1 buildings are allowed beside the ruined level 0 hall (the skip-tutorial starter base). A Storage may be one
   // level above the hall: migrateV8 moved every Storage up one level (v0.13), even one already at its hall's level.
@@ -383,6 +393,7 @@ export function deserializeGame(obj) {
     if (HERO_TYPES.includes(s.type)) b.heroSleep = s.heroSleep || 0;
     if (isDefense(s.type)) { b.cooldown = 0; b.targetId = null; }
     if (hasAbilities(s.type)) b.picks = picksFor(research, s.type);
+    if (obj.overdrive?.[s.type]) b.overdrive = obj.overdrive[s.type];
     if (s.merged) { b.merged = true; if (mastery[s.type]) b.mastery = mastery[s.type]; } // a merged defense, with its type's Mastery
     b.hp = maxHp(b); // with any health tiers (and a merged one's extra health)
     if (s.type === 'mine') b.stock = Math.min(b.stock, mineStockCap(b));
@@ -393,6 +404,7 @@ export function deserializeGame(obj) {
   return {
     gold: obj.gold,
     wavesCleared: obj.wavesCleared,
+    finaleBeaten: !!obj.finaleBeaten, endless: { ...(obj.endless || emptyEndless()) }, overdrive: { ...obj.overdrive },
     nightsAtMaxTownHall: obj.nightsAtMaxTownHall,
     clock: { phase: obj.clock.phase, t: obj.clock.t },
     tutorialStep: obj.tutorialStep,
@@ -433,6 +445,7 @@ export function parseSave(text) {
   // v0.16 (after the grid moves, so the bell and decor land on today's grid): the Village Bell's ruin and the decor.
   if (obj && typeof obj === 'object' && obj.version === 9) obj = migrateV9(obj);
   if (obj && typeof obj === 'object' && obj.version === 10) obj = migrateV10(obj); // v0.16.1: the bell's 10 levels
+  if (obj && obj.version === 11) obj = migrateV11(obj);
   // A planned wave from an entrance the map no longer has (v0.9.1 dropped the left waterfall): plan it again on load.
   if (obj && typeof obj === 'object' && obj.wavePlan && Array.isArray(obj.wavePlan.paths) && !obj.wavePlan.paths.every((x) => PATHS.includes(x))) obj = { ...obj, wavePlan: null };
   if (!validateSave(obj)) return { status: 'invalid', data: null };
@@ -468,6 +481,20 @@ export function loadGame(storage, key = SAVE_KEYS.save) {
 
 export function writeGame(storage, state, key = SAVE_KEYS.save) {
   return writeKey(storage, key, JSON.stringify(serializeGame(state)));
+}
+
+/** The save and checkpoint share the open village's pinned Storage. Only accept the exact boundary. */
+export function matchingEndlessBase(storage, state) {
+  const { data } = loadGame(storage, SAVE_KEYS.checkpoint);
+  return data?.finaleBeaten && data.decorSeed === state.decorSeed && data.endless.start === state.endless.start
+    && data.wavesCleared === state.endless.checkpoint && data.endless.checkpoint === data.wavesCleared ? data : null;
+}
+
+export function rewindEndless(storage, state) {
+  const base = state.endlessBase || matchingEndlessBase(storage, state);
+  if (!base || base.decorSeed !== state.decorSeed || base.wavesCleared !== state.endless.checkpoint || base.endless.start !== state.endless.start) return false;
+  const restored = { ...base, savedAt: new Date().toISOString(), endless: { ...base.endless, best: state.endless.best } };
+  return writeKey(storage, SAVE_KEYS.save, JSON.stringify(restored));
 }
 
 /** Retry after game over: copy the checkpoint into the save slot. Returns true if a checkpoint existed. */

@@ -3,6 +3,8 @@
 // src/assetManifest.js; sounds: art-source/audio/ -> `npm run prepare-audio`).
 
 export const TEX = {
+  // v0.17 late game
+  overdrive: 'ui_overdrive', siegeTrophy: 'ui_final_siege_trophy',
   map: 'map_background',
   mapNight: 'map_background_night',
   mapDusk: 'map_background_dusk', // the warm sky between day and night

@@ -7,6 +7,9 @@ import { typeConfig, isDefense, isSupport, maxHp, mergedConfigOf, mergeShotMult,
 import { abilityFx, towerRange, towerMinRange, towerDamageMult, towerFireInterval, auraOf } from './abilities.js';
 import { footprintCenter, distanceToFootprint } from './grid.js';
 import { distance } from './iso.js';
+// v0.17 late game
+import { repeatBitcoin } from './endless.js';
+import { overdriveMult } from './overdrive.js';
 import { addGold, setGold, storageDrainAmount } from './economy.js';
 import { emit, nextId, random } from './util.js';
 import { enrageFactor, nightLootMult } from './enrage.js';
@@ -322,7 +325,7 @@ function catapultPool(b, cfg, lvl, fx) {
     radius: cfg.pool.radius + (fx.poolRadiusAdd || 0),
     duration: Math.max(cfg.pool.duration + (fx.poolDurationAdd || 0), fx.poolDurationMin || 0),
     slow: Math.max(cfg.pool.slow, fx.poolSlow || 0),
-    dps: lvl.poolDps * (1 + (fx.poolDpsPct || 0) / 100) * auraMult,
+    dps: lvl.poolDps * overdriveMult(b) * (1 + (fx.poolDpsPct || 0) / 100) * auraMult,
     grow: fx.poolGrow || 0,     // Spillover
     airMult: fx.poolAir || 0    // Toxic Fumes
   };
@@ -640,13 +643,14 @@ export function damageEnemy(state, e, amount, source = null, { single = false } 
     const loot = nightLootMult(state) * (e.pack || 1) * (e.lootMult ?? 1);
     const goldPerk = economyBountyMult(state, e); // Central Bank (Storage), Bounty Vault (Mine near it)
     addHype(state, e.pack || 1); // DJ Babyface's meter
-    const added = addGold(state, Math.round(CONFIG.enemies[e.kind].bounty * loot * goldPerk));
+    // v0.17 late game: track discounted income so themes and stars use the actual payout.
+    const added = addGold(state, repeatBitcoin(state.wave, Math.round(CONFIG.enemies[e.kind].bounty * loot * goldPerk)));
     if (state.wave) state.wave.bountyEarned = (state.wave.bountyEarned || 0) + added;
     // F.L.O.C.K Bounty Hunter (marked enemies pay more gold) and Data Leech (+RP in range).
-    const extraGold = e.markBounty > 0 ? addGold(state, Math.round(CONFIG.enemies[e.kind].bounty * e.markBounty)) : 0;
+    const extraGold = e.markBounty > 0 ? addGold(state, repeatBitcoin(state.wave, Math.round(CONFIG.enemies[e.kind].bounty * e.markBounty))) : 0;
     if (extraGold && state.wave) state.wave.bountyEarned += extraGold;
     // Shakes: bounty / 10 (+1 for Data Leech), x the same loot; fractions carry over to the next kill (v0.16).
-    const rp = addKillResearchPoints(state, (killResearchPoints(e.kind) + (e.leechRp || 0)) * loot);
+    const rp = addKillResearchPoints(state, (killResearchPoints(e.kind) + (e.leechRp || 0)) * loot * (state.wave?.rewardRate ?? 1));
     emit(state, 'enemyKilled', { id: e.id, kind: e.kind, x: e.x, y: e.y, bounty: added + extraGold, rp });
     // Wall Breakers blow up however they die (shot down included), hitting everything around them.
     const cfg = CONFIG.enemies[e.kind];

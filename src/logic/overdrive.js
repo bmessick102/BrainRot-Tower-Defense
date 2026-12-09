@@ -1,0 +1,58 @@
+import { CONFIG } from '../config.js';
+import { DEFENSE_TYPES, HERO_TYPES, maxHp, maxLevel } from './buildings.js';
+import { getCapacity } from './economy.js';
+import { isWaveInProgress } from './util.js';
+
+export function isTrack(type) {
+  return DEFENSE_TYPES.includes(type) || HERO_TYPES.includes(type);
+}
+export function overdrivePower(levels = {}) {
+  return Object.values(levels).reduce((sum, level) => sum + level, 0);
+}
+export function validTracks(levels) {
+  return !!levels && typeof levels === 'object' && !Array.isArray(levels)
+    && Object.entries(levels).every(([type, level]) => isTrack(type) && Number.isSafeInteger(level) && level >= 0)
+    && Number.isSafeInteger(overdrivePower(levels));
+}
+export function overdriveBonus(level = 0) {
+  const { bonusCap, decay } = CONFIG.overdrive;
+  return Math.min(bonusCap - Number.EPSILON, bonusCap * (1 - decay ** level));
+}
+export const overdriveMult = b => b?.overdrive ? 1 + overdriveBonus(b.overdrive) : 1;
+export function overdriveCost(level) {
+  const cfg = CONFIG.overdrive, growth = cfg.growth ** (level - 1);
+  return { bitcoin: Math.min(cfg.bitcoinCap, Math.round(cfg.bitcoin * growth)),
+    shakes: Math.min(cfg.shakesCap, Math.round(cfg.shakes * growth)) };
+}
+export function overdriveOffer(state, b) {
+  if (!state.finaleBeaten || !b || !isTrack(b.type)) return null;
+  const level = state.overdrive?.[b.type] || 0;
+  const cost = overdriveCost(level + 1);
+  let reason = '';
+  if (state.gameOver || isWaveInProgress(state)) reason = 'Between waves only';
+  else if (b.destroyed) reason = 'Rebuild first';
+  else if (overdrivePower(state.overdrive) >= Number.MAX_SAFE_INTEGER) reason = 'Maximum Overdrive Power reached';
+  else if (HERO_TYPES.includes(b.type) && b.level < maxLevel(b.type)) reason = 'Needs hero level 20';
+  else if (state.gold < cost.bitcoin || state.researchPoints < cost.shakes) reason = 'More resources needed';
+  return { level, cost, reason };
+}
+export function purchaseOverdrive(state, id, expectedLevel) {
+  const b = state.getBuilding(id), offer = overdriveOffer(state, b);
+  if (!offer || offer.reason || offer.level !== expectedLevel) return false;
+  // Commit both balances and all copies before an event can redraw or save a partial purchase.
+  const level = offer.level + 1;
+  state.gold -= offer.cost.bitcoin;
+  state.researchPoints -= offer.cost.shakes;
+  state.overdrive[b.type] = level;
+  for (const copy of state.buildings.filter(o => o.type === b.type)) {
+    const fraction = copy.hp / maxHp(copy);
+    copy.overdrive = level;
+    if (!copy.destroyed) copy.hp = Math.max(1, Math.round(fraction * maxHp(copy)));
+  }
+  state._nav = null;
+  state.save();
+  state.emit('overdriveUpgraded', { type: b.type, level });
+  state.emit('goldChanged', { gold: state.gold, capacity: getCapacity(state) });
+  state.emit('researchPointsChanged', { researchPoints: state.researchPoints, added: -offer.cost.shakes });
+  return true;
+}

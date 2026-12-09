@@ -283,7 +283,7 @@ export class Session {
    * badge and the leaderboard. Only ever raises the numbers.
    */
   catchUpBestWave(b) {
-    const n = estimateBestWave(b && b.save);
+    const n = Math.max(estimateBestWave(b && b.save), b?.save?.endless?.best || 0);
     if (!(n > 0)) return false;
     let changed = false;
     if (n > (b.bestWave || 0)) { b.bestWave = n; changed = true; }
@@ -897,7 +897,7 @@ export class Session {
     const list = this.deviceVillages();
     const v = key ? list.find((x) => x.key === key) : list[0];
     if (!v) throw new Error('There is no village in this browser to import.');
-    const bestWave = estimateBestWave(v.save);
+    const bestWave = Math.max(estimateBestWave(v.save), v.save?.endless?.best || 0);
     const b = await this.createBase(name, { save: v.save, checkpoint: v.checkpoint, bestWave });
     this.markImported(v);
     this.recordTownHall(v.save.townHallLevel || 0);

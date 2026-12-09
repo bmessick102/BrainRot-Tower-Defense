@@ -2478,7 +2478,7 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.shake(400, 0.006);
     this.time.delayedCall(1400, () => {
       this.scene.stop('UIScene');
-      this.scene.start('GameOverScene', { wave: d.wave });
+      this.scene.start('GameOverScene', { wave: d.wave, restartWave: d.restartWave, rewound: d.rewound });
     });
   }
 

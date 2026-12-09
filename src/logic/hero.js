@@ -14,6 +14,8 @@
 //     damage and speed for a few seconds, and slams the enemies around him.
 // The hero lives in state.hero (not saved: rebuilt from the altar), status 'ready' | 'asleep' | 'waking' | 'down'.
 import { heroAbilityLevelValue } from './heroAbilityLevels.js';
+// v0.17 late game
+import { overdriveMult } from './overdrive.js';
 import { CONFIG } from '../config.js';
 import { levelStats, maxHp } from './buildings.js';
 import { abilityFx } from './abilities.js';
@@ -180,8 +182,8 @@ export function heroStats(altar) {
   const l = levelStats('altar', altar.level);
   const fx = abilityFx(altar);
   return {
-    maxHp: Math.round(l.heroHp * (1 + (fx.heroHpPct || 0) / 100)),
-    damage: l.heroDamage * (1 + (fx.heroDamagePct || 0) / 100),
+    maxHp: Math.round(l.heroHp * overdriveMult(altar) * (1 + (fx.heroHpPct || 0) / 100)),
+    damage: l.heroDamage * overdriveMult(altar) * (1 + (fx.heroDamagePct || 0) / 100),
     attackInterval: H().attackInterval / (1 + (fx.heroAttackSpeedPct || 0) / 100),
     speed: H().speed,
     attackRange: H().attackRange,

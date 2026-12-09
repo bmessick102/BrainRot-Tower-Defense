@@ -179,6 +179,7 @@ function startBattle(state, n, mode) {
     }));
     w.hpMultiplier = comp.hpMultiplier;
     w.pack = comp.pack;
+    w.spawnPack = comp.pack;
   }
   const bosses = [];
   for (const [kind, cfg] of Object.entries(CONFIG.enemies)) {
@@ -290,7 +291,7 @@ function tables() {
 if (values.tables) tables();
 else {
   const playStyle = values['hands-off'] ? 'hands-off' : 'active';
-  console.log(`Mode ${values.mode}, ${playStyle}, configured Siege ${finale.wave}, escort budget x${escorts}, gap x${gap}, dt ${step}s`);
+  console.log(`Mode ${values.mode}, ${playStyle}, configured Siege ${finale.wave}, ${values.mode === 'live' ? 'production wave settings' : `escort budget x${escorts}, gap x${gap}`}, dt ${step}s`);
   console.log('Wave\tSeed\tPaths\tResult\tDistinct buildings lost\tLoss events\tWalls lost\tMin Hall HP %\tGame s\tBosses');
   for (const n of numbers(values.waves)) for (const seed of numbers(values.seeds)) run(n, seed);
 }

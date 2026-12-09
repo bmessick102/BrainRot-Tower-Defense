@@ -16,6 +16,8 @@
 //     after the raid it's rebuilt free and he naps. Undying (a perk): back up once a raid after a while.
 // Status: 'ready' | 'asleep' | 'waking' | 'down', like the other heroes; `resting` while ready at night between raids.
 import { heroAbilityLevelValue } from './heroAbilityLevels.js';
+// v0.17 late game
+import { overdriveMult } from './overdrive.js';
 import { CONFIG } from '../config.js';
 import { levelStats, maxHp } from './buildings.js';
 import { abilityFx } from './abilities.js';
@@ -42,7 +44,7 @@ export function mageStats(altar) {
   const sleepK = 1 - (fx.mageSleepFasterPct || 0) / 100;
   return {
     maxHp: maxHp(altar),
-    damage: l.heroDamage * (1 + (fx.mageDamagePct || 0) / 100),
+    damage: l.heroDamage * overdriveMult(altar) * (1 + (fx.mageDamagePct || 0) / 100),
     attackInterval: H.attackInterval / (1 + (fx.mageFasterPct || 0) / 100),
     // One range for his zap, Sanctuary Aura and Arcane Aegis (v0.12.2; the aura was 4.5 tiles); both range perks grow it.
     attackRange: H.attackRange + (fx.mageRangeAdd || 0) + (fx.auraRadiusAdd || 0),

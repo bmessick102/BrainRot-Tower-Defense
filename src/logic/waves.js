@@ -2,6 +2,9 @@
 // Difficulty (v0.9.5: by wave number, not the Village Hall): the wave number's stage (rules.waveStages) picks a base
 // wave (scripted for stages 1-5, the endless formula above that), every wave survived ramps it up (waveRamp), and each
 // later enemy kind joins at its own wave (fromWave).
+// v0.17 late game
+import { finaleDue, finaleTheme, siegeInfo, siegeComposition } from './finale.js';
+import { endlessHealth, rewardRate, recordLateClear } from './endless.js';
 import { CONFIG } from '../config.js';
 import { ENEMY_KINDS, spawnEnemy, hallWaveGrowth, waveStage } from './enemies.js';
 import { repairAll, salvageMine, addGold, getCapacity, storageCapacity } from './economy.js';
@@ -256,12 +259,12 @@ export function waveRamp(n) {
  * how many, from how many corners: stage 1 -> the first scripted wave ... stage 10 -> the endless formula's 10th),
  * then waveRamp(n) scales the enemy counts and HP. Kinds absent from the base (or not joined by wave n) stay absent.
  */
-export function scaledWaveComposition(stage, n) {
+export function scaledWaveComposition(stage, n, endlessStart = 0) { // v0.17 late game
   const st = clampStage(stage);
   const { shares, hpMultiplier } = waveMix(st, n);
   const ramp = waveRamp(n);
   // v0.16: the stage's capacity x the count ramp, filled by Space (was: each base count x the ramp).
-  return { ...fillCapacity(stageCapacity(st) * ramp.count, shares), hpMultiplier: round2(hpMultiplier * ramp.hp), spawnPaths: entrancesForStage(st) };
+  return { ...fillCapacity(stageCapacity(st) * ramp.count, shares), hpMultiplier: round2(hpMultiplier * endlessHealth(n, endlessStart, ramp.hp)), spawnPaths: entrancesForStage(st) };
 }
 
 // ---------- themed waves (CONFIG.waveThemes, v0.7) ----------
@@ -312,6 +315,7 @@ export function waveThemeKey(stage, n, debutKind = null) {
 
 /** A theme's { name, hint, pure, bonus } (bonus: share of the bounty paid on top when the wave is cleared). */
 export function themeInfo(key) {
+  if (key === 'finale') return finaleTheme(); // v0.17 late game
   if (!key) return null;
   if (key === 'boss') { const B = WT().boss; return { name: B.name, hint: B.hint, pure: false, bonus: B.bonusBounty }; }
   if (key.startsWith('debut:')) {
@@ -382,6 +386,7 @@ export function themedComposition(normal, key) {
 /** The village's next wave: its theme (key and info, or null), stage, wave number and raid bosses. */
 export function nextWaveInfo(state) {
   const n = nightWaveNumber(state), stage = waveStage(n);
+  if (finaleDue(state, n)) return siegeInfo(n, stage); // v0.17 late game
   const theme = waveThemeKey(stage, n, n >= WT().fromWave ? nextDebut(state) : null);
   const info = themeInfo(theme);
   // v0.17 bosses: every boss the wave brings (bossSchedule.js); babyCars is Da Baby Car's share of it.
@@ -434,7 +439,9 @@ export function nextWaveComposition(state) {
   const { number, stage, theme, bosses } = nextWaveInfo(state);
   // v0.17 bosses: every boss kind at its scheduled count (0 if none), on top of the wave and never packed.
   const none = Object.fromEntries(bossKinds().map((k) => [k, 0]));
-  const normal = { ...scaledWaveComposition(stage, number), ...none };
+  // v0.17 late game: Endless health past the village's Siege; the Final Siege builds its own composition (finale.js).
+  const normal = { ...scaledWaveComposition(stage, number, state.endless?.start), ...none };
+  if (theme === 'finale') return siegeComposition(normal, number);
   const comp = theme ? themedComposition(normal, theme) : normal;
   return withPacks(applyCrowdCap({ ...comp, ...none, ...bosses }), number);
 }
@@ -501,6 +508,8 @@ export function triggerWave(state, countdown = CONFIG.rules.waveCountdown) {
     counts: countQueues(queues), // what the HUD shows for this wave (stays as planned)
     spawnTimer: 0,
     hpMultiplier: comp.hpMultiplier,
+    rewardRate: rewardRate(state, n), // v0.17 late game
+    spawnPack: comp.spawnPack,
     pack: comp.pack || 1, // crowd cap: each (non-boss) enemy counts this many times over (applyCrowdCap)
     bountyEarned: 0,
     special: comp.special || null, // its theme key (waveThemes); the HUD names it
@@ -633,7 +642,8 @@ export function stepWaveSpawning(state, dt) {
     if (!spawned) { w.spawnTimer = 0; break; }
     // Crowd cap: packed enemies come proportionally further apart, so the wave arrives at the same strength
     // per second as the uncapped one would (just fewer, tougher enemies).
-    w.spawnTimer += timing.gap * (w.pack || 1);
+    // v0.17 late game: the Final Siege's escort keeps the ordinary 1x pack's cadence (w.spawnPack, finale.js).
+    w.spawnTimer += timing.gap * (w.spawnPack || w.pack || 1);
   }
   // Restless nights: tell the UI when the enemies turn restless (it got dark) or calm down (it got light).
   const restless = isRestless(state);
@@ -680,7 +690,7 @@ function stepPackBursts(state, w, dt) {
 function economyWavePayout(state, w) {
   const cap = getCapacity(state);
   const dark = isDark(state.clock);
-  let pay = 0;
+  let pay = 0, afterParty = 0; // v0.17 late game: After Party already uses the discounted bounty
   for (const b of state.buildings) {
     if (b.destroyed) continue;
     const fx = abilityFx(b);
@@ -688,10 +698,10 @@ function economyWavePayout(state, w) {
       const storedHere = (state.gold * storageCapacity(b)) / cap;
       pay += storedHere * fx.interestPct / 100 * (dark && fx.nightInterestMult ? fx.nightInterestMult : 1);
     }
-    if (b.type === 'dj' && fx.afterPartyPct) pay += (w.bountyEarned || 0) * fx.afterPartyPct / 100;
+    if (b.type === 'dj' && fx.afterPartyPct) afterParty += (w.bountyEarned || 0) * fx.afterPartyPct / 100;
   }
   pay += w.insured || 0;
-  return pay > 0 ? addGold(state, Math.round(pay)) : 0;
+  return pay || afterParty ? addGold(state, Math.round(pay * (w.rewardRate ?? 1) + afterParty)) : 0;
 }
 
 /** Active wave with nothing alive and nothing queued -> cleared. Returns true when it just cleared. */
@@ -701,7 +711,7 @@ export function checkWaveCleared(state) {
   if (queuedCount(state) > 0 || state.enemies.some((e) => e.alive)) return false;
   state.wavesCleared += 1; // nights survived (the next wave is wavesCleared + 1)
   state.sinceWaveCleared = 0; // starting the next one soon counts as a quick start (dayNight.js)
-  addResearchPoints(state, Math.round(waveResearchPoints(w.number) * nightLootMult(state))); // beating the wave pays research points (more at night)
+  addResearchPoints(state, Math.round(waveResearchPoints(w.number) * nightLootMult(state) * (w.rewardRate ?? 1))); // beating the wave pays research points (more at night)
   // Wave stars: how much of the village came through, and the bonus on the wave's gold and RP.
   const stars = starsFor(w.startBuildings || 0, w.lost || 0);
   const share = starBonus(stars);
@@ -732,7 +742,8 @@ export function checkWaveCleared(state) {
   let bonus = theme && theme.bonus ? addGold(state, Math.floor((w.bountyEarned || 0) * theme.bonus)) : 0;
   // Economy perks: Compound Interest / Night Dividend (Storage), Insurance (Storage), After Party (DJ Babyface).
   bonus += economyWavePayout(state, w);
-  const cleared = { number: w.number, bounty: w.bountyEarned, rp: w.rpEarned || 0, ruins, salvaged: salvaged ? salvaged.id : null, special: w.special || null, bonus,
+  const victory = recordLateClear(state, w); // v0.17 late game
+  const cleared = { victory, number: w.number, bounty: w.bountyEarned, rp: w.rpEarned || 0, ruins, salvaged: salvaged ? salvaged.id : null, special: w.special || null, bonus,
     stars, starGold, starRp, lost: w.lost || 0 };
   state.wave = createIdleWave();
   state.wavePlan = null; // the next wave's corners are planned fresh

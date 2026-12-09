@@ -2,6 +2,8 @@
 // the Locklair Mage), built or not: the hero's picture, name and role; his or her stats at a level you step through with
 // the arrows (starting at your hero's level, or 1); the level's price and the Village Hall it needs; the ability's icon
 // and what it does; and the three RV Lab perk paths. Stats include the perks you've researched for that hero.
+import { openOverdrive } from './LateGameWindow.js';
+import { overdriveOffer } from '../logic/overdrive.js';
 import { Modal } from './Modal.js';
 import { Button } from './Button.js';
 import { drawShowcaseCard, drawGlossy, drawStatBar, fitIcon } from './uiDraw.js';
@@ -35,7 +37,8 @@ export function openHeroWindow(scene, gs, type) {
   const draw = () => {
     md.clear();
     const level = view.level;
-    const altar = { type, level, picks: picksFor(gs.research, type), hp: levelStats(type, level).hp };
+    const altar = { type, level, overdrive: level === top ? own?.overdrive : 0, picks: picksFor(gs.research, type), hp: levelStats(type, level).hp };
+    if (overdriveOffer(gs, own)) md.add(new Button(scene, md.x + 78, md.y + 28, 124, 38, 'Overdrive', () => openOverdrive(scene, gs, own, draw), { color: COLORS.buttonBlue, fontSize: 16 }));
     const st = heroStatsFor(altar);
     const L = levelStats(type, level);
     const g = md.add(scene.add.graphics());
