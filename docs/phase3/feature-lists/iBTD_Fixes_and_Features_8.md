@@ -104,7 +104,7 @@ stand-in sound, and its crash plays the Neegy Balloon's death sound.
 ammo that spills out when it is destroyed.
 
 **Outcome.** Built and tested (renamed from the Glurbo Catapult on the way), then cut by Brady before release. Its
-code is kept in the project history and its pictures in the unused-assets archive.
+code and pictures are kept in the project history.
 
 ### 6. New boss: Skibidi Drill
 **Type:** Feature · **Status:** Cancelled · **Version:** 0.17.0 · **Date:** December 9, 2026
@@ -112,8 +112,8 @@ code is kept in the project history and its pictures in the unused-assets archiv
 **Request.** The Skibidi Toilets' king from wave 70: it drills under walls, erupts beside a building and plants itself as
 a spawner of Skibidi Toilets until destroyed.
 
-**Outcome.** Built and tested, then cut by Brady before release. Its code is kept in the project history and its
-pictures in the unused-assets archive. Underground waves have no boss.
+**Outcome.** Built and tested, then cut by Brady before release. Its code and pictures are kept in the project
+history. Underground waves have no boss.
 
 ### 7. New boss: Tung Tung Tronco
 **Type:** Feature · **Status:** Cancelled · **Version:** 0.17.0 · **Date:** December 9, 2026
@@ -121,8 +121,8 @@ pictures in the unused-assets archive. Underground waves have no boss.
 **Request.** A log-launching siege cart from wave 80 that rolls logs through buildings from 7 tiles away and releases
 three Tung Tung Tung Sahurs when destroyed.
 
-**Outcome.** Built and tested, then cut by Brady before release. Its code is kept in the project history and its
-pictures in the unused-assets archive.
+**Outcome.** Built and tested, then cut by Brady before release. Its code and pictures are kept in the project
+history.
 
 ### 8. Online: Siege trophy and Overdrive Power
 **Type:** Feature · **Status:** Completed · **Version:** 0.17.0 · **Date:** December 9, 2026
@@ -207,8 +207,8 @@ tables are in docs/design/v0.17.0-design-lategame.md.
 **Request.** Write image prompts for the new icons, with stand-ins until the pictures exist.
 
 **Outcome.** The prompts are in docs/design/v0.17.0-icon-prompts.md: Tropy's Crash Landing ability icon, the
-Overdrive icon and the Final Siege trophy. Brady supplied the Overdrive icon; until the others exist, Tropy's own
-picture and a stand-in trophy fill in, and Tropy's arrival plays an existing sound.
+Overdrive icon and the Final Siege trophy. Brady supplied the Crash Landing and Overdrive icons; until the trophy
+exists a stand-in fills in, and Tropy's arrival plays an existing sound.
 
 ### 17. Art and sound installation
 **Type:** Task · **Status:** Completed · **Version:** 0.17.0 · **Date:** December 9, 2026
@@ -216,8 +216,8 @@ picture and a stand-in trophy fill in, and Tropy's arrival plays an existing sou
 **Request.** Install the supplied boss pictures the project's way.
 
 **Outcome.** The supplied pictures were installed and prepared for the game. The ones that shipped (Tropy's three
-pictures, Da Baby Car's wreck and the Overdrive icon) were checked in the game at the right size; those of the cut
-bosses and of the Blimp, which Tropy replaced, were moved to the unused-assets archive and recorded there.
+pictures and ability icon, Da Baby Car's wreck and the Overdrive icon) were checked in the game at the right size; those of the cut
+bosses and of the Blimp, which Tropy replaced, were removed from the project; they stay in its history.
 
 ### 18. Balance log, version and release notes
 **Type:** Task · **Status:** Completed · **Version:** 0.17.0 · **Date:** December 9, 2026

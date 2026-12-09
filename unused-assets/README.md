@@ -15,10 +15,9 @@ run `npm run prepare-art` (an `art-source/` file also needs a matching rule in t
 | `art-source/ui/ui_research_point_flask_v1.png` | Its full-size original. |
 | `public/assets/images/ui/ui_research_point_burger_v1.webp` | The Burger icon (`ui_research_point`, 0.5.0-0.13). In v0.14 Burgers became **Shakes** and the Grimace Shake (`ui_shake`) took over (`TEX.researchPoint`). |
 | `art-source/ui/ui_research_point_burger_v1.png` | Its full-size original. |
-| `public/assets/images/enemies/enemy_drill*.webp`, `enemy_tronco*.webp`, `public/assets/images/projectiles/proj_tronco_log.webp` | The Skibidi Drill (walking, death, planted, planted death) and Tung Tung Tronco (walking, death, its log), built as v0.17 bosses and cut by Brady before release. Their logic is in git history (commit `c0fa36d`). |
-| `art-source/enemies/enemy_drill*.png`, `enemy_tronco*.png`, `art-source/projectiles/proj_tronco_log.png` | Their full-size originals (re-adding them needs their `TARGETS` rules back in `prepare-art.mjs`). |
-| `public/assets/images/enemies/enemy_glurbocat.webp`, `enemy_glurbocat_death.webp` (with `art-source/enemies/` originals) | The Crocadillo Catapult (the Glurbo-throwing v0.17 boss), cut by Brady before release. Its logic is in git history (`src/logic/bosses.js` before the Tropy commit). |
-| `public/assets/images/enemies/enemy_blimp.webp`, `enemy_blimp_death.webp` (with `art-source/enemies/` originals) | The Brainrot Blimp's pictures. Before release Brady turned the Blimp into **Tropy** (same rules, new pictures `enemy_tropy*`). |
+
+The v0.17 cut bosses' pictures (the Skibidi Drill, Tung Tung Tronco, Crocadillo Catapult and the Brainrot Blimp that
+Tropy replaced) were kept here until commit `9c452e2`, then deleted on Brady's request; they are in git history.
 
 Older versions of the title picture (`ui_title_background_v1`-`v5`) are in `docs/archive/`.
 
@@ -250,20 +249,15 @@ v0.15.9 drops (Brady's icons; moved straight into `art-source/ui/`, so no copy i
 | `ui_enemy_ability_<kind>.png` (16: babycar, balloon, bicus, bombo, breaker, frigo, grimace, lirili, patapim, pork, quandale, skeleton, thief, toilet, vaca, yahu) | `art-source/ui/ui_enemy_ability_<kind>.png` (the special enemies' ability icons, How to Play) |
 | `ui_feast_ready.png`, `ui_encore_ready.png`, `ui_aegis_ready.png`, `ui_beat_ready.png` | the same names in `art-source/ui/`, replacing the old hero and DJ icons (the old ones are only in git history) |
 
-v0.17 drops (Fixes and Features List 8, the four new bosses, installed 2026-12-08; kept here as the originals). The
-file names' "Traco" is the Tung Tung Tronco and "Brainrot Drill" the Skibidi Drill:
+v0.17 drops (Fixes and Features List 8, installed 2026-12-08 and 09; kept here as the originals). The drops of the cut
+bosses and the Blimp were deleted on Brady's request (identical copies are in git history up to commit `9c452e2`):
 
 | Dropped file | Installed as |
 | --- | --- |
-| `Brainrot Blimp.png`, `Brainrot Blimp Defeated.png` | `art-source/enemies/enemy_blimp.png`, `enemy_blimp_death.png` (faces right) |
-| `Tung Tung Traco Idle&firing.png`, `Tung Tung Traco Defeated.png` | `art-source/enemies/enemy_tronco.png` (moving, idle and firing), `enemy_tronco_death.png` (faces right) |
-| `Tung Tung Traco Log projectile.png` | `art-source/projectiles/proj_tronco_log.png` (its face on the right end) |
-| `Glurbo Catapult Image.png`, `Destroyed Glurbo Catapult.png` | `art-source/enemies/enemy_glurbocat.png`, `enemy_glurbocat_death.png` (face left) |
-| `Brainrot Drill Revealed Image.png`, `Brainrot Drill Revealed Destroyed.png` | `art-source/enemies/enemy_drill.png` (drilling, seen when revealed), `enemy_drill_death.png` (faces right) |
-| `Skibidi Drill Unearthed.png`, `Brainrot Drill Unearthed Destroyed.png` | `art-source/enemies/enemy_drill_planted.png` (the planted spawner), `enemy_drill_planted_death.png` (face right) |
 | `Da Baby Car Defeated Pose.png` | `art-source/enemies/enemy_babycar_death.png` (Da Baby Car's death picture; faces left) |
 | `Trippi Troppi Idle pose.png`, `Trippi Troppi Attack pose.png`, `Trippi Troppi Death Pose.png` | `art-source/enemies/enemy_tropy.png`, `enemy_tropy_attack.png`, `enemy_tropy_death.png` (Tropy, which replaced the Blimp; face right; installed 2026-12-09) |
 | `ui_overdrive.png` | `art-source/ui/ui_overdrive.png` (the Overdrive icon, replacing the stand-in) |
+| `ui_enemy_ability_tropy.png` | `art-source/ui/ui_enemy_ability_tropy.png` (Tropy's Crash Landing ability icon, How to Play) |
 
 v0.16 drops (Fixes and Features List 7, installed 2026-12-04; kept here as the originals):
 

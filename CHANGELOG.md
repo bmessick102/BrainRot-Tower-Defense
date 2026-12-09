@@ -74,8 +74,8 @@ trophy or Power column until then).
 - **How to Play's Bosses tab** keeps its pre-v0.17 rule (`BOSS_KINDS` plus Space 10+) and adds every `boss: true`
   enemy: Da Baby Car, Lirili Larila, Brr Brr Patapim, Grimace Golem, Glurbo Fruttodrillo, Tropy. The Crocadillo
   Catapult (`glurbocat`, which threw Glurbos over walls), the Skibidi Drill and Tung Tung Tronco from the bosses design
-  were cut before release (Catapult code in this branch's history before the cut, the other two in `c0fa36d`; art in
-  `unused-assets/`).
+  were cut before release (Catapult code in `b2c97de`, the other two in `c0fa36d`; their art, and the Blimp's, is in git
+  history only: `unused-assets/` up to commit `9c452e2`, deleted after).
 - **What's New tabs** (`PatchNotesWindow.drawTabs`): with 12 tabs the Latest tab keeps `LATEST_TAB_W` (130 px) so
   "v0.17 · Latest" stays readable; the older tabs share the rest, with 6 px gaps once there are more than 10.
 

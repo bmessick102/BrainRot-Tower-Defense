@@ -460,6 +460,7 @@ export const IMAGE_FILES = [
   { key: 'ui_enemy_ability_skeleton', path: 'assets/images/ui/ui_enemy_ability_skeleton.webp' },
   { key: 'ui_enemy_ability_thief', path: 'assets/images/ui/ui_enemy_ability_thief.webp' },
   { key: 'ui_enemy_ability_toilet', path: 'assets/images/ui/ui_enemy_ability_toilet.webp' },
+  { key: 'ui_enemy_ability_tropy', path: 'assets/images/ui/ui_enemy_ability_tropy.webp' },
   { key: 'ui_enemy_ability_vaca', path: 'assets/images/ui/ui_enemy_ability_vaca.webp' },
   { key: 'ui_enemy_ability_yahu', path: 'assets/images/ui/ui_enemy_ability_yahu.webp' },
   { key: 'ui_feast_ready', path: 'assets/images/ui/ui_feast_ready.webp' },
