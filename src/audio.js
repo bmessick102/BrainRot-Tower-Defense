@@ -5,7 +5,7 @@
 import { requestAudio } from './assetLoader.js';
 import { audioPath } from './assetPlan.js';
 import { clamp01, scaleVolume, musicTrackVolume, ambienceVolumes } from './logic/volume.js';
-import { SFX, MUSIC, SPELL_SFX } from './assetKeys.js';
+import { SFX, MUSIC, SPELL_SFX, SFX_STAND_IN } from './assetKeys.js';
 import { HERO_TYPES } from './logic/buildings.js';
 
 // Music sits under sound effects so it never drowns them out.
@@ -169,6 +169,11 @@ const effectReady = (scene, key) => {
   const tags = scene.cache.audio.get?.(key);
   return !Array.isArray(tags) || tags[0]?.dataset?.locked !== 'true';
 };
+
+/** v0.17: a boss sound's own key once its file exists, else the existing sound standing in for it. */
+export function withStandIn(key) {
+  return audioPath(key) || !SFX_STAND_IN[key] ? key : SFX_STAND_IN[key];
+}
 
 export function playSfx(scene, key, config = undefined) {
   if (!effectReady(scene, key)) return;

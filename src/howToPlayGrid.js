@@ -17,9 +17,9 @@ export const ENEMY_TABS = [
   { key: 'spawned', label: 'Spawned' }
 ];
 const ENEMY_TAB_KEYS = ENEMY_TABS.map((t) => t.key);
-/** The design doc's Bosses: Da Baby Car and the Space-10+ giants (any other Space 10+ enemy joins them). */
-export const BOSS_KINDS = ['babycar', 'lirili', 'patapim', 'grimace', 'glurbo'];
-export const BOSS_SPACE = 10;
+/** The Bosses tab (v0.17): only the real bosses (`boss: true`). The Space-10+ giants (Lirili Larila, Brr Brr Patapim,
+ * Grimace Golem, Glurbo Fruttodrillo) are on Ground; they keep their heavy-enemy rules. */
+export const BOSS_KINDS = ['babycar', 'blimp', 'drill', 'tronco', 'glurbocat'];
 
 /** Every enemy kind: How to Play's order first, then any kind only the config has (a new one). */
 export function allEnemyKinds() {
@@ -28,17 +28,17 @@ export function allEnemyKinds() {
 }
 
 /**
- * An enemy's tab from its data: troops other enemies bring (droppedBy) are Spawned; raid bosses, the big giants and
- * anything of Space 10+ are Bosses; flyers are Air; ground enemies that attack from range (over half a tile) are
+ * An enemy's tab from its data: troops other enemies bring (droppedBy) are Spawned; bosses (`boss: true`) are Bosses
+ * (v0.17: no longer the Space-10+ giants); flyers are Air; ground enemies that attack from range (over half a tile) are
  * Ranged; the rest Ground.
  */
 export function fallbackEnemyCategory(kind) {
   const c = CONFIG.enemies[kind];
   if (!c) return 'ground';
   if (c.droppedBy) return 'spawned';
-  if (c.boss || BOSS_KINDS.includes(kind) || (c.space ?? 0) >= BOSS_SPACE) return 'bosses';
+  if (c.boss) return 'bosses';
   if (c.type === 'air') return 'air';
-  if (c.type === 'ranged' || (c.attackRange || 0) > 0.5) return 'ranged';
+  if (c.type === 'ranged' || (c.attackRange || 0) > 1) return 'ranged'; // (over a tile, as enemyText's enemyCategory)
   return 'ground';
 }
 

@@ -5,11 +5,15 @@ import { CONFIG } from '../src/config.js';
 import { IMAGE_FILES } from '../src/assetManifest.js';
 import { isDeferredImage } from '../src/assetPlan.js';
 
-const SPECIAL = ['thief', 'breaker', 'babycar', 'toilet', 'balloon', 'pork', 'skeleton', 'vaca', 'yahu', 'lirili', 'patapim', 'bicus', 'frigo', 'bombo', 'quandale', 'grimace', 'ballerina', 'bobrini']; // (v0.16: + Pirouette, Coconut Water)
+const ICONED = ['thief', 'breaker', 'babycar', 'toilet', 'balloon', 'pork', 'skeleton', 'vaca', 'yahu', 'lirili', 'patapim', 'bicus', 'frigo', 'bombo', 'quandale', 'grimace', 'ballerina', 'bobrini']; // (v0.16: + Pirouette, Coconut Water)
+// v0.17 bosses: their ability icons are still to be drawn (docs/design/v0.17.0-icon-prompts.md); until then How to Play
+// shows the boss's own picture in the icon's place.
+const BOSSES = ['blimp', 'drill', 'tronco', 'glurbocat'];
+const SPECIAL = [...ICONED, ...BOSSES];
 const PLAIN = ['grunt', 'slinger', 'tank', 'bomber', 'shark', 'bones', 'neegy', 'chimp', 'fruli', 'glurbo'];
 
 describe('special enemy abilities (How to Play)', () => {
-  it('the 18 special enemies have one each, the 10 plain troops none, and every enemy is one or the other', () => {
+  it('the 22 special enemies have one each, the 10 plain troops none, and every enemy is one or the other', () => {
     expect(Object.keys(ENEMY_ABILITIES).sort()).toEqual([...SPECIAL].sort());
     for (const k of PLAIN) expect(enemyAbility(k)).toBe(null);
     expect([...SPECIAL, ...PLAIN].sort()).toEqual([...ENEMY_ORDER].sort());
@@ -42,7 +46,7 @@ describe('special enemy abilities (How to Play)', () => {
   });
 
   it('every icon is installed (v0.15.9) and loads with the game, so no enemy picture stands in', () => {
-    for (const k of SPECIAL) {
+    for (const k of ICONED) {
       const key = enemyAbility(k).icon;
       const file = IMAGE_FILES.find((f) => f.key === key);
       expect(file && file.path).toBe(`assets/images/ui/${key}.webp`);

@@ -18,6 +18,11 @@ const masteryPrices = {
   labLevel: [3, 4, 5, 5, 5]
 };
 
+// v0.17: Da Baby Car's burst when it's destroyed, shared by the Brainrot Blimp's army (one rule, so they never drift
+// apart): `base` troops at wave `fromWave`, +1 every `perWaves` waves; past `maxCount` the burst keeps maxCount troops,
+// each packed to stand for the rest (enemies.js babyCarBurstSize / babyCarBurstPack).
+const BOSS_DEATH_SPAWN = { base: 6, perWaves: 5, fromWave: 10, maxCount: 24 };
+
 export const CONFIG = {
   grid: { tileWidth: TILE_WORLD.width, tileHeight: TILE_WORLD.height, townHallSize: FOOTPRINTS.townHall, buildingSize: FOOTPRINTS.default },
   startingGold: 250, // 100 rebuilds the ruined Village Hall (level 0 -> 1), 150 buys the first Mine
@@ -78,8 +83,9 @@ export const CONFIG = {
     // Restless nights (src/logic/enrage.js): while it's dark, attacking enemies deal `damage`x damage and move
     // `speed`x faster, and every kill (and the wave-cleared research points) pays +lootBonus gold and RP.
     night: { damage: 1.25, speed: 1.15, lootBonus: 0.25 },
-    // Da Baby Car raid boss (enemies.babycar): from wave `fromWave`, every `every`th wave (normal waves only, not
-    // special ones) brings `count` of them, `countLate` from wave `lateWave`.
+    // The regular boss slots (src/logic/bossSchedule.js): from wave `fromWave`, every `every`th wave (normal waves only,
+    // not pure themes) brings `count` bosses, `countLate` from wave `lateWave`. v0.17: the 1st slot is always Da Baby
+    // Car; the 2nd cycles through the new bosses the village has met (Da Baby Car until one is met).
     babyCar: { fromWave: 18, every: 2, count: 1, lateWave: 34, countLate: 2 },
     // Wave stars (src/logic/waveStars.js): each beaten wave is rated by how many of the buildings standing
     // when it started (walls don't count) were lost: none = 3 stars, at least `twoStarShare` still standing =
@@ -1410,7 +1416,7 @@ export const CONFIG = {
       ramDamage: 300,
       ramPause: 0.6,
       // maxCount: past it (very late waves) the burst keeps maxCount troops, each packed to stand for the rest.
-      deathSpawn: { base: 6, perWaves: 5, fromWave: 10, maxCount: 24 },
+      deathSpawn: BOSS_DEATH_SPAWN,
       hp: 5400,         // about 6 Tanks
       speed: 0.55,
       damage: 120,
@@ -1814,6 +1820,117 @@ export const CONFIG = {
       attackInterval: 1.5,
       attackRange: 0.5,
       bounty: 20
+    },
+    // ---------- v0.17 bosses (docs/design/v0.17.0-design-bosses.md; logic in src/logic/bosses.js, schedule in
+    // src/logic/bossSchedule.js). Like Da Baby Car: `boss: true` (added on top of the wave's capacity, never packed,
+    // half effect from slows, never frozen / pinned / pulled / dragged, never stop for heroes), health x the wave's health
+    // multiplier, hits not scaled by the wave. Each debuts leading the Boss Wave at its fromWave (no baseCount: they
+    // never fill capacity). ----------
+    // Flies in a straight line from its entrance to the Village Hall over everything (only air-capable defenses hit it)
+    // and bombs the hall (damage every attackInterval s, dropped like a Bomber's bomb). A dashed route line shows its
+    // path for routeSeconds as it appears. Destroyed, it crashes: crash.damage to every building and wall within
+    // crash.radius tiles, then drops an army where it fell (deathSpawn, Da Baby Car's rule; water -> nearest grass).
+    blimp: {
+      name: "Brainrot Blimp",
+      role: "Sky Boss",
+      space: 35,
+      radius: 0.6,
+      type: "air",
+      boss: true,
+      prefers: ["townHall"],
+      fliesToHall: true,
+      routeSeconds: 4,
+      crash: { damage: 500, radius: 2 },
+      deathSpawn: BOSS_DEATH_SPAWN,
+      fromWave: 60,
+      hp: 7000,
+      speed: 0.35,
+      damage: 250,
+      attackInterval: 2.5,
+      attackRange: 0,
+      bounty: 200
+    },
+    // A siege cart pushed by three Tung Tung Tung Sahurs. It walks the normal path and stops `standoff` tiles from the
+    // nearest non-wall building's center (closing to standoff - standoffMargin, so the crowd can't nudge it out of a
+    // range-7 tower's reach). Log Roll: while it stands in range, every logRoll.every s (a faint path line
+    // logRoll.warnSeconds before) a log rolls from it toward its target's center at logRoll.speed tiles/s for up to
+    // logRoll.length tiles. Each building or wall it crosses is hit once: logRoll.damage, then logRoll.falloff of that
+    // less per hit (300 / 225 / 150 / 75); it breaks after logRoll.hits hits. Walls use up a hit but don't stop it; a hero
+    // in its path takes heroShare of that hit and uses up none. Pushed out of range, the roll being aimed is cancelled
+    // and the timer starts over. Its melee (damage / attackInterval) only breaks a wall blocking its way. Destroyed:
+    // deathTroops jump out (normal troops of the wave: its health and crowd-cap pack).
+    tronco: {
+      name: "Tung Tung Tronco",
+      role: "Log Launcher",
+      space: 30,
+      radius: 0.55,
+      type: "ground",
+      boss: true,
+      standoff: 7,
+      standoffMargin: 0.2,
+      logRoll: { every: 4, warnSeconds: 1, damage: 300, falloff: 0.25, hits: 4, length: 9, speed: 6, heroShare: 0.5 },
+      deathTroops: { kind: "grunt", count: 3 },
+      fromWave: 80,
+      hp: 6000,
+      speed: 0.45,
+      damage: 60,
+      attackInterval: 2,
+      attackRange: 0.6,
+      bounty: 175
+    },
+    // The Skibidi Toilets' king. It drills underground in a straight line (like a Skibidi Toilet: nothing hits it unless
+    // a F.L.O.C.K Tower sees it) to the nearest non-wall building, under walls. Beside it, it erupts (eruption.damage to
+    // every building and wall within eruption.radius) and plants: speed 0, no attacks, still an enemy. Planted, its Toilet
+    // Hole sends out a hole.kind every hole.every s (hole.fastEvery after hole.fastAfter s planted) while fewer than
+    // hole.maxAlive of its own are alive (+1 every hole.perWaves waves past fromWave, up to hole.maxAliveCap); they pay
+    // hole.lootMult of their bounty and no Shakes. A Village Bell pulse forces a drilling Drill up where it is (dazed
+    // bellDaze s, then it plants there, no eruption) and jams a planted one's hole for hole.jamSeconds. With no non-wall
+    // building standing within redrillRadius tiles, a planted Drill drills on to the next one (a wave can't stall).
+    drill: {
+      name: "Skibidi Drill",
+      role: "Toilet Spawner",
+      space: 30,
+      radius: 0.55,
+      type: "ground",
+      boss: true,
+      burrows: true,
+      drills: true,
+      eruption: { damage: 400, radius: 1.5 },
+      bellDaze: 2,
+      hole: { kind: "toilet", every: 4, fastEvery: 2, fastAfter: 30, maxAlive: 6, perWaves: 20, maxAliveCap: 10, lootMult: 0.1, jamSeconds: 3 },
+      redrillRadius: 6,
+      fromWave: 70,
+      hp: 8000,
+      speed: 0.6,
+      damage: 0,
+      attackInterval: 1,
+      attackRange: 0.6,
+      bounty: 200
+    },
+    // Walks the normal path and stops `standoff` tiles from the nearest non-wall building's center (like the Tronco).
+    // Glurbo Toss: every toss.every s it lobs a toss.kind over walls onto that building (toss.flightTime s in the air):
+    // toss.damage to it and toss.splashShare of that to every other building and wall within toss.splashRadius tiles;
+    // then the Glurbo stands up there, dazed toss.dazeSeconds, at toss.hpShare of its health, paying toss.lootMult of its
+    // bounty. It carries ammo.base Glurbos (+1 every ammo.perWaves waves past fromWave, up to ammo.max); out of ammo it
+    // rolls in and rams (damage / attackInterval, melee). Destroyed, the Glurbos still loaded tumble out where it dies.
+    glurbocat: {
+      name: "Glurbo Catapult",
+      role: "Glurbo Lobber",
+      space: 40,
+      radius: 0.6,
+      type: "ground",
+      boss: true,
+      standoff: 7.5,
+      standoffMargin: 0.2,
+      toss: { kind: "glurbo", every: 7, warnSeconds: 0.6, damage: 400, splashRadius: 1, splashShare: 0.5, flightTime: 1.6, dazeSeconds: 1.5, hpShare: 0.6, lootMult: 0.5 },
+      ammo: { base: 4, perWaves: 15, max: 8 },
+      fromWave: 100,
+      hp: 6500,
+      speed: 0.4,
+      damage: 60,
+      attackInterval: 2,
+      attackRange: 0.6,
+      bounty: 225
     }
   },
   // Themed waves (v0.7, src/logic/waves.js; replaced v0.6's special wave every 3rd wave). From wave `fromWave` every
@@ -1829,7 +1946,9 @@ export const CONFIG = {
   // village hasn't had its debut: `debut.share` of the wave is that enemy), then every boss.every-th wave, the
   // Boss Wave (the boss.headliners toughest kinds the wave has, Da Baby Car(s) once the waves have them, and
   // boss.bonusBounty x the bounty on top). Da Baby Cars also keep their own schedule (rules.babyCar) on headliner
-  // and debut waves; pure themes never have them.
+  // and debut waves; pure themes never have them. v0.17 (src/logic/bossSchedule.js): a theme's `boss` is the boss it
+  // brings once met: Air Raid one Blimp on the boss schedule (a pure theme, no bosses before), Underground the Skibidi
+  // Drill in its 2nd boss slot.
   waveThemes: {
     fromWave: 2,
     bonusBounty: 0.5,
@@ -1849,7 +1968,7 @@ export const CONFIG = {
       swarm: { name: 'Swarm', hint: 'Hordes of weak enemies', pure: true, mix: { grunt: 0.6, thief: 0.4 }, needs: ['thief'], strength: 0.8 },
       sneak: { name: 'Sneak Attack', hint: 'Sharks and thieves leap your walls', mix: { shark: 0.6, thief: 0.4 }, needs: ['shark'], share: 0.55 },
       ironLegion: { name: 'Iron Legion', hint: 'Armored legionaries and Tanks: heavy hitters break armor', mix: { bicus: 0.6, tank: 0.25, bobrini: 0.15 }, needs: ['bicus'], share: 0.55 },
-      air: { name: 'Air Raid', hint: 'Flyers only: build anti-air', pure: true, mix: { bomber: 0.45, fruli: 0.08, balloon: 0.24, vaca: 0.1, bombo: 0.13 }, needs: ['bomber'], strength: 0.7 },
+      air: { name: 'Air Raid', hint: 'Flyers only: build anti-air', pure: true, boss: 'blimp', mix: { bomber: 0.45, fruli: 0.08, balloon: 0.24, vaca: 0.1, bombo: 0.13 }, needs: ['bomber'], strength: 0.7 },
       boneMarch: { name: 'Bone March', hint: 'Rahhh Skeletons raise the dead beside armored legionaries', mix: { skeleton: 0.5, bicus: 0.3, bobrini: 0.2 }, needs: ['skeleton'], share: 0.55 },
       heist: { name: 'Heist', hint: 'A gang of Mr. Leasts after your Bitcoin', pure: true, mix: { thief: 0.85, grunt: 0.15 }, needs: ['thief'], strength: 0.6 },
       frozenFront: { name: 'Frozen Front', hint: 'Frigo Camillo slows your defenses as Tanks push in', mix: { frigo: 0.4, tank: 0.4, bicus: 0.2 }, needs: ['frigo'], share: 0.55 },
@@ -1858,7 +1977,7 @@ export const CONFIG = {
       ground: { name: 'Ground Assault', hint: 'No flyers: more troops instead', pure: true, mix: null, needs: ['bomber'], strength: 1 },
       signalLost: { name: 'Signal Lost', hint: 'John Pork jams your F.L.O.C.K Towers as thieves slip in', mix: { pork: 0.6, thief: 0.4 }, needs: ['pork'], share: 0.5 },
       earthshaker: { name: 'Earthshaker', hint: 'Earthquakes crack your walls for Wall Breakers and Tanks', mix: { lirili: 0.5, tank: 0.3, breaker: 0.2 }, needs: ['lirili'], share: 0.55 },
-      underground: { name: 'Underground', hint: 'Skibidi Toilets tunnel under everything', mix: { toilet: 0.7, grunt: 0.3 }, needs: ['toilet'], share: 0.55 },
+      underground: { name: 'Underground', hint: 'Skibidi Toilets tunnel under everything', boss: 'drill', mix: { toilet: 0.7, grunt: 0.3 }, needs: ['toilet'], share: 0.55 },
       artillery: { name: 'Artillery', hint: 'Missiles and stones from long range', mix: { yahu: 0.5, slinger: 0.5 }, needs: ['yahu'], share: 0.55 },
       jungle: { name: 'Jungle Stampede', hint: 'Brr Brr Patapim drops diving Chimpanzinis while Sharks run ahead', mix: { patapim: 0.6, shark: 0.4 }, needs: ['patapim'], share: 0.55 },
       dashGang: { name: 'Dash Gang', hint: 'Quandale Dingles dash from building to building as Sharks leap your walls', mix: { quandale: 0.6, shark: 0.4 }, needs: ['quandale'], share: 0.55 },

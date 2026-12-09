@@ -12,10 +12,11 @@ describe('enemy tabs', () => {
   it('Ground / Air / Ranged / Bosses / Spawned, as the design doc lists them (the existing enemies)', () => {
     expect(ENEMY_TABS.map((t) => t.label)).toEqual(['Ground', 'Air', 'Ranged', 'Bosses', 'Spawned']);
     const doc = {
-      ground: ['grunt', 'thief', 'breaker', 'shark', 'tank', 'pork', 'toilet', 'bicus', 'skeleton', 'frigo', 'quandale'],
+      // (v0.17: the Bosses tab is boss: true only; Lirili Larila, Brr Brr Patapim and Grimace Golem moved to Ground.)
+      ground: ['grunt', 'thief', 'breaker', 'shark', 'tank', 'pork', 'toilet', 'bicus', 'skeleton', 'frigo', 'quandale', 'lirili', 'patapim', 'grimace'],
       air: ['bomber', 'balloon', 'vaca', 'bombo'],
       ranged: ['slinger', 'yahu'],
-      bosses: ['babycar', 'lirili', 'patapim', 'grimace'],
+      bosses: ['babycar', 'blimp', 'drill', 'tronco', 'glurbocat'],
       spawned: ['neegy', 'bones', 'chimp']
     };
     for (const [tab, kinds] of Object.entries(doc)) {
@@ -30,7 +31,7 @@ describe('enemy tabs', () => {
     const inTabs = ENEMY_TABS.flatMap((t) => enemyTabKinds(t.key));
     expect([...inTabs].sort()).toEqual([...all].sort());
     CONFIG.enemies.zzFlyer = { ...CONFIG.enemies.bomber, name: 'Test Flyer' };
-    CONFIG.enemies.zzGiant = { ...CONFIG.enemies.grunt, name: 'Test Giant', space: 15 };
+    CONFIG.enemies.zzGiant = { ...CONFIG.enemies.grunt, name: 'Test Giant', space: 15, boss: true }; // (v0.17: boss: true, not Space)
     CONFIG.enemies.zzShooter = { ...CONFIG.enemies.grunt, name: 'Test Shooter', attackRange: 4 };
     try {
       expect(enemyCategoryOf('zzFlyer')).toBe('air');

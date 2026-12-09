@@ -14,6 +14,7 @@ import { bellAfterWave } from './bell.js';
 import { emit, random, round2 } from './util.js';
 import { isRestless, nightLootMult } from './enrage.js';
 import { countedBuildings, starsFor, starBonus } from './waveStars.js';
+import { bossesForWave, bossSpace, bossKinds } from './bossSchedule.js'; // v0.17 bosses
 
 // The ways in (the map's eight entrances, clockwise from the top): gridConfig.js PATHS.
 export const PATHS = ['top', 'cave', 'right', 'stairsRight', 'bottom', 'stoneBridge', 'left', 'stairsLeft'];
@@ -185,7 +186,7 @@ function countQueues(queues) {
  * instead of one type arriving back-to-back.
  */
 // Every kind a wave queues (Neegies only come from balloons), in the order their shares are dealt to the paths.
-const QUEUE_ORDER = ['babycar', 'grimace', 'glurbo', 'patapim', 'lirili', 'tank', 'frigo', 'bicus', 'quandale', 'breaker', 'skeleton', 'pork', 'bobrini', 'grunt', 'ballerina', 'slinger', 'yahu', 'thief', 'toilet', 'shark', 'bomber', 'fruli', 'bombo', 'vaca', 'balloon'];
+const QUEUE_ORDER = ['babycar', 'blimp', 'drill', 'tronco', 'glurbocat', 'grimace', 'glurbo', 'patapim', 'lirili', 'tank', 'frigo', 'bicus', 'quandale', 'breaker', 'skeleton', 'pork', 'bobrini', 'grunt', 'ballerina', 'slinger', 'yahu', 'thief', 'toilet', 'shark', 'bomber', 'fruli', 'bombo', 'vaca', 'balloon'];
 
 export function buildSpawnQueues(comp, paths, packsOut = null) {
   const share = Object.fromEntries(paths.map((p) => [p, Object.fromEntries(ENEMY_KINDS.map((k) => [k, 0]))]));
@@ -206,9 +207,10 @@ export function buildSpawnQueues(comp, paths, packsOut = null) {
     const s = share[p];
     const q = [];
     const packs = [];
-    for (let i = 0; i < s.babycar; i++) q.push('babycar'); // the Da Baby Car leads its path
+    // v0.17 bosses: every boss leads its path (Da Baby Cars first), spread over the paths in turn.
+    for (const k of QUEUE_ORDER) if (CONFIG.enemies[k].boss) for (let i = 0; i < s[k]; i++) q.push(k);
     // Smooth proportional interleave: each step takes the kind that is furthest behind its fair share.
-    const kinds = QUEUE_ORDER.filter((k) => k !== 'babycar' && s[k] > 0);
+    const kinds = QUEUE_ORDER.filter((k) => !CONFIG.enemies[k].boss && s[k] > 0);
     const total = kinds.reduce((n, k) => n + s[k], 0);
     const left = Object.fromEntries(kinds.map((k) => [k, s[k]]));
     const credit = Object.fromEntries(kinds.map((k) => [k, 0]));
@@ -382,11 +384,13 @@ export function nextWaveInfo(state) {
   const n = nightWaveNumber(state), stage = waveStage(n);
   const theme = waveThemeKey(stage, n, n >= WT().fromWave ? nextDebut(state) : null);
   const info = themeInfo(theme);
-  const babyCars = theme === 'boss' ? bossWaveCars(n) : info && info.pure ? 0 : babyCarCount(n);
+  // v0.17 bosses: every boss the wave brings (bossSchedule.js); babyCars is Da Baby Car's share of it.
+  const bosses = bossesForWave(n, state, theme);
+  const babyCars = bosses.babycar || 0;
   // (`special` / `specialInfo`: the theme under the names the HUD and tips have always read.)
-  // capacity (v0.16): the Space the wave fills, Da Baby Cars' on top.
-  const capacity = waveCapacity(n, stage) + babyCars * enemySpace('babycar');
-  return { number: n, stage, theme, themeInfo: info, special: theme, specialInfo: info, babyCars, capacity };
+  // capacity (v0.16): the Space the wave fills, every boss's on top.
+  const capacity = waveCapacity(n, stage) + bossSpace(bosses);
+  return { number: n, stage, theme, themeInfo: info, special: theme, specialInfo: info, babyCars, bosses, capacity };
 }
 
 /** Da Baby Cars on Boss Wave n: one more than the usual count by then (none before the wave they join). */
@@ -427,10 +431,12 @@ export function applyCrowdCap(comp) {
 
 /** The composition of the village's next wave (its theme included), capped at the crowd limit. */
 export function nextWaveComposition(state) {
-  const { number, stage, theme, babyCars } = nextWaveInfo(state);
-  const normal = { ...scaledWaveComposition(stage, number), babycar: 0 };
+  const { number, stage, theme, bosses } = nextWaveInfo(state);
+  // v0.17 bosses: every boss kind at its scheduled count (0 if none), on top of the wave and never packed.
+  const none = Object.fromEntries(bossKinds().map((k) => [k, 0]));
+  const normal = { ...scaledWaveComposition(stage, number), ...none };
   const comp = theme ? themedComposition(normal, theme) : normal;
-  return withPacks(applyCrowdCap({ ...comp, babycar: babyCars }), number);
+  return withPacks(applyCrowdCap({ ...comp, ...none, ...bosses }), number);
 }
 
 /**
@@ -505,6 +511,9 @@ export function triggerWave(state, countdown = CONFIG.rules.waveCountdown) {
   // A debut wave: this village has now met that enemy (no debut for it again).
   const info = themeInfo(state.wave.special);
   if (info && info.debut && !(state.debuted || []).includes(info.debut)) state.debuted = [...(state.debuted || []), info.debut];
+  // v0.17 bosses: a new boss leading this wave is now met (it joins the rotation); Cancel gives it back.
+  const newBosses = bossKinds().filter((k) => k !== 'babycar' && (comp[k] || 0) > 0 && !(state.debuted || []).includes(k));
+  if (newBosses.length) { state.debuted = [...(state.debuted || []), ...newBosses]; state.wave.newBosses = newBosses; }
   emit(state, 'waveTriggered', { number: n, paths, special: state.wave.special });
   return state.wave;
 }
@@ -531,6 +540,7 @@ export function cancelCountdown(state) {
   // A cancelled debut wave gives the debut back (it comes again when the wave is started for real).
   const info = themeInfo(w.special);
   if (info && info.debut && Array.isArray(state.debuted)) state.debuted = state.debuted.filter((k) => k !== info.debut);
+  if (w.newBosses && Array.isArray(state.debuted)) state.debuted = state.debuted.filter((k) => !w.newBosses.includes(k)); // v0.17 bosses
   state.wave = createIdleWave();
   state.sinceWaveCleared = Infinity;
   emit(state, 'waveCancelled', { number });
@@ -685,6 +695,7 @@ export function checkWaveCleared(state) {
   state.barriers = []; // Gandolf the Grand's walls (wizardWall.js)
   state.shatters = []; // KSI Frost Fortress's bursts waiting to go off (shatter.js)
   state.jugs = [];     // Diddy Trebuchet's oil jugs still in the air (barrelBurst.js)
+  state.bossShots = []; // v0.17 bosses: logs, thrown Glurbos and bombs still in the air (bosses.js)
   let ruins = repairAll(state);
   resetTraps(state); // every Mousetrap is set again for the next wave
   // Once per night: Last Stand; Spellsteal and Ready Rack start over. DJ Babyface's hype meter empties (v0.11.1, the

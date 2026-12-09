@@ -12,6 +12,7 @@ import { emit, nextId, random } from './util.js';
 import { enrageFactor } from './enrage.js';
 import { walkToward, moveToward } from './motion.js';
 import { stepEnemyAbility, breatheFire, stepPirouette, coconutWater } from './specialEnemies.js';
+import { bossOnSpawn, stepBoss, bossDeaths, groundSpot } from './bosses.js'; // v0.17 bosses
 
 /** The stage wave number n fights (1 .. rules.waveStages.length, v0.9.5): its base wave, themes and most entrances. */
 export function waveStage(n) {
@@ -50,7 +51,7 @@ export function hallWaveGrowth(from, to, which = 'count') {
 // Re-exported: they live in combat.js so a Wall Breaker can blow up from any death (being shot included).
 export { matchesTypes, enemyDamageVs, explode };
 
-export const ENEMY_KINDS = ['grunt', 'slinger', 'bomber', 'tank', 'shark', 'thief', 'breaker', 'balloon', 'neegy', 'babycar', 'toilet', 'pork', 'skeleton', 'bones', 'vaca', 'yahu', 'patapim', 'lirili', 'chimp', 'bicus', 'frigo', 'bombo', 'quandale', 'grimace', 'ballerina', 'fruli', 'glurbo', 'bobrini'];
+export const ENEMY_KINDS = ['grunt', 'slinger', 'bomber', 'tank', 'shark', 'thief', 'breaker', 'balloon', 'neegy', 'babycar', 'blimp', 'drill', 'tronco', 'glurbocat', 'toilet', 'pork', 'skeleton', 'bones', 'vaca', 'yahu', 'patapim', 'lirili', 'chimp', 'bicus', 'frigo', 'bombo', 'quandale', 'grimace', 'ballerina', 'fruli', 'glurbo', 'bobrini'];
 // A Neegy dropped by a balloon floats down for this long (no moving or attacking) before it lands.
 export const LANDING_SECONDS = 0.7;
 
@@ -163,6 +164,7 @@ export function spawnEnemy(state, kind, path, hpMultiplier = 1, pack = 1) {
     e.route = route;
   }
   e.targetId = (enemyConfig(kind).drops ? balloonStop(state, e, enemyConfig(kind)) : pickTarget(state, e))?.id ?? null;
+  if (enemyConfig(kind).boss) bossOnSpawn(state, e); // v0.17 bosses: facing from its side, ammo, route line...
   state.enemies.push(e);
   emit(state, 'enemySpawned', { id: e.id, kind, path });
   return e;
@@ -375,6 +377,8 @@ function stepEnemyBody(state, e, dt, nav) {
   if (e.landing > 0) { e.landing = Math.max(0, e.landing - dt); e.attacking = false; return; }
   // Caught in a Mousetrap: held in place, can't move or attack.
   if (e.held > 0) { e.held = Math.max(0, e.held - dt); e.attacking = false; return; }
+  // v0.17 bosses (bosses.js): the Blimp, Tronco, Drill and Glurbo Catapult.
+  if (cfg.boss && stepBoss(state, e, cfg, target, step, dt, rage, nav)) return;
   // The Da Baby Car: straight at the Village Hall, ramming through whatever's in the way.
   if (cfg.ramsToHall) { stepBabyCar(state, e, cfg, target, step, dt, rage); return; }
   // The Skibidi Toilet: tunnels to its target and pops up to attack.
@@ -505,7 +509,7 @@ function stepBabyCar(state, e, cfg, hall, step, dt, rage) {
  */
 function fightHero(state, e, cfg, step, rage) {
   // (Chimpanzinis only go for buildings: they never stop for heroes.)
-  if (cfg.type === 'air' || cfg.explodes || cfg.ramsToHall || cfg.burrows || cfg.kamikaze || e.entry || e.hackedT > 0) return false;
+  if (cfg.type === 'air' || cfg.boss || cfg.explodes || cfg.ramsToHall || cfg.burrows || cfg.kamikaze || e.entry || e.hackedT > 0) return false;
   const heroes = fightableHeroes(state);
   if (!heroes.length) return false;
   const melee = cfg.attackRange <= MELEE_REACH;
@@ -598,7 +602,7 @@ export function babyCarBurst(state, cfg, waveNumber, baseComp) {
   const d = cfg.deathSpawn;
   const count = Math.min(babyCarBurstSize(cfg, waveNumber), d.maxCount || Infinity);
   const weights = ENEMY_KINDS
-    .filter((k) => k !== 'babycar' && !CONFIG.enemies[k].droppedBy && !isAirKind(k) && (baseComp[k] || 0) > 0)
+    .filter((k) => !CONFIG.enemies[k].boss && !CONFIG.enemies[k].droppedBy && !isAirKind(k) && (baseComp[k] || 0) > 0)
     .map((k) => [k, baseComp[k]]);
   const total = weights.reduce((s, [, w]) => s + w, 0);
   const out = {};
@@ -809,6 +813,7 @@ export function separateEnemies(state, nav = getNav(state)) {
       py *= scale;
     }
     const e = list[i];
+    if (e.planted) continue; // v0.17: a planted Skibidi Drill never moves
     const nx = e.x + px, ny = e.y + py;
     if (air[i] || walkable(nav, nx, ny, jumpsWalls(e.kind))) { e.x = nx; e.y = ny; } // (tunnelers go anywhere)
   }
@@ -828,7 +833,9 @@ export function removeDeadEnemies(state) {
     const troops = dropTroopsAt(state, e, cfg.drops, cfg.deathDrop, e.x, e.y);
     emit(state, 'balloonDrop', { id: e.id, x: e.x, y: e.y, targetId: null, troops: troops.map((t) => t.id), onDeath: true });
   }
-  // A Da Baby Car destroyed by any means bursts into a mix of the wave's ground troops where it stopped.
+  bossDeaths(state); // v0.17 bosses: the Blimp's crash, the Tronco's Sahurs, the Catapult's spilled Glurbos
+  // A Da Baby Car destroyed by any means bursts into a mix of the wave's ground troops where it stopped (and so does a
+  // Brainrot Blimp, v0.17: on the nearest free grass, never in the lake).
   for (const e of state.enemies) {
     const cfg = enemyConfig(e.kind);
     if (e.alive || !cfg.deathSpawn || e.deathDropped) continue;
@@ -838,8 +845,9 @@ export function removeDeadEnemies(state) {
     // A very late wave's burst is capped (babyCarBurstPack): fewer troops, each that much tougher.
     const pack = babyCarBurstPack(cfg, w.number || 1);
     const from = pack > 1 ? { ...e, maxHp: e.maxHp * pack, pack } : e;
+    const at = cfg.fliesToHall ? groundSpot(state, e.x, e.y) : e;
     const troops = [];
-    for (const [kind, n] of Object.entries(mix)) troops.push(...dropTroopsAt(state, from, kind, n, e.x, e.y, { landing: 0.25 }));
+    for (const [kind, n] of Object.entries(mix)) troops.push(...dropTroopsAt(state, from, kind, n, at.x, at.y, { landing: 0.25 }));
     emit(state, 'babyCarBurst', { id: e.id, x: e.x, y: e.y, troops: troops.map((t) => t.id) });
   }
   state.enemies = state.enemies.filter((e) => e.alive);

@@ -45,7 +45,8 @@ describe('very high waves', () => {
       expect(Number.isFinite(comp.pack) && comp.pack >= 1).toBe(true);
       if (waveThemeKey(10, n)) expect(comp.special).toBeTruthy();
       triggerWave(s, 0);
-      expect(queuedCount(s)).toBe(total + (comp.babycar || 0));
+      // (v0.17: every boss queues on top, not just Da Baby Car)
+      expect(queuedCount(s)).toBe(total + ENEMY_KINDS.filter((k) => CONFIG.enemies[k].boss).reduce((a, k) => a + (comp[k] || 0), 0));
     }
   });
 

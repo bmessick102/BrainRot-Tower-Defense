@@ -224,7 +224,7 @@ function stepTowerSpecials(state, b, fx, dt) {
   }
   // Firework Decoy Flare: flyers in range chase a decoy away from your buildings for a while.
   if (fx.decoyEvery && charge(b, 'decoyT', fx.decoyEvery, dt)) {
-    const flyers = inRange(state, b, towerRange(b), (e) => enemyIsAir(e));
+    const flyers = inRange(state, b, towerRange(b), (e) => enemyIsAir(e) && !CONFIG.enemies[e.kind].boss); // (v0.17: the Blimp ignores decoys)
     if (flyers.length) {
       b.decoyT = 0;
       for (const e of flyers) {

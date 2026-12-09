@@ -76,6 +76,12 @@ const HIDDEN_SHIMMER = 0.07;
 const ENRAGED_TINT = 0xff7a6a;
 const RESTLESS_TINT = 0xffc2b8; // night attackers (restless nights)
 const DASH_TRAIL_MS = 45;       // Quandale's dash leaves an afterimage this often
+// v0.17 bosses: a wider health bar; the Glurbo Catapult's ammo count; the recoil squash after a shot; the Skibidi
+// Drill's crack line (a trail of the last CRACK_POINTS spots, one every CRACK_STEP tiles) while it drills.
+const BOSS_BAR_WIDTH = 60;
+const RECOIL_SQUASH = 0.1;
+const CRACK_POINTS = 10;
+const CRACK_STEP = 0.35;
 /** Blend two 0xRRGGBB colors (t 0..1). */
 function lerpColor(a, b, t) {
   const ch = (s) => Math.round(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t) << s;
@@ -129,21 +135,35 @@ export class EnemyView {
     this.realArt = !(placeholders && placeholders.has(key));
     const real = (k) => scene.textures.exists(k) && !(placeholders && placeholders.has(k));
     const pose = (suffix) => (real(`${key}_${suffix}`) ? `${key}_${suffix}` : null);
-    this.keys = { walk: key, attack: pose('attack'), death: pose('death'), call: pose('call'), rage: pose('rage'), spin: pose('spin') };
+    this.keys = { walk: key, attack: pose('attack'), death: pose('death'), call: pose('call'), rage: pose('rage'), spin: pose('spin'),
+      planted: pose('planted'), planted_death: pose('planted_death') }; // (the Skibidi Drill planted, v0.17)
+    const cfg = CONFIG.enemies[e.kind];
+    this.boss = !!cfg.boss;
+    // v0.17: a boss faces the way it came in (bossOnSpawn sets e.faceLeft from its side of the screen) for good.
+    this.fixedFacing = this.boss && e.faceLeft !== undefined;
     this.pose = 'walk';
     this.attackUntil = 0;
-    this.movingLeft = false;
+    this.movingLeft = this.fixedFacing ? !!e.faceLeft : false;
     this.sprite = scene.add.image(0, 0, key).setOrigin(0.5, 1);
     if (this.realArt) {
       this.sprite.setScale(this.poseHeight('walk') / this.sprite.frame.height);
+      if (this.fixedFacing) this.applyFacing();
       if (this.air) this.shadow = scene.add.ellipse(0, 0, this.sprite.displayWidth * 0.7, 10, 0x000000, 0.35);
     }
     this.lift = this.realArt && this.air ? (FLY_HEIGHT_BY_KIND[e.kind] ?? FLY_HEIGHT) : 0;
     // Level badge on the left end, like buildings', in a dark enemy red (enemyLevel: how tough it is).
-    this.hpBar = new HealthBar(scene, { width: 40, height: 10, depth: 5000, color: HP_TEAM.enemy, badge: true, badgeColor: ENEMY_BADGE });
+    this.hpBar = new HealthBar(scene, { width: this.boss ? BOSS_BAR_WIDTH : 40, height: 10, depth: 5000, color: HP_TEAM.enemy, badge: true, badgeColor: ENEMY_BADGE });
     this.eye = scene.add.image(0, 0, TEX.markEye).setDepth(5001).setVisible(false); // F.L.O.C.K mark
-    // Skibidi Toilet: a moving dirt mound while it tunnels.
-    this.mound = CONFIG.enemies[e.kind].burrows ? scene.add.graphics().setVisible(false) : null;
+    // Skibidi Toilet: a moving dirt mound while it tunnels (the Skibidi Drill: a crack line behind it instead).
+    this.mound = cfg.burrows ? scene.add.graphics().setVisible(false) : null;
+    this.crack = cfg.drills ? [] : null;
+    // Glurbo Catapult: how many Glurbos it still carries, under its health bar.
+    if (cfg.ammo) {
+      this.ammoIcon = scene.add.image(0, 0, enemyKey('glurbo')).setDepth(5000).setVisible(false);
+      this.ammoIcon.setScale(22 / this.ammoIcon.frame.height);
+      this.ammoText = scene.add.text(0, 0, '', { fontFamily: 'Arial Black, Arial', fontSize: '17px', color: '#ffffff', stroke: '#3a1d4f', strokeThickness: 5 })
+        .setOrigin(0, 0.5).setDepth(5000).setVisible(false);
+    }
     this.glow = scene.add.image(0, 0, TEX.light).setBlendMode('SCREEN').setTint(NIGHT_GLOW_COLOR).setVisible(false);
     this.phase = Math.random() * Math.PI * 2; // so swarms don't bob in sync
     this.flashUntil = 0;
@@ -172,7 +192,8 @@ export class EnemyView {
     const bob = this.air ? Math.sin(time * 0.004 + this.phase) * 2 : -Math.abs(Math.sin(time * 0.012 + this.phase)) * 2;
     this.hop += ((e.overWall ? HOP_HEIGHT : 0) - this.hop) * 0.3;
     // A dropped Neegy floating down; a summoned Skeleton climbing out of the ground instead (riseCrop below).
-    const fall = e.landing > 0 && !e.rising ? (e.landing / LANDING_SECONDS) * DROP_HEIGHT : 0;
+    // (A Glurbo dazed after being thrown stands where it landed: e.dazed, no drop.)
+    const fall = e.landing > 0 && !e.rising && !e.dazed ? (e.landing / LANDING_SECONDS) * DROP_HEIGHT : 0;
     const sink = this.sink = e.rising && !this.rose ? this.riseCrop(e) : 0;
     // Firework Grounding Burst: a flyer knocked down drops to the ground (and floats back up after).
     this.groundedLift = this.groundedLift ?? 0;
@@ -185,7 +206,8 @@ export class EnemyView {
     const tunneling = !!e.underground && e.alive;
     const wantAlpha = tunneling ? (e.flockSeen ? UNDERGROUND_SEEN_ALPHA : 0)
       : e.hidden ? HIDDEN_ALPHA + Math.sin(time * 0.006 + this.phase) * HIDDEN_SHIMMER : 1;
-    if (this.mound) {
+    if (this.crack) this.drawCrack(e, tunneling, depth, time);
+    else if (this.mound) {
       this.mound.setVisible(tunneling);
       if (tunneling) {
         const wob = Math.sin(time * 0.02 + this.phase) * 1.5;
@@ -211,9 +233,10 @@ export class EnemyView {
     }
     const spinning = e.spinT > 0 && e.alive; // Ballerina's Pirouette (v0.16)
     if (this.keys.spin && spinning) pose = 'spin';
+    if (this.keys.planted && e.planted) pose = 'planted'; // the Skibidi Drill planted (v0.17)
     if (pose !== this.pose) this.setPose(pose);
-    // Face the direction of travel.
-    if (this.realArt && this.lastX !== null && Math.abs(s.x - this.lastX) > 0.05) {
+    // Face the direction of travel (a boss keeps the facing it came in with).
+    if (this.realArt && !this.fixedFacing && this.lastX !== null && Math.abs(s.x - this.lastX) > 0.05) {
       this.movingLeft = s.x < this.lastX;
       this.applyFacing();
     }
@@ -223,6 +246,11 @@ export class EnemyView {
       this.sprite.setScale((this.poseHeight('spin') / this.sprite.frame.height) * (1 + SPIN_WOBBLE * Math.sin(time * 0.03 + this.phase)));
     }
     this.drawSwirl(spinning, s, depth, time);
+    if (this.realArt && this.boss) {
+      // v0.17: a quick squash after each boss shot (scale only: it stays where it is).
+      const base = this.poseHeight(this.pose) / this.sprite.frame.height, k = Math.min(1, (e.recoilT || 0) / 0.3);
+      this.sprite.setScale(base * (1 + RECOIL_SQUASH * 0.6 * k), base * (1 - RECOIL_SQUASH * k));
+    }
     if (e.dashT > 0 && e.alive && !isLowQuality()) this.dashTrail(time);
     // Armored (Bri Bri Bicus Dicus): its bar shows from the start, with the armor bar and shield while it holds.
     const armor = e.maxArmor ? e.armor / e.maxArmor : null;
@@ -231,6 +259,8 @@ export class EnemyView {
     const marked = (e.markBonus || 0) > 0 && e.alive;
     this.eye.setVisible(marked);
     if (marked) this.eye.setPosition(s.x, s.y - this.lift - this.sprite.displayHeight - (e.hit ? 26 : 12) + Math.sin(time * 0.006 + this.phase) * 1.5);
+    this.drawAmmo(e, s, time);
+    this.drawDazed(e, s, depth, time);
     this.drawPin(e, s, depth);
     this.drawVuln(e, s, depth, time);
     this.drawKnock(e, s, depth);
@@ -326,13 +356,27 @@ export class EnemyView {
    * in, holds, then fades and sinks a little.
    */
   spawnCorpse() {
-    const key = this.keys.death;
+    const planted = this.pose === 'planted' && this.keys.planted_death; // a planted Skibidi Drill collapses (v0.17)
+    const key = planted ? this.keys.planted_death : this.keys.death;
     if (!key || !this.realArt) return;
     const scene = this.scene;
     // (On the ground, even mid-rise. v0.16 fix: this comment used to swallow the origin and depth, so every death
     // picture since v0.6.1 was centered on the feet at depth 0.)
     const img = scene.add.image(this.sprite.x, this.sprite.y + this.hop - (this.sink || 0), key).setOrigin(0.5, 1).setDepth(this.sprite.depth);
-    const scale = this.poseHeight('death') / img.frame.height;
+    const scale = this.poseHeight(planted ? 'planted_death' : 'death') / img.frame.height;
+    if (CONFIG.enemies[this.kind].fliesToHall) {
+      // The Brainrot Blimp's wreck falls out of the sky onto the ground where it crashed (v0.17).
+      img.setFlipX(FACES_LEFT.has(key) ? !this.movingLeft : this.movingLeft).setTint(scene.ambientTint ?? 0xffffff).setScale(scale);
+      scene.tweens.chain({
+        targets: img,
+        tweens: [
+          { y: img.y + this.lift - this.groundedLift, duration: 320, ease: 'Quad.easeIn' },
+          { alpha: 0, y: img.y + this.lift - this.groundedLift + 5, delay: DEATH_HOLD_MS + 400, duration: DEATH_FADE_MS, ease: 'Quad.easeIn' }
+        ],
+        onComplete: () => img.destroy()
+      });
+      return;
+    }
     const artFacesLeft = FACES_LEFT.has(key);
     img.setFlipX(artFacesLeft ? !this.movingLeft : this.movingLeft).setTint(scene.ambientTint ?? 0xffffff).setScale(scale * 1.1).setAlpha(this.alpha);
     scene.tweens.chain({
@@ -348,6 +392,61 @@ export class EnemyView {
   flash(time) {
     this.sprite.setTintFill(0xffffff);
     this.flashUntil = time + 80;
+  }
+
+  /**
+   * The Skibidi Drill drilling (v0.17): a jagged crack in the ground along the way it came, with dirt kicking up at its
+   * head; the drill itself shows faintly only while a F.L.O.C.K Tower sees it (as a tunneling Toilet).
+   */
+  drawCrack(e, tunneling, depth, time) {
+    if (!tunneling) { this.mound.setVisible(false); this.crack.length = 0; return; }
+    const last = this.crack[this.crack.length - 1];
+    if (!last || Math.hypot(e.x - last.x, e.y - last.y) >= CRACK_STEP) {
+      this.crack.push({ x: e.x, y: e.y, j: (Math.random() - 0.5) * 6 });
+      if (this.crack.length > CRACK_POINTS) this.crack.shift();
+    }
+    const g = this.mound.setVisible(true).clear().setDepth(depth - 0.2);
+    const pts = this.crack.map((p) => { const s = gridToScreen(p.x, p.y); return { x: s.x + p.j, y: s.y + p.j * 0.4 }; });
+    const head = gridToScreen(e.x, e.y);
+    pts.push({ x: head.x, y: head.y });
+    for (let i = 1; i < pts.length; i++) {
+      const a = (i / pts.length) * 0.9; // older cracks fade out
+      g.lineStyle(9, 0x3a2414, a * 0.5).lineBetween(pts[i - 1].x, pts[i - 1].y, pts[i].x, pts[i].y);
+      g.lineStyle(3.5, 0x1a0f08, a).lineBetween(pts[i - 1].x, pts[i - 1].y, pts[i].x, pts[i].y);
+    }
+    const wob = Math.sin(time * 0.03 + this.phase) * 2;
+    g.fillStyle(0x6b4a2b, 1).fillEllipse(head.x, head.y, 34, 13);
+    g.fillStyle(0xa98250, 1).fillCircle(head.x + 6 - wob, head.y - 5 + wob * 0.5, 2.5).fillCircle(head.x - 7 + wob, head.y - 3, 2).fillCircle(head.x + wob, head.y - 8, 1.8);
+  }
+
+  /** The Glurbo Catapult's ammo: a small Glurbo and "x4" under its health bar (gone once it has none left). */
+  drawAmmo(e, s, time) {
+    if (!this.ammoText) return;
+    const on = e.alive && e.ammo > 0;
+    this.ammoIcon.setVisible(on);
+    this.ammoText.setVisible(on);
+    if (!on) return;
+    const y = s.y + 12; // (on the ground under it: the health bar and F.L.O.C.K eye are overhead)
+    this.ammoIcon.setPosition(s.x - 13, y).setFlipX(true);
+    this.ammoText.setText(`x${e.ammo}`).setPosition(s.x - 1, y + 1);
+  }
+
+  /**
+   * Dazed (v0.17): a Glurbo that was just thrown, or a Skibidi Drill forced up by the Village Bell: little stars
+   * circling its head until it comes to.
+   */
+  drawDazed(e, s, depth, time) {
+    const on = e.alive && ((e.dazed && e.landing > 0) || e.phase === 'dazed');
+    if (!on || isLowQuality()) { if (this.dazeGfx) this.dazeGfx.setVisible(false); return; }
+    if (!this.dazeGfx) this.dazeGfx = this.scene.add.graphics();
+    const g = this.dazeGfx.setVisible(true).setDepth(depth + 0.3).clear();
+    const cy = s.y - this.lift - this.sprite.displayHeight * 0.92, rx = Math.max(12, this.sprite.displayWidth * 0.3);
+    for (let i = 0; i < 3; i++) {
+      const a = time * 0.008 + (i * Math.PI * 2) / 3;
+      const x = s.x + Math.cos(a) * rx, y = cy + Math.sin(a) * rx * 0.3, r = 4;
+      g.fillStyle(0xffe066, 1).fillTriangle(x, y - r, x - r * 0.9, y + r * 0.6, x + r * 0.9, y + r * 0.6)
+        .fillTriangle(x, y + r, x - r * 0.9, y - r * 0.6, x + r * 0.9, y - r * 0.6);
+    }
   }
 
   /**
@@ -403,6 +502,8 @@ export class EnemyView {
     if (this.knockGfx) this.knockGfx.destroy();
     if (this.pinGfx) this.pinGfx.destroy();
     if (this.swirl) this.swirl.destroy();
+    if (this.dazeGfx) this.dazeGfx.destroy();
+    if (this.ammoIcon) { this.ammoIcon.destroy(); this.ammoText.destroy(); }
     this.sprite.destroy();
     if (this.shadow) this.shadow.destroy();
     this.glow.destroy();

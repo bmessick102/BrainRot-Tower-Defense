@@ -31,7 +31,12 @@ export const ENEMY_DESCRIPTIONS = {
   ballerina: 'A fast, fragile dancer. Every few seconds she spins, and while she spins every single shot aimed at her misses. Splash, traps and spells still hit her.',
   fruli: 'A small flyer that comes in packs of four to six and bites the nearest building. Weak alone; defenses that hit many flyers at once wipe out a pack.',
   glurbo: 'A huge, slow crocodile that hits anything in front of it, walls included, for massive damage. Stall it with walls and burn it down from range.',
-  bobrini: 'A capybara in a coconut. Each time it attacks it splashes coconut water that heals every enemy around it, itself too. Take it out first.'
+  bobrini: 'A capybara in a coconut. Each time it attacks it splashes coconut water that heals every enemy around it, itself too. Take it out first.',
+  // v0.17 bosses
+  blimp: 'A raid boss in the sky. It flies straight at your Village Hall over everything and bombs it. Shot down, it crashes and drops an army where it falls, so bring it down outside your walls.',
+  drill: 'The Skibidi Toilets\' king. It drills under your walls (only a F.L.O.C.K Tower sees it), erupts beside a building and plants itself, then sends out Skibidi Toilets until destroyed. The Village Bell forces it up early.',
+  tronco: 'A log launcher pushed by three Tung Tung Tung Sahurs. It stops out of reach of short-range defenses and rolls logs through your walls and buildings. Long-range defenses get it; the Sahurs jump out when it breaks.',
+  glurbocat: 'A siege catapult that throws Glurbo Fruttodrillos over your walls. Each one lands dazed, then fights. Kill it early: the Glurbos it still carries spill out where it breaks.'
 };
 
 // The Enemies tab's categories (v0.6: too many enemies for one row of chips; v0.7 added Summoned). Every enemy is in exactly one; the
@@ -39,7 +44,9 @@ export const ENEMY_DESCRIPTIONS = {
 export const ENEMY_CATEGORIES = [
   { key: 'ground', label: 'Ground', kinds: ['grunt', 'slinger', 'shark', 'thief', 'ballerina', 'bicus', 'frigo', 'quandale'] },
   { key: 'air', label: 'Air', kinds: ['bomber', 'fruli', 'balloon', 'vaca', 'bombo'] },
-  { key: 'tanks', label: 'Tanks & Bosses', kinds: ['tank', 'lirili', 'patapim', 'grimace', 'glurbo', 'babycar'] },
+  { key: 'tanks', label: 'Tanks', kinds: ['tank', 'lirili', 'patapim', 'grimace', 'glurbo'] },
+  // v0.17: the real bosses (`boss: true`) on their own, as on the Bosses tab.
+  { key: 'bosses', label: 'Bosses', kinds: ['babycar', 'blimp', 'drill', 'tronco', 'glurbocat'] },
   { key: 'special', label: 'Special', kinds: ['breaker', 'toilet', 'pork', 'skeleton', 'bobrini', 'yahu'] },
   // v0.7: the troops other enemies bring with them (never in a wave's queue).
   { key: 'summoned', label: 'Summoned', kinds: ['neegy', 'bones', 'chimp'] }
@@ -72,7 +79,12 @@ export const ENEMY_ABILITIES = {
   grimace: { name: 'Rage Goo', text: (c) => `His goo makes troops ${pct(c.goo.speedMult)}% faster and ${pct(c.goo.damageMult)}% stronger; a big puddle when he falls.` },
   // v0.16
   ballerina: { name: 'Pirouette', text: (c) => `Every ${c.pirouette.every} s she spins for ${c.pirouette.seconds} s: single-target shots miss her; splash still hits.` },
-  bobrini: { name: 'Coconut Water', text: (c) => `Each attack heals all enemies within ${c.heal.radius} tiles, itself too, ${Math.round(c.heal.pct * 100)}% of max health.` }
+  bobrini: { name: 'Coconut Water', text: (c) => `Each attack heals all enemies within ${c.heal.radius} tiles, itself too, ${Math.round(c.heal.pct * 100)}% of max health.` },
+  // v0.17 bosses
+  blimp: { name: 'Crash Landing', text: (c) => `Shot down, it crashes for ${c.crash.damage} within ${c.crash.radius} tiles and drops ${c.deathSpawn.base}+ troops.` },
+  tronco: { name: 'Log Roll', text: (c) => `Every ${c.logRoll.every} s a log hits up to ${c.logRoll.hits} things in a line (walls too), ${Math.round(c.logRoll.falloff * 100)}% less each.` },
+  drill: { name: 'Toilet Hole', text: (c) => `Planted, it sends out a ${E(c.hole.kind).name} every ${c.hole.every} s (${c.hole.maxAlive}+ at once).` },
+  glurbocat: { name: 'Glurbo Toss', text: (c) => `Every ${c.toss.every} s it throws a ${E(c.toss.kind).name} over your walls for ${c.toss.damage} damage.` }
 };
 
 // ---------- Debut wave and category (v0.16, for How to Play) ----------
@@ -92,17 +104,19 @@ export function enemyDebutWave(kind) {
 }
 
 /**
- * An enemy's How to Play category: 'spawned' (brought by another enemy: droppedBy), 'bosses' (Da Baby Car and every
- * enemy of Space 10 or more), 'air', 'ranged' (or a ground attack reaching over half a tile), else 'ground'. Derived from the enemy's data, so a new enemy lands in
+ * An enemy's How to Play category: 'spawned' (brought by another enemy: droppedBy), 'bosses' (`boss: true` only, v0.17;
+ * the Space-10+ giants were here before), 'air', 'ranged' (or a ground attack reaching over a tile), else 'ground'. Derived from the enemy's data, so a new enemy lands in
  * the right one on its own.
  */
 export function enemyCategory(kind) {
   const c = CONFIG.enemies[kind];
   if (!c) return null;
   if (c.droppedBy) return 'spawned';
-  if (c.boss || (c.space || 0) >= 10) return 'bosses';
+  if (c.boss) return 'bosses';
   if (c.type === 'air') return 'air';
-  if (c.type === 'ranged' || (c.attackRange || 0) > 0.5) return 'ranged'; // ground enemies that attack from range
+  // Ground enemies that attack from range (over a tile; v0.17: was half a tile, which put the big melee troops with a
+  // 0.6-tile reach, Lirili Larila, Brr Brr Patapim and Glurbo, under Ranged once they left the Bosses tab).
+  if (c.type === 'ranged' || (c.attackRange || 0) > 1) return 'ranged';
   return 'ground';
 }
 

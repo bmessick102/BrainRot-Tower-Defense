@@ -17,6 +17,7 @@ import { stepFlockZaps } from './flockZap.js';
 import { stepHarpoons } from './harpoon.js';
 import { stepShatters } from './shatter.js';
 import { stepJugs } from './barrelBurst.js';
+import { stepBossShots } from './bosses.js'; // v0.17 bosses
 import { stepFlockTowers } from './flock.js';
 import { stepSpecialEnemies } from './specialEnemies.js';
 import { stepTraps } from './traps.js';
@@ -65,6 +66,7 @@ export function simulate(state, dt, recoveryDt = dt) {
   if (!state.gameOver) stepProjectiles(state, dt);
   if (!state.gameOver) stepPools(state, dt);
   if (!state.gameOver) stepJugs(state, dt); // Diddy Trebuchet (merged Diddypult): Barrel Burst jugs landing (barrelBurst.js)
+  if (!state.gameOver) stepBossShots(state, dt); // v0.17 bosses: logs rolling, thrown Glurbos and Blimp bombs landing (bosses.js)
   if (!state.gameOver) stepStrikes(state, dt); // Arrow Storms / Meteors landing
   if (!state.gameOver) stepEnemyStatus(state, dt); // burning / poisoned enemies, vulnerability timers
   if (!state.gameOver) stepShatters(state, dt); // KSI Frost Fortress (merged KSI Tower): Shatter bursts (shatter.js)

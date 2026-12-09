@@ -55,14 +55,15 @@ describe('the four new enemies (config)', () => {
       expect(E[k].space).toBeGreaterThanOrEqual(1);
       expect(enemySpace(k)).toBe(E[k].space);
     }
-    const want = { grunt: 1, slinger: 2, thief: 1, bomber: 3, shark: 2, breaker: 2, balloon: 6, tank: 5, pork: 4, toilet: 3, bicus: 4, skeleton: 5, frigo: 6, babycar: 30, vaca: 8, quandale: 4, yahu: 6, bombo: 8, lirili: 10, patapim: 10, grimace: 12, neegy: 2, bones: 1, chimp: 1, ballerina: 2, fruli: 1, glurbo: 15, bobrini: 5 };
+    const want = { grunt: 1, slinger: 2, thief: 1, bomber: 3, shark: 2, breaker: 2, balloon: 6, tank: 5, pork: 4, toilet: 3, bicus: 4, skeleton: 5, frigo: 6, babycar: 30, vaca: 8, quandale: 4, yahu: 6, bombo: 8, lirili: 10, patapim: 10, grimace: 12, neegy: 2, bones: 1, chimp: 1, ballerina: 2, fruli: 1, glurbo: 15, bobrini: 5,
+      blimp: 35, drill: 30, tronco: 30, glurbocat: 40 }; // (v0.17 bosses)
     expect(Object.fromEntries(ENEMY_KINDS.map((k) => [k, E[k].space]))).toEqual(want);
   });
 
   it('debut waves and How to Play categories (enemyDebutWave / enemyCategory)', () => {
     expect(NEW.map(enemyDebutWave)).toEqual([8, 9, 31, 16]);
     expect([enemyDebutWave('pork'), enemyDebutWave('patapim')]).toEqual([11, 41]);
-    expect(NEW.map(enemyCategory)).toEqual(['ground', 'air', 'bosses', 'ground']);
+    expect(NEW.map(enemyCategory)).toEqual(['ground', 'air', 'ground', 'ground']); // (v0.17: Glurbo moved to Ground; Bosses = boss: true only)
     for (const k of ENEMY_KINDS) expect(['ground', 'ranged', 'air', 'spawned', 'bosses']).toContain(enemyCategory(k));
   });
 });
@@ -349,7 +350,8 @@ describe('capacity waves', () => {
       expect(waveCapacity(n)).toBe(Math.round(stageCapacity(waveStage(n)) * waveRamp(n).count));
       const s = makeStateWithTownHall({ wavesCleared: n - 1 }, 6);
       const info = nextWaveInfo(s);
-      expect(info.capacity).toBe(waveCapacity(n) + info.babyCars * E.babycar.space);
+      // (v0.17: every boss's Space comes on top, the new bosses too)
+      expect(info.capacity).toBe(waveCapacity(n) + Object.entries(info.bosses).reduce((a, [k, c]) => a + c * E[k].space, 0));
     }
     expect(stageCapacity(99)).toBe(494);
   });

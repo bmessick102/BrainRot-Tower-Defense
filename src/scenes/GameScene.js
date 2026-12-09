@@ -29,6 +29,7 @@ import { getQueenAltar } from '../logic/queen.js';
 import { WallView, placeWallTile } from '../objects/WallView.js';
 import { ProjectileView } from '../objects/ProjectileView.js';
 import { PoolView, POOL_COLOR } from '../objects/PoolView.js';
+import { BossFx } from '../objects/BossFx.js';
 import { effectCss } from '../effectColors.js';
 import { RangeCircle } from '../objects/RangeCircle.js';
 import { DayNight } from '../objects/DayNight.js';
@@ -40,7 +41,7 @@ import { BeamHum } from '../objects/BeamHum.js';
 import { floatText, rpGainText, artClearTop, splashRing, fireballImpact, frostImpact, fireworkBurst, breakerExplosion, fireBreathFx, upgradeBurst, levelUpText } from '../objects/Effects.js';
 import { TEX, SFX, MUSIC, FIRE_SFX, ENEMY_ATTACK_SFX, ENEMY_VOICE, SPELL_SFX, PROJECTILE_KEYS } from '../assetKeys.js';
 import { missileWarningFx, quakeFx, ICE_BLUE } from '../objects/EnemyFx.js';
-import { playSfxClip, playSfx, playSfxCapped, playSfxEndingIn, playVoiceLine, playMusic, pauseMusic, resumeMusic, stopMusic, crossfadeMusic, fadeOutMusic, hasAmbience, startAmbience, updateAmbience, stopAmbience, soundDuration, prefetchMusic, hasMusicFile, releaseMusic, keepAudioAlive, playBuildingSelect, playQueenEncore } from '../audio.js';
+import { playSfxClip, playSfx, playSfxCapped, playSfxEndingIn, playVoiceLine, playMusic, pauseMusic, resumeMusic, stopMusic, crossfadeMusic, fadeOutMusic, hasAmbience, startAmbience, updateAmbience, stopAmbience, soundDuration, prefetchMusic, hasMusicFile, releaseMusic, keepAudioAlive, playBuildingSelect, playQueenEncore, withStandIn } from '../audio.js';
 import { requestAudio, requestImages } from '../assetLoader.js';
 import { villageImageKeys, reachableImageKeys } from '../assetPlan.js';
 import { COLORS, RP_TEXT_COLOR, textStyle } from '../theme.js';
@@ -158,6 +159,7 @@ export class GameScene extends Phaser.Scene {
     this.netFx = new NetFx(this); // Missile Silo's nets (skyNet.js)
     this.wallFx = new WallFx(this); // Gandolf the Grand's walls (wizardWall.js)
     this.harpoonFx = new HarpoonFx(this); // Harpoon Ballista's Reel In chains (harpoon.js)
+    this.bossFx = new BossFx(this); // v0.17 bosses: route line, aim warnings, logs / thrown Glurbos / bombs (bosses.js)
     this.zapFx = new ZapFx(this); // F.L.O.C.K Mothership's Triple Zap beams (flockZap.js)
     this.mageZapFx = new ZapFx(this, { colors: MAGE_ZAP_COLORS }); // the Locklair Mage's staff zaps (mage.js), purple
     this.mageFx = new MageFx(this); // ...and his staff glow, aura, Arcane Aegis dome, Zzz and knocked-out stars
@@ -2453,6 +2455,7 @@ export class GameScene extends Phaser.Scene {
       this.playCalmMusic(); // the wave is beaten: back to the day / night ambience
     });
     on('gameOver', (d) => this.onGameOver(d));
+    this.subscribeBosses(on);
   }
 
   /** The wave's "!" warning on each attacking path: a badge on that path's wave marker, out in its corner. */
@@ -2476,6 +2479,86 @@ export class GameScene extends Phaser.Scene {
     this.time.delayedCall(1400, () => {
       this.scene.stop('UIScene');
       this.scene.start('GameOverScene', { wave: d.wave });
+    });
+  }
+
+  /** v0.17 bosses (src/logic/bosses.js): their sounds and one-off effects (BossFx draws the lasting ones). */
+  subscribeBosses(on) {
+    const at = (d) => gridToScreen(d.x, d.y);
+    const sfx = (key, max = ENEMY_HIT_MAX) => playSfxCapped(this, withStandIn(key), max);
+    on('bossArrived', (d) => {
+      if (d.kind === 'blimp') { sfx(SFX.blimpHorn, 1); this.cameras.main.shake(200, 0.002); }
+    });
+    on('blimpBombHit', (d) => {
+      const s = at(d);
+      fireballImpact(this, s.x, s.y, 0.9, TEX.light);
+      playSfxCapped(this, SFX.bombExplode, 3);
+    });
+    on('blimpCrash', (d) => {
+      const s = at(d);
+      breakerExplosion(this, s.x, s.y, d.radius, TEX.light);
+      floatText(this, s.x, s.y - 60, 'CRASH!', '#ff6a5a', 22);
+      this.cameras.main.shake(380, 0.009);
+      sfx(SFX.blimpCrash, 2);
+    });
+    on('logRolled', (d) => {
+      const s = at(d);
+      splashRing(this, s.x, s.y, 0.6, 0xb08a5a, { duration: 260, depth: 2610 });
+      sfx(SFX.troncoLog, 2);
+    });
+    on('logHit', (d) => {
+      const s = at(d);
+      splashRing(this, s.x, s.y, d.wall ? 0.35 : 0.55, 0xc9a97a, { duration: 240, depth: 2610 });
+      if (d.hit === 0) this.cameras.main.shake(90, 0.003);
+      playSfxCapped(this, SFX.enemyHitBig, ENEMY_HIT_MAX);
+    });
+    on('logBroke', (d) => {
+      const s = at(d);
+      splashRing(this, s.x, s.y, 0.5, 0x8a5a2e, { duration: 320, depth: 2610 });
+      if (!d.end) floatText(this, s.x, s.y - 30, 'CRACK!', '#e0b070', 14);
+    });
+    on('glurboThrown', () => sfx(SFX.glurbocatThrow, 2));
+    on('glurboLanded', (d) => {
+      const s = at(d);
+      splashRing(this, s.x, s.y, d.radius, 0xc46bff, { duration: 360, depth: 2610 });
+      this.cameras.main.shake(140, 0.004);
+      playSfxCapped(this, SFX.catapultImpact, 2);
+    });
+    on('glurboSpill', (d) => {
+      const s = at(d);
+      splashRing(this, s.x, s.y, 1, 0xc46bff, { duration: 420, depth: 2610 });
+      if (d.troops.length) floatText(this, s.x, s.y - 50, `+${d.troops.length} Glurbo${d.troops.length > 1 ? 's' : ''}!`, effectCss('goo'), 16);
+    });
+    on('troncoBurst', (d) => {
+      const s = at(d);
+      splashRing(this, s.x, s.y, 1, 0xc9a97a, { duration: 420, depth: 2610 });
+    });
+    on('drillPlanted', (d) => {
+      const s = at(d);
+      if (d.erupt) {
+        quakeFx(this, s.x, s.y, d.radius);
+        floatText(this, s.x, s.y - 60, 'ERUPTION!', '#e0b070', 20);
+        this.cameras.main.shake(260, 0.007);
+      } else splashRing(this, s.x, s.y, 0.8, 0xb08a5a, { duration: 360, depth: 2610 });
+      sfx(SFX.drillPlant, 2);
+    });
+    on('drillSurfaced', (d) => {
+      const s = at(d);
+      splashRing(this, s.x, s.y, 0.9, 0xb08a5a, { duration: 380, depth: 2610 });
+      floatText(this, s.x, s.y - 60, 'FORCED UP!', '#ffd28a', 16);
+    });
+    on('drillJammed', (d) => {
+      const s = at(d);
+      floatText(this, s.x, s.y - 70, 'JAMMED!', '#ffd28a', 15);
+    });
+    on('drillToilet', (d) => {
+      const s = at(d);
+      splashRing(this, s.x, s.y, 0.35, 0x8f673d, { duration: 240, depth: 2610 });
+      playSfxCapped(this, SFX.toiletDig, 1);
+    });
+    on('drillRedrill', (d) => {
+      const s = at(d);
+      splashRing(this, s.x, s.y, 0.6, 0x8f673d, { duration: 300, depth: 2610 });
     });
   }
 
@@ -2506,6 +2589,7 @@ export class GameScene extends Phaser.Scene {
     this.syncList(gs.enemies.filter((e) => e.alive), this.views.enemies, (e) => new EnemyView(this, e));
     this.syncList(gs.projectiles, this.views.projectiles, (p) => new ProjectileView(this, p));
     this.syncList(gs.pools || [], this.views.pools, (p) => new PoolView(this, p));
+    if (!this.bossFx.destroyed) this.bossFx.sync(gs, this.time.now);
     this.heroView.sync(gs, this.time.now);
     this.queenView.sync(gs, this.time.now);
     if (this.placement && this.placement.mode === 'move') {
