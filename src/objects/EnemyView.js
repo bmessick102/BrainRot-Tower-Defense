@@ -22,8 +22,8 @@ const DISPLAY_HEIGHT = {
   quandale: 54, grimace: 80, // v0.8
   ballerina: 50, fruli: 38, glurbo: 80, bobrini: 52, // v0.16 (Glurbo as tall as Grimace; Fruli a small swarm bird)
   // v0.17 bosses: each about as big as Da Baby Car (106 x 78 px) or a little bigger, measured by visible area (the
-  // Catapult is tall for its width: the loaded Glurbo sits on top). The Drill's planted picture: POSE_HEIGHT_BY_KIND.
-  blimp: 98, tronco: 99, glurbocat: 112, drill: 86
+  // Catapult is tall for its width: the loaded Glurbo sits on top).
+  blimp: 98, glurbocat: 112
 };
 // A dropped Neegy starts this far up (px) and floats down over its landing time.
 const DROP_HEIGHT = 95;
@@ -42,7 +42,7 @@ const FACES_LEFT = new Set([
   // v0.16: Fruli and Glurbo face left (Glurbo's death picture lies facing right); Ballerina's attack lunges left, her
   // other pictures face front; Bobrini faces right.
   'enemy_fruli', 'enemy_fruli_attack', 'enemy_fruli_death', 'enemy_glurbo', 'enemy_glurbo_attack', 'enemy_ballerina_attack',
-  // v0.17: Da Baby Car's defeated picture and the Glurbo Catapult face left (the Blimp, Tronco and Drill face right).
+  // v0.17: Da Baby Car's defeated picture and the Crocadillo Catapult face left (the Blimp faces right).
   'enemy_babycar_death', 'enemy_glurbocat', 'enemy_glurbocat_death'
 ]);
 // Extra poses: enemy_<kind>_attack / enemy_<kind>_death in art-source/enemies/, used when present. v0.6 abilities have
@@ -59,8 +59,7 @@ const POSE_HEIGHT = { walk: 1, attack: 1, call: 1, rage: 1, death: 0.85 }; // sh
 // originals), not lying lower; Da Baby Car's defeated picture is matched by width (its smoke puff makes it taller).
 const POSE_HEIGHT_BY_KIND = {
   thief: { death: 0.68 }, ballerina: { spin: 1.2 },
-  babycar: { death: 1.25 }, blimp: { death: 0.99 }, tronco: { death: 1 }, glurbocat: { death: 0.94 },
-  drill: { death: 1, planted: 1.16, planted_death: 1.12 }
+  babycar: { death: 1.25 }, blimp: { death: 0.99 }, glurbocat: { death: 0.94 }
 };
 // Ballerina's Pirouette (e.spinT > 0): the picture flips this often (ms) and wobbles in scale; a light foam swirl.
 const SPIN_FLIP_MS = 70;
@@ -76,12 +75,9 @@ const HIDDEN_SHIMMER = 0.07;
 const ENRAGED_TINT = 0xff7a6a;
 const RESTLESS_TINT = 0xffc2b8; // night attackers (restless nights)
 const DASH_TRAIL_MS = 45;       // Quandale's dash leaves an afterimage this often
-// v0.17 bosses: a wider health bar; the Glurbo Catapult's ammo count; the recoil squash after a shot; the Skibidi
-// Drill's crack line (a trail of the last CRACK_POINTS spots, one every CRACK_STEP tiles) while it drills.
+// v0.17 bosses: a wider health bar; the Crocadillo Catapult's ammo count; the recoil squash after a throw.
 const BOSS_BAR_WIDTH = 60;
 const RECOIL_SQUASH = 0.1;
-const CRACK_POINTS = 10;
-const CRACK_STEP = 0.35;
 /** Blend two 0xRRGGBB colors (t 0..1). */
 function lerpColor(a, b, t) {
   const ch = (s) => Math.round(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t) << s;
@@ -135,8 +131,7 @@ export class EnemyView {
     this.realArt = !(placeholders && placeholders.has(key));
     const real = (k) => scene.textures.exists(k) && !(placeholders && placeholders.has(k));
     const pose = (suffix) => (real(`${key}_${suffix}`) ? `${key}_${suffix}` : null);
-    this.keys = { walk: key, attack: pose('attack'), death: pose('death'), call: pose('call'), rage: pose('rage'), spin: pose('spin'),
-      planted: pose('planted'), planted_death: pose('planted_death') }; // (the Skibidi Drill planted, v0.17)
+    this.keys = { walk: key, attack: pose('attack'), death: pose('death'), call: pose('call'), rage: pose('rage'), spin: pose('spin') };
     const cfg = CONFIG.enemies[e.kind];
     this.boss = !!cfg.boss;
     // v0.17: a boss faces the way it came in (bossOnSpawn sets e.faceLeft from its side of the screen) for good.
@@ -154,10 +149,9 @@ export class EnemyView {
     // Level badge on the left end, like buildings', in a dark enemy red (enemyLevel: how tough it is).
     this.hpBar = new HealthBar(scene, { width: this.boss ? BOSS_BAR_WIDTH : 40, height: 10, depth: 5000, color: HP_TEAM.enemy, badge: true, badgeColor: ENEMY_BADGE });
     this.eye = scene.add.image(0, 0, TEX.markEye).setDepth(5001).setVisible(false); // F.L.O.C.K mark
-    // Skibidi Toilet: a moving dirt mound while it tunnels (the Skibidi Drill: a crack line behind it instead).
+    // Skibidi Toilet: a moving dirt mound while it tunnels.
     this.mound = cfg.burrows ? scene.add.graphics().setVisible(false) : null;
-    this.crack = cfg.drills ? [] : null;
-    // Glurbo Catapult: how many Glurbos it still carries, under its health bar.
+    // Crocadillo Catapult: how many Glurbos it still carries, under its health bar.
     if (cfg.ammo) {
       this.ammoIcon = scene.add.image(0, 0, enemyKey('glurbo')).setDepth(5000).setVisible(false);
       this.ammoIcon.setScale(22 / this.ammoIcon.frame.height);
@@ -206,8 +200,7 @@ export class EnemyView {
     const tunneling = !!e.underground && e.alive;
     const wantAlpha = tunneling ? (e.flockSeen ? UNDERGROUND_SEEN_ALPHA : 0)
       : e.hidden ? HIDDEN_ALPHA + Math.sin(time * 0.006 + this.phase) * HIDDEN_SHIMMER : 1;
-    if (this.crack) this.drawCrack(e, tunneling, depth, time);
-    else if (this.mound) {
+    if (this.mound) {
       this.mound.setVisible(tunneling);
       if (tunneling) {
         const wob = Math.sin(time * 0.02 + this.phase) * 1.5;
@@ -233,7 +226,6 @@ export class EnemyView {
     }
     const spinning = e.spinT > 0 && e.alive; // Ballerina's Pirouette (v0.16)
     if (this.keys.spin && spinning) pose = 'spin';
-    if (this.keys.planted && e.planted) pose = 'planted'; // the Skibidi Drill planted (v0.17)
     if (pose !== this.pose) this.setPose(pose);
     // Face the direction of travel (a boss keeps the facing it came in with).
     if (this.realArt && !this.fixedFacing && this.lastX !== null && Math.abs(s.x - this.lastX) > 0.05) {
@@ -356,14 +348,13 @@ export class EnemyView {
    * in, holds, then fades and sinks a little.
    */
   spawnCorpse() {
-    const planted = this.pose === 'planted' && this.keys.planted_death; // a planted Skibidi Drill collapses (v0.17)
-    const key = planted ? this.keys.planted_death : this.keys.death;
+    const key = this.keys.death;
     if (!key || !this.realArt) return;
     const scene = this.scene;
     // (On the ground, even mid-rise. v0.16 fix: this comment used to swallow the origin and depth, so every death
     // picture since v0.6.1 was centered on the feet at depth 0.)
     const img = scene.add.image(this.sprite.x, this.sprite.y + this.hop - (this.sink || 0), key).setOrigin(0.5, 1).setDepth(this.sprite.depth);
-    const scale = this.poseHeight(planted ? 'planted_death' : 'death') / img.frame.height;
+    const scale = this.poseHeight('death') / img.frame.height;
     if (CONFIG.enemies[this.kind].fliesToHall) {
       // The Brainrot Blimp's wreck falls out of the sky onto the ground where it crashed (v0.17).
       img.setFlipX(FACES_LEFT.has(key) ? !this.movingLeft : this.movingLeft).setTint(scene.ambientTint ?? 0xffffff).setScale(scale);
@@ -394,32 +385,7 @@ export class EnemyView {
     this.flashUntil = time + 80;
   }
 
-  /**
-   * The Skibidi Drill drilling (v0.17): a jagged crack in the ground along the way it came, with dirt kicking up at its
-   * head; the drill itself shows faintly only while a F.L.O.C.K Tower sees it (as a tunneling Toilet).
-   */
-  drawCrack(e, tunneling, depth, time) {
-    if (!tunneling) { this.mound.setVisible(false); this.crack.length = 0; return; }
-    const last = this.crack[this.crack.length - 1];
-    if (!last || Math.hypot(e.x - last.x, e.y - last.y) >= CRACK_STEP) {
-      this.crack.push({ x: e.x, y: e.y, j: (Math.random() - 0.5) * 6 });
-      if (this.crack.length > CRACK_POINTS) this.crack.shift();
-    }
-    const g = this.mound.setVisible(true).clear().setDepth(depth - 0.2);
-    const pts = this.crack.map((p) => { const s = gridToScreen(p.x, p.y); return { x: s.x + p.j, y: s.y + p.j * 0.4 }; });
-    const head = gridToScreen(e.x, e.y);
-    pts.push({ x: head.x, y: head.y });
-    for (let i = 1; i < pts.length; i++) {
-      const a = (i / pts.length) * 0.9; // older cracks fade out
-      g.lineStyle(9, 0x3a2414, a * 0.5).lineBetween(pts[i - 1].x, pts[i - 1].y, pts[i].x, pts[i].y);
-      g.lineStyle(3.5, 0x1a0f08, a).lineBetween(pts[i - 1].x, pts[i - 1].y, pts[i].x, pts[i].y);
-    }
-    const wob = Math.sin(time * 0.03 + this.phase) * 2;
-    g.fillStyle(0x6b4a2b, 1).fillEllipse(head.x, head.y, 34, 13);
-    g.fillStyle(0xa98250, 1).fillCircle(head.x + 6 - wob, head.y - 5 + wob * 0.5, 2.5).fillCircle(head.x - 7 + wob, head.y - 3, 2).fillCircle(head.x + wob, head.y - 8, 1.8);
-  }
-
-  /** The Glurbo Catapult's ammo: a small Glurbo and "x4" under its health bar (gone once it has none left). */
+  /** The Crocadillo Catapult's ammo: a small Glurbo and "x4" under its health bar (gone once it has none left). */
   drawAmmo(e, s, time) {
     if (!this.ammoText) return;
     const on = e.alive && e.ammo > 0;
@@ -432,11 +398,10 @@ export class EnemyView {
   }
 
   /**
-   * Dazed (v0.17): a Glurbo that was just thrown, or a Skibidi Drill forced up by the Village Bell: little stars
-   * circling its head until it comes to.
+   * Dazed (v0.17): a Glurbo that was just thrown: little stars circling its head until it comes to.
    */
   drawDazed(e, s, depth, time) {
-    const on = e.alive && ((e.dazed && e.landing > 0) || e.phase === 'dazed');
+    const on = e.alive && e.dazed && e.landing > 0;
     if (!on || isLowQuality()) { if (this.dazeGfx) this.dazeGfx.setVisible(false); return; }
     if (!this.dazeGfx) this.dazeGfx = this.scene.add.graphics();
     const g = this.dazeGfx.setVisible(true).setDepth(depth + 0.3).clear();

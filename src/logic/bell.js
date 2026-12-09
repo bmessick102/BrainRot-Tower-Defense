@@ -16,7 +16,6 @@ import { CONFIG } from '../config.js';
 import { levelStats, footprintDims, isBellRuin } from './buildings.js';
 import { abilityFx } from './abilities.js';
 import { knockback, applySlow } from './motion.js';
-import { bellHitsDrill } from './bosses.js'; // v0.17 bosses
 import { canPlaceRect, footprintCenter, isRectOnGrass } from './grid.js';
 import { distance } from './iso.js';
 import { emit, isWaveActive } from './util.js';
@@ -172,7 +171,6 @@ function pulse(state, b, st, echo) {
   const c = footprintCenter(b);
   const hit = enemiesNear(state, c, st.radius);
   for (const e of hit) {
-    if (CONFIG.enemies[e.kind].drills) { bellHitsDrill(state, e); continue; } // v0.17: forced up (drilling) or jammed (planted)
     pushFromBell(state, e, c.x, c.y, echo ? st.echoPush : st.push, st.bigShare);
     if (!echo && st.slow > 0) applySlow(e, st.slow, st.slowSeconds);
   }

@@ -115,7 +115,7 @@ describe('the v0.6 enemies', () => {
     }
     expect([...ENEMY_ORDER].sort()).toEqual([...ENEMY_KINDS].sort());
     expect(new Set(ENEMY_ORDER).size).toBe(ENEMY_ORDER.length);
-    expect(ENEMY_CATEGORIES.map((c) => c.key)).toEqual(['ground', 'air', 'tanks', 'bosses', 'special', 'summoned']);
+    expect(ENEMY_CATEGORIES.map((c) => c.key)).toEqual(['ground', 'air', 'tanks', 'special', 'summoned']);
   });
 
   it('John Pork: a F.L.O.C.K that sees him from beyond 5 tiles is still silenced by his call', () => {

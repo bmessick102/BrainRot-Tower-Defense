@@ -88,7 +88,7 @@ const TARGETS = [
   { match: /^hero_/, width: 192, trim: true, needsAlpha: true },          // the Brisket King's poses
   { match: /^enemy_babycar$/, width: 256, trim: true, needsAlpha: true }, // the Baby Car raid boss is drawn bigger
   // v0.17 bosses (and Da Baby Car's defeated picture): drawn as big as Da Baby Car, so the same export width.
-  { match: /^enemy_(babycar_death|blimp|tronco|glurbocat|drill)(_[a-z]+)*$/, width: 256, trim: true, needsAlpha: true },
+  { match: /^enemy_(babycar_death|blimp|glurbocat)(_[a-z]+)*$/, width: 256, trim: true, needsAlpha: true },
   // The fish giant's walking picture is also the biggest figure on the title screen (TitleBackdropScene), so it's
   // exported at twice the usual width to stay sharp there; in game it's scaled to the same height as before.
   { match: /^enemy_tank$/, width: 320, trim: true, needsAlpha: true },
@@ -111,7 +111,6 @@ const TARGETS = [
   // KSI Tower's bottle (tall: fit by its longer side) and La Vaca Saturno's boulder.
   { match: /^proj_ksi$/, width: 72, fit: 'box', trim: true, needsAlpha: true },
   { match: /^proj_vaca$/, width: 72, trim: true, needsAlpha: true },
-  { match: /^proj_tronco_log$/, width: 160, trim: true, needsAlpha: true }, // v0.17: the Tung Tung Tronco's rolling log (face on the right end)
   { match: /^proj_(arrow|wizard|spear)$/, width: 96, trim: true, needsAlpha: true },
   { match: /^ui_coin$/, width: 96, trim: true, needsAlpha: true },
   { match: /^ui_shake$/, width: 128, fit: 'box', trim: true, needsAlpha: true }, // v0.14: the Grimace Shake (research points, shown as Shakes; a tall cup, so fit by its height)

@@ -186,7 +186,7 @@ function countQueues(queues) {
  * instead of one type arriving back-to-back.
  */
 // Every kind a wave queues (Neegies only come from balloons), in the order their shares are dealt to the paths.
-const QUEUE_ORDER = ['babycar', 'blimp', 'drill', 'tronco', 'glurbocat', 'grimace', 'glurbo', 'patapim', 'lirili', 'tank', 'frigo', 'bicus', 'quandale', 'breaker', 'skeleton', 'pork', 'bobrini', 'grunt', 'ballerina', 'slinger', 'yahu', 'thief', 'toilet', 'shark', 'bomber', 'fruli', 'bombo', 'vaca', 'balloon'];
+const QUEUE_ORDER = ['babycar', 'blimp', 'glurbocat', 'grimace', 'glurbo', 'patapim', 'lirili', 'tank', 'frigo', 'bicus', 'quandale', 'breaker', 'skeleton', 'pork', 'bobrini', 'grunt', 'ballerina', 'slinger', 'yahu', 'thief', 'toilet', 'shark', 'bomber', 'fruli', 'bombo', 'vaca', 'balloon'];
 
 export function buildSpawnQueues(comp, paths, packsOut = null) {
   const share = Object.fromEntries(paths.map((p) => [p, Object.fromEntries(ENEMY_KINDS.map((k) => [k, 0]))]));
@@ -717,7 +717,7 @@ export function checkWaveCleared(state) {
   state.barriers = []; // Gandolf the Grand's walls (wizardWall.js)
   state.shatters = []; // KSI Frost Fortress's bursts waiting to go off (shatter.js)
   state.jugs = [];     // Diddy Trebuchet's oil jugs still in the air (barrelBurst.js)
-  state.bossShots = []; // v0.17 bosses: logs, thrown Glurbos and bombs still in the air (bosses.js)
+  state.bossShots = []; // v0.17 bosses: thrown Glurbos and bombs still in the air (bosses.js)
   let ruins = repairAll(state);
   resetTraps(state); // every Mousetrap is set again for the next wave
   // Once per night: Last Stand; Spellsteal and Ready Rack start over. DJ Babyface's hype meter empties (v0.11.1, the

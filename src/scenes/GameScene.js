@@ -2501,22 +2501,6 @@ export class GameScene extends Phaser.Scene {
       this.cameras.main.shake(380, 0.009);
       sfx(SFX.blimpCrash, 2);
     });
-    on('logRolled', (d) => {
-      const s = at(d);
-      splashRing(this, s.x, s.y, 0.6, 0xb08a5a, { duration: 260, depth: 2610 });
-      sfx(SFX.troncoLog, 2);
-    });
-    on('logHit', (d) => {
-      const s = at(d);
-      splashRing(this, s.x, s.y, d.wall ? 0.35 : 0.55, 0xc9a97a, { duration: 240, depth: 2610 });
-      if (d.hit === 0) this.cameras.main.shake(90, 0.003);
-      playSfxCapped(this, SFX.enemyHitBig, ENEMY_HIT_MAX);
-    });
-    on('logBroke', (d) => {
-      const s = at(d);
-      splashRing(this, s.x, s.y, 0.5, 0x8a5a2e, { duration: 320, depth: 2610 });
-      if (!d.end) floatText(this, s.x, s.y - 30, 'CRACK!', '#e0b070', 14);
-    });
     on('glurboThrown', () => sfx(SFX.glurbocatThrow, 2));
     on('glurboLanded', (d) => {
       const s = at(d);
@@ -2528,37 +2512,6 @@ export class GameScene extends Phaser.Scene {
       const s = at(d);
       splashRing(this, s.x, s.y, 1, 0xc46bff, { duration: 420, depth: 2610 });
       if (d.troops.length) floatText(this, s.x, s.y - 50, `+${d.troops.length} Glurbo${d.troops.length > 1 ? 's' : ''}!`, effectCss('goo'), 16);
-    });
-    on('troncoBurst', (d) => {
-      const s = at(d);
-      splashRing(this, s.x, s.y, 1, 0xc9a97a, { duration: 420, depth: 2610 });
-    });
-    on('drillPlanted', (d) => {
-      const s = at(d);
-      if (d.erupt) {
-        quakeFx(this, s.x, s.y, d.radius);
-        floatText(this, s.x, s.y - 60, 'ERUPTION!', '#e0b070', 20);
-        this.cameras.main.shake(260, 0.007);
-      } else splashRing(this, s.x, s.y, 0.8, 0xb08a5a, { duration: 360, depth: 2610 });
-      sfx(SFX.drillPlant, 2);
-    });
-    on('drillSurfaced', (d) => {
-      const s = at(d);
-      splashRing(this, s.x, s.y, 0.9, 0xb08a5a, { duration: 380, depth: 2610 });
-      floatText(this, s.x, s.y - 60, 'FORCED UP!', '#ffd28a', 16);
-    });
-    on('drillJammed', (d) => {
-      const s = at(d);
-      floatText(this, s.x, s.y - 70, 'JAMMED!', '#ffd28a', 15);
-    });
-    on('drillToilet', (d) => {
-      const s = at(d);
-      splashRing(this, s.x, s.y, 0.35, 0x8f673d, { duration: 240, depth: 2610 });
-      playSfxCapped(this, SFX.toiletDig, 1);
-    });
-    on('drillRedrill', (d) => {
-      const s = at(d);
-      splashRing(this, s.x, s.y, 0.6, 0x8f673d, { duration: 300, depth: 2610 });
     });
   }
 

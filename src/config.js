@@ -1854,71 +1854,14 @@ export const CONFIG = {
       attackRange: 0,
       bounty: 200
     },
-    // A siege cart pushed by three Tung Tung Tung Sahurs. It walks the normal path and stops `standoff` tiles from the
-    // nearest non-wall building's center (closing to standoff - standoffMargin, so the crowd can't nudge it out of a
-    // range-7 tower's reach). Log Roll: while it stands in range, every logRoll.every s (a faint path line
-    // logRoll.warnSeconds before) a log rolls from it toward its target's center at logRoll.speed tiles/s for up to
-    // logRoll.length tiles. Each building or wall it crosses is hit once: logRoll.damage, then logRoll.falloff of that
-    // less per hit (300 / 225 / 150 / 75); it breaks after logRoll.hits hits. Walls use up a hit but don't stop it; a hero
-    // in its path takes heroShare of that hit and uses up none. Pushed out of range, the roll being aimed is cancelled
-    // and the timer starts over. Its melee (damage / attackInterval) only breaks a wall blocking its way. Destroyed:
-    // deathTroops jump out (normal troops of the wave: its health and crowd-cap pack).
-    tronco: {
-      name: "Tung Tung Tronco",
-      role: "Log Launcher",
-      space: 30,
-      radius: 0.55,
-      type: "ground",
-      boss: true,
-      standoff: 7,
-      standoffMargin: 0.2,
-      logRoll: { every: 4, warnSeconds: 1, damage: 300, falloff: 0.25, hits: 4, length: 9, speed: 6, heroShare: 0.5 },
-      deathTroops: { kind: "grunt", count: 3 },
-      fromWave: 80,
-      hp: 6000,
-      speed: 0.45,
-      damage: 60,
-      attackInterval: 2,
-      attackRange: 0.6,
-      bounty: 175
-    },
-    // The Skibidi Toilets' king. It drills underground in a straight line (like a Skibidi Toilet: nothing hits it unless
-    // a F.L.O.C.K Tower sees it) to the nearest non-wall building, under walls. Beside it, it erupts (eruption.damage to
-    // every building and wall within eruption.radius) and plants: speed 0, no attacks, still an enemy. Planted, its Toilet
-    // Hole sends out a hole.kind every hole.every s (hole.fastEvery after hole.fastAfter s planted) while fewer than
-    // hole.maxAlive of its own are alive (+1 every hole.perWaves waves past fromWave, up to hole.maxAliveCap); they pay
-    // hole.lootMult of their bounty and no Shakes. A Village Bell pulse forces a drilling Drill up where it is (dazed
-    // bellDaze s, then it plants there, no eruption) and jams a planted one's hole for hole.jamSeconds. With no non-wall
-    // building standing within redrillRadius tiles, a planted Drill drills on to the next one (a wave can't stall).
-    drill: {
-      name: "Skibidi Drill",
-      role: "Toilet Spawner",
-      space: 30,
-      radius: 0.55,
-      type: "ground",
-      boss: true,
-      burrows: true,
-      drills: true,
-      eruption: { damage: 400, radius: 1.5 },
-      bellDaze: 2,
-      hole: { kind: "toilet", every: 4, fastEvery: 2, fastAfter: 30, maxAlive: 6, perWaves: 20, maxAliveCap: 10, lootMult: 0.1, jamSeconds: 3 },
-      redrillRadius: 6,
-      fromWave: 70,
-      hp: 8000,
-      speed: 0.6,
-      damage: 0,
-      attackInterval: 1,
-      attackRange: 0.6,
-      bounty: 200
-    },
-    // Walks the normal path and stops `standoff` tiles from the nearest non-wall building's center (like the Tronco).
+    // Walks the normal path and stops `standoff` tiles from the nearest non-wall building's center.
     // Glurbo Toss: every toss.every s it lobs a toss.kind over walls onto that building (toss.flightTime s in the air):
     // toss.damage to it and toss.splashShare of that to every other building and wall within toss.splashRadius tiles;
     // then the Glurbo stands up there, dazed toss.dazeSeconds, at toss.hpShare of its health, paying toss.lootMult of its
     // bounty. It carries ammo.base Glurbos (+1 every ammo.perWaves waves past fromWave, up to ammo.max); out of ammo it
     // rolls in and rams (damage / attackInterval, melee). Destroyed, the Glurbos still loaded tumble out where it dies.
     glurbocat: {
-      name: "Glurbo Catapult",
+      name: "Crocadillo Catapult",
       role: "Glurbo Lobber",
       space: 40,
       radius: 0.6,
@@ -1951,8 +1894,7 @@ export const CONFIG = {
   // Boss Wave (the boss.headliners toughest kinds the wave has, Da Baby Car(s) once the waves have them, and
   // boss.bonusBounty x the bounty on top). Da Baby Cars also keep their own schedule (rules.babyCar) on headliner
   // and debut waves; pure themes never have them. v0.17 (src/logic/bossSchedule.js): a theme's `boss` is the boss it
-  // brings once met: Air Raid one Blimp on the boss schedule (a pure theme, no bosses before), Underground the Skibidi
-  // Drill in its 2nd boss slot.
+  // brings once met: Air Raid one Blimp on the boss schedule (a pure theme, no bosses before).
   waveThemes: {
     fromWave: 2,
     bonusBounty: 0.5,
@@ -1981,7 +1923,7 @@ export const CONFIG = {
       ground: { name: 'Ground Assault', hint: 'No flyers: more troops instead', pure: true, mix: null, needs: ['bomber'], strength: 1 },
       signalLost: { name: 'Signal Lost', hint: 'John Pork jams your F.L.O.C.K Towers as thieves slip in', mix: { pork: 0.6, thief: 0.4 }, needs: ['pork'], share: 0.5 },
       earthshaker: { name: 'Earthshaker', hint: 'Earthquakes crack your walls for Wall Breakers and Tanks', mix: { lirili: 0.5, tank: 0.3, breaker: 0.2 }, needs: ['lirili'], share: 0.55 },
-      underground: { name: 'Underground', hint: 'Skibidi Toilets tunnel under everything', boss: 'drill', mix: { toilet: 0.7, grunt: 0.3 }, needs: ['toilet'], share: 0.55 },
+      underground: { name: 'Underground', hint: 'Skibidi Toilets tunnel under everything', mix: { toilet: 0.7, grunt: 0.3 }, needs: ['toilet'], share: 0.55 },
       artillery: { name: 'Artillery', hint: 'Missiles and stones from long range', mix: { yahu: 0.5, slinger: 0.5 }, needs: ['yahu'], share: 0.55 },
       jungle: { name: 'Jungle Stampede', hint: 'Brr Brr Patapim drops diving Chimpanzinis while Sharks run ahead', mix: { patapim: 0.6, shark: 0.4 }, needs: ['patapim'], share: 0.55 },
       dashGang: { name: 'Dash Gang', hint: 'Quandale Dingles dash from building to building as Sharks leap your walls', mix: { quandale: 0.6, shark: 0.4 }, needs: ['quandale'], share: 0.55 },

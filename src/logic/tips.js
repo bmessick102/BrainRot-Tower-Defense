@@ -33,8 +33,6 @@ export const TIPS = {
   bombo: () => `${CONFIG.enemies.bombo.name} comes next wave! This flyer breathes fire on a building, and the flames also hurt the buildings right next to it. Only defenses that hit air can stop it.`,
   // v0.17 bosses: each one's first Boss Wave.
   blimp: () => `A new boss leads the next Boss Wave: the ${CONFIG.enemies.blimp.name}! It flies straight at your Village Hall over everything, and only defenses that hit air can reach it. Shot down, it crashes and drops an army where it falls, so bring it down outside your walls.`,
-  drill: () => `The ${CONFIG.enemies.toilet.name}s' king leads the next Boss Wave: the ${CONFIG.enemies.drill.name}! Like a ${CONFIG.enemies.toilet.name} it drills under your walls where only a F.L.O.C.K Tower can see it, then plants itself and keeps sending out Toilets until you destroy it. A Village Bell pulse forces it up early.`,
-  tronco: () => `A new boss leads the next Boss Wave: the ${CONFIG.enemies.tronco.name}! It stops ${CONFIG.enemies.tronco.standoff} tiles from your buildings, out of reach of short-range defenses, and rolls logs through everything in a line. Litman Mortars, Spear Throwers and the Diddypult reach it.`,
   glurbocat: () => `A new boss leads the next Boss Wave: the ${CONFIG.enemies.glurbocat.name}! From ${CONFIG.enemies.glurbocat.standoff} tiles away it throws ${CONFIG.enemies.glurbo.name}s over your walls, and each one lands and fights. Kill it early: the ones it still carries spill out where it breaks.`,
   hero: () => 'The Brisket King guards his altar, clubbing ground enemies nearby. In a wave, use Brisket Feast on the hotbar at the bottom (or press its number key) to heal, boost and slam. He naps after waves to heal.',
   queen: () => 'The Hatsune Queen guards her altar, shooting ground and flying enemies from range with her crossbow. In a wave, use Encore Cloak on the hotbar at the bottom (or press G): she vanishes, hits harder with piercing bolts and heals. She naps after waves to heal.',
@@ -46,7 +44,7 @@ export const TIPS = {
 export const TIP_KEYS = Object.keys(TIPS);
 // Enemies with a "comes next wave" tip, the first time a wave brings them.
 const NEW_ENEMY_TIPS = ['toilet', 'pork', 'skeleton', 'vaca', 'yahu', 'bicus', 'frigo', 'bombo', 'lirili', 'patapim', 'quandale', 'grimace',
-  'blimp', 'drill', 'tronco', 'glurbocat']; // (v0.17 bosses)
+  'blimp', 'glurbocat']; // (v0.17 bosses)
 // (Tip keys that differ from the enemy's: Brr Brr Patapim's ability changed in v0.7, so his tip is a new one.)
 const ENEMY_TIP_KEY = { patapim: 'patapimJungle' };
 

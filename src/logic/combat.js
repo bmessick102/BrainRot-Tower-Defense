@@ -635,8 +635,8 @@ export function damageEnemy(state, e, amount, source = null, { single = false } 
     e.hp = 0;
     e.alive = false;
     queueShatter(state, e); // KSI Frost Fortress: chilled by it -> bursts into ice shards (shatter.js)
-    // Restless nights pay more; a packed enemy pays for all it stands for. v0.17: e.lootMult (a Skibidi Drill's Toilets
-    // 0.1, a Glurbo Catapult's Glurbos 0.5) and e.noShakes (the Drill's Toilets) so bosses' troops can't be farmed.
+    // Restless nights pay more; a packed enemy pays for all it stands for. v0.17: e.lootMult (the Crocadillo Catapult's
+    // thrown Glurbos 0.5) so a boss's troops can't be farmed.
     const loot = nightLootMult(state) * (e.pack || 1) * (e.lootMult ?? 1);
     const goldPerk = economyBountyMult(state, e); // Central Bank (Storage), Bounty Vault (Mine near it)
     addHype(state, e.pack || 1); // DJ Babyface's meter
@@ -646,7 +646,7 @@ export function damageEnemy(state, e, amount, source = null, { single = false } 
     const extraGold = e.markBounty > 0 ? addGold(state, Math.round(CONFIG.enemies[e.kind].bounty * e.markBounty)) : 0;
     if (extraGold && state.wave) state.wave.bountyEarned += extraGold;
     // Shakes: bounty / 10 (+1 for Data Leech), x the same loot; fractions carry over to the next kill (v0.16).
-    const rp = e.noShakes ? 0 : addKillResearchPoints(state, (killResearchPoints(e.kind) + (e.leechRp || 0)) * loot);
+    const rp = addKillResearchPoints(state, (killResearchPoints(e.kind) + (e.leechRp || 0)) * loot);
     emit(state, 'enemyKilled', { id: e.id, kind: e.kind, x: e.x, y: e.y, bounty: added + extraGold, rp });
     // Wall Breakers blow up however they die (shot down included), hitting everything around them.
     const cfg = CONFIG.enemies[e.kind];

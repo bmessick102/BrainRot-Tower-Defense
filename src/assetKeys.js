@@ -61,7 +61,6 @@ export const PROJECTILE_KEYS = {
   spear: 'proj_spear',
   slinger: 'proj_slinger',
   bomb: 'proj_bomb',
-  troncoLog: 'proj_tronco_log', // v0.17: the Tung Tung Tronco's log (BossFx draws it)
   ksi: 'proj_ksi',          // the KSI Tower's bottle
   ksiBounce: 'proj_ksi',    // ...bouncing on (KSI Avalanche)
   vaca: 'proj_vaca',        // La Vaca Saturno's boulder
@@ -176,20 +175,14 @@ export const SFX = {
   // art-source/audio/<key>.mp3 in and running prepare-audio replaces it with no code change.
   blimpHorn: 'sfx_blimp_horn',         // a Brainrot Blimp appears (with its route line)
   blimpCrash: 'sfx_blimp_crash',       // ...and crashes
-  troncoLog: 'sfx_tronco_log',         // each Tung Tung Tronco log roll
-  glurbocatThrow: 'sfx_glurbocat_throw', // a Glurbo Catapult throw (and the landing thud)
-  drillRumble: 'sfx_drill_rumble',     // while a Skibidi Drill drills
-  drillPlant: 'sfx_drill_plant'        // ...and erupts
+  glurbocatThrow: 'sfx_glurbocat_throw' // a Crocadillo Catapult throw (and the landing thud)
 };
 
 /** v0.17: the existing sound each boss sound plays until its own file is supplied (audio.js withStandIn). */
 export const SFX_STAND_IN = {
   sfx_blimp_horn: 'sfx_bomber_flying',
   sfx_blimp_crash: 'sfx_breaker_blast',
-  sfx_tronco_log: 'sfx_vaca_impact',
-  sfx_glurbocat_throw: 'sfx_catapult_fire',
-  sfx_drill_rumble: 'sfx_toilet_dig',
-  sfx_drill_plant: 'sfx_patapim_quake'
+  sfx_glurbocat_throw: 'sfx_catapult_fire'
 };
 
 /** Each Fuel Station spell's cast sound (SpellFx.onCast). */

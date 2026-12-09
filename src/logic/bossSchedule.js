@@ -1,14 +1,14 @@
 // v0.17 boss schedule (docs/design/v0.17.0-design-bosses.md section 6): which bosses each wave brings.
 //
-// - Bosses are the `boss: true` enemies: Da Baby Car and the four v0.17 bosses (Brainrot Blimp, Skibidi Drill, Tung
-//   Tung Tronco, Glurbo Catapult), each with a fromWave.
+// - Bosses are the `boss: true` enemies: Da Baby Car and the two v0.17 bosses (Brainrot Blimp, Crocadillo Catapult),
+//   each with a fromWave.
 // - A new boss is *met* once it has led a Boss Wave (`state.debuted` holds its key, like a debut enemy; waves.js
 //   triggerWave adds it, cancelCountdown gives it back). The first Boss Wave at or after its fromWave brings it, one new
 //   boss per Boss Wave in fromWave order, so an old save past a debut wave never meets two at once.
 // - The regular boss slot (rules.babyCar: every 2nd wave from 18, two slots from wave 34, on headliner and debut waves;
 //   pure themes have none): the 1st slot is always Da Baby Car; the 2nd cycles through the met new bosses (the one at
-//   floor(n / 2) mod met count), Da Baby Car until one is met. A theme's `boss` (Air Raid: the Blimp, Underground: the
-//   Drill) takes the 2nd slot once met; Air Raid (pure) brings just one Blimp on the boss schedule.
+//   floor(n / 2) mod met count), Da Baby Car until one is met. A theme's `boss` (Air Raid: the Blimp) brings it once
+//   met: Air Raid (pure) brings just one Blimp on the boss schedule.
 // - Boss Waves (every waveThemes.boss.every): today's Da Baby Cars (bossWaveCars) plus one of each met new boss, plus
 //   the boss debuting there.
 // The Final Siege (Codex, src/logic/finale.js) replaces bossesForWave on its wave only.

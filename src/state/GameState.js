@@ -106,7 +106,7 @@ export class GameState {
     this.barriers = [];          // Gandolf the Grand's You Shall Not Pass walls (wizardWall.js; not saved)
     this.shatters = [];          // KSI Frost Fortress's Shatter bursts waiting to go off (shatter.js; not saved)
     this.jugs = [];              // Diddy Trebuchet's Barrel Burst jugs in the air (barrelBurst.js; not saved)
-    this.bossShots = [];         // v0.17 bosses: logs, thrown Glurbos and Blimp bombs in the air (bosses.js; not saved)
+    this.bossShots = [];         // v0.17 bosses: thrown Glurbos and Blimp bombs in the air (bosses.js; not saved)
     this.research = {};          // RV Lab research: { type: ['a', 'b', ...] }, the pick at each tier
     this.mastery = {};           // merged defenses' Mastery tiers per type ({ cannon: 2 }, merge.js), saved
     this.labGuideStep = 0;       // RV Lab guide (labGuide.js): 0 = not started

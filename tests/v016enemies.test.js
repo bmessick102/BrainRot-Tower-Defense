@@ -56,14 +56,14 @@ describe('the four new enemies (config)', () => {
       expect(enemySpace(k)).toBe(E[k].space);
     }
     const want = { grunt: 1, slinger: 2, thief: 1, bomber: 3, shark: 2, breaker: 2, balloon: 6, tank: 5, pork: 4, toilet: 3, bicus: 4, skeleton: 5, frigo: 6, babycar: 30, vaca: 8, quandale: 4, yahu: 6, bombo: 8, lirili: 10, patapim: 10, grimace: 12, neegy: 2, bones: 1, chimp: 1, ballerina: 2, fruli: 1, glurbo: 15, bobrini: 5,
-      blimp: 35, drill: 30, tronco: 30, glurbocat: 40 }; // (v0.17 bosses)
+      blimp: 35, glurbocat: 40 }; // (v0.17 bosses)
     expect(Object.fromEntries(ENEMY_KINDS.map((k) => [k, E[k].space]))).toEqual(want);
   });
 
   it('debut waves and How to Play categories (enemyDebutWave / enemyCategory)', () => {
     expect(NEW.map(enemyDebutWave)).toEqual([8, 9, 31, 16]);
     expect([enemyDebutWave('pork'), enemyDebutWave('patapim')]).toEqual([11, 41]);
-    expect(NEW.map(enemyCategory)).toEqual(['ground', 'air', 'ground', 'ground']); // (v0.17: Glurbo moved to Ground; Bosses = boss: true only)
+    expect(NEW.map(enemyCategory)).toEqual(['ground', 'air', 'bosses', 'ground']);
     for (const k of ENEMY_KINDS) expect(['ground', 'ranged', 'air', 'spawned', 'bosses']).toContain(enemyCategory(k));
   });
 });

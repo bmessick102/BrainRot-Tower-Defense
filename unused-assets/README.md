@@ -15,6 +15,8 @@ run `npm run prepare-art` (an `art-source/` file also needs a matching rule in t
 | `art-source/ui/ui_research_point_flask_v1.png` | Its full-size original. |
 | `public/assets/images/ui/ui_research_point_burger_v1.webp` | The Burger icon (`ui_research_point`, 0.5.0-0.13). In v0.14 Burgers became **Shakes** and the Grimace Shake (`ui_shake`) took over (`TEX.researchPoint`). |
 | `art-source/ui/ui_research_point_burger_v1.png` | Its full-size original. |
+| `public/assets/images/enemies/enemy_drill*.webp`, `enemy_tronco*.webp`, `public/assets/images/projectiles/proj_tronco_log.webp` | The Skibidi Drill (walking, death, planted, planted death) and Tung Tung Tronco (walking, death, its log), built as v0.17 bosses and cut by Brady before release. Their logic is in git history (commit `c0fa36d`). |
+| `art-source/enemies/enemy_drill*.png`, `enemy_tronco*.png`, `art-source/projectiles/proj_tronco_log.png` | Their full-size originals (re-adding them needs their `TARGETS` rules back in `prepare-art.mjs`). |
 
 Older versions of the title picture (`ui_title_background_v1`-`v5`) are in `docs/archive/`.
 
