@@ -40,7 +40,7 @@ docs/design/v0.17.0-design-lategame.md; the balance numbers, old and new, are in
 | 17 | Art and sound installation | Task | Completed | 0.17.0 | Dec 9, 2026 |
 | 18 | Balance log, version and release notes | Task | Completed | 0.17.0 | Dec 9, 2026 |
 | 19 | Overdrive bought in the RV Lab | Change | Completed | 0.17.0 | Dec 9, 2026 |
-| 20 | Skip any guide | Change | Completed | 0.17.0 | Dec 9, 2026 |
+| 20 | Close any guide | Change | Completed | 0.17.0 | Dec 9, 2026 |
 | 21 | Village Hall perks | Feature | Completed | 0.17.0 | Dec 9, 2026 |
 | 22 | Every boss in the Final Siege | Change | Completed | 0.17.0 | Dec 9, 2026 |
 | 23 | Ranged tab folded into Ground | Change | Completed | 0.17.0 | Dec 9, 2026 |
@@ -250,16 +250,17 @@ its labels. The tab row widens for three tabs so they stay readable on phones; b
 phone-sized touch screen. Overdrive levels have no cap: past the price caps every level costs the same and adds a
 little less.
 
-### 20. Skip any guide
+### 20. Close any guide
 **Type:** Change · **Status:** Completed · **Version:** 0.17.0 · **Date:** December 9, 2026
 
 **Request.** Add an option to dismiss every tutorial in the game.
 
-**Outcome.** The first tutorial can be skipped on every step (it used to be only the first two), except while its wave
-is on; skipping still gives the starter village. The RV Lab, Fuel Station and Village Bell guides show Skip on every
-step, and their notes inside the RV Lab and Fuel Station windows have a Skip button too. Skips are saved. The pause menu
-has a new Skip all guides button (pressed twice to confirm) that ends the tutorial, every guide, including the ones
-still to come, and all first-time tips at once.
+**Outcome.** Every tutorial, guide and tip message has a red X in its top right corner that closes it without clicking
+through: a tip goes away, and the RV Lab, Fuel Station and Village Bell guides and the first tutorial end at once
+(closing the tutorial gives the starter village, on any step; during its wave the X just closes that message until
+the next one). The guide notes inside the RV Lab and Fuel Station windows have the same X. Closing is saved. A Skip all
+guides button in the pause menu was built first; Brady asked for a close button on each message instead, so it was
+removed.
 
 ### 21. Village Hall perks
 **Type:** Feature · **Status:** Completed · **Version:** 0.17.0 · **Date:** December 9, 2026

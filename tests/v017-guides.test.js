@@ -1,12 +1,12 @@
-// v0.17 (Brady: every tutorial can be dismissed): the pause menu's Skip all guides (GameState.skipAllGuides) ends the
-// first tutorial, the RV Lab, Fuel Station and Village Bell guides (the ones still to come too) and every first-time
-// tip; the tutorial can be skipped on any step except during its wave.
+// v0.17 (Brady: every tutorial message can be closed without clicking through): each guide message has a close button
+// (UIScene.closeGuide, the X in the RV Lab and Fuel Station windows' guide notes) that ends the guide it belongs to,
+// saved; the first tutorial ends with the starter base on any step except during its wave. No Skip all button.
 import { describe, expect, it } from 'vitest';
 import { GameState } from '../src/state/GameState.js';
 import { LAB_GUIDE_DONE } from '../src/logic/abilities.js';
 import { FUEL_GUIDE } from '../src/logic/fuelGuide.js';
 import { BELL_GUIDE, bellState } from '../src/logic/bell.js';
-import { TIP_KEYS, currentTip } from '../src/logic/tips.js';
+import { TIP_KEYS } from '../src/logic/tips.js';
 import { isTutorialActive } from '../src/logic/tutorial.js';
 import { loadGame } from '../src/logic/save.js';
 import { seededRng } from './helpers.js';
@@ -18,44 +18,45 @@ function fresh() {
   g.startNew();
   return { g, m };
 }
+const reload = (g) => { const again = new GameState({ storage: g.storage, rng: seededRng(3) }); again.loadFromSave(loadGame(g.storage).data); return again; };
 
-describe('Skip all guides', () => {
-  it('ends the tutorial mid-way with the starter base, every guide and every tip, and saves it', () => {
+describe('closing a guide from its message', () => {
+  it('the first tutorial ends mid-way with the starter base, and stays ended after a reload', () => {
     const { g } = fresh();
     g.tutorialStep = 4;
-    expect(g.hasGuidesLeft()).toBe(true);
-    expect(g.skipAllGuides()).toBe(true);
+    expect(g.skipTutorial()).toBe(true);
     expect(isTutorialActive(g)).toBe(false);
     expect(g.buildings.some(b => b.type === 'mine')).toBe(true); // the starter base
-    expect(g.labGuideStep).toBe(LAB_GUIDE_DONE);
-    expect(g.fuelGuide).toBe(FUEL_GUIDE.done);
-    expect(bellState(g).guide).toBe(BELL_GUIDE.done);
-    expect(g.tipsSeen).toEqual(TIP_KEYS);
-    expect(currentTip(g)).toBeNull();
-    expect(g.hasGuidesLeft()).toBe(false);
-    // Saved: a reload keeps them all off.
-    const again = new GameState({ storage: g.storage, rng: seededRng(3) });
-    again.loadFromSave(loadGame(g.storage).data);
-    expect([again.tutorialDone, again.labGuideStep, again.fuelGuide, bellState(again).guide])
-      .toEqual([true, LAB_GUIDE_DONE, FUEL_GUIDE.done, BELL_GUIDE.done]);
+    expect(reload(g).tutorialDone).toBe(true);
   });
 
-  it('cannot end the tutorial during its wave, but still ends the rest', () => {
+  it('the tutorial cannot end during its wave (its message only closes until the next step)', () => {
     const { g } = fresh();
     g.tutorialStep = 8;
     g.wave = { ...g.wave, phase: 'active' };
-    expect(g.skipAllGuides()).toBe(false);
+    expect(g.skipTutorial()).toBe(false);
     expect(isTutorialActive(g)).toBe(true);
-    expect(g.labGuideStep).toBe(LAB_GUIDE_DONE);
   });
 
-  it('a guide skipped from its bubble or window is saved', () => {
+  it('the RV Lab, Fuel Station and Village Bell guides each end and stay ended', () => {
     const { g } = fresh();
     g.tutorialDone = true; g.tutorialStep = 10;
     g.fuelGuide = FUEL_GUIDE.open;
     expect(g.skipFuelGuide()).toBe(true);
-    const again = new GameState({ storage: g.storage, rng: seededRng(3) });
-    again.loadFromSave(loadGame(g.storage).data);
-    expect(again.fuelGuide).toBe(FUEL_GUIDE.done);
+    g.labGuideStep = 1;
+    expect(g.skipLabGuide()).toBe(true);
+    bellState(g).guide = BELL_GUIDE.ring;
+    expect(g.skipBellGuide()).toBe(true);
+    const again = reload(g);
+    expect([again.fuelGuide, again.labGuideStep, bellState(again).guide]).toEqual([FUEL_GUIDE.done, LAB_GUIDE_DONE, BELL_GUIDE.done]);
+  });
+
+  it('a first-time tip closes on its own (the next waits for its moment); No more tips ends them all', () => {
+    const { g } = fresh();
+    g.tutorialDone = true; g.tutorialStep = 10;
+    g.tipsSeen = [];
+    g.hideAllTips();
+    expect(g.tipsSeen).toEqual(TIP_KEYS);
+    expect('skipAllGuides' in g).toBe(false); // the pause menu's Skip all guides is gone
   });
 });

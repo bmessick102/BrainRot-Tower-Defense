@@ -92,7 +92,7 @@ function infoLine(scene, m, gs, kind, text, width, x = m.x + 24) {
   if (hint) {
     notifyGuideMessage(scene, gs, `lab-${gs.labGuideStep}`);
     const g = m.add(scene.add.graphics());
-    const SKIP_W = 64; // (v0.17: the note's Skip button, at its right end: ends the RV Lab guide, its free research included)
+    const SKIP_W = 40; // (v0.17: the note's close button, at its right end: ends the RV Lab guide, its free research included)
     const t = scene.add.text(x + 12, m.y + INFO_Y, `Guide: ${hint}`, bodyStyle(15, '#5a3a00', { fontStyle: 'bold', wordWrap: { width: width - 24 - SKIP_W } })).setOrigin(0, 0.5);
     // At most three lines: a long hint steps its font down so the note stays clear of the title bar and the grid
     // (the guide bubbles' fit, src/logic/guideFit.js).
@@ -100,7 +100,7 @@ function infoLine(scene, m, gs, kind, text, width, x = m.x + 24) {
     const boxW = Math.min(width, t.width + 24 + SKIP_W);
     g.fillStyle(0xffd84a, 0.9).fillRoundedRect(x, m.y + INFO_Y - t.height / 2 - 6, boxW, t.height + 12, 10);
     m.add(t);
-    m.add(new Button(scene, x + boxW - SKIP_W / 2 - 4, m.y + INFO_Y, SKIP_W - 6, 30, 'Skip', () => gs.skipLabGuide(), { color: COLORS.buttonDark, fontSize: 14, radius: 8 }));
+    m.add(new Button(scene, x + boxW - SKIP_W / 2 - 2, m.y + INFO_Y, 32, 30, '', () => gs.skipLabGuide(), { color: COLORS.buttonDanger, icon: 'x', radius: 8 }));
   } else {
     m.add(scene.add.text(x + 2, m.y + INFO_Y, text, bodyStyle(15, COLORS.inkDim, { wordWrap: { width } })).setOrigin(0, 0.5));
   }

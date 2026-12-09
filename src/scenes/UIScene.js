@@ -19,7 +19,7 @@ import { enemiesLeft, nightWaveNumber, nextWaveInfo, wavePlanCounts, themeInfo }
 import { liveStars, starText } from '../logic/waveStars.js';
 import { isClockRunning, canStartWave, secondsToNextPhase, nightAmount, isDark } from '../logic/dayNight.js';
 import {
-  canSkipTutorial, currentStep, goldNeeded, isGuideVisible, isWaitingForGold, tutorialAllows
+  currentStep, goldNeeded, isGuideVisible, isWaitingForGold, tutorialAllows
 } from '../logic/tutorial.js';
 import { isWaveActive } from '../logic/util.js';
 import { canFastForward, getWaveSpeed, setWaveSpeed, nextWaveSpeed } from '../logic/fastForward.js';
@@ -2578,15 +2578,29 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
       else if (this.sideGuide() === 'bell') this.gs.bellGuideNext();
       else this.gs.tutorialEvent('next');
     }, { fontSize: 19, color: COLORS.buttonGood });
-    this.guideSkip = new Button(this, 400, 124, 150, 40, 'Skip tutorial', () => {
-      if (this.tipShown) this.gs.hideAllTips();
-      else if (this.sideGuide() === 'lab') this.gs.skipLabGuide();
-      else if (this.sideGuide() === 'fuel') this.gs.skipFuelGuide();
-      else if (this.sideGuide() === 'bell') this.gs.skipBellGuide();
-      else this.gs.skipTutorial();
-    }, { fontSize: 16, color: COLORS.buttonDark });
-    c.add([this.guideBlocker, this.guideBubble, portrait, this.guideText, this.guideProgress, this.guideNext, this.guideSkip]);
+    // A first-time tip's second button: no more tips at all.
+    this.guideSkip = new Button(this, 400, 124, 150, 40, 'No more tips', () => this.gs.hideAllTips(), { fontSize: 16, color: COLORS.buttonDark });
+    // v0.17 (Brady): every message has a close button at the bubble's top right corner, so nobody has to click through:
+    // it ends the guide it belongs to (closeGuide).
+    this.guideClose = new Button(this, GUIDE_BUBBLE.x + GUIDE_BUBBLE.w - 4, GUIDE_BUBBLE.y + 4, 34, 32, '', () => this.closeGuide(), { color: COLORS.buttonDanger, icon: 'x', radius: 8 });
+    c.add([this.guideBlocker, this.guideBubble, portrait, this.guideText, this.guideProgress, this.guideNext, this.guideSkip, this.guideClose]);
     this.guide = c;
+  }
+
+  /**
+   * The bubble's close button (v0.17): a tip is dismissed (the next one waits for its moment); the RV Lab, Fuel Station
+   * or Village Bell guide ends (as its Skip did: its freebie goes with it); the first tutorial ends with the starter
+   * base (GameState.skipTutorial). During the tutorial's wave it can't end yet, so the message just closes until the
+   * tutorial moves on.
+   */
+  closeGuide() {
+    const gs = this.gs;
+    if (this.tipShown) gs.dismissTip();
+    else if (this.sideGuide() === 'lab') gs.skipLabGuide();
+    else if (this.sideGuide() === 'fuel') gs.skipFuelGuide();
+    else if (this.sideGuide() === 'bell') gs.skipBellGuide();
+    else if (!gs.skipTutorial()) this.guideClosedStep = gs.tutorialStep;
+    this.refreshGuide();
   }
 
   /** Screen rect of the guide bubble (portrait + speech bubble) while it shows, else null (its height fits its text). */
@@ -2623,7 +2637,9 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     // First-time tips take the bubble when neither guide is using it (not behind a window).
     const tip = !isGuideVisible(gs) && !lab && !Modal.isOpen(this) ? currentTip(gs) : null;
     this.tipShown = !!tip;
-    const shown = isGuideVisible(gs) || lab || !!tip;
+    // A tutorial message closed during its wave (closeGuide) stays closed until the tutorial moves on.
+    const closed = !lab && !tip && this.guideClosedStep === gs.tutorialStep;
+    const shown = (isGuideVisible(gs) && !closed) || lab || !!tip;
     // What the bubble says: its text, the progress line (the tutorial's "Collect Bitcoin..."), which buttons show.
     let text = '', progress = '', next = false, skip = false, sizes = GUIDE_SIZES, step = null;
     if (tip) { text = tip.text; next = true; skip = true; }
@@ -2634,7 +2650,6 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
       const need = lab ? 0 : goldNeeded(gs);
       progress = need && isWaitingForGold(gs) ? `Collect Bitcoin from your mine: ${formatGold(gs.gold)} / ${formatGold(need)}` : '';
       next = !!step.showNext;
-      skip = lab ? true : canSkipTutorial(gs); // v0.17: every step can be skipped (Skip beside Next)
     }
     // v0.16.0: the bubble grows to fit the text (min 152, max 300 px), the buttons go under the text, and the font
     // only steps down if it still doesn't fit (src/logic/guideFit.js). Its bottom stays put; it grows upward.
@@ -2657,7 +2672,7 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     notifyGuideMessage(this, gs, tip ? `tip-${tip.key}` : lab ? side.msg : `tutorial-${gs.tutorialStep}`);
     this.guideProgress.setText(progress).setY(fit.progressY);
     this.guideNext.setLabel(tip ? 'Got it' : 'Next').setVisible(next).setY(next ? fit.buttonY : -1000);
-    this.guideSkip.setLabel(tip ? 'No more tips' : lab ? 'Skip guide' : 'Skip tutorial').setVisible(skip).setY(skip ? fit.buttonY : -1000);
+    this.guideSkip.setVisible(skip).setY(skip ? fit.buttonY : -1000); // (tips only: every message closes with its X)
     this.drawGuideBubble(fit.bubbleH);
   }
 

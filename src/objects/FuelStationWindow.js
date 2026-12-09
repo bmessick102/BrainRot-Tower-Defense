@@ -92,10 +92,10 @@ function infoLine(scene, m, gs, x, width) {
   const boxW = Math.min(width, t.width + 24 + SKIP_W);
   g.fillStyle(0xffd84a, 0.9).fillRoundedRect(x, m.y + INFO_Y - t.height / 2 - 5, boxW, t.height + 10, 10);
   m.add(t);
-  // v0.17: the guide can be skipped from here too (it ends the Fuel Station guide, its free brew included).
-  m.add(new Button(scene, x + boxW - SKIP_W / 2 - 4, m.y + INFO_Y, SKIP_W - 6, 30, 'Skip', () => gs.skipFuelGuide(), { color: COLORS.buttonDark, fontSize: 14, radius: 8 }));
+  // v0.17: its close button ends the Fuel Station guide (its free brew included).
+  m.add(new Button(scene, x + boxW - SKIP_W / 2 - 2, m.y + INFO_Y, 32, 30, '', () => gs.skipFuelGuide(), { color: COLORS.buttonDanger, icon: 'x', radius: 8 }));
 }
-const SKIP_W = 64; // the in-window guide note's Skip button, at its right end
+const SKIP_W = 40; // the in-window guide note's close button, at its right end
 
 /** Brew / Perks tabs on the info row, drawn like the research window's Defenses / Economy tabs. */
 function drawTabs(scene, m, onPerks) {

@@ -13,25 +13,25 @@ import {
 } from '../logic/buildings.js';
 import { getCapacity, spendGold, addGold, setGold, collectMine, mineCollectionAmount, mineShowsCoin, repairBuilding } from '../logic/economy.js';
 import { createIdleWave, skipCountdown, cancelCountdown, legacyDebuted } from '../logic/waves.js';
-import { advanceTutorial, applyStarterBase, canSkipTutorial, isTutorialActive, tutorialAllows, TUTORIAL_DONE_STEP, TUTORIAL_NIGHT_STEP } from '../logic/tutorial.js';
+import { advanceTutorial, applyStarterBase, canSkipTutorial, tutorialAllows, TUTORIAL_DONE_STEP, TUTORIAL_NIGHT_STEP } from '../logic/tutorial.js';
 import { createClock, startTutorialWave, resumeClockOnLoad, startGrace, startNextWave } from '../logic/dayNight.js';
 import { simulate } from '../logic/simulate.js';
 import { emptyEndless } from '../logic/endless.js';
 import { purchaseOverdrive } from '../logic/overdrive.js';
 import { deserializeGame, serializeGame, matchingEndlessBase, rewindEndless, writeKey, writeGame, SAVE_KEYS } from '../logic/save.js';
 import { newDecorSeed, generateDecor, withDecor, checkRemoveDecor, decorKind, decorId } from '../logic/decor.js';
-import { newBellState, getBell, bellRuinSpot, ringBell, bellGuideEvent, skipBellGuide, startBellGuideIfDue, BELL_GUIDE, bellState } from '../logic/bell.js';
+import { newBellState, getBell, bellRuinSpot, ringBell, bellGuideEvent, skipBellGuide, startBellGuideIfDue } from '../logic/bell.js';
 import { addResearchPoints } from '../logic/researchPoints.js';
 import { isWaveActive } from '../logic/util.js';
 import { applyLayout } from '../logic/layout.js';
 import { dropTheBeat } from '../logic/dj.js';
-import { tipEvent, dismissTip, hideAllTips, TIP_KEYS } from '../logic/tips.js';
-import { checkResearch, checkRespec, labPicks, syncAbilityPicks, LAB_GUIDE_DONE } from '../logic/abilities.js';
+import { tipEvent, dismissTip, hideAllTips } from '../logic/tips.js';
+import { checkResearch, checkRespec, labPicks, syncAbilityPicks } from '../logic/abilities.js';
 import { rpCap, rpRoom, spendResearchPoints } from '../logic/researchPoints.js';
 import { collectShakes, collectorShowsIcon } from '../logic/shakes.js';
 import { advanceLabGuide, startLabGuideIfDue, skipLabGuide } from '../logic/labGuide.js';
 import { brewSpell, discardSpell, castSpell } from '../logic/spells.js';
-import { fuelGuideEvent, skipFuelGuide, FUEL_GUIDE } from '../logic/fuelGuide.js';
+import { fuelGuideEvent, skipFuelGuide } from '../logic/fuelGuide.js';
 import { mergeBuildings, checkMastery, syncMastery } from '../logic/merge.js';
 
 // The Storage the game saves through. main.js sets it to the account session's storage (src/net/session.js),
@@ -325,28 +325,6 @@ export class GameState {
     const r = skipFuelGuide(this);
     if (r) this.save();
     return r;
-  }
-
-  /**
-   * The pause menu's "Skip all guides" (v0.17): ends the first tutorial (unless its wave is on: then false, and the rest
-   * still ends), the RV Lab, Fuel Station and Village Bell guides, the ones still to come too, and all first-time tips.
-   * Their freebies (the free first research and first Karuba Coffee) go with them. Saved.
-   */
-  skipAllGuides() {
-    const tutorial = !isTutorialActive(this) || this.skipTutorial();
-    if (this.labGuideStep !== LAB_GUIDE_DONE) { this.labGuideStep = LAB_GUIDE_DONE; this.emit('labGuideChanged', { step: LAB_GUIDE_DONE, done: true }); }
-    if (this.fuelGuide !== FUEL_GUIDE.done) { this.fuelGuide = FUEL_GUIDE.done; this.emit('fuelGuideChanged', { step: FUEL_GUIDE.done, done: true }); }
-    const bell = bellState(this);
-    if (bell.guide !== BELL_GUIDE.done) { bell.guide = BELL_GUIDE.done; this.emit('bellGuideChanged', { step: BELL_GUIDE.done, done: true }); }
-    hideAllTips(this);
-    this.save();
-    return tutorial;
-  }
-
-  /** Is any guide or first-time tip still running or still to come? (the pause menu's Skip all guides button) */
-  hasGuidesLeft() {
-    return isTutorialActive(this) || this.labGuideStep !== LAB_GUIDE_DONE || this.fuelGuide !== FUEL_GUIDE.done
-      || bellState(this).guide !== BELL_GUIDE.done || (this.tipsSeen || []).length < TIP_KEYS.length;
   }
 
   /** After loading: the clock carries on from the saved time of day (a save mid-wave starts that wave again). */

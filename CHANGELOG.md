@@ -122,13 +122,14 @@ trophy or Power column until then).
   slot (from wave 34) rotates the met new bosses (`floor(n / 2) mod met`) instead of a 2nd Da Baby Car; Boss Waves add
   one of each met new boss; Air Raid brings one Tropy once it's met. Bosses add their Space on top of capacity, lead
   their entrance's queue (`QUEUE_ORDER`) and never stop to fight a hero.
-- **Skip any guide** (Brady): `canSkipTutorial` now allows every tutorial step except during its wave (it was steps
-  1-2; skipping still gives the starter base, and an open placement is cancelled on `baseReset`). The RV Lab, Fuel
-  Station and Village Bell guides show Skip on every step (it was hidden on steps with Next), and their notes inside the
-  RV Lab and Fuel Station windows have a Skip button. Skips save. The pause menu (`PauseScene.js`, now 610 px tall)
-  has **Skip all guides** (press twice; `GameState.skipAllGuides`): ends the tutorial, sets `labGuideStep` 99,
-  `fuelGuide` and the bell guide to done (so guides still to come never start, and their free first research / brew
-  go with them) and marks every tip seen; greyed out once `hasGuidesLeft()` is false.
+- **Close any guide** (Brady): every guide bubble message has a red X at its top right (`UIScene.closeGuide`,
+  `guideClose`), replacing the Skip buttons: a tip is dismissed (`dismissTip`; "No more tips" stays); the RV Lab, Fuel
+  Station and Village Bell guides end (`skipLabGuide` / `skipFuelGuide` / `skipBellGuide`, their free first research
+  / brew go with them); the tutorial ends with the starter base (`skipTutorial`; `canSkipTutorial` now allows every
+  step except during its wave, it was steps 1-2; an open placement is cancelled on `baseReset`). During the tutorial
+  wave the X only closes that message until the step changes (`guideClosedStep`). The yellow guide notes in the RV
+  Lab and Fuel Station windows have the same X. All saved. Brady didn't want a Skip all button in the pause menu
+  (briefly built as `GameState.skipAllGuides`; removed, `PauseScene` back to 540 px).
 - **Minimum spawn rate** (`spawnTiming` in waves.js, `rules.spawnSpread.minRate` 3.6, `minRateFrom` 5): from wave 5 a
   wave sends at least 3.6 enemies a second in total over its planned entrances: 1 entrance 3 every 0.83 s (was 1 every
   0.8 s), 2 entrances 1 every 0.56 s while one is open, then 2 every 1.1 s each, 3 entrances 1 every 0.83 s each; 4+

@@ -41,8 +41,8 @@ export const PATCH_NOTES = {
     { type: 'change', entries: [
       { version: '0.17.0', icon: { texture: 'ui_final_siege_trophy' }, title: 'Siege trophies and Overdrive Power online',
         text: 'Village profiles and the village leaderboard show which villages survived the Final Siege, and their Overdrive Power: all their Overdrive levels added up. Rank still goes by the furthest wave survived.' },
-      { version: '0.17.0', icon: { texture: 'guide_portrait' }, title: 'Skip any guide',
-        text: 'Every step of the tutorial and of the RV Lab, Fuel Station and Village Bell guides now has a Skip button, the notes inside windows too. Or open the pause menu and press Skip all guides to turn off the tutorial, every guide and all tips at once.' },
+      { version: '0.17.0', icon: { texture: 'guide_portrait' }, title: 'Close any guide',
+        text: 'Every tutorial, guide and tip message now has a red X in its corner: press it to close the whole guide at once instead of clicking through it (the guide notes inside the RV Lab and Fuel Station windows too). Closing the tutorial gives you the starter village.' },
       { version: '0.17.0', icon: { texture: 'ui_spawn_marker' }, title: 'Waves from one to three sides come in faster',
         text: 'From wave 5, a wave that comes in from only one to three entrances no longer trickles in: it sends enemies faster, and from a single entrance three at a time. Waves from four or more entrances are unchanged.' },
       { version: '0.17.0', icon: { enemy: 'babycar' }, title: 'Bosses face the way they came in',
