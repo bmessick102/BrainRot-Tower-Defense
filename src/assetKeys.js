@@ -177,16 +177,16 @@ export const SFX = {
   rizzlerDazzle: 'sfx_rizzler_dazzle',     // v0.17: the Rizzler dazzles a defense
   ballerinaSpin: 'sfx_ballerina_spin',      // Ballerina Cappuccina starts a Pirouette (v0.16; at most 2 at once)
   quandaleVoice: 'sfx_quandale_voice',      // ...and his random line
-  // v0.17 boss. Until Brady's real file exists it plays a stand-in (SFX_STAND_IN); dropping
-  // art-source/audio/<key>.mp3 in and running prepare-audio replaces it with no code change. (Its crash plays the Neegy
-  // Balloon's pop, balloonDied, by Brady's choice.)
+  // v0.17 boss: Brady's "Trippy Troppy" sound, installed December 9 (until then the bomber's flying sound stood in,
+  // SFX_STAND_IN). (Its crash plays the Neegy Balloon's pop, balloonDied, by Brady's choice.)
   tropyArrive: 'sfx_tropy_arrive'      // Tropy appears (with its route line)
 };
 
-/** v0.17: the existing sound each boss sound plays until its own file is supplied (audio.js withStandIn). */
-export const SFX_STAND_IN = {
-  sfx_tropy_arrive: 'sfx_bomber_flying'
-};
+/**
+ * v0.17: the existing sound a new sound plays until its own file is supplied (audio.js withStandIn; the real file wins
+ * once it's in the manifest). Empty now: Tropy's arrival sound has its own file.
+ */
+export const SFX_STAND_IN = {};
 
 /** Each Fuel Station spell's cast sound (SpellFx.onCast). */
 export const SPELL_SFX = {

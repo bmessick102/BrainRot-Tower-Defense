@@ -102,8 +102,8 @@ line over everything with a dashed route line and a horn as it appears, and drop
 every 2.5 seconds. Only defenses and heroes that hit air can reach it. Shot down, it crashes for 500 damage within 2
 tiles and drops Da Baby Car's army (6 troops plus 1 for every 5 waves past wave 10) on the nearest dry ground. Its How
 to Play page has the "Crash Landing" ability row. **Changes:** before release Brady turned the Blimp into Tropy, a
-flying cat lobster, with new pictures (flying, bombing and crashed); it works exactly the same. Its arrival plays a
-stand-in sound, and its crash plays the Neegy Balloon's death sound.
+flying cat lobster, with new pictures (flying, bombing and crashed); it works exactly the same. Its arrival plays Brady's
+"Trippy Troppy" sound, and its crash plays the Neegy Balloon's death sound.
 
 ### 5. New boss: Crocadillo Catapult
 **Type:** Feature · **Status:** Cancelled · **Version:** 0.17.0 · **Date:** December 9, 2026
@@ -216,7 +216,7 @@ tables are in docs/design/v0.17.0-design-lategame.md.
 
 **Outcome.** The prompts are in docs/design/v0.17.0-icon-prompts.md: Tropy's Crash Landing ability icon, the
 Overdrive icon and the Final Siege trophy. Brady supplied the Crash Landing and Overdrive icons; until the trophy
-exists a stand-in fills in, and Tropy's arrival plays an existing sound.
+exists a stand-in fills in. Tropy's arrival sound is Brady's too.
 
 ### 17. Art and sound installation
 **Type:** Task · **Status:** Completed · **Version:** 0.17.0 · **Date:** December 9, 2026

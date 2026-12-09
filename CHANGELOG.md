@@ -79,8 +79,8 @@ trophy or Power column until then).
   building as `b.overdrive`. Levels have no cap; past the price caps each level costs the same and adds less.
 - **New boss: Tropy** (`tropy`, debut wave 60, `src/logic/bosses.js stepTropy`), a flying cat lobster (built as the
   Brainrot Blimp, renamed with new pictures before release, same rules): air, 7,000 HP, speed 0.35, Space 35, bounty
-  200. Flies straight from its entrance to the Village Hall over everything (`fliesToHall`), with a dashed route line for `routeSeconds` (4 s) and `sfx_tropy_arrive` (stand-in `sfx_bomber_flying`, `SFX_STAND_IN` in
-  assetKeys.js); bombs the hall for 250 every 2.5 s (`proj_bomb`), showing `enemy_tropy_attack` for each drop
+  200. Flies straight from its entrance to the Village Hall over everything (`fliesToHall`), with a dashed route line for `routeSeconds` (4 s) and `sfx_tropy_arrive` (Brady's "Trippy Troppy" sound; the
+  bomber's flying sound stood in until it came, `SFX_STAND_IN` in assetKeys.js, now empty); bombs the hall for 250 every 2.5 s (`proj_bomb`), showing `enemy_tropy_attack` for each drop
   (`tropyBomb`, `POSE_HEIGHT_BY_KIND.tropy`). Crash on death: 500 to buildings and walls within 2 tiles (`crash`), then Da Baby Car's army (`BOSS_DEATH_SPAWN`,
   shared config) at the nearest walkable tile (`groundSpot`), with the Neegy Balloon's death sound (`tropyCrash`,
   `SFX.balloonDied`). Only slowed by Grounding Burst, ignores Decoy Flare. How to Play ability "Crash Landing". Art

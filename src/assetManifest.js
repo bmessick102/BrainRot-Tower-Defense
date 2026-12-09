@@ -607,6 +607,7 @@ export const AUDIO_FILES = [
   { key: 'sfx_toilet_dig', path: 'assets/audio/sfx_toilet_dig.mp3' },
   { key: 'sfx_toilet_surface', path: 'assets/audio/sfx_toilet_surface.mp3' },
   { key: 'sfx_tree_removed', path: 'assets/audio/sfx_tree_removed.mp3' },
+  { key: 'sfx_tropy_arrive', path: 'assets/audio/sfx_tropy_arrive.mp3' },
   { key: 'sfx_ui_click', path: 'assets/audio/sfx_ui_click.mp3' },
   { key: 'sfx_upgrade', path: 'assets/audio/sfx_upgrade.mp3' },
   { key: 'sfx_vaca_impact', path: 'assets/audio/sfx_vaca_impact.mp3' },
