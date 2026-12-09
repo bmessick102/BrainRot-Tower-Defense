@@ -60,12 +60,20 @@ export class ProfileWindow {
 
   /** Your leaderboard rank (from the server; the board lists the top players plus you). */
   async loadRank() {
-    if (this.session.offline) { this.rank = 'error'; this.render(); return; } // shown as "Offline"
+    if (this.session.offline) {
+      // The offline mirror has no server verification fields.
+      this.rank = 'error'; this.render(); return;
+    } // shown as "Offline"
     try {
       await this.session.sendOutbox(); // your newest furthest wave first
       const rows = await this.session.backend.leaderboard(10);
       const me = rows.find((r) => r.isMe);
       this.rank = me ? me.rank : null;
+      this.village = rows.find(r => r.baseId && r.baseId === this.session.activeId);
+      if (!this.village && this.session.activeId && this.session.backend.playerProfile && (!rows.length || rows.some(r => r.overdrivePower != null))) {
+        const profile = await this.session.backend.playerProfile(this.session.user.username).catch(() => null);
+        this.village = profile?.bases?.find(b => b.id === this.session.activeId);
+      }
     } catch {
       this.rank = 'error';
     }
@@ -96,6 +104,11 @@ export class ProfileWindow {
     }
     const tx = left + 140;
     m.add(s.add.text(tx, y + 16, ses.user.username, textStyle(30)));
+    if (this.village?.overdrivePower != null) {
+      const right = left + inner - 20;
+      if (this.village.finaleBeaten) fitIcon(m.add(s.add.image(right - 20, y + 27, 'ui_final_siege_trophy')), 38);
+      m.add(s.add.text(right, y + 53, `Overdrive Power ${this.village.overdrivePower}`, bodyStyle(15, COLORS.ink, { fontStyle: 'bold' })).setOrigin(1, 0));
+    }
     const lt = m.add(s.add.text(tx, y + 54, league ? `${league.name} League` : 'No league yet', textStyle(19, league ? COLORS.textGold : COLORS.textDim)));
     if (this.news.newLeague) this.newTag(lt.x + lt.width + 10, lt.y, 'NEW!');
     m.add(s.add.text(tx, y + 82, `Furthest wave survived: ${best}`, bodyStyle(16, COLORS.ink)));

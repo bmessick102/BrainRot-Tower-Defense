@@ -18,6 +18,8 @@
 //     bolts deal +150% and pierce 2 more enemies, and she heals 30% of her health.
 // Status: 'ready' | 'asleep' | 'waking' | 'down', like the Brisket King's.
 import { heroAbilityLevelValue } from './heroAbilityLevels.js';
+// v0.17 late game
+import { overdriveMult } from './overdrive.js';
 import { CONFIG } from '../config.js';
 import { levelStats } from './buildings.js';
 import { abilityFx } from './abilities.js';
@@ -45,8 +47,8 @@ export function queenStats(altar) {
   const fx = abilityFx(altar);
   const H = Q();
   return {
-    maxHp: Math.round(l.heroHp * (1 + (fx.queenHpPct || 0) / 100)),
-    damage: l.heroDamage * (1 + (fx.queenDamagePct || 0) / 100),
+    maxHp: Math.round(l.heroHp * overdriveMult(altar) * (1 + (fx.queenHpPct || 0) / 100)),
+    damage: l.heroDamage * overdriveMult(altar) * (1 + (fx.queenDamagePct || 0) / 100),
     attackInterval: H.attackInterval,
     speed: H.speed * (1 + (fx.queenSpeedPct || 0) / 100),
     attackRange: H.attackRange + (fx.queenRangeAdd || 0),

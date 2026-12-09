@@ -4,6 +4,8 @@
 // mark makes the zaps hit harder (damageEnemy adds the mark bonus). Silenced by John Pork's call or stunned: no zaps.
 // Mastery: Fourth Bolt (zapTargets: 4), Overcharge (zapLowMult: more damage to enemies under half health), EMP Pulse
 // (every empEvery s, stuns every enemy in zap range for empSeconds; bosses are only slowed).
+// v0.17 late game
+import { overdriveMult } from './overdrive.js';
 import { CONFIG } from '../config.js';
 import { mergedConfigOf, masteryFxOf } from './buildings.js';
 import { validTargets, damageEnemy, applySlow } from './combat.js';
@@ -18,7 +20,7 @@ export function zapStats(b) {
   if (!m || !m.zap) return null;
   const Z = m.zap, mfx = masteryFxOf(b);
   return {
-    every: Z.every, range: Z.range, damage: Z.damage, targets: Math.max(Z.targets, mfx.zapTargets || 0),
+    every: Z.every, range: Z.range, damage: Z.damage * overdriveMult(b), targets: Math.max(Z.targets, mfx.zapTargets || 0),
     lowMult: mfx.zapLowMult || 1, empEvery: mfx.empEvery || 0, empSeconds: mfx.empSeconds || 0, bossSlow: Z.bossSlow
   };
 }

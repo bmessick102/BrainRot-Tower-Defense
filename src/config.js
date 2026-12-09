@@ -22,7 +22,12 @@ export const CONFIG = {
   grid: { tileWidth: TILE_WORLD.width, tileHeight: TILE_WORLD.height, townHallSize: FOOTPRINTS.townHall, buildingSize: FOOTPRINTS.default },
   startingGold: 250, // 100 rebuilds the ruined Village Hall (level 0 -> 1), 150 buys the first Mine
   heroAbilityLevelInterval: 5,
+  // v0.17 late game
+  overdrive: { bonusCap: 0.5, decay: 0.97, growth: 1.1, bitcoin: 50000, shakes: 1500, bitcoinCap: 900000, shakesCap: 25000 },
+
   rules: {
+    finale: { wave: 150, escortMultiplier: 3, singleBossEscortMultiplier: 4, bosses: { babycar: 2, blimp: 2, drill: 2, tronco: 2, glurbocat: 2 } },
+    endless: { hpGrowth: 1.03, checkpointEvery: 10, repeatPay: 0.25 },
     // Everything destroyed in a night is rebuilt for free when the wave is beaten. During a wave a destroyed
     // building (not a wall) can be rebuilt early for this share of its current level's cost.
     rebuildCostShare: 0.3,

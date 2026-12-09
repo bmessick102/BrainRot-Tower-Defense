@@ -1,5 +1,8 @@
 // HUD overlay: gold, wave status, pause, shop, building info panel, banners, tutorial guide.
 // Runs in parallel with GameScene. Text only changes in response to GameState events.
+// v0.17 late game
+import { drawOverdrive, victoryWindow } from '../objects/LateGameWindow.js';
+import { overdriveOffer, overdriveMult } from '../logic/overdrive.js';
 import Phaser from 'phaser';
 import { CONFIG } from '../config.js';
 import { IS_TOUCH } from '../device.js';
@@ -446,7 +449,10 @@ export class UIScene extends Phaser.Scene {
     // turns into "Start Now" (the wave attacks right away).
     this.earlyBtn = new Button(this, 0, TOP_ROW_CY, EARLY_W, EARLY_H, 'Start Wave', () => {
       if (this.gs.wave && this.gs.wave.phase === 'countdown') this.gs.startWaveNow();
-      else this.gs.startWave();
+      else {
+        const result = this.gs.startWave();
+        if (!result.ok && result.reason) this.showBanner(result.reason);
+      }
     },
       { color: COLORS.buttonGood, fontSize: 19, radius: 12 });
     // During the countdown: Cancel puts the wave back (same number), as if Start Wave was never pressed.
@@ -1393,6 +1399,7 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     this.infoTab = 'info';
     const tabW = (INFO_COL_W - 8) / 2;
     this.infoTabs = {
+      overdrive: new Button(this, 0, INFO_TABS_Y, tabW, 32, 'Overdrive', () => { this.infoTab = 'overdrive'; this.refreshInfo(); }, { fontSize: 13, radius: 9 }),
       info: new Button(this, INFO_COL + tabW / 2, INFO_TABS_Y, tabW, 32, 'Info', () => { this.infoTab = 'info'; this.refreshInfo(); }, { fontSize: 17, radius: 9 }),
       stats: new Button(this, INFO_COL + tabW * 1.5 + 8, INFO_TABS_Y, tabW, 32, 'Stats', () => { this.infoTab = 'stats'; this.refreshInfo(); }, { fontSize: 17, radius: 9 }),
       // The Brisket King's altar gets a third tab: the hero himself (layoutInfoTabs).
@@ -1636,9 +1643,12 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     const top = levels[levels.length - 1];
     const lvl = levelStats(b.type, b.level);
     const nxt = b.level < maxLevel(b.type) ? levelStats(b.type, b.level + 1) : null;
+    // v0.17 late game: base-level bars include the village's damage and health multiplier.
+    const scaleStat = (stats, key) => ['damage', 'dps', 'poolDps'].includes(key) || (key === 'hp' && (isDefense(b.type) || b.type === 'mageAltar'))
+      ? stats[key] * overdriveMult(b) : stats[key];
     const row = (label, key, color, opts = {}) => ({
       label, color,
-      value: lvl[key], max: top[key], next: nxt ? nxt[key] : null,
+      value: scaleStat(lvl, key), max: scaleStat(top, key), next: nxt ? scaleStat(nxt, key) : null,
       unit: opts.unit || '', current: opts.current, fmt: opts.fmt
     });
     const rows = [row('HP', 'hp', 0x4cd137, { current: b.destroyed ? 0 : b.hp })];
@@ -1657,7 +1667,7 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
       const add = (r, extra) => (extra ? { ...r, value: r.value + extra, max: r.value + extra, next: null } : r); // (past the top level: full bars)
       rows.push(add(row('Range', 'range', 0x4cd6ff, { unit: ' tiles', fmt: (v) => String(v) }), fm ? fm.rangeAdd : 0));
       rows.push(add(row('Marked damage bonus', 'markBonus', 0xff6b3d, { unit: '%' }), fm ? fm.markAdd : 0));
-      if (fm && fm.zap) rows.push({ label: `Zap damage (${fm.zap.targets} at once)`, color: 0x58c6ff, value: fm.zap.damage, max: fm.zap.damage, next: null, unit: '' });
+      if (fm && fm.zap) rows.push({ label: `Zap damage (${fm.zap.targets} at once)`, color: 0x58c6ff, value: fm.zap.damage * overdriveMult(b), max: fm.zap.damage * overdriveMult(b), next: null, unit: '' });
     } else if (isDefense(b.type)) rows.push(row(b.type === 'catapult' ? 'Impact damage' : typeConfig(b.type).volley ? 'Damage per ball' : 'Damage', 'damage', 0xff6b3d));
     if (b.type === 'catapult') rows.push(row('Pool damage', 'poolDps', 0xff4fa3, { unit: ' / s' }));
     if (b.type === 'ksi') rows.push(row('Chill (slow)', 'slow', 0x8fd8ff, { unit: '%', fmt: (v) => String(Math.round(v * 100)) }));
@@ -1828,6 +1838,10 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     const hero = HERO_TYPES.includes(b.type);
     if (!hero && this.infoTab === 'hero') this.infoTab = 'info';
     const keys = hero ? ['info', 'stats', 'hero'] : ['info', 'stats'];
+    const drive = !!overdriveOffer(this.gs, b);
+    this.infoTabs.overdrive.setVisible(drive);
+    if (drive) keys.push('overdrive');
+    else if (this.infoTab === 'overdrive') this.infoTab = 'info';
     const gap = 6, w = (INFO_COL_W - gap * (keys.length - 1)) / keys.length;
     this.infoTabs.hero.setVisible(hero);
     keys.forEach((k, i) => {
@@ -2028,6 +2042,7 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
   drawInfoContent(b, y) {
     const box = this.infoContent;
     box.removeAll(true);
+    if (this.infoTab === 'overdrive') return drawOverdrive(this, box, this.gs, b, INFO_COL, y, INFO_COL_W, () => this.refreshInfo());
     if (this.infoTab === 'hero' && HERO_TYPES.includes(b.type)) return this.drawHeroInfo(box, b, y);
     if (this.infoTab === 'info') {
       // A merged defense: its ability under the description.
@@ -2260,6 +2275,7 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
   /** The Upgrade button's label, subtext and whether it can be pressed (a wall's is Upgrade Walls: all of them). */
   upgradeButtonState(b, ruin) {
     const up = checkUpgrade(this.gs, b);
+    if (up.cost === null && overdriveOffer(this.gs, b)) return { label: 'Overdrive', sub: `Level ${b.overdrive || 0}`, ok: true };
     if (up.cost === null) return { label: 'Max level', sub: '', ok: false };
     const label = ruin ? 'Rebuild' : b.type === 'wall' ? 'Upgrade Walls' : 'Upgrade';
     const sub = b.type === 'wall' ? `All ${up.count} to level ${up.level}` : `To level ${b.level + 1}`;
@@ -2490,6 +2506,8 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
   buildBanner() {
     this.bannerBg = this.add.graphics().setDepth(800);
     this.bannerText = this.add.text(640, 115, '', textStyle(28)).setOrigin(0.5).setDepth(801);
+    this.siegeBannerIcon = this.add.image(0, 115, TEX.siegeTrophy).setDisplaySize(36, 36).setDepth(801).setAlpha(0);
+    this.siegeBannerUntil = 0;
     this.bannerBg.setAlpha(0);
     this.bannerText.setAlpha(0);
   }
@@ -2512,21 +2530,25 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
   }
 
   showBanner(text) {
+    const siege = text === 'The Final Siege'; // v0.17 late game
+    if (!siege && this.gs.wave.special === 'finale' && this.time.now < this.siegeBannerUntil) return;
+    if (siege) this.siegeBannerUntil = this.time.now + BANNER_MS;
     this.bannerText.setText(text).setScale(1);
     // The ribbon (y 90-154, its tails 26 px out each side) stays clear of the day/night pill and the info panel;
     // a long message shrinks to fit.
-    const TAILS = 52, PAD = 70;
+    const TAILS = 52, PAD = siege ? 114 : 70;
     const span = this.overlaySpan(90, 154);
     const fit = fitInSpan(span.lo, span.hi, this.bannerText.width + PAD + TAILS, 640);
     if (fit.scale < 1) this.bannerText.setScale((fit.w - PAD - TAILS) / this.bannerText.width);
     const w = this.bannerText.displayWidth + PAD, cx = fit.left + fit.w / 2;
-    this.bannerText.setX(cx);
+    this.bannerText.setX(cx + (siege ? 22 : 0));
+    this.siegeBannerIcon.setX(cx - this.bannerText.displayWidth / 2 - 6).setAlpha(siege ? 1 : 0);
     this.bannerBg.clear();
     drawRibbon(this.bannerBg, cx, 90, w, 54);
-    this.tweens.killTweensOf([this.bannerBg, this.bannerText]);
+    this.tweens.killTweensOf([this.bannerBg, this.bannerText, this.siegeBannerIcon]);
     this.bannerBg.setAlpha(1);
     this.bannerText.setAlpha(1);
-    this.tweens.add({ targets: [this.bannerBg, this.bannerText], alpha: 0, delay: BANNER_MS - 300, duration: 300 });
+    this.tweens.add({ targets: [this.bannerBg, this.bannerText, this.siegeBannerIcon], alpha: 0, delay: BANNER_MS - 300, duration: 300 });
   }
 
   // ---------- tutorial guide ----------
@@ -2876,12 +2898,14 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     on(['waveTriggered', 'waveTick', 'enemyKilled', 'enemySpawned', 'clockPhase', 'townHallUpgraded', 'tutorialChanged', 'buildingDestroyed', 'waveCleared'], () => this.refreshWave());
     on(['waveStarted'], () => {
       this.closeShop();
+      if (this.gs.wave.special === 'finale') this.showBanner('The Final Siege');
       this.refreshWave();
       this.refreshInfo();
       this.refreshShopButton();
       this.refreshEditButton();
     });
     on(['waveCleared'], (d) => {
+      if (d.victory) { victoryWindow(this, this.gs); this.refreshAll(); return; }
       const ruins = d.ruins ? ` · ${d.ruins} to rebuild` : '';
       const sp = themeInfo(d.special);
       const bonus = (d.bonus || 0) + (d.starGold || 0) ? ` (+${formatGold((d.bonus || 0) + (d.starGold || 0))} bonus)` : '';

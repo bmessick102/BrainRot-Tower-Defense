@@ -14,6 +14,8 @@ export class GameOverScene extends Phaser.Scene {
   }
 
   init(data) {
+    this.restartWave = data?.restartWave;
+    this.rewound = data?.rewound;
     this.wave = (data && data.wave) || 0;
   }
 
@@ -26,7 +28,7 @@ export class GameOverScene extends Phaser.Scene {
     const pw = 640, ph = 330, px = width / 2 - pw / 2, py = height / 2 - ph / 2, header = 70;
     drawWindow(this.add.graphics(), px, py, pw, ph, { header });
     this.add.text(width / 2, py + 4 + header / 2, 'Defeat!', textStyle(44, COLORS.textBad)).setOrigin(0.5);
-    this.add.text(width / 2, py + 125, 'Your Village Hall was destroyed', bodyStyle(26, COLORS.ink)).setOrigin(0.5);
+    this.add.text(width / 2, py + 125, this.restartWave ? (this.rewound ? `Run over: back to wave ${this.restartWave}` : 'Checkpoint unavailable · last save kept') : 'Your Village Hall was destroyed', bodyStyle(26, COLORS.ink)).setOrigin(0.5);
     drawRibbon(this.add.graphics(), width / 2, py + 160, 280, 48);
     this.add.text(width / 2, py + 182, `Wave reached: ${this.wave}`, textStyle(26)).setOrigin(0.5);
 
@@ -35,6 +37,7 @@ export class GameOverScene extends Phaser.Scene {
   }
 
   retry() {
+    if (this.restartWave) { this.scene.start('GameScene', { mode: 'retry' }); return; }
     const restored = restoreCheckpoint(getStorage());
     this.scene.start('GameScene', { mode: restored ? 'retry' : 'new' });
   }

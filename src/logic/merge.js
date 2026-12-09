@@ -24,6 +24,7 @@ import { isWaveActive, emit } from './util.js';
 import { shortText } from './upgradePreview.js';
 import { distance } from './iso.js';
 import { footprintCenter } from './grid.js';
+import { overdriveMult } from './overdrive.js'; // v0.17 late game
 import { volleyStats } from './multiTurret.js';
 
 /** The types that can merge (CONFIG.merges keys), in config order. */
@@ -148,7 +149,10 @@ export function fightStats(b) {
   const lvl = levelStats(b.type, b.level);
   const m = mergedConfigOf(b);
   // A F.L.O.C.K Mothership (flockZap.js) has no shots of its own: its zaps are its damage (`targets` at a time).
-  if (m && m.zap) return { hp: maxHp(b), damage: m.zap.damage, shots: m.zap.targets, interval: m.zap.every, range: towerRange(b), dps: (m.zap.damage * m.zap.targets) / m.zap.every };
+  if (m && m.zap) { // v0.17 late game
+    const damage = m.zap.damage * overdriveMult(b);
+    return { hp: maxHp(b), damage, shots: m.zap.targets, interval: m.zap.every, range: towerRange(b), dps: damage * m.zap.targets / m.zap.every };
+  }
   // A beam (Tower of Rah) has no shots: its damage is per second, before heat (perSecond: the window shows "70/s").
   if (typeConfig(b.type).beam) {
     const dps = (lvl.dps || 0) * towerDamageMult(b);

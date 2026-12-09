@@ -9,6 +9,8 @@
 // syncAbilityPicks), which is what combat reads.
 // The trees and costs are in src/abilityConfig.js. Research and respec cost research points (RP).
 // No Phaser, no spending here (GameState does that).
+// v0.17 late game
+import { overdriveMult } from './overdrive.js';
 import { CONFIG } from '../config.js';
 import { ABILITIES, ABILITY_COSTS, MAX_TIER, PATH_KEYS, picksFor } from '../abilityConfig.js';
 import { defenseRange, typeConfig, maxHp, mergedConfigOf, mergeDpsMult, masteryFxOf } from './buildings.js';
@@ -171,7 +173,7 @@ export function towerDamageMult(b) {
   // (+ DJ Babyface's Main Stage while Drop the Beat lasts, + a Rage spell)
   // A merged defense hits harder: its shots' DPS gain here (timed specials use only this), mergeShotMult on its shots.
   return (1 + ((abilityFx(b).damagePct || 0) + (aura(b).damagePct || 0) + (b.djBoostT > 0 ? b.djDmgPct || 0 : 0)
-    + (b.spellRageT > 0 ? b.spellRageDmgPct || 0 : 0) + (b._queenEncore || 0)) / 100) * mergeDpsMult(b); // (+ the Hatsune Queen's Encore+)
+    + (b.spellRageT > 0 ? b.spellRageDmgPct || 0 : 0) + (b._queenEncore || 0)) / 100) * mergeDpsMult(b) * overdriveMult(b); // (+ the Hatsune Queen's Encore+)
 }
 
 /** Seconds between shots (faster with fire-rate tiers and a Commander aura). */

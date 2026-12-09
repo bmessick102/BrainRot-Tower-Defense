@@ -12,6 +12,7 @@ const hallLevel = (state) => { const th = (state.buildings || []).find((b) => b.
 
 /** Every tip: key (saved) and text. The event that brings each one up is in tipsForEvent. */
 export const TIPS = {
+  finalSiege: () => 'The Final Siege is near. Ready your heroes, brew spells and protect your Village Hall. Victory opens Endless and Overdrive.',
   rp: () => 'Shakes! The purple bar next to your Bitcoin. You get them for every enemy you defeat and every wave you beat, up to a cap set by your Village Hall and Shake Storages (extra is lost). Spend them in the RV Lab (from Village Hall 4) on perks, on hero levels and on spells.',
   // v0.14: the first time a Shake Collector can be built (Village Hall 3).
   shakeCollector: () => `Village Hall ${CONFIG.shakeCollector.unlockTownHall} unlocked the Shake Collector and the Shake Storage (Shop, Economy tab)! A Shake Collector makes Shakes over time: click it when its Shake shows, like a mine. A Shake Storage raises how many Shakes you can hold.`,
@@ -66,6 +67,7 @@ function tipsForEvent(state, name, data) {
   // What's coming next: checked whenever the next wave can change.
   if (['waveCleared', 'townHallUpgraded', 'baseReset', 'tipsChecked'].includes(name)) {
     const info = nextWaveInfo(state);
+    if (!state.finaleBeaten && info.number >= CONFIG.rules.finale.wave - 1) out.unshift('finalSiege'); // v0.17 late game
     if (info.theme) out.push('themes');
     if (info.babyCars) out.push('boss');
     const comp = nextWaveComposition(state);

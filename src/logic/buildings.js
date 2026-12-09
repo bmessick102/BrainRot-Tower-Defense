@@ -1,4 +1,6 @@
 // Building types, stats by level, costs, limits, and upgrade rules. Every number comes from CONFIG.
+// v0.17 late game
+import { overdriveMult } from './overdrive.js';
 import { CONFIG } from '../config.js';
 import { FOOTPRINTS } from '../gridConfig.js';
 import { isWaveActive, nextId } from './util.js';
@@ -139,7 +141,7 @@ export const isBellRuin = (b) => !!b && b.type === 'bell' && b.level === 0;
 
 export function maxHp(b) {
   const hp = levelStats(b.type, b.level).hp;
-  const k = hpBonus(b) * (b.merged ? mergedConfigOf(b)?.hpMult || 1 : 1); // a merged defense: CONFIG.merges[type].hpMult
+  const k = (isDefense(b.type) || b.type === 'mageAltar' ? overdriveMult(b) : 1) * hpBonus(b) * (b.merged ? mergedConfigOf(b)?.hpMult || 1 : 1); // a merged defense: CONFIG.merges[type].hpMult
   return k === 1 ? hp : Math.round(hp * k);
 }
 
@@ -375,6 +377,7 @@ export function createBuilding(state, type, col, row, level = 1, id = null, orie
   if (isDefense(type)) { b.cooldown = 0; b.targetId = null; }
   // RV Lab perks: every building of a type gets its type's picks (its level plays no part).
   if (ABILITIES[type]) b.picks = picksFor(state && state.research, type);
+  if (state?.overdrive?.[type]) { b.overdrive = state.overdrive[type]; b.hp = maxHp(b); } // v0.17 late game
   return b;
 }
 

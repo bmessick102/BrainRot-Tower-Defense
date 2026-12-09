@@ -6,6 +6,12 @@ import { boardPage, isMissingFunction, isServerSetupError } from './paging.js';
 
 const BASE_COLUMNS = 'id, name, save, checkpoint, town_hall, wave, best_wave, created_at, updated_at';
 
+// Older RPCs omit these fields. The absence also suppresses their UI.
+function lateFields(row) {
+  return typeof row.finale_beaten === 'boolean' && row.overdrive_power != null
+    ? { finaleBeaten: row.finale_beaten, overdrivePower: Number(row.overdrive_power) } : {};
+}
+
 const toBase = (r) => ({
   id: r.id, name: r.name, save: r.save, checkpoint: r.checkpoint,
   townHall: r.town_hall, wave: r.wave, bestWave: r.best_wave, createdAt: r.created_at, updatedAt: r.updated_at
@@ -294,7 +300,7 @@ export class SupabaseBackend {
     if (!error) {
       return (data || []).map((r) => ({
         rank: Number(r.rank), username: r.username, villageName: r.village_name || null,
-        bestWave: r.best_wave, bestTownHall: r.town_hall, isMe: !!r.is_me, baseId: r.base_id || null
+        bestWave: r.best_wave, bestTownHall: r.town_hall, isMe: !!r.is_me, ...lateFields(r), baseId: r.base_id || null
       }));
     }
     if (!isServerSetupError(error)) throw friendlyError(error);
@@ -313,7 +319,7 @@ export class SupabaseBackend {
     if (!error) {
       const rows = (data || []).map((r) => ({
         rank: Number(r.rank), pos: Number(r.pos), username: r.username, villageName: r.village_name || null,
-        bestWave: r.best_wave, bestTownHall: r.town_hall, isMe: !!r.is_me, baseId: r.base_id || null // (v0.8.5; none before it, or for a private village)
+        bestWave: r.best_wave, bestTownHall: r.town_hall, isMe: !!r.is_me, ...lateFields(r), baseId: r.base_id || null // (v0.8.5; none before it, or for a private village)
       }));
       return boardPage(rows, offset, limit);
     }
@@ -351,7 +357,7 @@ export class SupabaseBackend {
       username: r.username, joinedAt: r.joined_at, publicBases: !!r.public_bases, isMe: !!r.is_me,
       bestWave: r.best_wave || 0, bestTownHall: r.best_town_hall || 0, rank: Number(r.rank) || null,
       achievements: (r.achievements || []).map((a) => ({ id: a.id, baseId: a.base_id, earnedAt: a.earned_at })),
-      bases: (r.bases || []).map((b) => ({ id: b.id, name: b.name, townHall: b.town_hall, bestWave: b.best_wave, wave: b.wave, rank: b.rank != null ? Number(b.rank) : null }))
+      bases: (r.bases || []).map((b) => ({ ...lateFields(b), id: b.id, name: b.name, townHall: b.town_hall, bestWave: b.best_wave, wave: b.wave, rank: b.rank != null ? Number(b.rank) : null }))
     };
   }
 
