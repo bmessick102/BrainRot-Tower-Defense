@@ -2,7 +2,7 @@
 // once per `version` (the first time the title screen opens after an update; saved in ibtd.patchNotes), and its
 // "What's New" button opens it any time. Keep `version` equal to package.json's for the release it describes.
 //
-// One tab per minor update (v0.7.1): PATCH_NOTES is the newest (its tab is "v0.16 · Latest"), PATCH_HISTORY the older
+// One tab per minor update (v0.7.1): PATCH_NOTES is the newest (its tab is "v0.17 · Latest"), PATCH_HISTORY the older
 // ones, newest first. Each has `release` (the tab's name: '0.7'), `version` (its newest patch) and `sections`.
 // When a new minor update ships, the current PATCH_NOTES content moves to the front of PATCH_HISTORY.
 //
@@ -18,79 +18,39 @@
 const allEntries = (release) => release.sections.flatMap((s) => s.entries);
 
 export const PATCH_NOTES = {
-  release: '0.16',
-  version: '0.16.1',
-  title: "What's New in v0.16.1",
+  release: '0.17',
+  version: '0.17.0',
+  title: "What's New in v0.17",
   sections: [
     { type: 'feature', entries: [
-      { version: '0.16.0', icon: { building: 'multiTurret', level: 10 }, title: 'New defense: MultiTurret (from Village Hall 4)',
-        text: 'It fires a quick volley of 4 small cannonballs, each at a different enemy when it can, at ground and air, turning to face every shot. Great against swarms and flyers, but huge enemies take half damage. 2 at Village Hall 4, 3 at 8, 4 at 12, with its own RV Lab research.' },
-      { version: '0.16.0', icon: { building: 'bell', level: 5 }, title: 'New building: the Village Bell (from Village Hall 3)', // (level 5: v0.16.0's Level 3 picture, 10 levels since v0.16.1)
-        text: 'Every village has a ruined bell in front of its Village Hall. Rebuild it for 2,000 Bitcoin, then Ring the Bell between waves: your Bitcoin Mines and Shake Collectors make 1.5x as much for 60 s (2.5x for 90 s at Level 5). Once per break; a short guide shows you how.' },
-      { version: '0.16.0', icon: { building: 'bell', level: 9 }, title: 'The Village Bell pushes enemies back', // (level 9: v0.16.0's Level 5 picture)
-        text: 'In a wave, while enemies are near, the bell rings out every 8 s (6 s at Level 5) and pushes every enemy within 4 tiles about a tile away, ground and air, with no damage. Huge enemies only budge, and a dashing Quandale Dingle is stopped. Research louder, faster and richer rings in the RV Lab.' },
-      { version: '0.16.0', icon: { enemy: 'ballerina' }, title: 'New enemy: Ballerina Cappuccina (from wave 8)',
-        text: 'A fast dancer. Every 5 s she spins for 2 s, and shots aimed only at her miss: Cannon, Locklair, Spear Thrower, Tower of Rah and the heroes. Splash, chains, traps and spells still hit her, so keep a Litman Mortar or Gandolf Tower near her path.' },
-      { version: '0.16.0', icon: { enemy: 'bobrini' }, title: 'New enemy: Bobrini Cocosini (from wave 16)',
-        text: 'A capybara in a coconut. Each time it attacks, it heals every enemy within 2.5 tiles, itself too, for 4% of their health. Take it out first: long-range defenses, splash and the Energy Drink reach it behind the crowd.' },
-      { version: '0.16.0', icon: { enemy: 'fruli' }, title: 'New enemy: Fruli Frula (from wave 9)',
-        text: 'The first air swarm: small flyers that come in packs of 4 to 6, fly over walls and bite buildings directly. Splash and quick anti-air like the MultiTurret and the Firework Launcher clean them up.' },
-      { version: '0.16.0', icon: { enemy: 'glurbo' }, title: 'New enemy: Glurbo Fruttodrillo (from wave 31)',
-        text: 'A slow, huge tank that hits for 300 every 2.5 s and goes for the nearest building, walls included. Hold it with walls and focus it with the Cannon, Spear Thrower or Tower of Rah.' },
-      { version: '0.16.0', icon: { texture: 'bld_multiTurret_merged_dl' }, title: 'MultiTurrets can merge: the Barrage Bastion',
-        text: 'Merge two Level 10 MultiTurrets for twice the health and damage. Spin-Up: each volley it fires with an enemy in range comes 15% sooner, up to 60% faster after 4 volleys, its barrels glowing hotter. It cools down when nothing is in range. 5 Mastery tiers.' },
-      { version: '0.16.0', icon: { texture: 'deco_grove' }, title: 'Trees, groves and fireflies',
-        text: 'Every village has trees and tree groves, and fireflies that glow at night. Buildings can\'t go on a tree: tap it and Remove it (100 Bitcoin for a tree, 300 for a grove) to clear the spot and get a few Shakes back. Fireflies never block anything.' }
+      { version: '0.17.0', icon: { texture: 'ui_final_siege_trophy' }, title: 'The Final Siege at wave 150',
+        text: 'Wave 150 brings two Da Baby Cars, two Brainrot Blimps and two Crocadillo Catapults with three times the usual army, with a warning the wave before. Save your Village Hall to earn the Final Siege trophy and unlock Endless and Overdrive.' },
+      { version: '0.17.0', icon: { building: 'townHall', level: 20 }, title: 'Endless: how far can your village go?',
+        text: 'After the Siege, enemy health grows 3% every wave. Every 10 waves cleared is a checkpoint: lose at wave 187 and your village goes back to how it was at 180, to fight 181 again. Replayed waves pay 25%; your best wave stays on the board.' },
+      { version: '0.17.0', icon: { texture: 'ui_overdrive' }, title: 'Overdrive: power past the top level',
+        text: 'After the Siege, spend Bitcoin and Shakes on Overdrive: more damage and health for every defense of a type at once (merged ones too), and for each Level 20 hero. Every level adds a little less, up to almost +50%.' },
+      { version: '0.17.0', icon: { enemy: 'blimp' }, title: 'New boss: Brainrot Blimp (from wave 60)',
+        text: 'It flies straight over everything to your Village Hall and bombs it; only defenses that hit air can reach it. Shot down, it crashes for 500 damage and drops an army where it falls, so bring it down outside your walls.' },
+      { version: '0.17.0', icon: { enemy: 'glurbocat' }, title: 'New boss: Crocadillo Catapult (from wave 100)',
+        text: 'It stops 7.5 tiles away and throws a Glurbo Fruttodrillo over your walls every 7 s for 400 damage. Each one lands dazed, then fights. It carries 4 or more: kill it early and the rest spill out outside your walls.' }
     ] },
     { type: 'change', entries: [
-      { version: '0.16.0', icon: { texture: 'ui_shake' }, title: '1 Shake = 10 Bitcoin',
-        text: 'Shakes are now always worth 10 Bitcoin. Shake Collectors fill in minutes like a Bitcoin Mine, enemies pay a tenth of their Bitcoin bounty in Shakes, Shake prices went up and Shake storage got smaller. Shakes above your new limit were cut to it when you loaded.' },
-      { version: '0.16.0', icon: { enemy: 'tank' }, title: 'Waves are filled by Space',
-        text: 'Every enemy now takes up Space (Tung Tung Tung Sahur 1, Tripi Tropi Tropi Tripa 5, Glurbo 15), and each wave has a Capacity that grows with the wave number, shown in the next-wave pill. Waves are about as strong as before at the same wave number.' },
-      { version: '0.16.1', icon: { building: 'bell', level: 10 }, title: 'The Village Bell has 10 levels',
-        text: 'Every upgrade now costs Bitcoin and Shakes. Your bell keeps its picture: old Level 2 is now Level 3, and so on up to old Level 5, now 9. Level 10 (Village Hall 16) rings for 2.75x over 100 s. Its Stats tab now shows its ring, pulses and push.' },
-      { version: '0.16.0', icon: { building: 'shakeCollector', level: 5 }, title: 'Gnomes work Shake Collectors too',
-        text: 'Between waves, gnomes now work your Shake Collectors as well as your Bitcoin Mines, 2 per building, and carry the extra Shakes to a Shake Storage or the Village Hall. A Collector\'s Info shows its gnome workers.' },
-      { version: '0.16.0', icon: { enemy: 'skeleton' }, title: 'How to Play: tabs and card grids',
-        text: 'Enemies are sorted into Ground, Air, Ranged, Bosses and Spawned, buildings into Economy, Defenses, Walls and Heroes, each a grid of picture cards that fits your screen and turns pages. Enemy cards show their first wave and Space. Tap a card for its full page.' },
-      { version: '0.16.0', icon: { spell: 'freeze' }, title: 'Spells raise a glass dome',
-        text: 'Every spell you drop raises a glassy dome in its color over its area. It pulses while the spell works and sinks when it ends. The Energy Drink flashes one where it strikes.' },
-      { version: '0.16.0', icon: { spell: 'rage' }, title: 'One color for every effect',
-        text: 'Each effect has one color everywhere: rage purple, Drop the Beat pink, healing green, Arcane Aegis white flashes, frozen ice blue, burning orange-red, stunned and shocked yellow, oil amber, Sky Net teal. Gnomes glow pink near a DJ Babyface.' },
-      { version: '0.16.0', icon: { texture: 'ui_merge_arrow' }, title: 'Merge partners glow green',
-        text: 'When you pick the second copy for a merge, every copy you can use glows green (it was orange) with a see-through green arrow bobbing over it.' },
-      { version: '0.16.1', icon: { building: 'bell', level: 1 }, title: 'The Village Bell guide finds your ruin',
-        text: 'If your village is at Village Hall 3 or higher and its bell is still a ruin, the guide now points it out and shows you how to rebuild it, then how to ring it. Skip it any time.' },
-      { version: '0.16.1', icon: { building: 'bell', level: 9 }, title: 'A smaller Village Bell',
-        text: 'Every level of the Village Bell is drawn smaller, so its base stays inside its plot instead of covering the tiles around it. Its shop card shows it the same way.' },
-      { version: '0.16.1', icon: { building: 'bell', level: 5 }, title: 'Village Bell card greyed out once built',
-        text: 'Once your bell is rebuilt, its shop card is greyed out and says 1/1 built, like any building you have the most of. Tap the bell in your village to ring or upgrade it.' },
-      { version: '0.16.1', icon: { texture: 'deco_grove' }, title: 'Smaller trees, bigger groves',
-        text: 'Single trees are now a bit smaller and tree groves a little bigger, so a grove reads as the bigger patch of woods. They still cover the same tiles and cost the same to remove.' },
-      { version: '0.16.0', icon: { texture: 'proj_spear' }, title: 'Ballista Bolt flies as a spear',
-        text: "The Locklair Citadel's Ballista Bolt now looks like the Spear Thrower's spear instead of a big arrow. It works the same: it pins its target in place." },
-      { version: '0.16.0', icon: { building: 'queenAltar', level: 9 }, title: 'Encore Cloak notes rise from her head',
-        text: "While the Hatsune Queen's Encore Cloak lasts, its music notes now start at the top of her head and float up, instead of from her middle." }
+      { version: '0.17.0', icon: { texture: 'ui_final_siege_trophy' }, title: 'Siege trophies and Overdrive Power online',
+        text: 'Village profiles and the village leaderboard show which villages survived the Final Siege, and their Overdrive Power: all their Overdrive levels added up. Rank still goes by the furthest wave survived.' },
+      { version: '0.17.0', icon: { texture: 'ui_spawn_marker' }, title: 'Waves from one to three sides come in faster',
+        text: 'From wave 5, a wave that comes in from only one to three entrances no longer trickles in: it sends enemies faster, and from a single entrance three at a time. Waves from four or more entrances are unchanged.' },
+      { version: '0.17.0', icon: { enemy: 'babycar' }, title: 'Bosses face the way they came in',
+        text: 'Da Baby Car and the new bosses now face your village from the side they came in, the whole way, instead of turning with every bend of the path.' },
+      { version: '0.17.0', icon: { texture: 'enemy_babycar_death' }, title: 'Da Baby Car leaves a wreck',
+        text: 'A destroyed Da Baby Car now leaves its wreck where it falls, like other enemies. Its troops still burst out.' }
     ] },
     { type: 'balance', entries: [
-      { version: '0.16.0', icon: { building: 'rvlab', level: 5 }, title: 'Shake prices',
-        text: 'Shake prices are about 1.5x what they were: RV Lab research 120 to 4,500, RV Lab and Fuel Station levels, spells 60 to 270, merges 4,500, Mastery 1,800 to 8,400 and hero levels. Bitcoin prices didn\'t change.' },
-      { version: '0.16.0', icon: { building: 'shakeStorage', level: 15 }, title: 'Shake Collectors, Storages and the Village Hall',
-        text: 'Shake Collectors make 12 to 288 Shakes a minute and hold 12 to 1,015. Shake Storages hold 100 to 13,300 and the Village Hall 50 to 950. The Village Hall makes 6 Shakes a minute at Level 1, up to 63 at Level 20.' },
-      { version: '0.16.0', icon: { texture: 'ui_shake' }, title: 'Shakes from raids',
-        text: 'Each enemy pays a tenth of its Bitcoin bounty in Shakes (the fractions add up, so ten Tung Tung Tung Sahurs pay 3). Beating a wave pays 33 Shakes per wave number (was 22).' },
-      { version: '0.16.0', icon: { enemy: 'pork' }, title: 'John Pork and Brr Brr Patapim come a wave later',
-        text: 'John Pork now first comes at wave 11 and Brr Brr Patapim at wave 41, so waves 10 and 40 are Boss Waves again.' }
+      { version: '0.17.0', icon: { enemy: 'babycar' }, title: 'Boss waves bring the new bosses',
+        text: 'Boss Waves (every 10th) add one of each new boss you have met to their three Da Baby Cars. On other boss waves from wave 62, the second Da Baby Car is a new boss instead (taking turns once you have met both).' }
     ] },
     { type: 'fix', entries: [
-      { version: '0.16.0', icon: { texture: 'guide_portrait' }, title: 'Guide bubbles fit their text',
-        text: 'Long tutorial, guide and tip messages could run into the buttons and out of their bubble. The bubble now grows to fit the text, on computers and phones, and the guide notes in the RV Lab and Fuel Station windows fit too.' },
-      { version: '0.16.0', icon: { enemy: 'grunt' }, title: 'Defeated enemies lie where they fell',
-        text: 'A defeated enemy\'s picture was drawn halfway into the ground and under nearby buildings. It now lies on the ground where the enemy fell, in front of or behind buildings like the enemy was.' },
-      { version: '0.16.0', icon: { spell: 'heat' }, title: 'Spicy Tornado no longer flashes every tick',
-        text: 'Enemies in a Spicy Tornado flashed white and played a hit sound on every damage tick. They now glow orange-red, with one burn number every half second.' },
-      { version: '0.16.1', icon: { texture: 'ui_bell_ready' }, title: "The bell's ready icon stays put",
-        text: 'The bell icon over a Village Bell that can ring jumped up when you pointed at the bell. It now stays in one spot, like the Bitcoin over a mine.' }
+      { version: '0.17.0', icon: { building: 'house', level: 20 }, title: 'Waves that never ended',
+        text: 'A wave could go on forever when an enemy no defense could reach kept hitting a building that Brave Gnomes kept repairing. Brave Gnomes now stop repairing under fire once the enemies enrage.' }
     ] }
   ],
   get entries() { return allEntries(this); }
@@ -98,6 +58,84 @@ export const PATCH_NOTES = {
 
 /** Older updates, newest first: one What's New tab each (players can read them any time). */
 export const PATCH_HISTORY = [
+  {
+    release: '0.16',
+    version: '0.16.1',
+    title: "What's New in v0.16",
+    sections: [
+      { type: 'feature', entries: [
+        { version: '0.16.0', icon: { building: 'multiTurret', level: 10 }, title: 'New defense: MultiTurret (from Village Hall 4)',
+          text: 'It fires a quick volley of 4 small cannonballs, each at a different enemy when it can, at ground and air, turning to face every shot. Great against swarms and flyers, but huge enemies take half damage. 2 at Village Hall 4, 3 at 8, 4 at 12, with its own RV Lab research.' },
+        { version: '0.16.0', icon: { building: 'bell', level: 5 }, title: 'New building: the Village Bell (from Village Hall 3)', // (level 5: v0.16.0's Level 3 picture, 10 levels since v0.16.1)
+          text: 'Every village has a ruined bell in front of its Village Hall. Rebuild it for 2,000 Bitcoin, then Ring the Bell between waves: your Bitcoin Mines and Shake Collectors make 1.5x as much for 60 s (2.5x for 90 s at Level 5). Once per break; a short guide shows you how.' },
+        { version: '0.16.0', icon: { building: 'bell', level: 9 }, title: 'The Village Bell pushes enemies back', // (level 9: v0.16.0's Level 5 picture)
+          text: 'In a wave, while enemies are near, the bell rings out every 8 s (6 s at Level 5) and pushes every enemy within 4 tiles about a tile away, ground and air, with no damage. Huge enemies only budge, and a dashing Quandale Dingle is stopped. Research louder, faster and richer rings in the RV Lab.' },
+        { version: '0.16.0', icon: { enemy: 'ballerina' }, title: 'New enemy: Ballerina Cappuccina (from wave 8)',
+          text: 'A fast dancer. Every 5 s she spins for 2 s, and shots aimed only at her miss: Cannon, Locklair, Spear Thrower, Tower of Rah and the heroes. Splash, chains, traps and spells still hit her, so keep a Litman Mortar or Gandolf Tower near her path.' },
+        { version: '0.16.0', icon: { enemy: 'bobrini' }, title: 'New enemy: Bobrini Cocosini (from wave 16)',
+          text: 'A capybara in a coconut. Each time it attacks, it heals every enemy within 2.5 tiles, itself too, for 4% of their health. Take it out first: long-range defenses, splash and the Energy Drink reach it behind the crowd.' },
+        { version: '0.16.0', icon: { enemy: 'fruli' }, title: 'New enemy: Fruli Frula (from wave 9)',
+          text: 'The first air swarm: small flyers that come in packs of 4 to 6, fly over walls and bite buildings directly. Splash and quick anti-air like the MultiTurret and the Firework Launcher clean them up.' },
+        { version: '0.16.0', icon: { enemy: 'glurbo' }, title: 'New enemy: Glurbo Fruttodrillo (from wave 31)',
+          text: 'A slow, huge tank that hits for 300 every 2.5 s and goes for the nearest building, walls included. Hold it with walls and focus it with the Cannon, Spear Thrower or Tower of Rah.' },
+        { version: '0.16.0', icon: { texture: 'bld_multiTurret_merged_dl' }, title: 'MultiTurrets can merge: the Barrage Bastion',
+          text: 'Merge two Level 10 MultiTurrets for twice the health and damage. Spin-Up: each volley it fires with an enemy in range comes 15% sooner, up to 60% faster after 4 volleys, its barrels glowing hotter. It cools down when nothing is in range. 5 Mastery tiers.' },
+        { version: '0.16.0', icon: { texture: 'deco_grove' }, title: 'Trees, groves and fireflies',
+          text: 'Every village has trees and tree groves, and fireflies that glow at night. Buildings can\'t go on a tree: tap it and Remove it (100 Bitcoin for a tree, 300 for a grove) to clear the spot and get a few Shakes back. Fireflies never block anything.' }
+      ] },
+      { type: 'change', entries: [
+        { version: '0.16.0', icon: { texture: 'ui_shake' }, title: '1 Shake = 10 Bitcoin',
+          text: 'Shakes are now always worth 10 Bitcoin. Shake Collectors fill in minutes like a Bitcoin Mine, enemies pay a tenth of their Bitcoin bounty in Shakes, Shake prices went up and Shake storage got smaller. Shakes above your new limit were cut to it when you loaded.' },
+        { version: '0.16.0', icon: { enemy: 'tank' }, title: 'Waves are filled by Space',
+          text: 'Every enemy now takes up Space (Tung Tung Tung Sahur 1, Tripi Tropi Tropi Tripa 5, Glurbo 15), and each wave has a Capacity that grows with the wave number, shown in the next-wave pill. Waves are about as strong as before at the same wave number.' },
+        { version: '0.16.1', icon: { building: 'bell', level: 10 }, title: 'The Village Bell has 10 levels',
+          text: 'Every upgrade now costs Bitcoin and Shakes. Your bell keeps its picture: old Level 2 is now Level 3, and so on up to old Level 5, now 9. Level 10 (Village Hall 16) rings for 2.75x over 100 s. Its Stats tab now shows its ring, pulses and push.' },
+        { version: '0.16.0', icon: { building: 'shakeCollector', level: 5 }, title: 'Gnomes work Shake Collectors too',
+          text: 'Between waves, gnomes now work your Shake Collectors as well as your Bitcoin Mines, 2 per building, and carry the extra Shakes to a Shake Storage or the Village Hall. A Collector\'s Info shows its gnome workers.' },
+        { version: '0.16.0', icon: { enemy: 'skeleton' }, title: 'How to Play: tabs and card grids',
+          text: 'Enemies are sorted into Ground, Air, Ranged, Bosses and Spawned, buildings into Economy, Defenses, Walls and Heroes, each a grid of picture cards that fits your screen and turns pages. Enemy cards show their first wave and Space. Tap a card for its full page.' },
+        { version: '0.16.0', icon: { spell: 'freeze' }, title: 'Spells raise a glass dome',
+          text: 'Every spell you drop raises a glassy dome in its color over its area. It pulses while the spell works and sinks when it ends. The Energy Drink flashes one where it strikes.' },
+        { version: '0.16.0', icon: { spell: 'rage' }, title: 'One color for every effect',
+          text: 'Each effect has one color everywhere: rage purple, Drop the Beat pink, healing green, Arcane Aegis white flashes, frozen ice blue, burning orange-red, stunned and shocked yellow, oil amber, Sky Net teal. Gnomes glow pink near a DJ Babyface.' },
+        { version: '0.16.0', icon: { texture: 'ui_merge_arrow' }, title: 'Merge partners glow green',
+          text: 'When you pick the second copy for a merge, every copy you can use glows green (it was orange) with a see-through green arrow bobbing over it.' },
+        { version: '0.16.1', icon: { building: 'bell', level: 1 }, title: 'The Village Bell guide finds your ruin',
+          text: 'If your village is at Village Hall 3 or higher and its bell is still a ruin, the guide now points it out and shows you how to rebuild it, then how to ring it. Skip it any time.' },
+        { version: '0.16.1', icon: { building: 'bell', level: 9 }, title: 'A smaller Village Bell',
+          text: 'Every level of the Village Bell is drawn smaller, so its base stays inside its plot instead of covering the tiles around it. Its shop card shows it the same way.' },
+        { version: '0.16.1', icon: { building: 'bell', level: 5 }, title: 'Village Bell card greyed out once built',
+          text: 'Once your bell is rebuilt, its shop card is greyed out and says 1/1 built, like any building you have the most of. Tap the bell in your village to ring or upgrade it.' },
+        { version: '0.16.1', icon: { texture: 'deco_grove' }, title: 'Smaller trees, bigger groves',
+          text: 'Single trees are now a bit smaller and tree groves a little bigger, so a grove reads as the bigger patch of woods. They still cover the same tiles and cost the same to remove.' },
+        { version: '0.16.0', icon: { texture: 'proj_spear' }, title: 'Ballista Bolt flies as a spear',
+          text: "The Locklair Citadel's Ballista Bolt now looks like the Spear Thrower's spear instead of a big arrow. It works the same: it pins its target in place." },
+        { version: '0.16.0', icon: { building: 'queenAltar', level: 9 }, title: 'Encore Cloak notes rise from her head',
+          text: "While the Hatsune Queen's Encore Cloak lasts, its music notes now start at the top of her head and float up, instead of from her middle." }
+      ] },
+      { type: 'balance', entries: [
+        { version: '0.16.0', icon: { building: 'rvlab', level: 5 }, title: 'Shake prices',
+          text: 'Shake prices are about 1.5x what they were: RV Lab research 120 to 4,500, RV Lab and Fuel Station levels, spells 60 to 270, merges 4,500, Mastery 1,800 to 8,400 and hero levels. Bitcoin prices didn\'t change.' },
+        { version: '0.16.0', icon: { building: 'shakeStorage', level: 15 }, title: 'Shake Collectors, Storages and the Village Hall',
+          text: 'Shake Collectors make 12 to 288 Shakes a minute and hold 12 to 1,015. Shake Storages hold 100 to 13,300 and the Village Hall 50 to 950. The Village Hall makes 6 Shakes a minute at Level 1, up to 63 at Level 20.' },
+        { version: '0.16.0', icon: { texture: 'ui_shake' }, title: 'Shakes from raids',
+          text: 'Each enemy pays a tenth of its Bitcoin bounty in Shakes (the fractions add up, so ten Tung Tung Tung Sahurs pay 3). Beating a wave pays 33 Shakes per wave number (was 22).' },
+        { version: '0.16.0', icon: { enemy: 'pork' }, title: 'John Pork and Brr Brr Patapim come a wave later',
+          text: 'John Pork now first comes at wave 11 and Brr Brr Patapim at wave 41, so waves 10 and 40 are Boss Waves again.' }
+      ] },
+      { type: 'fix', entries: [
+        { version: '0.16.0', icon: { texture: 'guide_portrait' }, title: 'Guide bubbles fit their text',
+          text: 'Long tutorial, guide and tip messages could run into the buttons and out of their bubble. The bubble now grows to fit the text, on computers and phones, and the guide notes in the RV Lab and Fuel Station windows fit too.' },
+        { version: '0.16.0', icon: { enemy: 'grunt' }, title: 'Defeated enemies lie where they fell',
+          text: 'A defeated enemy\'s picture was drawn halfway into the ground and under nearby buildings. It now lies on the ground where the enemy fell, in front of or behind buildings like the enemy was.' },
+        { version: '0.16.0', icon: { spell: 'heat' }, title: 'Spicy Tornado no longer flashes every tick',
+          text: 'Enemies in a Spicy Tornado flashed white and played a hit sound on every damage tick. They now glow orange-red, with one burn number every half second.' },
+        { version: '0.16.1', icon: { texture: 'ui_bell_ready' }, title: "The bell's ready icon stays put",
+          text: 'The bell icon over a Village Bell that can ring jumped up when you pointed at the bell. It now stays in one spot, like the Bitcoin over a mine.' }
+      ] }
+    ],
+    get entries() { return allEntries(this); }
+  },
   {
     release: '0.15',
     version: '0.15.11',

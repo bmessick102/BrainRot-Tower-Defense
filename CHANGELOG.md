@@ -2,6 +2,98 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.17.0
+
+The late game (Fixes and Features 8): the Final Siege at wave 150, Endless with checkpoints, village-wide Overdrive,
+Siege trophies and Overdrive Power online, and two new bosses (Brainrot Blimp, Crocadillo Catapult). Also a minimum
+spawn rate for waves from few entrances. **Save version 12** (`migrateV11`, runs on load: adds `finaleBeaten: false`,
+`endless: { start: 0, checkpoint: 0, best: 0 }`, `overdrive: {}`; all progress kept). **Database:** run
+`supabase/migration-2026-12-09-late-game.sql` (also in `supabase/schema.sql`); the game works before it runs (no
+trophy or Power column until then).
+
+### New Features
+
+- **The Final Siege** (`src/logic/finale.js`, `CONFIG.rules.finale`): wave 150 (`finale.wave`) replaces
+  `bossesForWave` with `finale.bosses` (2 Da Baby Cars, 2 Brainrot Blimps, 2 Crocadillo Catapults, 210 Space; kinds
+  without `boss: true` are skipped) on a Boss Wave mix with `escortMultiplier` 3x the troop Space (capacity 19,356 at
+  wave 150: 6,382 x 3 + 210). The escort spawns at the ordinary 1x cadence (`spawnPack`: the gap is stretched by the
+  1x pack, not the Siege's). Theme `finale` ("The Final Siege" banner and pill, Boss Wave bonus bounty), a
+  `finalSiege` tip the wave before (`tips.js`), and a "Village Saved!" window on victory (`LateGameWindow.js`) that
+  sets `state.finaleBeaten` and starts Endless. `finaleDue` is `!finaleBeaten && n >= 150`, so a v0.16 village already
+  past 150 fights its Siege on its next wave. The Siege marks every boss met. Tuning: docs/design/v0.17.0-design-lategame.md
+  ("Post-merge tuning"); with the final roster, active play on the maxed VH20 test village clears all three entrance
+  patterns (1/4/8 entrances: 4/4/6 buildings lost, Hall at full HP); hands-off clears 1 and 4 and falls on 8.
+- **Endless** (`src/logic/endless.js`, `CONFIG.rules.endless`): past the Siege wave the health ramp term is
+  `(1 + hpPerWave x (start - 1)) x hpGrowth^(n - start)` (`hpGrowth` 1.03; x8.70 at 151, x11.36 at 160, x17.69 at 175,
+  x37.04 at 200, against the old linear 8.50 / 8.95 / 9.70 / 10.95). Count growth, the crowd cap, packing and the boss
+  schedule carry on. The Siege clear is the first checkpoint, then every `checkpointEvery` (10) clears
+  (`state.endless.checkpoint`, `best`); a loss restores the checkpoint snapshot (buildings, upgrades, balances) and the
+  defeat screen reads "Run over: back to wave N" (`GameOverScene.js`). Waves at or below `endless.best` pay
+  `repeatPay` (25%) of their wave Bitcoin and Shakes (`rewardRate`, `state.wave.rewardRate`); new waves pay in full;
+  mine and collector income unchanged. Before the Siege, Retry is unchanged.
+- **Overdrive** (`src/logic/overdrive.js`, top-level `CONFIG.overdrive`): after the Siege, one village-wide level per
+  defense type (12: Cannon, Locklair, Mortar, Gandolf, Firework, Spear Thrower, MultiTurret, KSI, Mousetrap,
+  F.L.O.C.K, Rah, Diddypult; merged copies included) and per Level 20 hero altar (3). Damage and HP x
+  `1 + 0.5 x (1 - 0.97^level)` (+1.50% at 1, +13.13% at 10, +26.65% at 25, +39.10% at 50, +47.62% at 100). Price
+  50,000 Bitcoin + 1,500 Shakes x 1.1^(level - 1), capped at 900,000 / 25,000 (reached at levels 32 / 31; both fit an
+  unresearched VH20's 1,095,500 Bitcoin and 27,550 Shakes). Between waves only, not on a ruin. Shown in the Info panel,
+  upgrade window and hero window with current / next bonus, both prices and a confirm window (`LateGameWindow.js`,
+  `UpgradeWindow.js`, `HeroWindow.js`); combat, HP and merge previews read it (`towerDamageMult`, `maxHp`). Saved as
+  `state.overdrive` (`{ type: level }`), copied to each building as `b.overdrive`.
+- **New boss: Brainrot Blimp** (`blimp`, debut wave 60, `src/logic/bosses.js stepBlimp`): air, 7,000 HP, speed 0.35,
+  Space 35, bounty 200. Flies straight from its entrance to the Village Hall over everything (`fliesToHall`), with a
+  dashed route line for `routeSeconds` (4 s) and `sfx_blimp_horn`; bombs the hall for 250 every 2.5 s (`proj_bomb`).
+  Crash on death: 500 to buildings and walls within 2 tiles (`crash`), then Da Baby Car's army (`BOSS_DEATH_SPAWN`,
+  shared config) at the nearest walkable tile (`groundSpot`). Only slowed by Grounding Burst, ignores Decoy Flare.
+  How to Play ability "Crash Landing". Art `enemy_blimp` / `_death`, flies at the balloon's height.
+- **New boss: Crocadillo Catapult** (`glurbocat`, debut wave 100; "Glurbo Catapult" in the first draft):
+  ground, 6,500 HP, speed 0.4, Space 40, bounty 225. Stops 7.5 tiles from the nearest non-wall building
+  (`standoff`) and every 7 s lobs a Glurbo Fruttodrillo over walls (`toss`: 400 to the target, 50% within 1 tile,
+  1.6 s flight, 0.6 s aim ring); the Glurbo lands dazed 1.5 s at 60% health and half bounty. Ammo 4, +1 every 15
+  waves past 100, up to 8 (`ammo`, a counter on it); out of ammo it walks in and rams (60 per 2 s). On death its
+  loaded Glurbos spill out dazed (`dropDazedGlurbos`). How to Play ability "Glurbo Toss". Sounds are stand-ins
+  (`SFX_STAND_IN` in assetKeys.js) until `sfx_blimp_horn`, `sfx_blimp_crash` and `sfx_glurbocat_throw` exist.
+
+### Changes
+
+- **Siege trophy and Overdrive Power online** (`src/net/session.js`, `supabaseBackend.js`, `localBackend.js`,
+  `ProfileWindow.js`, `LeaderboardWindow.js`, `PlayerCardWindow.js`): the profile and village leaderboard show the
+  verified Final Siege trophy and Overdrive Power (sum of the village's Overdrive levels); the board adds a Power
+  column when the RPC returns it. Rank and leagues still use the furthest wave. The migration stores server-owned
+  progress, checks claims in `check_base` and extends `get_village_leaderboard` / `get_player_profile`; older RPC
+  shapes still work.
+- **Boss schedule** (`src/logic/bossSchedule.js`, `bossesForWave`): bosses are every `boss: true` kind; one new boss
+  debuts per Boss Wave from its `fromWave` (Blimp 60, Catapult 100) and is then met (`state.debuted`). The 2nd regular
+  slot (from wave 34) rotates the met new bosses (`floor(n / 2) mod met`) instead of a 2nd Da Baby Car; Boss Waves add
+  one of each met new boss; Air Raid brings one Blimp once it's met. Bosses add their Space on top of capacity, lead
+  their entrance's queue (`QUEUE_ORDER`) and never stop to fight a hero.
+- **Minimum spawn rate** (`spawnTiming` in waves.js, `rules.spawnSpread.minRate` 3.6, `minRateFrom` 5): from wave 5 a
+  wave sends at least 3.6 enemies a second in total over its planned entrances: 1 entrance 3 every 0.83 s (was 1 every
+  0.8 s), 2 entrances 1 every 0.56 s while one is open, then 2 every 1.1 s each, 3 entrances 1 every 0.83 s each; 4+
+  unchanged. The crowd-cap pack still stretches every gap.
+- **Boss facing** (`bossOnSpawn`, EnemyView.js): every boss faces right if it spawns left of the Village Hall, left
+  otherwise, and keeps that facing (moving, attacking, death picture); bosses never rotate (`setFlipX` with
+  `FACES_LEFT`). Normal enemies still face the way they walk.
+- **Da Baby Car's defeated picture** (`enemy_babycar_death`, `spawnCorpse`, `POSE_HEIGHT_BY_KIND.babycar.death` 1.25):
+  left where it's destroyed, facing its spawn side; the troop burst is unchanged.
+- **How to Play's Bosses tab** keeps its pre-v0.17 rule (`BOSS_KINDS` plus Space 10+) and adds every `boss: true`
+  enemy: Da Baby Car, Lirili Larila, Brr Brr Patapim, Grimace Golem, Glurbo Fruttodrillo, Brainrot Blimp, Crocadillo
+  Catapult. The Skibidi Drill and Tung Tung Tronco from the bosses design were cut before release (code in `c0fa36d`,
+  art in `unused-assets/`).
+- **What's New tabs** (`PatchNotesWindow.drawTabs`): with 12 tabs the Latest tab keeps `LATEST_TAB_W` (130 px) so
+  "v0.17 · Latest" stays readable; the older tabs share the rest, with 6 px gaps once there are more than 10.
+
+### Balance
+
+- Boss Waves from wave 60 carry one Blimp (35 Space), from 100 also one Catapult (40), on top of 3 Da Baby Cars: boss
+  Space on top 90 at wave 50, 125 at 60-90, 165 from 100. Regular boss waves from 62 have Da Baby Car + a new boss.
+
+### Bug Fixes
+
+- **Waves that never ended** (`villagers.js`): Brave Gnomes (Villager House perk) repaired under fire even when a lone
+  packed enemy no defense could reach was hitting the building, so the wave never ended. They now stop repairing
+  under fire once `state.wave.enraged`.
+
 ## 0.16.1
 
 Village Bell follow-ups (10 levels that cost Bitcoin and Shakes, full stats, a guide for existing villages, smaller art,

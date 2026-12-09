@@ -15,6 +15,7 @@ import { readKey, writeKey, SAVE_KEYS } from '../logic/save.js';
 
 const W = 900, H = 640, HEADER = 60;
 const TABS_H = 58, TAB_H = 40, TAB_W = 170, TAB_GAP = 10; // the update tabs under the title
+const LATEST_TAB_W = 130; // the Latest tab's width once the tabs get narrow (v0.17)
 const ROW_H = 84, ICON = 72, HEAD_H = 36;
 const ROOM = H - HEADER - TABS_H - 18 - 74; // the page's height for rows (between the tabs and the footer)
 
@@ -75,13 +76,18 @@ export class PatchNotesWindow {
   /** The update tabs under the title: green for the open one; tabs shrink to fit if there are many. */
   drawTabs(m) {
     const s = this.scene, n = this.releases.length;
-    const w = Math.min(TAB_W, (W - 68 - TAB_GAP * (n - 1)) / n);
+    // v0.17: twelve tabs. Once they get narrow, the Latest tab keeps room for its "v0.17 · Latest" label and the
+    // older ones share the rest, with smaller gaps.
+    const gap = n > 10 ? 6 : TAB_GAP, room = W - 68 - gap * (n - 1);
+    let w = Math.min(TAB_W, room / n), first = w;
+    if (w < LATEST_TAB_W && n > 1) { first = LATEST_TAB_W; w = (room - first) / (n - 1); }
     const y = m.y + HEADER + 18 + TAB_H / 2;
     this.releases.forEach((rel, i) => {
-      const btn = new Button(s, m.x + 34 + w / 2 + i * (w + TAB_GAP), y, w, TAB_H, releaseLabel(rel, i),
+      const bw = i === 0 ? first : w, x = i === 0 ? first / 2 : first + gap + (i - 1) * (w + gap) + w / 2;
+      const btn = new Button(s, m.x + 34 + x, y, bw, TAB_H, releaseLabel(rel, i),
         () => { if (i !== this.tab) this.showRelease(i); },
         { color: i === this.tab ? COLORS.buttonGood : COLORS.buttonDark, fontSize: 18, radius: 10 });
-      if (btn.label) fitWidth(btn.label, w - 14); // (v0.14: nine tabs, so "v0.14 · Latest" shrinks to fit its narrower tab)
+      if (btn.label) fitWidth(btn.label, bw - 14); // (v0.14: nine tabs, so "v0.14 · Latest" shrinks to fit its narrower tab)
       m.add(btn);
     });
   }
