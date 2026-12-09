@@ -64,7 +64,7 @@ describe('the four new enemies (config)', () => {
     expect(NEW.map(enemyDebutWave)).toEqual([8, 9, 31, 16]);
     expect([enemyDebutWave('pork'), enemyDebutWave('patapim')]).toEqual([11, 41]);
     expect(NEW.map(enemyCategory)).toEqual(['ground', 'air', 'bosses', 'ground']);
-    for (const k of ENEMY_KINDS) expect(['ground', 'ranged', 'air', 'spawned', 'bosses']).toContain(enemyCategory(k));
+    for (const k of ENEMY_KINDS) expect(['ground', 'air', 'spawned', 'bosses']).toContain(enemyCategory(k));
   });
 });
 

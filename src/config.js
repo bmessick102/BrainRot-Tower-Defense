@@ -31,7 +31,10 @@ export const CONFIG = {
   overdrive: { bonusCap: 0.5, decay: 0.97, growth: 1.1, bitcoin: 50000, shakes: 1500, bitcoinCap: 900000, shakesCap: 25000 },
 
   rules: {
-    finale: { wave: 150, escortMultiplier: 3, singleBossEscortMultiplier: 4, bosses: { babycar: 2, tropy: 2 } },
+    finale: { wave: 150, escortMultiplier: 3, singleBossEscortMultiplier: 4,
+      // Every enemy in How to Play's Bosses tab (v0.17, Brady): the raid bosses and the four giants, 2 each, as featured
+      // bosses: on top of the army (which keeps its own giants), never packed, at the front of their entrance.
+      bosses: { babycar: 2, tropy: 2, grimace: 2, glurbo: 2, patapim: 2, lirili: 2 } },
     endless: { hpGrowth: 1.03, checkpointEvery: 10, repeatPay: 0.25 },
     // Everything destroyed in a night is rebuilt for free when the wave is beaten. During a wave a destroyed
     // building (not a wall) can be rebuilt early for this share of its current level's cost.

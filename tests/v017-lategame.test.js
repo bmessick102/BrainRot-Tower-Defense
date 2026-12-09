@@ -3,7 +3,7 @@ import { GameState } from '../src/state/GameState.js';
 import { CONFIG } from '../src/config.js';
 import { SAVE_KEYS, SAVE_VERSION, loadGame, parseSave, serializeGame, validateSave, restoreCheckpoint } from '../src/logic/save.js';
 import { damageEnemy, fireDefense } from '../src/logic/combat.js';
-import { checkWaveCleared, nextWaveInfo, nextWaveComposition, scaledWaveComposition, triggerWave } from '../src/logic/waves.js';
+import { checkWaveCleared, nextWaveInfo, nextWaveComposition, scaledWaveComposition, triggerWave, stepWaveSpawning } from '../src/logic/waves.js';
 import { emptyEndless, endlessHealth, rewardRate } from '../src/logic/endless.js';
 import { siegeBosses } from '../src/logic/finale.js';
 import { createBuilding, DEFENSE_TYPES, HERO_TYPES, maxHp, maxLevel, limitFor } from '../src/logic/buildings.js';
@@ -40,6 +40,19 @@ function atCheckpoint(g, wave = 150) {
   expect(g.save()).toBe(true);
 }
 describe('Final Siege and Endless', () => {
+  it('spawns the featured Siege bosses and giants unpacked, at the front of their entrances (the army behind them packed)', () => {
+    const g = village();
+    g.wavesCleared = 149;
+    triggerWave(g);
+    expect(g.wave.pack).toBeGreaterThan(1);
+    g.wave.phase = 'active'; g.wave.open = g.wave.paths.length;
+    const want = Object.values(g.wave.lead).reduce((a, b) => a + b, 0);
+    for (let i = 0; i < 400 && g.enemies.length < want + g.wave.paths.length; i++) stepWaveSpawning(g, 0.25);
+    const featured = Object.keys(CONFIG.rules.finale.bosses);
+    const first = g.enemies.slice(0, want);
+    expect(first.every((e) => featured.includes(e.kind) && !e.pack)).toBe(true);
+    expect(g.enemies.slice(want).some((e) => e.pack > 1)).toBe(true);
+  });
   it('keeps earlier waves ordinary and grants the trophy only when the real Siege clears', () => {
     const g = village();
     g.wavesCleared = 148;
@@ -48,16 +61,25 @@ describe('Final Siege and Endless', () => {
     expect(g.finaleBeaten).toBe(false);
     const { bosses, theme, number } = nextWaveInfo(g);
     expect([theme, number]).toEqual(['finale', 150]);
-    const expected = Object.fromEntries(Object.entries(CONFIG.rules.finale.bosses).filter(([k]) => CONFIG.enemies[k]?.boss));
+    // v0.17: every enemy in How to Play's Bosses tab, 2 each (the raid bosses and the four giants).
+    const expected = { ...CONFIG.rules.finale.bosses };
+    expect(Object.keys(expected).sort()).toEqual(['babycar', 'glurbo', 'grimace', 'lirili', 'patapim', 'tropy']);
     expect(siegeBosses()).toEqual(expected);
     expect(bosses).toEqual(expected);
     const comp = nextWaveComposition(g);
     expect(comp.pack).toBeGreaterThan(comp.spawnPack);
     triggerWave(g);
     expect(g.finaleBeaten).toBe(false);
+    const queued = (k) => Object.values(g.wave.queues).flat().filter(kind => kind === k).length;
     for (const [k, count] of Object.entries(expected)) {
-      expect(Object.values(g.wave.queues).flat().filter(kind => kind === k)).toHaveLength(count);
+      if (CONFIG.enemies[k].boss) expect(queued(k)).toBe(count);   // raid bosses: only the featured ones
+      else expect(queued(k)).toBe(comp[k]);                       // giants: the army's own plus the featured 2
     }
+    // The featured ones lead their entrances and spawn unpacked (wave.lead counts them per entrance).
+    const total = Object.values(expected).reduce((a, b) => a + b, 0);
+    expect(Object.values(g.wave.lead).reduce((a, b) => a + b, 0)).toBe(total);
+    const fronts = Object.entries(g.wave.queues).flatMap(([p, q]) => q.slice(0, g.wave.lead[p]));
+    for (const [k, count] of Object.entries(expected)) expect(fronts.filter(kind => kind === k)).toHaveLength(count);
     let victories = 0;
     g.on('waveCleared', event => { if (event.victory) victories++; });
     g.wave.phase = 'active'; g.wave.queues = {};

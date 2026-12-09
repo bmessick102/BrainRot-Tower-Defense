@@ -89,7 +89,7 @@ const ENEMY_LAYOUT = {
   descMax: 104, statX: DX, statW: DW
 };
 // A color per enemy category (the link cards between an enemy and the troops it brings use the Spawned one).
-const CATEGORY_COLORS = { ground: COLORS.button, air: COLORS.buttonBlue, ranged: 0x9b59d0, bosses: 0xb03a2e, spawned: 0x23a99a };
+const CATEGORY_COLORS = { ground: COLORS.button, air: COLORS.buttonBlue, bosses: 0xb03a2e, spawned: 0x23a99a };
 const SPACE_COLOR = 0x23a99a; // the Space badge
 
 // Defenses that attack (support towers like the F.L.O.C.K Tower never hit anything).

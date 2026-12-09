@@ -24,7 +24,7 @@ export const PATCH_NOTES = {
   sections: [
     { type: 'feature', entries: [
       { version: '0.17.0', icon: { texture: 'ui_final_siege_trophy' }, title: 'The Final Siege at wave 150',
-        text: 'Wave 150 brings two Da Baby Cars and two Tropys with three times the usual army, with a warning the wave before. Save your Village Hall to earn the Final Siege trophy and unlock Endless and Overdrive.' },
+        text: 'Wave 150 brings every boss, two of each: Da Baby Car, Tropy and the four giants (Lirili, Patapim, Grimace, Glurbo), at full strength in front of three times the usual army. Save your Village Hall to earn the trophy and unlock Endless and Overdrive.' },
       { version: '0.17.0', icon: { building: 'townHall', level: 20 }, title: 'Endless: how far can your village go?',
         text: 'After the Siege, enemy health grows 3% every wave. Every 10 waves cleared is a checkpoint: lose at wave 187 and your village goes back to how it was at 180, to fight 181 again. Replayed waves pay 25%; your best wave stays on the board.' },
       { version: '0.17.0', icon: { texture: 'ui_overdrive' }, title: 'Overdrive: power past the top level',
@@ -44,7 +44,9 @@ export const PATCH_NOTES = {
       { version: '0.17.0', icon: { enemy: 'babycar' }, title: 'Bosses face the way they came in',
         text: 'Da Baby Car and Tropy now face your village from the side they came in, the whole way, instead of turning with every bend of the path.' },
       { version: '0.17.0', icon: { texture: 'enemy_babycar_death' }, title: 'Da Baby Car leaves a wreck',
-        text: 'A destroyed Da Baby Car now leaves its wreck where it falls, like other enemies. Its troops still burst out.' }
+        text: 'A destroyed Da Baby Car now leaves its wreck where it falls, like other enemies. Its troops still burst out.' },
+      { version: '0.17.0', icon: { enemy: 'slinger' }, title: 'How to Play: no Ranged tab',
+        text: 'Cappuccino Assasino and Big Yahu walk in like the rest, so they now sit in the Ground tab; their cards still say they shoot from range.' }
     ] },
     { type: 'balance', entries: [
       { version: '0.17.0', icon: { enemy: 'babycar' }, title: 'Boss waves bring Tropy',

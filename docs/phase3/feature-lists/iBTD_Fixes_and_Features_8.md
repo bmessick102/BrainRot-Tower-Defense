@@ -7,8 +7,8 @@ Compiled by Brady Messick (creator: concept, design and every item on this list)
 | | |
 | --- | --- |
 | **Released in** | v0.17.0 (December 9, 2026) |
-| **Items** | 21 |
-| **Status** | 14 completed, 4 completed with changes, 3 cancelled |
+| **Items** | 23 |
+| **Status** | 16 completed, 4 completed with changes, 3 cancelled |
 
 **Continues List 7.** Every item shipped together as one minor release, v0.17.0: the late game and new bosses. Claude
 Code built the bosses and led the release; Codex built the late game (the Final Siege, Endless, Overdrive and the online
@@ -42,6 +42,8 @@ docs/design/v0.17.0-design-lategame.md; the balance numbers, old and new, are in
 | 19 | Overdrive bought in the RV Lab | Change | Completed | 0.17.0 | Dec 9, 2026 |
 | 20 | Skip any guide | Change | Completed | 0.17.0 | Dec 9, 2026 |
 | 21 | Village Hall perks | Feature | Completed | 0.17.0 | Dec 9, 2026 |
+| 22 | Every boss in the Final Siege | Change | Completed | 0.17.0 | Dec 9, 2026 |
+| 23 | Ranged tab folded into Ground | Change | Completed | 0.17.0 | Dec 9, 2026 |
 
 ## Items
 
@@ -272,3 +274,25 @@ it (tier 4) and comes again below 15% (tier 5). The hall gets no Overdrive: its 
 is already losing. Command was first an always-on boost, but the late-game simulation showed it let a village nobody
 played win the Final Siege, so it was tied to spell casts; the other two paths change no Siege result. Checked on a
 desktop and a phone-sized touch screen.
+
+### 22. Every boss in the Final Siege
+**Type:** Change · **Status:** Completed · **Version:** 0.17.0 · **Date:** December 9, 2026
+
+**Request.** The Final Siege should have all the bosses.
+
+**Outcome.** Wave 150 now brings two of every enemy in How to Play's Bosses tab: Da Baby Car, Tropy and the four
+giants, Lirili Larila, Brr Brr Patapim, Grimace Golem and Glurbo Fruttodrillo. The giants were already in the Siege's
+army, packed together like other troops; Brady chose to add two of each as featured bosses on top: they lead their
+entrances behind the Da Baby Cars and Tropys and come at full single-enemy health, never packed. They keep their
+ordinary rules. In the late-game simulation of the real wave, active play still clears it from 1, 4 and 8 entrances;
+a village left alone now also survives 4 entrances and still falls on 8. A bigger army (3.5x) did not change that, so
+the 3x army stays.
+
+### 23. Ranged tab folded into Ground
+**Type:** Change · **Status:** Completed · **Version:** 0.17.0 · **Date:** December 9, 2026
+
+**Request.** Move the ranged enemies into other How to Play tabs and remove the Ranged tab.
+
+**Outcome.** How to Play's enemy tabs are now Ground, Air, Bosses and Spawned. Cappuccino Assasino and Big Yahu walk
+in like other ground enemies, so they moved to Ground (now 15 enemies); their pages still show the purple Ranged tag
+and their attack range. Checked on a desktop and a phone-sized touch screen.

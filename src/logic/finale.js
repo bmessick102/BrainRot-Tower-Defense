@@ -4,8 +4,9 @@ import { waveCapacity, enemySpace, themedComposition, applyCrowdCap, withPacks }
 export const finaleDue = (state, n) => !state.finaleBeaten && n >= CONFIG.rules.finale.wave;
 export const finaleTheme = () => ({ name: 'The Final Siege', hint: 'Defend your Village Hall against the final boss assault.',
   pure: false, bonus: CONFIG.waveThemes.boss.bonusBounty });
+/** The Siege's featured bosses ({ kind: count }): the raid bosses and the giants (a kind the game doesn't have is skipped). */
 export function siegeBosses() {
-  return Object.fromEntries(Object.entries(CONFIG.rules.finale.bosses).filter(([kind]) => CONFIG.enemies[kind]?.boss));
+  return Object.fromEntries(Object.entries(CONFIG.rules.finale.bosses).filter(([kind]) => CONFIG.enemies[kind]));
 }
 // Keep the standalone Da Baby Car encounter at its separately tested troop budget.
 function escortMultiplier(bosses) {
@@ -27,5 +28,8 @@ export function siegeComposition(normal, n) {
   }
   const ordinary = applyCrowdCap(themedComposition(normal, 'boss'));
   const escort = applyCrowdCap(themedComposition(larger, 'boss'));
-  return withPacks({ ...escort, ...bosses, special: 'finale', spawnPack: ordinary.pack }, n);
+  // The featured giants come on top of the escort's own (buildSpawnQueues puts every featured enemy at the front of
+  // its entrance, and the wave spawns them unpacked: wave.lead).
+  const featured = Object.fromEntries(Object.entries(bosses).map(([k, count]) => [k, (CONFIG.enemies[k].boss ? 0 : escort[k] || 0) + count]));
+  return withPacks({ ...escort, ...featured, featured: bosses, special: 'finale', spawnPack: ordinary.pack }, n);
 }

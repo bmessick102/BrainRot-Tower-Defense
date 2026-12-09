@@ -9,12 +9,11 @@ import { BUILDING_TYPES, unlockTownHall } from '../src/logic/buildings.js';
 import { VIEW_W } from '../src/renderScale.js';
 
 describe('enemy tabs', () => {
-  it('Ground / Air / Ranged / Bosses / Spawned, as the design doc lists them (the existing enemies)', () => {
-    expect(ENEMY_TABS.map((t) => t.label)).toEqual(['Ground', 'Air', 'Ranged', 'Bosses', 'Spawned']);
+  it('Ground / Air / Bosses / Spawned (v0.17: the Ranged tab folded into Ground)', () => {
+    expect(ENEMY_TABS.map((t) => t.label)).toEqual(['Ground', 'Air', 'Bosses', 'Spawned']);
     const doc = {
-      ground: ['grunt', 'thief', 'breaker', 'shark', 'tank', 'pork', 'toilet', 'bicus', 'skeleton', 'frigo', 'quandale'],
+      ground: ['grunt', 'thief', 'breaker', 'shark', 'tank', 'pork', 'toilet', 'bicus', 'skeleton', 'frigo', 'quandale', 'slinger', 'yahu'],
       air: ['bomber', 'balloon', 'vaca', 'bombo'],
-      ranged: ['slinger', 'yahu'],
       bosses: ['babycar', 'lirili', 'patapim', 'grimace', 'tropy'], // (v0.17: + Tropy)
       spawned: ['neegy', 'bones', 'chimp']
     };
@@ -35,7 +34,7 @@ describe('enemy tabs', () => {
     try {
       expect(enemyCategoryOf('zzFlyer')).toBe('air');
       expect(enemyCategoryOf('zzGiant')).toBe('bosses');
-      expect(enemyCategoryOf('zzShooter')).toBe('ranged');
+      expect(enemyCategoryOf('zzShooter')).toBe('ground');
       expect(enemyTabKinds('air')).toContain('zzFlyer');
       expect(enemySpace('zzGiant')).toBe(15);
     } finally {

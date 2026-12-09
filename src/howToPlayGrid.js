@@ -12,7 +12,6 @@ import {
 export const ENEMY_TABS = [
   { key: 'ground', label: 'Ground' },
   { key: 'air', label: 'Air' },
-  { key: 'ranged', label: 'Ranged' },
   { key: 'bosses', label: 'Bosses' },
   { key: 'spawned', label: 'Spawned' }
 ];
@@ -30,8 +29,8 @@ export function allEnemyKinds() {
 
 /**
  * An enemy's tab from its data: troops other enemies bring (droppedBy) are Spawned; raid bosses, the big giants and
- * anything of Space 10+ are Bosses; flyers are Air; ground enemies that attack from range (over half a tile) are
- * Ranged; the rest Ground.
+ * anything of Space 10+ are Bosses; flyers are Air; the rest Ground (v0.17: ground enemies that shoot from range, the
+ * Slinger and Yahu, are in Ground too; the Ranged tab is gone, and their cards keep the Ranged tag).
  */
 export function fallbackEnemyCategory(kind) {
   const c = CONFIG.enemies[kind];
@@ -39,7 +38,6 @@ export function fallbackEnemyCategory(kind) {
   if (c.droppedBy) return 'spawned';
   if (c.boss || BOSS_KINDS.includes(kind) || (c.space ?? 0) >= BOSS_SPACE) return 'bosses';
   if (c.type === 'air') return 'air';
-  if (c.type === 'ranged' || (c.attackRange || 0) > 0.5) return 'ranged';
   return 'ground';
 }
 

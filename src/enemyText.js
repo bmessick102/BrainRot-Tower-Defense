@@ -97,7 +97,7 @@ export function enemyDebutWave(kind) {
 
 /**
  * An enemy's How to Play category: 'spawned' (brought by another enemy: droppedBy), 'bosses' (the bosses, `boss: true`,
- * and every enemy of Space 10 or more), 'air', 'ranged' (or a ground attack reaching over half a tile), else 'ground'. Derived from the enemy's data, so a new enemy lands in
+ * and every enemy of Space 10 or more), 'air', else 'ground' (v0.17: ground enemies that shoot from range too; no Ranged tab). Derived from the enemy's data, so a new enemy lands in
  * the right one on its own.
  */
 export function enemyCategory(kind) {
@@ -106,7 +106,6 @@ export function enemyCategory(kind) {
   if (c.droppedBy) return 'spawned';
   if (c.boss || (c.space || 0) >= 10) return 'bosses';
   if (c.type === 'air') return 'air';
-  if (c.type === 'ranged' || (c.attackRange || 0) > 0.5) return 'ranged'; // ground enemies that attack from range
   return 'ground';
 }
 

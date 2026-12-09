@@ -14,15 +14,21 @@ trophy or Power column until then).
 ### New Features
 
 - **The Final Siege** (`src/logic/finale.js`, `CONFIG.rules.finale`): wave 150 (`finale.wave`) replaces
-  `bossesForWave` with `finale.bosses` (2 Da Baby Cars and 2 Tropys, 130 Space; kinds without
-  `boss: true` are skipped) on a Boss Wave mix with `escortMultiplier` 3x the troop Space (capacity 19,276 at wave
-  150: 6,382 x 3 + 130). The escort spawns at the ordinary 1x cadence (`spawnPack`: the gap is stretched by the
+  `bossesForWave` with `finale.bosses`: every enemy in How to Play's Bosses tab, 2 each (Brady): Da Baby Car,
+  Tropy, Grimace Golem, Glurbo Fruttodrillo, Brr Brr Patapim and Lirili Larila (224 Space; a kind the game doesn't
+  have is skipped), on a Boss Wave mix with `escortMultiplier` 3x the troop Space (capacity 19,370 at wave 150:
+  6,382 x 3 + 224). The giants are featured on top of the escort's own giants (`comp.featured`); `buildSpawnQueues`
+  deals them to the front of the entrances behind the bosses, and `triggerWave` stores `wave.lead` (per entrance, how
+  many queue-front enemies spawn with pack 1), so they come at their own health while the escort is packed. They
+  keep their ordinary enemy rules (no raid-boss slow or freeze resistance). The escort spawns at the ordinary 1x cadence (`spawnPack`: the gap is stretched by the
   1x pack, not the Siege's). Theme `finale` ("The Final Siege" banner and pill, Boss Wave bonus bounty), a
   `finalSiege` tip the wave before (`tips.js`), and a "Village Saved!" window on victory (`LateGameWindow.js`) that
   sets `state.finaleBeaten` and starts Endless. `finaleDue` is `!finaleBeaten && n >= 150`, so a v0.16 village already
   past 150 fights its Siege on its next wave. The Siege marks every boss met. Tuning: docs/design/v0.17.0-design-lategame.md
-  ("Post-merge tuning"); with the final roster, active play on the maxed VH20 test village clears all three entrance
-  patterns (1/4/8 entrances: 1/5/4 buildings lost, Hall at full HP); hands-off clears 1 and falls on 4 and 8.
+  ("Post-merge tuning"); with every boss (the real wave, `--mode=live`), active play on the maxed VH20 test village
+  clears all three entrance patterns (1/4/8 entrances: 3/7/1 buildings lost, Hall at full HP); hands-off clears 1
+  and 4 (3 and 20 lost) and falls on 8 (with only Da Baby Cars and Tropys it fell on 4 and 8; 3.5x escort did not
+  change that: docs/BALANCE_LOG.md).
 - **Endless** (`src/logic/endless.js`, `CONFIG.rules.endless`): past the Siege wave the health ramp term is
   `(1 + hpPerWave x (start - 1)) x hpGrowth^(n - start)` (`hpGrowth` 1.03; x8.70 at 151, x11.36 at 160, x17.69 at 175,
   x37.04 at 200, against the old linear 8.50 / 8.95 / 9.70 / 10.95). Count growth, the crowd cap, packing and the boss
@@ -113,6 +119,9 @@ trophy or Power column until then).
   Catapult (`glurbocat`, which threw Glurbos over walls), the Skibidi Drill and Tung Tung Tronco from the bosses design
   were cut before release (Catapult code in `b2c97de`, the other two in `c0fa36d`; their art, and the Blimp's, is in git
   history only: `unused-assets/` up to commit `9c452e2`, deleted after).
+- **How to Play: no Ranged tab** (Brady): `ENEMY_TABS` is Ground / Air / Bosses / Spawned; `enemyCategory`
+  (enemyText.js) and `fallbackEnemyCategory` (howToPlayGrid.js) put every non-flying, non-boss, non-spawned enemy on
+  Ground, so Cappuccino Assasino and Big Yahu moved there (their cards keep the Ranged tag; Ground now 15).
 - **What's New tabs** (`PatchNotesWindow.drawTabs`): with 12 tabs the Latest tab keeps `LATEST_TAB_W` (130 px) so
   "v0.17 · Latest" stays readable; the older tabs share the rest, with 6 px gaps once there are more than 10.
 

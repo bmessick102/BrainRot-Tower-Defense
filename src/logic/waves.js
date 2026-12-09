@@ -192,14 +192,24 @@ function countQueues(queues) {
 // Every kind a wave queues (Neegies only come from balloons), in the order their shares are dealt to the paths.
 const QUEUE_ORDER = ['babycar', 'tropy', 'grimace', 'glurbo', 'patapim', 'lirili', 'tank', 'frigo', 'bicus', 'quandale', 'breaker', 'skeleton', 'pork', 'bobrini', 'grunt', 'ballerina', 'slinger', 'yahu', 'thief', 'toilet', 'shark', 'bomber', 'fruli', 'bombo', 'vaca', 'balloon'];
 
-export function buildSpawnQueues(comp, paths, packsOut = null) {
+export function buildSpawnQueues(comp, paths, packsOut = null, leadOut = null) {
   const share = Object.fromEntries(paths.map((p) => [p, Object.fromEntries(ENEMY_KINDS.map((k) => [k, 0]))]));
+  // Featured enemies (comp.featured, the Final Siege's giants) go to the front of their entrance, dealt in turn over
+  // the paths, behind its bosses; leadOut[path] counts the enemies at the front of each queue that spawn unpacked.
+  const featured = comp.featured || {};
+  const lead = Object.fromEntries(paths.map((p) => [p, []]));
+  let turn = 0;
+  for (const kind of QUEUE_ORDER) {
+    if (CONFIG.enemies[kind].boss) continue;
+    for (let i = 0; i < Math.min(featured[kind] || 0, comp[kind] || 0); i++) lead[paths[turn++ % paths.length]].push(kind);
+  }
   // Pack kinds (Fruli Frula, v0.16) are dealt whole packs: share[p][kind] counts packs, and packOf[p] their sizes.
   const packOf = Object.fromEntries(paths.map((p) => [p, {}]));
   let rotate = 0; // remainders rotate across paths so totals stay balanced
   for (const kind of QUEUE_ORDER) {
     const sizes = CONFIG.enemies[kind].pack ? packSizes(comp, kind) : null;
-    const count = sizes ? sizes.length : comp[kind] || 0;
+    const front = CONFIG.enemies[kind].boss ? 0 : Math.min(featured[kind] || 0, comp[kind] || 0);
+    const count = sizes ? sizes.length : (comp[kind] || 0) - front;
     const base = Math.floor(count / paths.length);
     let rem = count % paths.length;
     for (const p of paths) share[p][kind] = base;
@@ -213,6 +223,8 @@ export function buildSpawnQueues(comp, paths, packsOut = null) {
     const packs = [];
     // v0.17 bosses: every boss leads its path (Da Baby Cars first), spread over the paths in turn.
     for (const k of QUEUE_ORDER) if (CONFIG.enemies[k].boss) for (let i = 0; i < s[k]; i++) q.push(k);
+    q.push(...lead[p]);
+    if (leadOut) leadOut[p] = q.length;
     // Smooth proportional interleave: each step takes the kind that is furthest behind its fair share.
     const kinds = QUEUE_ORDER.filter((k) => !CONFIG.enemies[k].boss && s[k] > 0);
     const total = kinds.reduce((n, k) => n + s[k], 0);
@@ -496,8 +508,8 @@ export function triggerWave(state, countdown = CONFIG.rules.waveCountdown) {
   const n = nightWaveNumber(state);
   const comp = nextWaveComposition(state);
   const paths = [...getWavePlan(state).paths];
-  const packs = {};
-  const queues = buildSpawnQueues(comp, paths, packs);
+  const packs = {}, lead = {};
+  const queues = buildSpawnQueues(comp, paths, packs, lead);
   state.wave = {
     phase: 'countdown',
     number: n,
@@ -506,6 +518,7 @@ export function triggerWave(state, countdown = CONFIG.rules.waveCountdown) {
     paths,
     queues,
     packs, // per entrance, the sizes of the packs in its queue, in order (Fruli Frula: stepWaveSpawning)
+    lead, // per entrance, how many enemies at the front of its queue spawn unpacked (bosses, the Siege's featured giants)
     counts: countQueues(queues), // what the HUD shows for this wave (stays as planned)
     spawnTimer: 0,
     hpMultiplier: comp.hpMultiplier,
@@ -633,7 +646,9 @@ export function stepWaveSpawning(state, dt) {
       for (let i = 0; i < timing.group; i++) { // v0.17: a group side by side when the wave has few entrances
         const kind = w.queues[path].shift();
         if (!kind) break;
-        spawnEnemy(state, kind, path, w.hpMultiplier, w.pack || 1);
+        const featured = w.lead && w.lead[path] > 0; // a boss or a featured Siege giant: never packed
+        if (featured) w.lead[path]--;
+        spawnEnemy(state, kind, path, w.hpMultiplier, featured ? 1 : w.pack || 1);
         spawned++;
         startPack(w, path, kind);
         if (w.bursts && w.bursts[path]) break; // a pack started: the rest of it comes out first
