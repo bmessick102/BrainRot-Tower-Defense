@@ -2,9 +2,6 @@
 // Every file listed here exists under public/assets/. BootScene loads these and draws placeholders for the rest.
 
 export const IMAGE_FILES = [
-  // v0.17 late game
-  { key: 'ui_overdrive', path: 'assets/images/ui/ui_overdrive.webp' },
-  { key: 'ui_final_siege_trophy', path: 'assets/images/ui/ui_final_siege_trophy.webp' },
   { key: 'bld_altar_lv1', path: 'assets/images/buildings/bld_altar_lv1.webp' },
   { key: 'bld_altar_lv2', path: 'assets/images/buildings/bld_altar_lv2.webp' },
   { key: 'bld_altar_lv3', path: 'assets/images/buildings/bld_altar_lv3.webp' },
@@ -318,8 +315,6 @@ export const IMAGE_FILES = [
   { key: 'enemy_balloon', path: 'assets/images/enemies/enemy_balloon.webp' },
   { key: 'enemy_bicus', path: 'assets/images/enemies/enemy_bicus.webp' },
   { key: 'enemy_bicus_attack', path: 'assets/images/enemies/enemy_bicus_attack.webp' },
-  { key: 'enemy_blimp', path: 'assets/images/enemies/enemy_blimp.webp' },
-  { key: 'enemy_blimp_death', path: 'assets/images/enemies/enemy_blimp_death.webp' },
   { key: 'enemy_bobrini', path: 'assets/images/enemies/enemy_bobrini.webp' },
   { key: 'enemy_bobrini_attack', path: 'assets/images/enemies/enemy_bobrini_attack.webp' },
   { key: 'enemy_bobrini_death', path: 'assets/images/enemies/enemy_bobrini_death.webp' },
@@ -343,8 +338,6 @@ export const IMAGE_FILES = [
   { key: 'enemy_glurbo', path: 'assets/images/enemies/enemy_glurbo.webp' },
   { key: 'enemy_glurbo_attack', path: 'assets/images/enemies/enemy_glurbo_attack.webp' },
   { key: 'enemy_glurbo_death', path: 'assets/images/enemies/enemy_glurbo_death.webp' },
-  { key: 'enemy_glurbocat', path: 'assets/images/enemies/enemy_glurbocat.webp' },
-  { key: 'enemy_glurbocat_death', path: 'assets/images/enemies/enemy_glurbocat_death.webp' },
   { key: 'enemy_grimace', path: 'assets/images/enemies/enemy_grimace.webp' },
   { key: 'enemy_grimace_attack', path: 'assets/images/enemies/enemy_grimace_attack.webp' },
   { key: 'enemy_grimace_death', path: 'assets/images/enemies/enemy_grimace_death.webp' },
@@ -382,6 +375,9 @@ export const IMAGE_FILES = [
   { key: 'enemy_thief_death', path: 'assets/images/enemies/enemy_thief_death.webp' },
   { key: 'enemy_toilet', path: 'assets/images/enemies/enemy_toilet.webp' },
   { key: 'enemy_toilet_attack', path: 'assets/images/enemies/enemy_toilet_attack.webp' },
+  { key: 'enemy_tropy', path: 'assets/images/enemies/enemy_tropy.webp' },
+  { key: 'enemy_tropy_attack', path: 'assets/images/enemies/enemy_tropy_attack.webp' },
+  { key: 'enemy_tropy_death', path: 'assets/images/enemies/enemy_tropy_death.webp' },
   { key: 'enemy_vaca', path: 'assets/images/enemies/enemy_vaca.webp' },
   { key: 'enemy_vaca_attack', path: 'assets/images/enemies/enemy_vaca_attack.webp' },
   { key: 'enemy_vaca_death', path: 'assets/images/enemies/enemy_vaca_death.webp' },
@@ -467,6 +463,7 @@ export const IMAGE_FILES = [
   { key: 'ui_enemy_ability_vaca', path: 'assets/images/ui/ui_enemy_ability_vaca.webp' },
   { key: 'ui_enemy_ability_yahu', path: 'assets/images/ui/ui_enemy_ability_yahu.webp' },
   { key: 'ui_feast_ready', path: 'assets/images/ui/ui_feast_ready.webp' },
+  { key: 'ui_final_siege_trophy', path: 'assets/images/ui/ui_final_siege_trophy.webp' },
   { key: 'ui_hero_crown', path: 'assets/images/ui/ui_hero_crown.webp' },
   { key: 'ui_league_bronze', path: 'assets/images/ui/ui_league_bronze.webp' },
   { key: 'ui_league_champion', path: 'assets/images/ui/ui_league_champion.webp' },
@@ -479,6 +476,7 @@ export const IMAGE_FILES = [
   { key: 'ui_medal_3', path: 'assets/images/ui/ui_medal_3.webp' },
   { key: 'ui_merge_arrow', path: 'assets/images/ui/ui_merge_arrow.webp' },
   { key: 'ui_merge_gear', path: 'assets/images/ui/ui_merge_gear.webp' },
+  { key: 'ui_overdrive', path: 'assets/images/ui/ui_overdrive.webp' },
   { key: 'ui_research_ready', path: 'assets/images/ui/ui_research_ready.webp' },
   { key: 'ui_settings_button', path: 'assets/images/ui/ui_settings_button.webp' },
   { key: 'ui_shake', path: 'assets/images/ui/ui_shake.webp' },

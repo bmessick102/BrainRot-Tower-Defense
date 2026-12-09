@@ -8,7 +8,7 @@ Compiled by Brady Messick (creator: concept, design and every item on this list)
 | --- | --- |
 | **Released in** | v0.17.0 (December 9, 2026) |
 | **Items** | 18 |
-| **Status** | 12 completed, 4 completed with changes, 2 cancelled |
+| **Status** | 11 completed, 4 completed with changes, 3 cancelled |
 
 **Continues List 7.** Every item shipped together as one minor release, v0.17.0: the late game and new bosses. Claude
 Code built the bosses and led the release; Codex built the late game (the Final Siege, Endless, Overdrive and the online
@@ -24,8 +24,8 @@ docs/design/v0.17.0-design-lategame.md; the balance numbers, old and new, are in
 | 1 | The Final Siege at wave 150 | Feature | Completed with changes | 0.17.0 | Dec 9, 2026 |
 | 2 | Endless mode with checkpoints | Feature | Completed | 0.17.0 | Dec 9, 2026 |
 | 3 | Overdrive levels | Feature | Completed | 0.17.0 | Dec 9, 2026 |
-| 4 | New boss: Brainrot Blimp | Feature | Completed | 0.17.0 | Dec 9, 2026 |
-| 5 | New boss: Crocadillo Catapult | Feature | Completed with changes | 0.17.0 | Dec 9, 2026 |
+| 4 | New boss: Brainrot Blimp (now Tropy) | Feature | Completed with changes | 0.17.0 | Dec 9, 2026 |
+| 5 | New boss: Crocadillo Catapult | Feature | Cancelled | 0.17.0 | Dec 9, 2026 |
 | 6 | New boss: Skibidi Drill | Feature | Cancelled | 0.17.0 | Dec 9, 2026 |
 | 7 | New boss: Tung Tung Tronco | Feature | Cancelled | 0.17.0 | Dec 9, 2026 |
 | 8 | Online: Siege trophy and Overdrive Power | Feature | Completed | 0.17.0 | Dec 9, 2026 |
@@ -49,13 +49,12 @@ docs/design/v0.17.0-design-lategame.md; the balance numbers, old and new, are in
 every boss with the toughest troops, its own banner, a warning the wave before, a "Village Saved!" screen with a trophy,
 and Endless after it. Nothing changes before it.
 
-**Outcome.** Wave 150 is the Final Siege: two Da Baby Cars, two Brainrot Blimps and two Crocadillo Catapults on top of
-an escort with three times the normal troop Space, sent at the normal pace. The banner and top bar read "The Final
+**Outcome.** Wave 150 is the Final Siege: two Da Baby Cars and two Tropys on top of an escort with three times the normal troop Space, sent at the normal pace. The banner and top bar read "The Final
 Siege", a tip warns the wave before, and saving the Village Hall opens the "Village Saved!" window with the trophy and
 starts Endless. A village already past wave 150 fights its Siege on its next wave. On the simulated maxed village,
-active play cleared it from 1, 4 and 8 entrances (losing 4, 4 and 6 buildings, the Village Hall never damaged); left
-alone, the village survived 1 and 4 entrances and fell on 8. **Changes:** six bosses instead of ten, since two bosses
-were cut (items 6 and 7).
+active play cleared it from 1, 4 and 8 entrances (losing 1, 5 and 4 buildings, the Village Hall never damaged); left
+alone, the village survived 1 entrance and fell on 4 and 8. **Changes:** four bosses instead of ten, since three bosses
+were cut (items 5, 6 and 7).
 
 ### 2. Endless mode with checkpoints
 **Type:** Feature · **Status:** Completed · **Version:** 0.17.0 · **Date:** December 9, 2026
@@ -84,29 +83,28 @@ at Level 1, +13.13% at 10 and +47.62% at 100, never reaching +50%. Prices start 
 unresearched Village Hall 20 village can hold (a test checks this). The panels show the current and next bonus, both
 prices and the resulting stats, with the usual confirm window, between waves only.
 
-### 4. New boss: Brainrot Blimp
-**Type:** Feature · **Status:** Completed · **Version:** 0.17.0 · **Date:** December 9, 2026
+### 4. New boss: Brainrot Blimp (now Tropy)
+**Type:** Feature · **Status:** Completed with changes · **Version:** 0.17.0 · **Date:** December 9, 2026
 
 **Request.** An air version of Da Baby Car from wave 60 that flies straight to the Village Hall, bombs it, warns with a
 route line and, shot down, crashes and drops an army where it falls.
 
-**Outcome.** The Brainrot Blimp leads Boss Wave 60: 7,000 HP, speed 0.35, Space 35, bounty 200. It flies in a straight
+**Outcome.** Tropy leads Boss Wave 60: 7,000 HP, speed 0.35, Space 35, bounty 200. It flies in a straight
 line over everything with a dashed route line and a horn as it appears, and drops bombs on the Village Hall for 250
 every 2.5 seconds. Only defenses and heroes that hit air can reach it. Shot down, it crashes for 500 damage within 2
 tiles and drops Da Baby Car's army (6 troops plus 1 for every 5 waves past wave 10) on the nearest dry ground. Its How
-to Play page has the "Crash Landing" ability row.
+to Play page has the "Crash Landing" ability row. **Changes:** before release Brady turned the Blimp into Tropy, a
+flying cat lobster, with new pictures (flying, bombing and crashed); it works exactly the same. Its arrival plays a
+stand-in sound, and its crash plays the Neegy Balloon's death sound.
 
 ### 5. New boss: Crocadillo Catapult
-**Type:** Feature · **Status:** Completed with changes · **Version:** 0.17.0 · **Date:** December 9, 2026
+**Type:** Feature · **Status:** Cancelled · **Version:** 0.17.0 · **Date:** December 9, 2026
 
 **Request.** A boss from wave 100 that stops 7.5 tiles away and throws Glurbo Fruttodrillos over the walls, with limited
 ammo that spills out when it is destroyed.
 
-**Outcome.** The Crocadillo Catapult leads Boss Wave 100: 6,500 HP, speed 0.4, Space 40, bounty 225. Every 7 seconds,
-after a short aim ring, it lobs a Glurbo over the walls for 400 damage (half that to buildings beside it); the Glurbo
-lands dazed for 1.5 seconds at 60% health, then fights. It carries 4 (plus 1 every 15 waves, up to 8, shown on it),
-recoils on each throw and rams weakly when empty. Destroyed, its remaining Glurbos tumble out where it falls. Its How to
-Play page has the "Glurbo Toss" ability row. **Changes:** renamed from the Glurbo Catapult by Brady.
+**Outcome.** Built and tested (renamed from the Glurbo Catapult on the way), then cut by Brady before release. Its
+code is kept in the project history and its pictures in the unused-assets archive.
 
 ### 6. New boss: Skibidi Drill
 **Type:** Feature · **Status:** Cancelled · **Version:** 0.17.0 · **Date:** December 9, 2026
@@ -143,10 +141,11 @@ leagues still go by the furthest wave survived.
 **Request.** Each new boss debuts as the leader of a Boss Wave; the regular boss slot takes turns among the bosses met;
 Boss Waves bring one of each; Air Raid and Underground waves can bring a boss.
 
-**Outcome.** The Blimp debuts at wave 60 and the Catapult at 100, one new boss per Boss Wave, each with a tip the wave
-before. On regular boss waves the first boss is always Da Baby Car and the second takes turns among the new bosses met,
-so meeting a boss never adds boss pressure. Boss Waves bring their three Da Baby Cars plus one of each new boss met, and
-Air Raid waves bring one Blimp. **Changes:** two new bosses instead of four, so Underground waves have no boss.
+**Outcome.** Tropy debuts at wave 60 with a tip the wave before; the schedule takes any number of new bosses, one
+debut per Boss Wave. On regular boss waves the first boss is always Da Baby Car and the second takes turns among the new
+bosses met (so, for now, Tropy), so meeting a boss never adds boss pressure. Boss Waves bring their three Da Baby Cars
+plus one of each new boss met, and Air Raid waves bring one Tropy. **Changes:** one new boss instead of four, so
+Underground waves have no boss.
 
 ### 10. Faster waves from one to three entrances
 **Type:** Change · **Status:** Completed · **Version:** 0.17.0 · **Date:** December 9, 2026
@@ -182,7 +181,7 @@ Its troops still burst out.
 Fruttodrillo move to Ground.
 
 **Outcome.** **Changes:** after trying it, Brady kept the giants on the Bosses tab. It shows Da Baby Car, Lirili Larila,
-Brr Brr Patapim, Grimace Golem, Glurbo Fruttodrillo and the two new bosses (the Blimp on Bosses, not Air).
+Brr Brr Patapim, Grimace Golem, Glurbo Fruttodrillo and Tropy (on Bosses, not Air).
 
 ### 14. Waves that never ended
 **Type:** Bug Fix · **Status:** Completed · **Version:** 0.17.0 · **Date:** December 9, 2026
@@ -207,18 +206,18 @@ tables are in docs/design/v0.17.0-design-lategame.md.
 
 **Request.** Write image prompts for the new icons, with stand-ins until the pictures exist.
 
-**Outcome.** Four prompts are in docs/design/v0.17.0-icon-prompts.md: the Crash Landing and Glurbo Toss ability icons,
-the Overdrive icon and the Final Siege trophy. Until Brady supplies them, the bosses' own pictures and two stand-in
-icons fill in, and the three boss sounds play existing sounds.
+**Outcome.** The prompts are in docs/design/v0.17.0-icon-prompts.md: Tropy's Crash Landing ability icon, the
+Overdrive icon and the Final Siege trophy. Brady supplied the Overdrive icon; until the others exist, Tropy's own
+picture and a stand-in trophy fill in, and Tropy's arrival plays an existing sound.
 
 ### 17. Art and sound installation
 **Type:** Task · **Status:** Completed · **Version:** 0.17.0 · **Date:** December 9, 2026
 
 **Request.** Install the supplied boss pictures the project's way.
 
-**Outcome.** The 12 supplied pictures were installed and prepared for the game. The 5 that shipped (the Blimp and the
-Catapult with their defeated pictures, and Da Baby Car's wreck) were measured to stand at the right size; the 7 of the
-two cut bosses were moved to the unused-assets archive and recorded there.
+**Outcome.** The supplied pictures were installed and prepared for the game. The ones that shipped (Tropy's three
+pictures, Da Baby Car's wreck and the Overdrive icon) were checked in the game at the right size; those of the cut
+bosses and of the Blimp, which Tropy replaced, were moved to the unused-assets archive and recorded there.
 
 ### 18. Balance log, version and release notes
 **Type:** Task · **Status:** Completed · **Version:** 0.17.0 · **Date:** December 9, 2026

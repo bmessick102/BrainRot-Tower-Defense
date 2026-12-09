@@ -15,7 +15,7 @@ describe('enemy tabs', () => {
       ground: ['grunt', 'thief', 'breaker', 'shark', 'tank', 'pork', 'toilet', 'bicus', 'skeleton', 'frigo', 'quandale'],
       air: ['bomber', 'balloon', 'vaca', 'bombo'],
       ranged: ['slinger', 'yahu'],
-      bosses: ['babycar', 'lirili', 'patapim', 'grimace', 'blimp', 'glurbocat'], // (v0.17: + the Blimp and the Catapult)
+      bosses: ['babycar', 'lirili', 'patapim', 'grimace', 'tropy'], // (v0.17: + Tropy)
       spawned: ['neegy', 'bones', 'chimp']
     };
     for (const [tab, kinds] of Object.entries(doc)) {

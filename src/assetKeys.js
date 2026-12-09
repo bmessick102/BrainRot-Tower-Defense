@@ -173,18 +173,15 @@ export const SFX = {
   quandaleDash: 'sfx_quandale_dash',        // Quandale Dingle starts a dash (v0.8)
   ballerinaSpin: 'sfx_ballerina_spin',      // Ballerina Cappuccina starts a Pirouette (v0.16; at most 2 at once)
   quandaleVoice: 'sfx_quandale_voice',      // ...and his random line
-  // v0.17 bosses. Until Brady's real files exist each plays a stand-in (SFX_STAND_IN); dropping
-  // art-source/audio/<key>.mp3 in and running prepare-audio replaces it with no code change.
-  blimpHorn: 'sfx_blimp_horn',         // a Brainrot Blimp appears (with its route line)
-  blimpCrash: 'sfx_blimp_crash',       // ...and crashes
-  glurbocatThrow: 'sfx_glurbocat_throw' // a Crocadillo Catapult throw (and the landing thud)
+  // v0.17 boss. Until Brady's real file exists it plays a stand-in (SFX_STAND_IN); dropping
+  // art-source/audio/<key>.mp3 in and running prepare-audio replaces it with no code change. (Its crash plays the Neegy
+  // Balloon's pop, balloonDied, by Brady's choice.)
+  tropyArrive: 'sfx_tropy_arrive'      // Tropy appears (with its route line)
 };
 
 /** v0.17: the existing sound each boss sound plays until its own file is supplied (audio.js withStandIn). */
 export const SFX_STAND_IN = {
-  sfx_blimp_horn: 'sfx_bomber_flying',
-  sfx_blimp_crash: 'sfx_breaker_blast',
-  sfx_glurbocat_throw: 'sfx_catapult_fire'
+  sfx_tropy_arrive: 'sfx_bomber_flying'
 };
 
 /** Each Fuel Station spell's cast sound (SpellFx.onCast). */

@@ -30,7 +30,7 @@ import {
   themedComposition, waveStage, withPacks
 } from '../src/logic/waves.js';
 
-const finale = CONFIG.rules.finale ?? { wave: 150, bosses: { babycar: 2, blimp: 2, glurbocat: 2 } };
+const finale = CONFIG.rules.finale ?? { wave: 150, bosses: { babycar: 2, tropy: 2 } };
 const step = MAX_STEP;
 const hallLevel = 20;
 const [hallCol, hallRow] = MAP.townHallAnchor;

@@ -32,9 +32,8 @@ export const TIPS = {
   quandale: () => `${CONFIG.enemies.quandale.name} comes next wave! He dashes at a building and lands a ${CONFIG.enemies.quandale.dash.impactMult}x hit that stuns it for ${CONFIG.enemies.quandale.dash.stunSeconds} s. Walls in his way stop the dash.`,
   grimace: () => `${CONFIG.enemies.grimace.name} comes next wave! He leaves purple goo as he walks: enemies in it get ${Math.round((CONFIG.enemies.grimace.goo.speedMult - 1) * 100)}% faster and stronger. Kill them before they leave the goo, and watch the big puddle where he falls.`,
   bombo: () => `${CONFIG.enemies.bombo.name} comes next wave! This flyer breathes fire on a building, and the flames also hurt the buildings right next to it. Only defenses that hit air can stop it.`,
-  // v0.17 bosses: each one's first Boss Wave.
-  blimp: () => `A new boss leads the next Boss Wave: the ${CONFIG.enemies.blimp.name}! It flies straight at your Village Hall over everything, and only defenses that hit air can reach it. Shot down, it crashes and drops an army where it falls, so bring it down outside your walls.`,
-  glurbocat: () => `A new boss leads the next Boss Wave: the ${CONFIG.enemies.glurbocat.name}! From ${CONFIG.enemies.glurbocat.standoff} tiles away it throws ${CONFIG.enemies.glurbo.name}s over your walls, and each one lands and fights. Kill it early: the ones it still carries spill out where it breaks.`,
+  // v0.17 boss: its first Boss Wave.
+  tropy: () => `A new boss leads the next Boss Wave: ${CONFIG.enemies.tropy.name}, a flying cat lobster! It flies straight at your Village Hall over everything, and only defenses that hit air can reach it. Shot down, it crashes and drops an army where it falls, so bring it down outside your walls.`,
   hero: () => 'The Brisket King guards his altar, clubbing ground enemies nearby. In a wave, use Brisket Feast on the hotbar at the bottom (or press its number key) to heal, boost and slam. He naps after waves to heal.',
   queen: () => 'The Hatsune Queen guards her altar, shooting ground and flying enemies from range with her crossbow. In a wave, use Encore Cloak on the hotbar at the bottom (or press G): she vanishes, hits harder with piercing bolts and heals. She naps after waves to heal.',
   dj: () => 'DJ Babyface\'s hype is full! In a wave, use Drop the Beat on the hotbar at the bottom (or press its number key): every defense in its range fires much faster for a few seconds. Defeating enemies fills it again.',
@@ -45,7 +44,7 @@ export const TIPS = {
 export const TIP_KEYS = Object.keys(TIPS);
 // Enemies with a "comes next wave" tip, the first time a wave brings them.
 const NEW_ENEMY_TIPS = ['toilet', 'pork', 'skeleton', 'vaca', 'yahu', 'bicus', 'frigo', 'bombo', 'lirili', 'patapim', 'quandale', 'grimace',
-  'blimp', 'glurbocat']; // (v0.17 bosses)
+  'tropy']; // (v0.17 boss)
 // (Tip keys that differ from the enemy's: Brr Brr Patapim's ability changed in v0.7, so his tip is a new one.)
 const ENEMY_TIP_KEY = { patapim: 'patapimJungle' };
 

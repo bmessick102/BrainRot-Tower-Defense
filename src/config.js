@@ -18,7 +18,7 @@ const masteryPrices = {
   labLevel: [3, 4, 5, 5, 5]
 };
 
-// v0.17: Da Baby Car's burst when it's destroyed, shared by the Brainrot Blimp's army (one rule, so they never drift
+// v0.17: Da Baby Car's burst when it's destroyed, shared by Tropy's army (one rule, so they never drift
 // apart): `base` troops at wave `fromWave`, +1 every `perWaves` waves; past `maxCount` the burst keeps maxCount troops,
 // each packed to stand for the rest (enemies.js babyCarBurstSize / babyCarBurstPack).
 const BOSS_DEATH_SPAWN = { base: 6, perWaves: 5, fromWave: 10, maxCount: 24 };
@@ -31,7 +31,7 @@ export const CONFIG = {
   overdrive: { bonusCap: 0.5, decay: 0.97, growth: 1.1, bitcoin: 50000, shakes: 1500, bitcoinCap: 900000, shakesCap: 25000 },
 
   rules: {
-    finale: { wave: 150, escortMultiplier: 3, singleBossEscortMultiplier: 4, bosses: { babycar: 2, blimp: 2, glurbocat: 2 } },
+    finale: { wave: 150, escortMultiplier: 3, singleBossEscortMultiplier: 4, bosses: { babycar: 2, tropy: 2 } },
     endless: { hpGrowth: 1.03, checkpointEvery: 10, repeatPay: 0.25 },
     // Everything destroyed in a night is rebuilt for free when the wave is beaten. During a wave a destroyed
     // building (not a wall) can be rebuilt early for this share of its current level's cost.
@@ -1830,17 +1830,18 @@ export const CONFIG = {
       attackRange: 0.5,
       bounty: 20
     },
-    // ---------- v0.17 bosses (docs/design/v0.17.0-design-bosses.md; logic in src/logic/bosses.js, schedule in
+    // ---------- v0.17 boss (docs/design/v0.17.0-design-bosses.md; logic in src/logic/bosses.js, schedule in
     // src/logic/bossSchedule.js). Like Da Baby Car: `boss: true` (added on top of the wave's capacity, never packed,
     // half effect from slows, never frozen / pinned / pulled / dragged, never stop for heroes), health x the wave's health
-    // multiplier, hits not scaled by the wave. Each debuts leading the Boss Wave at its fromWave (no baseCount: they
-    // never fill capacity). ----------
+    // multiplier, hits not scaled by the wave. It debuts leading the Boss Wave at its fromWave (no baseCount: it
+    // never fills capacity). ----------
+    // Tropy, a flying cat lobster (built as the Brainrot Blimp, same rules; art enemy_tropy / _attack / _death).
     // Flies in a straight line from its entrance to the Village Hall over everything (only air-capable defenses hit it)
     // and bombs the hall (damage every attackInterval s, dropped like a Bomber's bomb). A dashed route line shows its
     // path for routeSeconds as it appears. Destroyed, it crashes: crash.damage to every building and wall within
     // crash.radius tiles, then drops an army where it fell (deathSpawn, Da Baby Car's rule; water -> nearest grass).
-    blimp: {
-      name: "Brainrot Blimp",
+    tropy: {
+      name: "Tropy",
       role: "Sky Boss",
       space: 35,
       radius: 0.6,
@@ -1858,31 +1859,6 @@ export const CONFIG = {
       attackInterval: 2.5,
       attackRange: 0,
       bounty: 200
-    },
-    // Walks the normal path and stops `standoff` tiles from the nearest non-wall building's center.
-    // Glurbo Toss: every toss.every s it lobs a toss.kind over walls onto that building (toss.flightTime s in the air):
-    // toss.damage to it and toss.splashShare of that to every other building and wall within toss.splashRadius tiles;
-    // then the Glurbo stands up there, dazed toss.dazeSeconds, at toss.hpShare of its health, paying toss.lootMult of its
-    // bounty. It carries ammo.base Glurbos (+1 every ammo.perWaves waves past fromWave, up to ammo.max); out of ammo it
-    // rolls in and rams (damage / attackInterval, melee). Destroyed, the Glurbos still loaded tumble out where it dies.
-    glurbocat: {
-      name: "Crocadillo Catapult",
-      role: "Glurbo Lobber",
-      space: 40,
-      radius: 0.6,
-      type: "ground",
-      boss: true,
-      standoff: 7.5,
-      standoffMargin: 0.2,
-      toss: { kind: "glurbo", every: 7, warnSeconds: 0.6, damage: 400, splashRadius: 1, splashShare: 0.5, flightTime: 1.6, dazeSeconds: 1.5, hpShare: 0.6, lootMult: 0.5 },
-      ammo: { base: 4, perWaves: 15, max: 8 },
-      fromWave: 100,
-      hp: 6500,
-      speed: 0.4,
-      damage: 60,
-      attackInterval: 2,
-      attackRange: 0.6,
-      bounty: 225
     }
   },
   // Themed waves (v0.7, src/logic/waves.js; replaced v0.6's special wave every 3rd wave). From wave `fromWave` every
@@ -1899,7 +1875,7 @@ export const CONFIG = {
   // Boss Wave (the boss.headliners toughest kinds the wave has, Da Baby Car(s) once the waves have them, and
   // boss.bonusBounty x the bounty on top). Da Baby Cars also keep their own schedule (rules.babyCar) on headliner
   // and debut waves; pure themes never have them. v0.17 (src/logic/bossSchedule.js): a theme's `boss` is the boss it
-  // brings once met: Air Raid one Blimp on the boss schedule (a pure theme, no bosses before).
+  // brings once met: Air Raid one Tropy on the boss schedule (a pure theme, no bosses before).
   waveThemes: {
     fromWave: 2,
     bonusBounty: 0.5,
@@ -1919,7 +1895,7 @@ export const CONFIG = {
       swarm: { name: 'Swarm', hint: 'Hordes of weak enemies', pure: true, mix: { grunt: 0.6, thief: 0.4 }, needs: ['thief'], strength: 0.8 },
       sneak: { name: 'Sneak Attack', hint: 'Sharks and thieves leap your walls', mix: { shark: 0.6, thief: 0.4 }, needs: ['shark'], share: 0.55 },
       ironLegion: { name: 'Iron Legion', hint: 'Armored legionaries and Tanks: heavy hitters break armor', mix: { bicus: 0.6, tank: 0.25, bobrini: 0.15 }, needs: ['bicus'], share: 0.55 },
-      air: { name: 'Air Raid', hint: 'Flyers only: build anti-air', pure: true, boss: 'blimp', mix: { bomber: 0.45, fruli: 0.08, balloon: 0.24, vaca: 0.1, bombo: 0.13 }, needs: ['bomber'], strength: 0.7 },
+      air: { name: 'Air Raid', hint: 'Flyers only: build anti-air', pure: true, boss: 'tropy', mix: { bomber: 0.45, fruli: 0.08, balloon: 0.24, vaca: 0.1, bombo: 0.13 }, needs: ['bomber'], strength: 0.7 },
       boneMarch: { name: 'Bone March', hint: 'Rahhh Skeletons raise the dead beside armored legionaries', mix: { skeleton: 0.5, bicus: 0.3, bobrini: 0.2 }, needs: ['skeleton'], share: 0.55 },
       heist: { name: 'Heist', hint: 'A gang of Mr. Leasts after your Bitcoin', pure: true, mix: { thief: 0.85, grunt: 0.15 }, needs: ['thief'], strength: 0.6 },
       frozenFront: { name: 'Frozen Front', hint: 'Frigo Camillo slows your defenses as Tanks push in', mix: { frigo: 0.4, tank: 0.4, bicus: 0.2 }, needs: ['frigo'], share: 0.55 },

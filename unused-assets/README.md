@@ -17,6 +17,8 @@ run `npm run prepare-art` (an `art-source/` file also needs a matching rule in t
 | `art-source/ui/ui_research_point_burger_v1.png` | Its full-size original. |
 | `public/assets/images/enemies/enemy_drill*.webp`, `enemy_tronco*.webp`, `public/assets/images/projectiles/proj_tronco_log.webp` | The Skibidi Drill (walking, death, planted, planted death) and Tung Tung Tronco (walking, death, its log), built as v0.17 bosses and cut by Brady before release. Their logic is in git history (commit `c0fa36d`). |
 | `art-source/enemies/enemy_drill*.png`, `enemy_tronco*.png`, `art-source/projectiles/proj_tronco_log.png` | Their full-size originals (re-adding them needs their `TARGETS` rules back in `prepare-art.mjs`). |
+| `public/assets/images/enemies/enemy_glurbocat.webp`, `enemy_glurbocat_death.webp` (with `art-source/enemies/` originals) | The Crocadillo Catapult (the Glurbo-throwing v0.17 boss), cut by Brady before release. Its logic is in git history (`src/logic/bosses.js` before the Tropy commit). |
+| `public/assets/images/enemies/enemy_blimp.webp`, `enemy_blimp_death.webp` (with `art-source/enemies/` originals) | The Brainrot Blimp's pictures. Before release Brady turned the Blimp into **Tropy** (same rules, new pictures `enemy_tropy*`). |
 
 Older versions of the title picture (`ui_title_background_v1`-`v5`) are in `docs/archive/`.
 
@@ -260,6 +262,8 @@ file names' "Traco" is the Tung Tung Tronco and "Brainrot Drill" the Skibidi Dri
 | `Brainrot Drill Revealed Image.png`, `Brainrot Drill Revealed Destroyed.png` | `art-source/enemies/enemy_drill.png` (drilling, seen when revealed), `enemy_drill_death.png` (faces right) |
 | `Skibidi Drill Unearthed.png`, `Brainrot Drill Unearthed Destroyed.png` | `art-source/enemies/enemy_drill_planted.png` (the planted spawner), `enemy_drill_planted_death.png` (face right) |
 | `Da Baby Car Defeated Pose.png` | `art-source/enemies/enemy_babycar_death.png` (Da Baby Car's death picture; faces left) |
+| `Trippi Troppi Idle pose.png`, `Trippi Troppi Attack pose.png`, `Trippi Troppi Death Pose.png` | `art-source/enemies/enemy_tropy.png`, `enemy_tropy_attack.png`, `enemy_tropy_death.png` (Tropy, which replaced the Blimp; face right; installed 2026-12-09) |
+| `ui_overdrive.png` | `art-source/ui/ui_overdrive.png` (the Overdrive icon, replacing the stand-in) |
 
 v0.16 drops (Fixes and Features List 7, installed 2026-12-04; kept here as the originals):
 

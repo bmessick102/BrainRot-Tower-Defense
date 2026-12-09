@@ -1008,9 +1008,8 @@ export class HowToPlayScene extends Phaser.Scene {
     if (cfg.drops) tags.push(['Drops troops', 0xd0583c]);
     if (cfg.boss) tags.push(['Raid boss', 0xb03a2e]);
     if (cfg.ramsToHall) tags.push(['Rams through walls', 0xc98a12], ['Bursts into troops', 0xd0583c]);
-    // v0.17 bosses.
+    // v0.17 boss (Tropy).
     if (cfg.fliesToHall) tags.push(['Flies straight to your hall', 0xc98a12], [`Crash: ${cfg.crash.damage} in ${cfg.crash.radius} tiles`, 0xb03a2e], ['Drops an army', 0xd0583c]);
-    if (cfg.toss) tags.push([`Stops ${cfg.standoff} tiles away`, 0x5b7a99], [`Throws a Glurbo every ${cfg.toss.every} s`, 0xc98a12]);
     if (cfg.burrows) tags.push(['Tunnels underground', 0x8f673d], ['F.L.O.C.K sees it', 0x6c7a89]);
     // v0.6 abilities.
     if (cfg.call) tags.push([`Silences F.L.O.C.K Towers (${cfg.call.seconds} s)`, 0xd0583c]);
@@ -1036,12 +1035,8 @@ export class HowToPlayScene extends Phaser.Scene {
     y = this.description(ENEMY_DESCRIPTIONS[kind], y + 4);
     // A carrier links to the troop it brings, and that troop links back: a small picture card that opens its page.
     const subKind = cfg.summon?.kind || cfg.spawn?.kind || cfg.drops;
-    // v0.17 bosses: the troops the Crocadillo Catapult throws.
-    const bossKind = cfg.toss?.kind;
     if (subKind && CONFIG.enemies[subKind]) {
       this.linkCard(subKind, `${cfg.drops ? 'Drops' : 'Summons'}: ${CONFIG.enemies[subKind].name}`, y + 8);
-    } else if (bossKind && CONFIG.enemies[bossKind]) {
-      this.linkCard(bossKind, `Throws: ${CONFIG.enemies[bossKind].name}`, y + 8);
     } else if (cfg.droppedBy && CONFIG.enemies[cfg.droppedBy]) {
       this.linkCard(cfg.droppedBy, `Brought by: ${CONFIG.enemies[cfg.droppedBy].name}`, y + 8);
     }

@@ -5,7 +5,7 @@ The version shows in the bottom-left corner of every screen (`package.json` `ver
 ## 0.17.0
 
 The late game (Fixes and Features 8): the Final Siege at wave 150, Endless with checkpoints, village-wide Overdrive,
-Siege trophies and Overdrive Power online, and two new bosses (Brainrot Blimp, Crocadillo Catapult). Also a minimum
+Siege trophies and Overdrive Power online, and a new boss (Tropy, a flying cat lobster). Also a minimum
 spawn rate for waves from few entrances. **Save version 12** (`migrateV11`, runs on load: adds `finaleBeaten: false`,
 `endless: { start: 0, checkpoint: 0, best: 0 }`, `overdrive: {}`; all progress kept). **Database:** run
 `supabase/migration-2026-12-09-late-game.sql` (also in `supabase/schema.sql`); the game works before it runs (no
@@ -14,15 +14,15 @@ trophy or Power column until then).
 ### New Features
 
 - **The Final Siege** (`src/logic/finale.js`, `CONFIG.rules.finale`): wave 150 (`finale.wave`) replaces
-  `bossesForWave` with `finale.bosses` (2 Da Baby Cars, 2 Brainrot Blimps, 2 Crocadillo Catapults, 210 Space; kinds
-  without `boss: true` are skipped) on a Boss Wave mix with `escortMultiplier` 3x the troop Space (capacity 19,356 at
-  wave 150: 6,382 x 3 + 210). The escort spawns at the ordinary 1x cadence (`spawnPack`: the gap is stretched by the
+  `bossesForWave` with `finale.bosses` (2 Da Baby Cars and 2 Tropys, 130 Space; kinds without
+  `boss: true` are skipped) on a Boss Wave mix with `escortMultiplier` 3x the troop Space (capacity 19,276 at wave
+  150: 6,382 x 3 + 130). The escort spawns at the ordinary 1x cadence (`spawnPack`: the gap is stretched by the
   1x pack, not the Siege's). Theme `finale` ("The Final Siege" banner and pill, Boss Wave bonus bounty), a
   `finalSiege` tip the wave before (`tips.js`), and a "Village Saved!" window on victory (`LateGameWindow.js`) that
   sets `state.finaleBeaten` and starts Endless. `finaleDue` is `!finaleBeaten && n >= 150`, so a v0.16 village already
   past 150 fights its Siege on its next wave. The Siege marks every boss met. Tuning: docs/design/v0.17.0-design-lategame.md
   ("Post-merge tuning"); with the final roster, active play on the maxed VH20 test village clears all three entrance
-  patterns (1/4/8 entrances: 4/4/6 buildings lost, Hall at full HP); hands-off clears 1 and 4 and falls on 8.
+  patterns (1/4/8 entrances: 1/5/4 buildings lost, Hall at full HP); hands-off clears 1 and falls on 4 and 8.
 - **Endless** (`src/logic/endless.js`, `CONFIG.rules.endless`): past the Siege wave the health ramp term is
   `(1 + hpPerWave x (start - 1)) x hpGrowth^(n - start)` (`hpGrowth` 1.03; x8.70 at 151, x11.36 at 160, x17.69 at 175,
   x37.04 at 200, against the old linear 8.50 / 8.95 / 9.70 / 10.95). Count growth, the crowd cap, packing and the boss
@@ -40,19 +40,14 @@ trophy or Power column until then).
   upgrade window and hero window with current / next bonus, both prices and a confirm window (`LateGameWindow.js`,
   `UpgradeWindow.js`, `HeroWindow.js`); combat, HP and merge previews read it (`towerDamageMult`, `maxHp`). Saved as
   `state.overdrive` (`{ type: level }`), copied to each building as `b.overdrive`.
-- **New boss: Brainrot Blimp** (`blimp`, debut wave 60, `src/logic/bosses.js stepBlimp`): air, 7,000 HP, speed 0.35,
-  Space 35, bounty 200. Flies straight from its entrance to the Village Hall over everything (`fliesToHall`), with a
-  dashed route line for `routeSeconds` (4 s) and `sfx_blimp_horn`; bombs the hall for 250 every 2.5 s (`proj_bomb`).
-  Crash on death: 500 to buildings and walls within 2 tiles (`crash`), then Da Baby Car's army (`BOSS_DEATH_SPAWN`,
-  shared config) at the nearest walkable tile (`groundSpot`). Only slowed by Grounding Burst, ignores Decoy Flare.
-  How to Play ability "Crash Landing". Art `enemy_blimp` / `_death`, flies at the balloon's height.
-- **New boss: Crocadillo Catapult** (`glurbocat`, debut wave 100; "Glurbo Catapult" in the first draft):
-  ground, 6,500 HP, speed 0.4, Space 40, bounty 225. Stops 7.5 tiles from the nearest non-wall building
-  (`standoff`) and every 7 s lobs a Glurbo Fruttodrillo over walls (`toss`: 400 to the target, 50% within 1 tile,
-  1.6 s flight, 0.6 s aim ring); the Glurbo lands dazed 1.5 s at 60% health and half bounty. Ammo 4, +1 every 15
-  waves past 100, up to 8 (`ammo`, a counter on it); out of ammo it walks in and rams (60 per 2 s). On death its
-  loaded Glurbos spill out dazed (`dropDazedGlurbos`). How to Play ability "Glurbo Toss". Sounds are stand-ins
-  (`SFX_STAND_IN` in assetKeys.js) until `sfx_blimp_horn`, `sfx_blimp_crash` and `sfx_glurbocat_throw` exist.
+- **New boss: Tropy** (`tropy`, debut wave 60, `src/logic/bosses.js stepTropy`), a flying cat lobster (built as the
+  Brainrot Blimp, renamed with new pictures before release, same rules): air, 7,000 HP, speed 0.35, Space 35, bounty
+  200. Flies straight from its entrance to the Village Hall over everything (`fliesToHall`), with a dashed route line for `routeSeconds` (4 s) and `sfx_tropy_arrive` (stand-in `sfx_bomber_flying`, `SFX_STAND_IN` in
+  assetKeys.js); bombs the hall for 250 every 2.5 s (`proj_bomb`), showing `enemy_tropy_attack` for each drop
+  (`tropyBomb`, `POSE_HEIGHT_BY_KIND.tropy`). Crash on death: 500 to buildings and walls within 2 tiles (`crash`), then Da Baby Car's army (`BOSS_DEATH_SPAWN`,
+  shared config) at the nearest walkable tile (`groundSpot`), with the Neegy Balloon's death sound (`tropyCrash`,
+  `SFX.balloonDied`). Only slowed by Grounding Burst, ignores Decoy Flare. How to Play ability "Crash Landing". Art
+  `enemy_tropy` / `_attack` / `_death` (face right; `DISPLAY_HEIGHT` 98), flies at the balloon's height.
 
 ### Changes
 
@@ -63,9 +58,9 @@ trophy or Power column until then).
   progress, checks claims in `check_base` and extends `get_village_leaderboard` / `get_player_profile`; older RPC
   shapes still work.
 - **Boss schedule** (`src/logic/bossSchedule.js`, `bossesForWave`): bosses are every `boss: true` kind; one new boss
-  debuts per Boss Wave from its `fromWave` (Blimp 60, Catapult 100) and is then met (`state.debuted`). The 2nd regular
+  debuts per Boss Wave from its `fromWave` (Tropy 60; the code takes any number) and is then met (`state.debuted`). The 2nd regular
   slot (from wave 34) rotates the met new bosses (`floor(n / 2) mod met`) instead of a 2nd Da Baby Car; Boss Waves add
-  one of each met new boss; Air Raid brings one Blimp once it's met. Bosses add their Space on top of capacity, lead
+  one of each met new boss; Air Raid brings one Tropy once it's met. Bosses add their Space on top of capacity, lead
   their entrance's queue (`QUEUE_ORDER`) and never stop to fight a hero.
 - **Minimum spawn rate** (`spawnTiming` in waves.js, `rules.spawnSpread.minRate` 3.6, `minRateFrom` 5): from wave 5 a
   wave sends at least 3.6 enemies a second in total over its planned entrances: 1 entrance 3 every 0.83 s (was 1 every
@@ -77,16 +72,17 @@ trophy or Power column until then).
 - **Da Baby Car's defeated picture** (`enemy_babycar_death`, `spawnCorpse`, `POSE_HEIGHT_BY_KIND.babycar.death` 1.25):
   left where it's destroyed, facing its spawn side; the troop burst is unchanged.
 - **How to Play's Bosses tab** keeps its pre-v0.17 rule (`BOSS_KINDS` plus Space 10+) and adds every `boss: true`
-  enemy: Da Baby Car, Lirili Larila, Brr Brr Patapim, Grimace Golem, Glurbo Fruttodrillo, Brainrot Blimp, Crocadillo
-  Catapult. The Skibidi Drill and Tung Tung Tronco from the bosses design were cut before release (code in `c0fa36d`,
-  art in `unused-assets/`).
+  enemy: Da Baby Car, Lirili Larila, Brr Brr Patapim, Grimace Golem, Glurbo Fruttodrillo, Tropy. The Crocadillo
+  Catapult (`glurbocat`, which threw Glurbos over walls), the Skibidi Drill and Tung Tung Tronco from the bosses design
+  were cut before release (Catapult code in this branch's history before the cut, the other two in `c0fa36d`; art in
+  `unused-assets/`).
 - **What's New tabs** (`PatchNotesWindow.drawTabs`): with 12 tabs the Latest tab keeps `LATEST_TAB_W` (130 px) so
   "v0.17 · Latest" stays readable; the older tabs share the rest, with 6 px gaps once there are more than 10.
 
 ### Balance
 
-- Boss Waves from wave 60 carry one Blimp (35 Space), from 100 also one Catapult (40), on top of 3 Da Baby Cars: boss
-  Space on top 90 at wave 50, 125 at 60-90, 165 from 100. Regular boss waves from 62 have Da Baby Car + a new boss.
+- Boss Waves from wave 60 carry one Tropy (35 Space) on top of 3 Da Baby Cars: boss Space on top 90 at wave 50, 125
+  from 60. Regular boss waves from 62 have Da Baby Car + Tropy.
 
 ### Bug Fixes
 

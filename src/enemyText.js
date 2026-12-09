@@ -32,9 +32,8 @@ export const ENEMY_DESCRIPTIONS = {
   fruli: 'A small flyer that comes in packs of four to six and bites the nearest building. Weak alone; defenses that hit many flyers at once wipe out a pack.',
   glurbo: 'A huge, slow crocodile that hits anything in front of it, walls included, for massive damage. Stall it with walls and burn it down from range.',
   bobrini: 'A capybara in a coconut. Each time it attacks it splashes coconut water that heals every enemy around it, itself too. Take it out first.',
-  // v0.17 bosses
-  blimp: 'A raid boss in the sky. It flies straight at your Village Hall over everything and bombs it. Shot down, it crashes and drops an army where it falls, so bring it down outside your walls.',
-  glurbocat: 'A crocodile-flinging catapult that throws Glurbo Fruttodrillos over your walls. Each one lands dazed, then fights. Kill it early: the Glurbos it still carries spill out where it breaks.'
+  // v0.17 boss
+  tropy: 'A flying cat lobster and a raid boss. It flies straight at your Village Hall over everything and bombs it. Shot down, it crashes and drops an army where it falls, so bring it down outside your walls.'
 };
 
 // The Enemies tab's categories (v0.6: too many enemies for one row of chips; v0.7 added Summoned). Every enemy is in exactly one; the
@@ -42,7 +41,7 @@ export const ENEMY_DESCRIPTIONS = {
 export const ENEMY_CATEGORIES = [
   { key: 'ground', label: 'Ground', kinds: ['grunt', 'slinger', 'shark', 'thief', 'ballerina', 'bicus', 'frigo', 'quandale'] },
   { key: 'air', label: 'Air', kinds: ['bomber', 'fruli', 'balloon', 'vaca', 'bombo'] },
-  { key: 'tanks', label: 'Tanks & Bosses', kinds: ['tank', 'lirili', 'patapim', 'grimace', 'glurbo', 'babycar', 'blimp', 'glurbocat'] },
+  { key: 'tanks', label: 'Tanks & Bosses', kinds: ['tank', 'lirili', 'patapim', 'grimace', 'glurbo', 'babycar', 'tropy'] },
   { key: 'special', label: 'Special', kinds: ['breaker', 'toilet', 'pork', 'skeleton', 'bobrini', 'yahu'] },
   // v0.7: the troops other enemies bring with them (never in a wave's queue).
   { key: 'summoned', label: 'Summoned', kinds: ['neegy', 'bones', 'chimp'] }
@@ -76,9 +75,8 @@ export const ENEMY_ABILITIES = {
   // v0.16
   ballerina: { name: 'Pirouette', text: (c) => `Every ${c.pirouette.every} s she spins for ${c.pirouette.seconds} s: single-target shots miss her; splash still hits.` },
   bobrini: { name: 'Coconut Water', text: (c) => `Each attack heals all enemies within ${c.heal.radius} tiles, itself too, ${Math.round(c.heal.pct * 100)}% of max health.` },
-  // v0.17 bosses
-  blimp: { name: 'Crash Landing', text: (c) => `Shot down, it crashes for ${c.crash.damage} within ${c.crash.radius} tiles and drops ${c.deathSpawn.base}+ troops.` },
-  glurbocat: { name: 'Glurbo Toss', text: (c) => `Every ${c.toss.every} s it throws a ${E(c.toss.kind).name} over your walls for ${c.toss.damage} damage.` }
+  // v0.17 boss
+  tropy: { name: 'Crash Landing', text: (c) => `Shot down, it crashes for ${c.crash.damage} within ${c.crash.radius} tiles and drops ${c.deathSpawn.base}+ troops.` }
 };
 
 // ---------- Debut wave and category (v0.16, for How to Play) ----------

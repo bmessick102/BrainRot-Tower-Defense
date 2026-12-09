@@ -638,9 +638,7 @@ export function damageEnemy(state, e, amount, source = null, { single = false } 
     e.hp = 0;
     e.alive = false;
     queueShatter(state, e); // KSI Frost Fortress: chilled by it -> bursts into ice shards (shatter.js)
-    // Restless nights pay more; a packed enemy pays for all it stands for. v0.17: e.lootMult (the Crocadillo Catapult's
-    // thrown Glurbos 0.5) so a boss's troops can't be farmed.
-    const loot = nightLootMult(state) * (e.pack || 1) * (e.lootMult ?? 1);
+    const loot = nightLootMult(state) * (e.pack || 1); // restless nights pay more; a packed enemy pays for all it stands for
     const goldPerk = economyBountyMult(state, e); // Central Bank (Storage), Bounty Vault (Mine near it)
     addHype(state, e.pack || 1); // DJ Babyface's meter
     // v0.17 late game: track discounted income so themes and stars use the actual payout.
@@ -838,7 +836,7 @@ function hitEffects(state, p, e, dir, area = false) {
     }
   }
   if (fx.disarm) e.disarmT = Math.max(e.disarmT || 0, fx.disarm);                         // Firework Showstopper
-  if (fx.groundFlyers && CONFIG.enemies[e.kind].type === 'air' && CONFIG.enemies[e.kind].boss) applySlow(e, CONFIG.rules.bossSlow ?? 0.5, fx.groundFlyers); // v0.17: the Blimp is only slowed
+  if (fx.groundFlyers && CONFIG.enemies[e.kind].type === 'air' && CONFIG.enemies[e.kind].boss) applySlow(e, CONFIG.rules.bossSlow ?? 0.5, fx.groundFlyers); // v0.17: Tropy is only slowed
   else if (fx.groundFlyers && CONFIG.enemies[e.kind].type === 'air') {                   // Firework Grounding Burst
     if (!(e.grounded > 0)) emit(state, 'grounded', { id: e.id, x: e.x, y: e.y });
     e.grounded = Math.max(e.grounded || 0, fx.groundFlyers);

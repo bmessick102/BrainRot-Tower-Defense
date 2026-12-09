@@ -18,23 +18,22 @@ docs/design/v0.17.0-design-lategame.md (Siege, Endless, Overdrive, with the simu
 for every simulated number below is `scripts/sim-maxed-base.mjs`'s maxed VH20 base (93 buildings, 46 merged, no
 Overdrive), seeds 7 / 14 / 4 = 1 / 4 / 8 entrances.
 
-### Enemies: two new bosses (`boss: true`)
+### Enemies: a new boss (`boss: true`)
 
 Brief's starting values, all kept. Boss hits don't grow with the wave (like Da Baby Car); their health does.
 
 | Boss | HP | Speed | Space | Bounty | Debut | Ability |
 | --- | --- | --- | --- | --- | --- | --- |
-| Brainrot Blimp (`blimp`, air) | 7,000 (71,890 at wave 60) | 0.35 | 35 | 200 | wave 60 | Bombs the hall 250 / 2.5 s; crash 500 within 2 tiles, then Da Baby Car's army (6, +1 per 5 waves past 10, up to 24) |
-| Crocadillo Catapult (`glurbocat`, ground) | 6,500 (109,850 at wave 100) | 0.4 | 40 | 225 | wave 100 | From 7.5 tiles, a Glurbo every 7 s: 400, 50% within 1 tile; lands dazed 1.5 s at 60% HP, half bounty; ammo 4 (+1 / 15 waves, max 8); rams 60 / 2 s when empty |
+| Tropy (`tropy`, air; built as the Brainrot Blimp) | 7,000 (71,890 at wave 60) | 0.35 | 35 | 200 | wave 60 | Bombs the hall 250 / 2.5 s; crash 500 within 2 tiles, then Da Baby Car's army (6, +1 per 5 waves past 10, up to 24) |
 
 ### Waves
 
 | What | Old | New | Reason |
 | --- | --- | --- | --- |
-| 2nd regular boss slot (from wave 34) | Da Baby Car | the met new bosses in turn (`floor(n / 2) mod met`); Da Baby Car until the Blimp is met | New bosses replace a Da Baby Car, so meeting one adds no boss pressure. |
-| Boss Wave bosses | 3 Da Baby Cars (90 Space on top) | + 1 of each met new boss: 125 Space at waves 60-90, 165 from 100 | Brief: one of each unlocked boss. |
-| Air Raid boss | none | 1 Blimp once met | Brief. |
-| Wave 150 | a Boss Wave (3 Da Baby Cars in v0.16) | The Final Siege: 2 Da Baby Cars, 2 Blimps, 2 Catapults, escort Space x3 (capacity 19,356), spawned at the 1x cadence | The lowest escort where play decides the result: active play cleared 1/4/8 entrances (4/4/6 buildings lost), hands-off cleared 1 and 4 (1 and 21 lost) and fell on 8. At 4x every played village cleared and every unplayed one fell (the harder option). |
+| 2nd regular boss slot (from wave 34) | Da Baby Car | the met new bosses in turn (`floor(n / 2) mod met`); Da Baby Car until Tropy is met (then always Tropy, the only new boss) | New bosses replace a Da Baby Car, so meeting one adds no boss pressure. |
+| Boss Wave bosses | 3 Da Baby Cars (90 Space on top) | + 1 of each met new boss (Tropy): 125 Space from wave 60 | Brief: one of each unlocked boss. |
+| Air Raid boss | none | 1 Tropy once met | Brief. |
+| Wave 150 | a Boss Wave (3 Da Baby Cars in v0.16) | The Final Siege: 2 Da Baby Cars, 2 Tropys, escort Space x3 (capacity 19,276), spawned at the 1x cadence | Play decides the result: active play cleared 1/4/8 entrances (1/5/4 buildings lost), hands-off cleared 1 (0 lost) and fell on 4 and 8. At 4x active play still cleared all three (2/3/12 lost) and hands-off fell on all three (the harder option). |
 | Health past the Siege | linear +0.05 a wave (x8.50 at 151, x9.70 at 175, x10.95 at 200) | x8.45 (wave 150's) x 1.03 a wave (x8.70, x17.69, x37.04) | Endless needs real escalation; counts, packing and bosses unchanged. Waves 151, 160 and 175 cleared with 0 buildings lost (active). |
 | Endless retry | the wave just lost | the last checkpoint: the Siege clear, then every 10 clears | Brief: a loss ends the run, the furthest wave stays the score. |
 | Replayed wave pay | full | 25% of wave Bitcoin and Shakes | No farming; new waves and mine/collector income at full. |
@@ -57,12 +56,12 @@ an unresearched VH20's 1,095,500 Bitcoin and 27,550 Shakes. 15 tracks (12 defens
 
 ### Deviations
 
-- **Skibidi Drill and Tung Tung Tronco cut** (Brady, after the build): only the Blimp and the Catapult ship, so the
-  Siege has 6 bosses (210 Space), not 10. Underground waves have no theme boss.
+- **Skibidi Drill, Tung Tung Tronco and Crocadillo Catapult cut** (Brady, after the build): only the Blimp ships,
+  renamed **Tropy** (a flying cat lobster, new pictures, same numbers), so the Siege has 4 bosses (130 Space), not 10.
+  Underground waves have no theme boss.
 - **Bosses tab:** the brief moved the old giants to Ground; Brady kept the pre-v0.17 tab (Space 10+) plus every boss.
-- **Blimp army:** the brief said "8, +1 every 5 waves"; Da Baby Car's real rule is 6, +1 every 5 waves past wave 10.
-  The Blimp shares that config.
-- **Glurbo Catapult** renamed the Crocadillo Catapult (key `glurbocat` unchanged).
+- **Tropy's army:** the brief said "8, +1 every 5 waves"; Da Baby Car's real rule is 6, +1 every 5 waves past wave 10.
+  Tropy shares that config.
 - **Siege escort:** the starting design had 4x with two Da Baby Cars only (`singleBossEscortMultiplier`, still used if
   Da Baby Car is the only boss installed); with the final roster it is 3x.
 

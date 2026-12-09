@@ -24,15 +24,13 @@ export const PATCH_NOTES = {
   sections: [
     { type: 'feature', entries: [
       { version: '0.17.0', icon: { texture: 'ui_final_siege_trophy' }, title: 'The Final Siege at wave 150',
-        text: 'Wave 150 brings two Da Baby Cars, two Brainrot Blimps and two Crocadillo Catapults with three times the usual army, with a warning the wave before. Save your Village Hall to earn the Final Siege trophy and unlock Endless and Overdrive.' },
+        text: 'Wave 150 brings two Da Baby Cars and two Tropys with three times the usual army, with a warning the wave before. Save your Village Hall to earn the Final Siege trophy and unlock Endless and Overdrive.' },
       { version: '0.17.0', icon: { building: 'townHall', level: 20 }, title: 'Endless: how far can your village go?',
         text: 'After the Siege, enemy health grows 3% every wave. Every 10 waves cleared is a checkpoint: lose at wave 187 and your village goes back to how it was at 180, to fight 181 again. Replayed waves pay 25%; your best wave stays on the board.' },
       { version: '0.17.0', icon: { texture: 'ui_overdrive' }, title: 'Overdrive: power past the top level',
         text: 'After the Siege, spend Bitcoin and Shakes on Overdrive: more damage and health for every defense of a type at once (merged ones too), and for each Level 20 hero. Every level adds a little less, up to almost +50%.' },
-      { version: '0.17.0', icon: { enemy: 'blimp' }, title: 'New boss: Brainrot Blimp (from wave 60)',
-        text: 'It flies straight over everything to your Village Hall and bombs it; only defenses that hit air can reach it. Shot down, it crashes for 500 damage and drops an army where it falls, so bring it down outside your walls.' },
-      { version: '0.17.0', icon: { enemy: 'glurbocat' }, title: 'New boss: Crocadillo Catapult (from wave 100)',
-        text: 'It stops 7.5 tiles away and throws a Glurbo Fruttodrillo over your walls every 7 s for 400 damage. Each one lands dazed, then fights. It carries 4 or more: kill it early and the rest spill out outside your walls.' }
+      { version: '0.17.0', icon: { enemy: 'tropy' }, title: 'New boss: Tropy (from wave 60)',
+        text: 'A flying cat lobster. It flies straight over everything to your Village Hall and bombs it; only defenses that hit air can reach it. Shot down, it crashes for 500 damage and drops an army where it falls, so bring it down outside your walls.' }
     ] },
     { type: 'change', entries: [
       { version: '0.17.0', icon: { texture: 'ui_final_siege_trophy' }, title: 'Siege trophies and Overdrive Power online',
@@ -40,13 +38,13 @@ export const PATCH_NOTES = {
       { version: '0.17.0', icon: { texture: 'ui_spawn_marker' }, title: 'Waves from one to three sides come in faster',
         text: 'From wave 5, a wave that comes in from only one to three entrances no longer trickles in: it sends enemies faster, and from a single entrance three at a time. Waves from four or more entrances are unchanged.' },
       { version: '0.17.0', icon: { enemy: 'babycar' }, title: 'Bosses face the way they came in',
-        text: 'Da Baby Car and the new bosses now face your village from the side they came in, the whole way, instead of turning with every bend of the path.' },
+        text: 'Da Baby Car and Tropy now face your village from the side they came in, the whole way, instead of turning with every bend of the path.' },
       { version: '0.17.0', icon: { texture: 'enemy_babycar_death' }, title: 'Da Baby Car leaves a wreck',
         text: 'A destroyed Da Baby Car now leaves its wreck where it falls, like other enemies. Its troops still burst out.' }
     ] },
     { type: 'balance', entries: [
-      { version: '0.17.0', icon: { enemy: 'babycar' }, title: 'Boss waves bring the new bosses',
-        text: 'Boss Waves (every 10th) add one of each new boss you have met to their three Da Baby Cars. On other boss waves from wave 62, the second Da Baby Car is a new boss instead (taking turns once you have met both).' }
+      { version: '0.17.0', icon: { enemy: 'babycar' }, title: 'Boss waves bring Tropy',
+        text: 'Once you have met Tropy, Boss Waves (every 10th) add one to their three Da Baby Cars, and on other boss waves from wave 62 the second Da Baby Car is a Tropy instead.' }
     ] },
     { type: 'fix', entries: [
       { version: '0.17.0', icon: { building: 'house', level: 20 }, title: 'Waves that never ended',

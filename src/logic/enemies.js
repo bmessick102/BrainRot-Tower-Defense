@@ -51,7 +51,7 @@ export function hallWaveGrowth(from, to, which = 'count') {
 // Re-exported: they live in combat.js so a Wall Breaker can blow up from any death (being shot included).
 export { matchesTypes, enemyDamageVs, explode };
 
-export const ENEMY_KINDS = ['grunt', 'slinger', 'bomber', 'tank', 'shark', 'thief', 'breaker', 'balloon', 'neegy', 'babycar', 'blimp', 'glurbocat', 'toilet', 'pork', 'skeleton', 'bones', 'vaca', 'yahu', 'patapim', 'lirili', 'chimp', 'bicus', 'frigo', 'bombo', 'quandale', 'grimace', 'ballerina', 'fruli', 'glurbo', 'bobrini'];
+export const ENEMY_KINDS = ['grunt', 'slinger', 'bomber', 'tank', 'shark', 'thief', 'breaker', 'balloon', 'neegy', 'babycar', 'tropy', 'toilet', 'pork', 'skeleton', 'bones', 'vaca', 'yahu', 'patapim', 'lirili', 'chimp', 'bicus', 'frigo', 'bombo', 'quandale', 'grimace', 'ballerina', 'fruli', 'glurbo', 'bobrini'];
 // A Neegy dropped by a balloon floats down for this long (no moving or attacking) before it lands.
 export const LANDING_SECONDS = 0.7;
 
@@ -377,7 +377,7 @@ function stepEnemyBody(state, e, dt, nav) {
   if (e.landing > 0) { e.landing = Math.max(0, e.landing - dt); e.attacking = false; return; }
   // Caught in a Mousetrap: held in place, can't move or attack.
   if (e.held > 0) { e.held = Math.max(0, e.held - dt); e.attacking = false; return; }
-  // v0.17 bosses (bosses.js): the Brainrot Blimp and the Crocadillo Catapult.
+  // v0.17 boss (bosses.js): Tropy.
   if (cfg.boss && stepBoss(state, e, cfg, target, step, dt, rage, nav)) return;
   // The Da Baby Car: straight at the Village Hall, ramming through whatever's in the way.
   if (cfg.ramsToHall) { stepBabyCar(state, e, cfg, target, step, dt, rage); return; }
@@ -832,9 +832,9 @@ export function removeDeadEnemies(state) {
     const troops = dropTroopsAt(state, e, cfg.drops, cfg.deathDrop, e.x, e.y);
     emit(state, 'balloonDrop', { id: e.id, x: e.x, y: e.y, targetId: null, troops: troops.map((t) => t.id), onDeath: true });
   }
-  bossDeaths(state); // v0.17 bosses: the Blimp's crash, the Catapult's spilled Glurbos
+  bossDeaths(state); // v0.17 boss: Tropy's crash
   // A Da Baby Car destroyed by any means bursts into a mix of the wave's ground troops where it stopped (and so does a
-  // Brainrot Blimp, v0.17: on the nearest free grass, never in the lake).
+  // Tropy, v0.17: on the nearest free grass, never in the lake).
   for (const e of state.enemies) {
     const cfg = enemyConfig(e.kind);
     if (e.alive || !cfg.deathSpawn || e.deathDropped) continue;

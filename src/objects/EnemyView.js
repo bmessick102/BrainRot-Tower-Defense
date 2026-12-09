@@ -21,16 +21,15 @@ const DISPLAY_HEIGHT = {
   lirili: 82, chimp: 40, bicus: 56, frigo: 58, bombo: 60, // v0.7
   quandale: 54, grimace: 80, // v0.8
   ballerina: 50, fruli: 38, glurbo: 80, bobrini: 52, // v0.16 (Glurbo as tall as Grimace; Fruli a small swarm bird)
-  // v0.17 bosses: each about as big as Da Baby Car (106 x 78 px) or a little bigger, measured by visible area (the
-  // Catapult is tall for its width: the loaded Glurbo sits on top).
-  blimp: 98, glurbocat: 112
+  // v0.17 boss: Tropy, about as big as Da Baby Car (106 x 78 px) or a little bigger, measured by visible area.
+  tropy: 98
 };
 // A dropped Neegy starts this far up (px) and floats down over its landing time.
 const DROP_HEIGHT = 95;
 // Real flyer art floats this far above its shadow (the placeholder has the shadow built in).
 const FLY_HEIGHT = 24;
 // Some flyers float higher (the Neegy Balloon drifts well above the building it drops onto).
-const FLY_HEIGHT_BY_KIND = { balloon: 80, vaca: 46, bombo: 44, blimp: 80 }; // v0.17: the Brainrot Blimp floats as high as the balloon
+const FLY_HEIGHT_BY_KIND = { balloon: 80, vaca: 46, bombo: 44, tropy: 80 }; // v0.17: Tropy flies as high as the balloon
 // Pictures drawn facing left, by texture key (the rest face right or front). Each pose has its own
 // picture, so facing is per picture: enemies always face where they're going.
 const FACES_LEFT = new Set([
@@ -42,8 +41,8 @@ const FACES_LEFT = new Set([
   // v0.16: Fruli and Glurbo face left (Glurbo's death picture lies facing right); Ballerina's attack lunges left, her
   // other pictures face front; Bobrini faces right.
   'enemy_fruli', 'enemy_fruli_attack', 'enemy_fruli_death', 'enemy_glurbo', 'enemy_glurbo_attack', 'enemy_ballerina_attack',
-  // v0.17: Da Baby Car's defeated picture and the Crocadillo Catapult face left (the Blimp faces right).
-  'enemy_babycar_death', 'enemy_glurbocat', 'enemy_glurbocat_death'
+  // v0.17: Da Baby Car's defeated picture faces left (Tropy's three pictures face right).
+  'enemy_babycar_death'
 ]);
 // Extra poses: enemy_<kind>_attack / enemy_<kind>_death in art-source/enemies/, used when present. v0.6 abilities have
 // their own: enemy_pork_call (John Pork on the phone, while he calls) and enemy_skeleton_rage (Rahhh Skeleton's shield
@@ -55,11 +54,12 @@ const POSE_HEIGHT = { walk: 1, attack: 1, call: 1, rage: 1, death: 0.85 }; // sh
 // his death picture is drawn lower to stay about as long as he is tall.
 // Ballerina Cappuccina's spin picture is mostly coffee haze around a smaller figure: drawn larger so she matches her
 // idle picture (v0.16, measured against the cup and figure height).
-// v0.17: the bosses' death pictures are drawn as big as their living ones (same canvas scale; measured from the
-// originals), not lying lower; Da Baby Car's defeated picture is matched by width (its smoke puff makes it taller).
+// v0.17: Tropy's attack and defeated pictures keep its idle picture's scale (visible heights 1116 and 625 of 1231 px in
+// the originals), so it doesn't grow or shrink as it bombs or falls; Da Baby Car's defeated picture is matched by width
+// (its smoke puff makes it taller).
 const POSE_HEIGHT_BY_KIND = {
   thief: { death: 0.68 }, ballerina: { spin: 1.2 },
-  babycar: { death: 1.25 }, blimp: { death: 0.99 }, glurbocat: { death: 0.94 }
+  babycar: { death: 1.25 }, tropy: { attack: 0.91, death: 0.51 }
 };
 // Ballerina's Pirouette (e.spinT > 0): the picture flips this often (ms) and wobbles in scale; a light foam swirl.
 const SPIN_FLIP_MS = 70;
@@ -75,9 +75,8 @@ const HIDDEN_SHIMMER = 0.07;
 const ENRAGED_TINT = 0xff7a6a;
 const RESTLESS_TINT = 0xffc2b8; // night attackers (restless nights)
 const DASH_TRAIL_MS = 45;       // Quandale's dash leaves an afterimage this often
-// v0.17 bosses: a wider health bar; the Crocadillo Catapult's ammo count; the recoil squash after a throw.
+// v0.17 bosses: a wider health bar.
 const BOSS_BAR_WIDTH = 60;
-const RECOIL_SQUASH = 0.1;
 /** Blend two 0xRRGGBB colors (t 0..1). */
 function lerpColor(a, b, t) {
   const ch = (s) => Math.round(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t) << s;
@@ -151,13 +150,6 @@ export class EnemyView {
     this.eye = scene.add.image(0, 0, TEX.markEye).setDepth(5001).setVisible(false); // F.L.O.C.K mark
     // Skibidi Toilet: a moving dirt mound while it tunnels.
     this.mound = cfg.burrows ? scene.add.graphics().setVisible(false) : null;
-    // Crocadillo Catapult: how many Glurbos it still carries, under its health bar.
-    if (cfg.ammo) {
-      this.ammoIcon = scene.add.image(0, 0, enemyKey('glurbo')).setDepth(5000).setVisible(false);
-      this.ammoIcon.setScale(22 / this.ammoIcon.frame.height);
-      this.ammoText = scene.add.text(0, 0, '', { fontFamily: 'Arial Black, Arial', fontSize: '17px', color: '#ffffff', stroke: '#3a1d4f', strokeThickness: 5 })
-        .setOrigin(0, 0.5).setDepth(5000).setVisible(false);
-    }
     this.glow = scene.add.image(0, 0, TEX.light).setBlendMode('SCREEN').setTint(NIGHT_GLOW_COLOR).setVisible(false);
     this.phase = Math.random() * Math.PI * 2; // so swarms don't bob in sync
     this.flashUntil = 0;
@@ -186,8 +178,7 @@ export class EnemyView {
     const bob = this.air ? Math.sin(time * 0.004 + this.phase) * 2 : -Math.abs(Math.sin(time * 0.012 + this.phase)) * 2;
     this.hop += ((e.overWall ? HOP_HEIGHT : 0) - this.hop) * 0.3;
     // A dropped Neegy floating down; a summoned Skeleton climbing out of the ground instead (riseCrop below).
-    // (A Glurbo dazed after being thrown stands where it landed: e.dazed, no drop.)
-    const fall = e.landing > 0 && !e.rising && !e.dazed ? (e.landing / LANDING_SECONDS) * DROP_HEIGHT : 0;
+    const fall = e.landing > 0 && !e.rising ? (e.landing / LANDING_SECONDS) * DROP_HEIGHT : 0;
     const sink = this.sink = e.rising && !this.rose ? this.riseCrop(e) : 0;
     // Firework Grounding Burst: a flyer knocked down drops to the ground (and floats back up after).
     this.groundedLift = this.groundedLift ?? 0;
@@ -238,11 +229,6 @@ export class EnemyView {
       this.sprite.setScale((this.poseHeight('spin') / this.sprite.frame.height) * (1 + SPIN_WOBBLE * Math.sin(time * 0.03 + this.phase)));
     }
     this.drawSwirl(spinning, s, depth, time);
-    if (this.realArt && this.boss) {
-      // v0.17: a quick squash after each boss shot (scale only: it stays where it is).
-      const base = this.poseHeight(this.pose) / this.sprite.frame.height, k = Math.min(1, (e.recoilT || 0) / 0.3);
-      this.sprite.setScale(base * (1 + RECOIL_SQUASH * 0.6 * k), base * (1 - RECOIL_SQUASH * k));
-    }
     if (e.dashT > 0 && e.alive && !isLowQuality()) this.dashTrail(time);
     // Armored (Bri Bri Bicus Dicus): its bar shows from the start, with the armor bar and shield while it holds.
     const armor = e.maxArmor ? e.armor / e.maxArmor : null;
@@ -251,8 +237,6 @@ export class EnemyView {
     const marked = (e.markBonus || 0) > 0 && e.alive;
     this.eye.setVisible(marked);
     if (marked) this.eye.setPosition(s.x, s.y - this.lift - this.sprite.displayHeight - (e.hit ? 26 : 12) + Math.sin(time * 0.006 + this.phase) * 1.5);
-    this.drawAmmo(e, s, time);
-    this.drawDazed(e, s, depth, time);
     this.drawPin(e, s, depth);
     this.drawVuln(e, s, depth, time);
     this.drawKnock(e, s, depth);
@@ -356,7 +340,7 @@ export class EnemyView {
     const img = scene.add.image(this.sprite.x, this.sprite.y + this.hop - (this.sink || 0), key).setOrigin(0.5, 1).setDepth(this.sprite.depth);
     const scale = this.poseHeight('death') / img.frame.height;
     if (CONFIG.enemies[this.kind].fliesToHall) {
-      // The Brainrot Blimp's wreck falls out of the sky onto the ground where it crashed (v0.17).
+      // Tropy's defeated picture falls out of the sky onto the ground where it crashed (v0.17).
       img.setFlipX(FACES_LEFT.has(key) ? !this.movingLeft : this.movingLeft).setTint(scene.ambientTint ?? 0xffffff).setScale(scale);
       scene.tweens.chain({
         targets: img,
@@ -383,35 +367,6 @@ export class EnemyView {
   flash(time) {
     this.sprite.setTintFill(0xffffff);
     this.flashUntil = time + 80;
-  }
-
-  /** The Crocadillo Catapult's ammo: a small Glurbo and "x4" under its health bar (gone once it has none left). */
-  drawAmmo(e, s, time) {
-    if (!this.ammoText) return;
-    const on = e.alive && e.ammo > 0;
-    this.ammoIcon.setVisible(on);
-    this.ammoText.setVisible(on);
-    if (!on) return;
-    const y = s.y + 12; // (on the ground under it: the health bar and F.L.O.C.K eye are overhead)
-    this.ammoIcon.setPosition(s.x - 13, y).setFlipX(true);
-    this.ammoText.setText(`x${e.ammo}`).setPosition(s.x - 1, y + 1);
-  }
-
-  /**
-   * Dazed (v0.17): a Glurbo that was just thrown: little stars circling its head until it comes to.
-   */
-  drawDazed(e, s, depth, time) {
-    const on = e.alive && e.dazed && e.landing > 0;
-    if (!on || isLowQuality()) { if (this.dazeGfx) this.dazeGfx.setVisible(false); return; }
-    if (!this.dazeGfx) this.dazeGfx = this.scene.add.graphics();
-    const g = this.dazeGfx.setVisible(true).setDepth(depth + 0.3).clear();
-    const cy = s.y - this.lift - this.sprite.displayHeight * 0.92, rx = Math.max(12, this.sprite.displayWidth * 0.3);
-    for (let i = 0; i < 3; i++) {
-      const a = time * 0.008 + (i * Math.PI * 2) / 3;
-      const x = s.x + Math.cos(a) * rx, y = cy + Math.sin(a) * rx * 0.3, r = 4;
-      g.fillStyle(0xffe066, 1).fillTriangle(x, y - r, x - r * 0.9, y + r * 0.6, x + r * 0.9, y + r * 0.6)
-        .fillTriangle(x, y + r, x - r * 0.9, y - r * 0.6, x + r * 0.9, y - r * 0.6);
-    }
   }
 
   /**
@@ -467,8 +422,6 @@ export class EnemyView {
     if (this.knockGfx) this.knockGfx.destroy();
     if (this.pinGfx) this.pinGfx.destroy();
     if (this.swirl) this.swirl.destroy();
-    if (this.dazeGfx) this.dazeGfx.destroy();
-    if (this.ammoIcon) { this.ammoIcon.destroy(); this.ammoText.destroy(); }
     this.sprite.destroy();
     if (this.shadow) this.shadow.destroy();
     this.glow.destroy();

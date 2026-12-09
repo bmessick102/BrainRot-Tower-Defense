@@ -1,24 +1,19 @@
-// v0.17 bosses: what they show on the map besides their own pictures (EnemyView).
-//   - The Brainrot Blimp's route line: a dashed red line from where it appears straight to the Village Hall, for its
-//     first routeSeconds (fading out over the last second).
-//   - Aim warning: the Crocadillo Catapult's landing spot (a pulsing target ring), shown warnSeconds before each throw.
-//   - Shots in the air (state.bossShots): tumbling thrown Glurbos and the Blimp's falling bombs.
+// v0.17 boss: what Tropy shows on the map besides its own pictures (EnemyView).
+//   - Its route line: a dashed red line from where it appears straight to the Village Hall, for its first routeSeconds
+//     (fading out over the last second).
+//   - Its falling bombs (state.bossShots).
 // GameScene.syncViews calls sync() every frame.
 import { CONFIG } from '../config.js';
 import { gridToScreen, rangeEllipse } from '../logic/iso.js';
 import { footprintCenter } from '../logic/grid.js';
-import { enemyKey, PROJECTILE_KEYS } from '../assetKeys.js';
+import { PROJECTILE_KEYS } from '../assetKeys.js';
 
 const LINE_DEPTH = 2600;     // warnings and lobbed shots draw over buildings and enemies (as other ability effects)
 const ROUTE_COLOR = 0xff4a4a;
-const TOSS_AIM_COLOR = 0xc46bff;
 const DASH = 16, GAP = 10;   // px (world: about 13 / 8 on screen at the usual zoom)
-const GLURBO_HEIGHT = 52;    // a thrown Glurbo, px (smaller than one standing, 80: it's curled up)
-const TOSS_ARC = 190;        // px at the top of a throw
-const TOSS_SPIN = 0.012;     // radians per ms it tumbles
-const BOMB_WIDTH = 27;       // the Blimp's bomb: one and a half Bomber bombs
+const BOMB_WIDTH = 27;       // Tropy's bomb: one and a half Bomber bombs
 const BOMB_NOSE_DOWN = -Math.PI / 2; // the bomb picture's nose points left: turned to point down
-const BLIMP_BELLY = 80;      // px: bombs leave from the Blimp's float height (EnemyView FLY_HEIGHT_BY_KIND.blimp)
+const TROPY_BELLY = 80;      // px: bombs leave from Tropy's flying height (EnemyView FLY_HEIGHT_BY_KIND.tropy)
 
 /** A dashed line between two screen points. */
 function dashed(g, x0, y0, x1, y1, width, color, alpha) {
@@ -48,12 +43,11 @@ export class BossFx {
       const cfg = CONFIG.enemies[e.kind];
       if (!cfg.boss) continue;
       if (cfg.fliesToHall && e.routeT > 0 && hall) this.drawRoute(g, e, cfg, hall, time);
-      if (e.aim) this.drawAim(g, e, cfg, time);
     }
-    this.syncShots(gs, time);
+    this.syncShots(gs);
   }
 
-  /** The Blimp's route: from its shadow straight to the hall's center, a dashed line with a ring at the end. */
+  /** Tropy's route: from its shadow straight to the hall's center, a dashed line with a ring at the end. */
   drawRoute(g, e, cfg, hall, time) {
     const a = Math.min(1, e.routeT) * (0.8 + 0.2 * Math.sin(time * 0.012));
     const s = gridToScreen(e.x, e.y), c = footprintCenter(hall), t = gridToScreen(c.x, c.y);
@@ -64,28 +58,13 @@ export class BossFx {
     g.lineStyle(6, ROUTE_COLOR, a).strokeEllipse(t.x, t.y, rx * 2, ry * 2);
   }
 
-  /** A throw about to come: the Glurbo's landing ring, brightening as the throw nears. */
-  drawAim(g, e, cfg, time) {
-    const w = e.aim, shot = cfg.toss;
-    const k = 1 - Math.max(0, Math.min(1, (e.shotT || 0) / shot.warnSeconds)); // 0 when it appears, 1 at the shot
-    const pulse = 0.85 + 0.15 * Math.sin(time * 0.03);
-    const a = (0.6 + 0.4 * k) * pulse;
-    const p1 = gridToScreen(w.x1, w.y1);
-    const { rx, ry } = rangeEllipse(cfg.toss.splashRadius);
-    const grow = 1.3 - 0.3 * k;
-    g.fillStyle(TOSS_AIM_COLOR, a * 0.3).fillEllipse(p1.x, p1.y, rx * 2, ry * 2);
-    g.lineStyle(10, 0x000000, a * 0.3).strokeEllipse(p1.x, p1.y, rx * 2 * grow, ry * 2 * grow);
-    g.lineStyle(6, TOSS_AIM_COLOR, a).strokeEllipse(p1.x, p1.y, rx * 2 * grow, ry * 2 * grow);
-    g.lineStyle(4, 0xffffff, a * 0.8).strokeEllipse(p1.x, p1.y, rx * 0.8, ry * 0.8);
-  }
-
-  syncShots(gs, time) {
+  syncShots(gs) {
     const seen = new Set();
     for (const s of gs.bossShots || []) {
       seen.add(s.id);
       let v = this.shots.get(s.id);
       if (!v) { v = this.makeShot(s); this.shots.set(s.id, v); }
-      if (v) this.placeShot(gs, v, s, time);
+      if (v) this.placeShot(gs, v, s);
     }
     for (const [id, v] of this.shots) {
       if (seen.has(id)) continue;
@@ -96,29 +75,18 @@ export class BossFx {
 
   makeShot(s) {
     const scene = this.scene;
-    const key = s.kind === 'glurbo' ? enemyKey('glurbo') : PROJECTILE_KEYS.bomb;
+    const key = PROJECTILE_KEYS.bomb;
     if (!scene.textures.exists(key)) return null;
-    const img = scene.add.image(0, 0, key);
-    if (s.kind === 'glurbo') {
-      img.setScale(GLURBO_HEIGHT / img.frame.height);
-    } else {
-      img.setScale(BOMB_WIDTH / img.frame.width).setRotation(BOMB_NOSE_DOWN);
-    }
-    const shadow = scene.add.ellipse(0, 0, s.kind === 'glurbo' ? 34 : 16, 9, 0x000000, 0.3);
+    const img = scene.add.image(0, 0, key).setScale(BOMB_WIDTH / scene.textures.getFrame(key).width).setRotation(BOMB_NOSE_DOWN);
+    const shadow = scene.add.ellipse(0, 0, 16, 9, 0x000000, 0.3);
     return { img, shadow };
   }
 
-  placeShot(gs, v, s, time) {
+  placeShot(gs, v, s) {
     const p = gridToScreen(s.x, s.y);
     const tint = this.scene.ambientTint ?? 0xffffff;
     const k = Math.min(1, s.t / s.T);
-    if (s.kind === 'glurbo') {
-      const lift = TOSS_ARC * 4 * k * (1 - k);
-      v.img.setPosition(p.x, p.y - lift - GLURBO_HEIGHT * 0.4).setRotation(time * TOSS_SPIN).setDepth(LINE_DEPTH + 1).setTint(tint);
-      v.shadow.setPosition(p.x, p.y).setDepth(LINE_DEPTH - 1).setScale(0.6 + 0.4 * k);
-      return;
-    }
-    const lift = BLIMP_BELLY * (1 - k * k); // from the Blimp's belly (its float height) to the ground
+    const lift = TROPY_BELLY * (1 - k * k); // from Tropy's belly (its flying height) to the ground
     v.img.setPosition(p.x, p.y - lift).setDepth(LINE_DEPTH + 1).setTint(tint);
     v.shadow.setPosition(p.x, p.y).setDepth(LINE_DEPTH - 1);
   }

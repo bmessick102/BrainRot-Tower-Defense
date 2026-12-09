@@ -2482,36 +2482,25 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  /** v0.17 bosses (src/logic/bosses.js): their sounds and one-off effects (BossFx draws the lasting ones). */
+  /** v0.17 boss (src/logic/bosses.js): Tropy's sounds and one-off effects (BossFx draws the lasting ones). */
   subscribeBosses(on) {
     const at = (d) => gridToScreen(d.x, d.y);
     const sfx = (key, max = ENEMY_HIT_MAX) => playSfxCapped(this, withStandIn(key), max);
     on('bossArrived', (d) => {
-      if (d.kind === 'blimp') { sfx(SFX.blimpHorn, 1); this.cameras.main.shake(200, 0.002); }
+      if (d.kind === 'tropy') { sfx(SFX.tropyArrive, 1); this.cameras.main.shake(200, 0.002); }
     });
-    on('blimpBombHit', (d) => {
+    on('tropyBomb', (d) => { const view = this.views.enemies.get(d.id); if (view) view.attackPose(this.time.now); }); // its attack picture
+    on('tropyBombHit', (d) => {
       const s = at(d);
       fireballImpact(this, s.x, s.y, 0.9, TEX.light);
       playSfxCapped(this, SFX.bombExplode, 3);
     });
-    on('blimpCrash', (d) => {
+    on('tropyCrash', (d) => {
       const s = at(d);
       breakerExplosion(this, s.x, s.y, d.radius, TEX.light);
       floatText(this, s.x, s.y - 60, 'CRASH!', '#ff6a5a', 22);
       this.cameras.main.shake(380, 0.009);
-      sfx(SFX.blimpCrash, 2);
-    });
-    on('glurboThrown', () => sfx(SFX.glurbocatThrow, 2));
-    on('glurboLanded', (d) => {
-      const s = at(d);
-      splashRing(this, s.x, s.y, d.radius, 0xc46bff, { duration: 360, depth: 2610 });
-      this.cameras.main.shake(140, 0.004);
-      playSfxCapped(this, SFX.catapultImpact, 2);
-    });
-    on('glurboSpill', (d) => {
-      const s = at(d);
-      splashRing(this, s.x, s.y, 1, 0xc46bff, { duration: 420, depth: 2610 });
-      if (d.troops.length) floatText(this, s.x, s.y - 50, `+${d.troops.length} Glurbo${d.troops.length > 1 ? 's' : ''}!`, effectCss('goo'), 16);
+      playSfxCapped(this, SFX.balloonDied, 2); // (Brady: Tropy pops like a Neegy Balloon)
     });
   }
 

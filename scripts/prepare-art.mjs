@@ -87,8 +87,8 @@ const TARGETS = [
   { match: /^bld_/, width: 384, trim: true, needsAlpha: true },
   { match: /^hero_/, width: 192, trim: true, needsAlpha: true },          // the Brisket King's poses
   { match: /^enemy_babycar$/, width: 256, trim: true, needsAlpha: true }, // the Baby Car raid boss is drawn bigger
-  // v0.17 bosses (and Da Baby Car's defeated picture): drawn as big as Da Baby Car, so the same export width.
-  { match: /^enemy_(babycar_death|blimp|glurbocat)(_[a-z]+)*$/, width: 256, trim: true, needsAlpha: true },
+  // v0.17 boss Tropy (and Da Baby Car's defeated picture): drawn as big as Da Baby Car, so the same export width.
+  { match: /^enemy_(babycar_death|tropy)(_[a-z]+)*$/, width: 256, trim: true, needsAlpha: true },
   // The fish giant's walking picture is also the biggest figure on the title screen (TitleBackdropScene), so it's
   // exported at twice the usual width to stay sharp there; in game it's scaled to the same height as before.
   { match: /^enemy_tank$/, width: 320, trim: true, needsAlpha: true },
@@ -126,6 +126,7 @@ const TARGETS = [
   { match: /^ui_showcase_tile$/, width: 512, trim: true, needsAlpha: true },  // v0.15: the grass block under the picture in the upgrade / merge windows (shown 276 px wide)
   { match: /^ui_feast_ready$/, width: 192, trim: true, needsAlpha: true },    // the Brisket Feast HUD button / ready icon
   { match: /^ui_bell_ready$/, width: 192, trim: true, needsAlpha: true },     // v0.16: over the Village Bell while Ring the Bell is ready
+  { match: /^ui_(overdrive|final_siege_trophy)$/, width: 192, fit: 'box', trim: true, needsAlpha: true }, // v0.17: the Overdrive icon and the Final Siege trophy (Overdrive panels, Village Saved!, profile, board)
   { match: /^ui_encore_ready$/, width: 192, trim: true, needsAlpha: true },   // v0.8.2: the Hatsune Queen's Encore Cloak icon (a cloak)
   { match: /^ui_hero_crown$/, width: 128, trim: true, needsAlpha: true },     // the hero level crown beside his health bar
   { match: /^guide_portrait$/, width: 256, trim: true, needsAlpha: true },
