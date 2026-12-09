@@ -1,7 +1,7 @@
 // HUD overlay: gold, wave status, pause, shop, building info panel, banners, tutorial guide.
 // Runs in parallel with GameScene. Text only changes in response to GameState events.
 // v0.17 late game
-import { drawOverdrive, victoryWindow } from '../objects/LateGameWindow.js';
+import { drawOverdriveSummary, victoryWindow } from '../objects/LateGameWindow.js';
 import { overdriveOffer, overdriveMult } from '../logic/overdrive.js';
 import Phaser from 'phaser';
 import { CONFIG } from '../config.js';
@@ -1501,6 +1501,13 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     this.gs.emit('fuelStationOpened', {}); // Fuel Station guide
   }
 
+  /** The RV Lab's Overdrive tab (v0.17: Overdrive levels are bought there), with `type`'s card picked. */
+  openOverdrive(type) {
+    if (Modal.isOpen(this)) return;
+    openResearchWindow(this, this.gs, { startType: type, startTab: 'overdrive', onClose: () => this.refreshGuide() });
+    this.refreshGuide();
+  }
+
   /** The RV Lab's research window. */
   openResearch() {
     if (Modal.isOpen(this)) return;
@@ -2042,7 +2049,7 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
   drawInfoContent(b, y) {
     const box = this.infoContent;
     box.removeAll(true);
-    if (this.infoTab === 'overdrive') return drawOverdrive(this, box, this.gs, b, INFO_COL, y, INFO_COL_W, () => this.refreshInfo());
+    if (this.infoTab === 'overdrive') return drawOverdriveSummary(this, box, this.gs, b, INFO_COL, y, INFO_COL_W, () => this.openOverdrive(b.type));
     if (this.infoTab === 'hero' && HERO_TYPES.includes(b.type)) return this.drawHeroInfo(box, b, y);
     if (this.infoTab === 'info') {
       // A merged defense: its ability under the description.
@@ -2627,7 +2634,7 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
       const need = lab ? 0 : goldNeeded(gs);
       progress = need && isWaitingForGold(gs) ? `Collect Bitcoin from your mine: ${formatGold(gs.gold)} / ${formatGold(need)}` : '';
       next = !!step.showNext;
-      skip = lab ? !step.showNext : canSkipTutorial(gs); // the guide's last step just has Next
+      skip = lab ? true : canSkipTutorial(gs); // v0.17: every step can be skipped (Skip beside Next)
     }
     // v0.16.0: the bubble grows to fit the text (min 152, max 300 px), the buttons go under the text, and the font
     // only steps down if it still doesn't fit (src/logic/guideFit.js). Its bottom stays put; it grows upward.

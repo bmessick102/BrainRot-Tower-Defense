@@ -1,5 +1,7 @@
 // Pause menu: Resume, Save, Music and Effects volume sliders (0-100%, saved to ibtd.settings), Graphics quality,
 // Save and Quit (to the title screen; it saves first unless a wave is active: "Quit to Title" until v0.15.5).
+// v0.17: Skip all guides (GameState.skipAllGuides: the tutorial, every follow-up guide and the first-time tips), pressed
+// twice to confirm; greyed out once there are none left.
 // (Achievements moved to the in-game Profile, top left: src/objects/ProfileWindow.js.)
 import Phaser from 'phaser';
 import { saveSettings } from '../logic/save.js';
@@ -27,7 +29,7 @@ export class PauseScene extends Phaser.Scene {
     const { width, height } = VIEW;
     this.gs = this.registry.get('gameState');
     this.add.rectangle(0, 0, width, height, 0x000000, 0.55).setOrigin(0).setInteractive();
-    const pw = 440, ph = 540, px = width / 2 - pw / 2, py = height / 2 - ph / 2, header = 64;
+    const pw = 440, ph = 610, px = width / 2 - pw / 2, py = height / 2 - ph / 2, header = 64;
     const g = this.add.graphics();
     drawWindow(g, px, py, pw, ph, { header });
     this.add.text(width / 2, py + 4 + header / 2, 'Paused', textStyle(38)).setOrigin(0.5);
@@ -37,6 +39,7 @@ export class PauseScene extends Phaser.Scene {
     new Button(this, width / 2, py + 126, 290, 58, 'Resume', () => this.resume(), { color: COLORS.buttonGood, fontSize: 24 });
     new Button(this, width / 2, py + 196, 290, 58, 'Save', () => this.save(), { color: COLORS.buttonBlue, fontSize: 24 });
     this.buildVolume(width / 2, py + 272);
+    this.buildSkipGuides(width / 2, py + ph - 132);
     new Button(this, width / 2, py + ph - 62, 290, 58, 'Save and Quit', () => this.quit(), { color: COLORS.buttonDanger, fontSize: 24 });
 
     this.banner = this.add.text(width / 2, py - 34, '', textStyle(26, COLORS.textGold)).setOrigin(0.5);
@@ -50,6 +53,20 @@ export class PauseScene extends Phaser.Scene {
     addVolumeSlider(this, { x, y, width, label: 'Music', get: getMusicLevel, set: (v) => { setMusicLevel(v); save(); } });
     addVolumeSlider(this, { x, y: y + 60, width, label: 'Effects', get: getSfxLevel, set: (v) => { setSfxLevel(v); save(); } });
     addGraphicsToggle(this, { x, y: y + 120, width, storage });
+  }
+
+  /** "Skip all guides": the first press asks, the second skips them all. */
+  buildSkipGuides(cx, y) {
+    let asked = false;
+    const btn = new Button(this, cx, y, 290, 52, 'Skip all guides', () => {
+      if (!this.gs || !this.gs.hasGuidesLeft()) return;
+      if (!asked) { asked = true; btn.setLabel('Skip all guides?', 'Press again: tutorial, guides and tips'); return; }
+      const all = this.gs.skipAllGuides();
+      btn.setLabel('Skip all guides', '').setEnabled(this.gs.hasGuidesLeft());
+      asked = false;
+      this.showBanner(all ? 'Guides and tips are off' : 'Guides off: the tutorial can be skipped after this wave');
+    }, { color: COLORS.buttonDark, fontSize: 20 });
+    btn.setEnabled(!!this.gs && this.gs.hasGuidesLeft());
   }
 
   showBanner(text) {

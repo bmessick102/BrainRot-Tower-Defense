@@ -2,7 +2,7 @@
 // tutorialStep holds the step number (1..9); 10 with tutorialDone = true means finished.
 import { MAP } from '../mapTiles.js';
 import { createBuilding, buildCost, upgradeCost } from './buildings.js';
-import { emit } from './util.js';
+import { emit, isWaveActive } from './util.js';
 
 export const TUTORIAL_DONE_STEP = 10;
 
@@ -156,8 +156,10 @@ export function applyStarterBase(state) {
   return state;
 }
 
-/** Only step 1 offers Skip. */
-/** Skipping is offered until the player starts building: while rebuilding the hall, or just after. */
+/**
+ * Skip is offered on every step (v0.17, Brady: every guide can be dismissed), except while the tutorial's wave is on.
+ * Skipping gives the starter base (applyStarterBase), whatever was built so far (before v0.17: only steps 1-2).
+ */
 export function canSkipTutorial(state) {
-  return isTutorialActive(state) && state.tutorialStep <= 2;
+  return isTutorialActive(state) && !isWaveActive(state);
 }

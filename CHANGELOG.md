@@ -36,10 +36,17 @@ trophy or Power column until then).
   F.L.O.C.K, Rah, Diddypult; merged copies included) and per Level 20 hero altar (3). Damage and HP x
   `1 + 0.5 x (1 - 0.97^level)` (+1.50% at 1, +13.13% at 10, +26.65% at 25, +39.10% at 50, +47.62% at 100). Price
   50,000 Bitcoin + 1,500 Shakes x 1.1^(level - 1), capped at 900,000 / 25,000 (reached at levels 32 / 31; both fit an
-  unresearched VH20's 1,095,500 Bitcoin and 27,550 Shakes). Between waves only, not on a ruin. Shown in the Info panel,
-  upgrade window and hero window with current / next bonus, both prices and a confirm window (`LateGameWindow.js`,
-  `UpgradeWindow.js`, `HeroWindow.js`); combat, HP and merge previews read it (`towerDamageMult`, `maxHp`). Saved as
-  `state.overdrive` (`{ type: level }`), copied to each building as `b.overdrive`.
+  unresearched VH20's 1,095,500 Bitcoin and 27,550 Shakes). Between waves only, not on a ruin. **Bought in the RV Lab**
+  (Brady): a third research-window tab, Overdrive, once `finaleBeaten` (`AbilityWindow.js` `drawOverdriveTab`): a
+  summary card (icon, Overdrive Power, what it does) and one card per track (`overdriveTracks()`, `overdriveTrack()`:
+  level, bonus now / next, the price on its Upgrade button with short amounts red, or why not: "Build one first",
+  "Build the altar first", "Needs hero level 20", "Between waves only"), with the usual confirm window; the tab row
+  widens to fit three tabs. The Info panel's Overdrive tab (`drawOverdriveSummary`), the upgrade and hero windows'
+  Overdrive buttons and a maxed building's quick-bar Overdrive button open that tab on their type (`startTab`).
+  Hovering or selecting an Overdriven building shows a blue glow (a blue copy of its picture, `OVERDRIVE_GLOW`), blue
+  tile outline and an "Overdrive N" tag over its labels (`BuildingView.drawOverdriveFocus`). Combat, HP and merge
+  previews read it (`towerDamageMult`, `maxHp`). Saved as `state.overdrive` (`{ type: level }`), copied to each
+  building as `b.overdrive`. Levels have no cap; past the price caps each level costs the same and adds less.
 - **New boss: Tropy** (`tropy`, debut wave 60, `src/logic/bosses.js stepTropy`), a flying cat lobster (built as the
   Brainrot Blimp, renamed with new pictures before release, same rules): air, 7,000 HP, speed 0.35, Space 35, bounty
   200. Flies straight from its entrance to the Village Hall over everything (`fliesToHall`), with a dashed route line for `routeSeconds` (4 s) and `sfx_tropy_arrive` (stand-in `sfx_bomber_flying`, `SFX_STAND_IN` in
@@ -62,6 +69,13 @@ trophy or Power column until then).
   slot (from wave 34) rotates the met new bosses (`floor(n / 2) mod met`) instead of a 2nd Da Baby Car; Boss Waves add
   one of each met new boss; Air Raid brings one Tropy once it's met. Bosses add their Space on top of capacity, lead
   their entrance's queue (`QUEUE_ORDER`) and never stop to fight a hero.
+- **Skip any guide** (Brady): `canSkipTutorial` now allows every tutorial step except during its wave (it was steps
+  1-2; skipping still gives the starter base, and an open placement is cancelled on `baseReset`). The RV Lab, Fuel
+  Station and Village Bell guides show Skip on every step (it was hidden on steps with Next), and their notes inside the
+  RV Lab and Fuel Station windows have a Skip button. Skips save. The pause menu (`PauseScene.js`, now 610 px tall)
+  has **Skip all guides** (press twice; `GameState.skipAllGuides`): ends the tutorial, sets `labGuideStep` 99,
+  `fuelGuide` and the bell guide to done (so guides still to come never start, and their free first research / brew
+  go with them) and marks every tip seen; greyed out once `hasGuidesLeft()` is false.
 - **Minimum spawn rate** (`spawnTiming` in waves.js, `rules.spawnSpread.minRate` 3.6, `minRateFrom` 5): from wave 5 a
   wave sends at least 3.6 enemies a second in total over its planned entrances: 1 entrance 3 every 0.83 s (was 1 every
   0.8 s), 2 entrances 1 every 0.56 s while one is open, then 2 every 1.1 s each, 3 entrances 1 every 0.83 s each; 4+

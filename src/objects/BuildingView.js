@@ -44,6 +44,8 @@ const LIGHT_BLEND = 'SCREEN';
 // lighter than the NIGHT_TINT everything else gets), the base a warm glow: white blended this far
 // toward the pool's color.
 const BUILDING_LIT_TOP = 0xe2e6f8;
+/** v0.17: the blue of an Overdriven building's glow and tag rim while hovered or selected (drawOverdriveFocus). */
+export const OVERDRIVE_GLOW = 0x4aa8ff;
 const BUILDING_LIT_WARMTH = 0.2;
 const LIGHT_COLORS = {
   townHall: 0xffa23c, mine: 0xffa23c, storage: 0xffb43c, house: 0xffc86b, shakeCollector: 0xc070ff, shakeStorage: 0xb36bff, cannon: 0xff8a3c,
@@ -506,6 +508,7 @@ export class BuildingView {
 
     this.drawMergeGlow(standIn, time);
     this.drawSpinGlow(b, time);
+    this.drawOverdriveFocus(b, front.x, rowY, time);
 
     if (this.researchIcon) {
       // Re-checked a few times a second (it looks through every defense's paths).
@@ -915,6 +918,47 @@ export class BuildingView {
   }
 
   /**
+   * v0.17 Overdrive: a defense or hero altar with Overdrive levels, while hovered or selected (not in edit mode, where
+   * every building is labelled): a blue glow around its picture (a blue-filled copy a little larger, gently pulsing, like
+   * a merged stand-in's gold one) and a tag over its label row with the Overdrive icon and its level.
+   */
+  drawOverdriveFocus(b, x, rowY, time) {
+    const sc = this.scene;
+    const on = !b.destroyed && b.overdrive > 0 && !sc.editMode && (sc.hoverId === b.id || sc.selectedId === b.id);
+    if (!on) {
+      if (this.odGlow) { this.odGlow.setVisible(false); this.odTag.setVisible(false); }
+      return;
+    }
+    if (!this.odGlow) {
+      this.odGlow = sc.add.image(0, 0, this.sprite.texture.key).setOrigin(0.5, 1); // (normal blend: added onto grass, blue read green)
+      const g = sc.add.graphics();
+      const icon = sc.textures.exists(TEX.overdrive) ? sc.add.image(0, 0, TEX.overdrive) : null;
+      const text = sc.add.text(0, 0, '', textStyle(13, '#d6ecff')).setOrigin(0, 0.5);
+      this.odTag = sc.add.container(0, 0, icon ? [g, icon, text] : [g, text]).setDepth(OVERLAY_DEPTH);
+      this.odParts = { g, icon, text, level: -1 };
+    }
+    const s = this.sprite, k = 1.1;
+    this.odGlow.setVisible(true).setTexture(s.texture.key, s.frame.name).setTintFill(OVERDRIVE_GLOW)
+      .setOrigin(s.originX, s.originY).setFlipX(s.flipX)
+      .setScale(s.scaleX * k, s.scaleY * k).setPosition(s.x, s.y + s.displayHeight * (k - 1) * 0.35)
+      .setDepth(s.depth - 0.004).setAlpha((0.6 + 0.2 * Math.sin(time * 0.005)) * this.baseAlpha * this.fade);
+    const p = this.odParts;
+    if (p.level !== b.overdrive) {
+      p.level = b.overdrive;
+      const S = 18, h = 22;
+      if (p.icon) p.icon.setScale(S / Math.max(p.icon.frame.width, p.icon.frame.height));
+      p.text.setText(`Overdrive ${b.overdrive}`);
+      const iconW = p.icon ? S + 4 : 0, w = 16 + iconW + p.text.width;
+      p.g.clear();
+      p.g.fillStyle(0x0d2a52, 0.9).fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+      p.g.lineStyle(2, OVERDRIVE_GLOW, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+      if (p.icon) p.icon.setPosition(-w / 2 + 8 + S / 2, 0);
+      p.text.setPosition(-w / 2 + 8 + iconW, 0);
+    }
+    this.odTag.setVisible(true).setPosition(x, rowY - 24);
+  }
+
+  /**
    * The Barrage Bastion's Spin-Up (v0.16): an additive glow over its barrel mouths (MERGED_MUZZLE), hotter every step:
    * 1 dull orange, 2 orange, 3 orange-red, 4 white-hot with a heat shimmer rising off it. Hidden at 0 steps, while
    * destroyed and on a stand-in picture.
@@ -979,6 +1023,7 @@ export class BuildingView {
     if (this.silencedGfx) this.silencedGfx.destroy();
     if (this.stunGfx) this.stunGfx.destroy();
     if (this.mergeGlow) this.mergeGlow.destroy();
+    if (this.odGlow) { this.odGlow.destroy(); this.odTag.destroy(); }
     if (this.spinGlow) { this.spinGlow.destroy(); this.spinHaze.destroy(); }
     if (this.fxGlow) this.fxGlow.destroy();
   }

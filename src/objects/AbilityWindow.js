@@ -6,6 +6,8 @@
 // card with the tier's name and state; clicking one shows it in the details panel on the right (what it does,
 // who gets it, what it needs, what it costs, and the Research button). It redraws whenever research, research
 // points or the buildings change, keeping the selected node.
+// v0.17: once the Final Siege is beaten a third tab, Overdrive, lists every Overdrive track (12 defense types and the 3
+// heroes) as cards with their level, bonus and an Upgrade button (src/logic/overdrive.js); Overdrive is bought only here.
 import { Modal, confirmDialog } from './Modal.js';
 import { Button } from './Button.js';
 import { currencyCost, markShort } from './CurrencyCost.js';
@@ -29,6 +31,9 @@ import { isMergeable, hasMergedOf, masteryLevel, masteryTier, masteryTierCount, 
 import { mergeConfig } from '../logic/buildings.js';
 import { MERGE_GEAR } from './BuildingView.js';
 import { IS_TOUCH } from '../device.js';
+import { overdriveTracks, overdriveTrack, isTrack } from '../logic/overdrive.js';
+import { overdriveName, overdriveBonusText, overdriveCosts } from './LateGameWindow.js';
+import { HERO_TYPES } from '../logic/buildings.js';
 
 // Layout (pixels). The grid has a "Tier N" gutter, then three path columns; the details panel sits to its right.
 const GUTTER = 46;
@@ -49,7 +54,11 @@ const WIN_H = TOP + GRID_H + RESPEC_H + 24;
 const INK = { a: '#b8640a', b: '#2a6fb0', c: '#2f8a2f' }; // path colors that read on the light body
 // Events that can change what the windows show.
 const REFRESH_ON = ['abilityResearched', 'abilitiesApplied', 'buildingPlaced', 'buildingUpgraded', 'buildingDestroyed',
-  'buildingRepaired', 'waveStarted', 'waveCleared', 'labGuideChanged', 'researchPointsChanged', 'buildingsMerged', 'masteryResearched', 'abilityRespecced'];
+  'buildingRepaired', 'waveStarted', 'waveCleared', 'labGuideChanged', 'researchPointsChanged', 'buildingsMerged', 'masteryResearched', 'abilityRespecced',
+  'overdriveUpgraded'];
+// The Overdrive tab's blue (the Overdrive icon's cobalt) and the heroes' card pictures (HeroWindow's).
+const OD_BLUE = 0x3d8fe0, OD_INK = '#2a6fb0';
+const HERO_PIC = { altar: 'hero_brisket', queenAltar: 'hero_queen' };
 
 /** Keep a window in sync with the game until it closes. Returns the unsubscribe function. */
 function follow(scene, gs, refresh) {
@@ -83,12 +92,15 @@ function infoLine(scene, m, gs, kind, text, width, x = m.x + 24) {
   if (hint) {
     notifyGuideMessage(scene, gs, `lab-${gs.labGuideStep}`);
     const g = m.add(scene.add.graphics());
-    const t = scene.add.text(x + 12, m.y + INFO_Y, `Guide: ${hint}`, bodyStyle(15, '#5a3a00', { fontStyle: 'bold', wordWrap: { width: width - 24 } })).setOrigin(0, 0.5);
+    const SKIP_W = 64; // (v0.17: the note's Skip button, at its right end: ends the RV Lab guide, its free research included)
+    const t = scene.add.text(x + 12, m.y + INFO_Y, `Guide: ${hint}`, bodyStyle(15, '#5a3a00', { fontStyle: 'bold', wordWrap: { width: width - 24 - SKIP_W } })).setOrigin(0, 0.5);
     // At most three lines: a long hint steps its font down so the note stays clear of the title bar and the grid
     // (the guide bubbles' fit, src/logic/guideFit.js).
     t.setFontSize(pickFontSize((size) => t.setFontSize(size).height, LAB_NOTE.sizes, LAB_NOTE.maxH));
-    g.fillStyle(0xffd84a, 0.9).fillRoundedRect(x, m.y + INFO_Y - t.height / 2 - 6, Math.min(width, t.width + 24), t.height + 12, 10);
+    const boxW = Math.min(width, t.width + 24 + SKIP_W);
+    g.fillStyle(0xffd84a, 0.9).fillRoundedRect(x, m.y + INFO_Y - t.height / 2 - 6, boxW, t.height + 12, 10);
     m.add(t);
+    m.add(new Button(scene, x + boxW - SKIP_W / 2 - 4, m.y + INFO_Y, SKIP_W - 6, 30, 'Skip', () => gs.skipLabGuide(), { color: COLORS.buttonDark, fontSize: 14, radius: 8 }));
   } else {
     m.add(scene.add.text(x + 2, m.y + INFO_Y, text, bodyStyle(15, COLORS.inkDim, { wordWrap: { width } })).setOrigin(0, 0.5));
   }
@@ -301,7 +313,7 @@ function drawPips(g, x, y, picks) {
 
 // ======================= the RV Lab's Research =======================
 /** The RV Lab window: pick a defense on the left, research its tree (in RP). `startType` opens on a defense. */
-export function openResearchWindow(scene, gs, { onClose = null, startType = null, focusMastery = false } = {}) {
+export function openResearchWindow(scene, gs, { onClose = null, startType = null, focusMastery = false, startTab = null } = {}) {
   // Fixed width, sized for four columns (3 paths + Mastery): a type without a merged building spreads three wider columns over it.
   const LIST_W = 234, PANEL_W = 296, COL4_W = 141, GAP = 10;
   const GRID_W = GUTTER + COL4_W * 4 + GAP * 3, W = 22 + LIST_W + 14 + GRID_W + 16 + PANEL_W + 22;
@@ -341,6 +353,12 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
   let tab = ECONOMY_ABILITY_TYPES.includes(type) ? 'economy' : 'defenses';
   const pageSize = IS_TOUCH ? 4 : 6;
   let page = Math.floor(TABS.find((t) => t.key === tab).types.indexOf(type) / pageSize);
+  // The Overdrive tab (after the Final Siege): `odFocus` is the track whose card is outlined (the building it was opened from).
+  const OD_TAB = { key: 'overdrive', label: 'Overdrive', types: overdriveTracks() };
+  const tabsNow = () => gs.finaleBeaten ? [...TABS, OD_TAB] : TABS;
+  let odFocus = isTrack(startType) ? startType : null;
+  if (startTab === 'overdrive' && gs.finaleBeaten) tab = 'overdrive';
+  const odReady = () => overdriveTracks().some((t) => { const o = overdriveTrack(gs, t); return o && !o.reason; });
 
   const shakeCost = (amount) => amount > 0 ? [{ currency: 'rp', amount }] : [];
   const confirmResearch = (name, costs, onConfirm) => confirmDialog(scene, {
@@ -370,21 +388,27 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
     const treeH = GRID_H;
     m.resize(TOP + treeH + RESPEC_H + 24);
     if (selected && selected.mastery && !mastery) selected = null;
-    m.setTitle(lab ? `RV Lab · Research (level ${lab}: tiers 1-${lab})` : 'RV Lab · Research');
-    infoLine(scene, m, gs, 'research', lab
+    if (tab === 'overdrive' && !gs.finaleBeaten) tab = 'defenses';
+    const od = tab === 'overdrive';
+    // With the Overdrive tab the tab row is wider (into the info line), so three labels stay readable on phones too.
+    const tabs = tabsNow(), tabsW = tabs.length > 2 ? LIST_W + 120 : LIST_W;
+    m.setTitle(od ? 'RV Lab · Overdrive' : lab ? `RV Lab · Research (level ${lab}: tiers 1-${lab})` : 'RV Lab · Research');
+    infoLine(scene, m, gs, 'research', od
+      ? 'Power past the top level: each level boosts every building of a type at once.'
+      : lab
       ? 'Your first pick locks the path (A, B or C). Perks go onto every building of that type.'
-      : 'Build or rebuild an RV Lab to research.', W - 420 - LIST_W, m.x + 22 + LIST_W + 14);
+      : 'Build or rebuild an RV Lab to research.', W - (od ? 560 : 420) - tabsW, m.x + 22 + tabsW + 14);
     // The tabs, over the list: the selected one green, a red "!" on a tab with research ready.
-    TABS.forEach((tb, i) => {
-      const tw = (LIST_W - 6) / 2, tx = m.x + 22 + i * (tw + 6), th = IS_TOUCH ? 48 : 36;
+    tabs.forEach((tb, i) => {
+      const tw = (tabsW - 6 * (tabs.length - 1)) / tabs.length, tx = m.x + 22 + i * (tw + 6), th = IS_TOUCH ? 48 : 36;
       const ty = m.y + INFO_Y - th / 2, on = tb.key === tab;
       const g = m.add(scene.add.graphics());
       g.fillStyle(COLORS.frame, 1).fillRoundedRect(tx, ty, tw, th, 9);
-      g.fillStyle(on ? 0x6cbf2c : 0x4a4f5a, 1).fillRoundedRect(tx + 2, ty + 2, tw - 4, th - 5, 8);
+      g.fillStyle(on ? (tb.key === 'overdrive' ? OD_BLUE : 0x6cbf2c) : 0x4a4f5a, 1).fillRoundedRect(tx + 2, ty + 2, tw - 4, th - 5, 8);
       g.fillStyle(0xffffff, 0.18).fillRoundedRect(tx + 5, ty + 4, tw - 10, 7, 4);
       // A red "!" inside the tab's right end (not over its corner, where it ran into the next tab); the label
       // moves left to make room.
-      const ready = tb.types.some((t) => canResearchFor(gs, t));
+      const ready = tb.key === 'overdrive' ? odReady() : tb.types.some((t) => canResearchFor(gs, t));
       const cy = ty + th / 2 - 2;
       const label = m.add(scene.add.text(tx + (ready ? (tw - 18) / 2 + 2 : tw / 2), cy, tb.label, textStyle(16)).setOrigin(0.5));
       fitWidth(label, tw - (ready ? 28 : 12));
@@ -396,12 +420,14 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
       zone.on('pointerdown', () => {
         if (tab === tb.key) return;
         tab = tb.key;
+        if (tab === 'overdrive') { refresh(); return; } // (keeps `type` for coming back to research)
         type = tb.types.find((t) => canResearchFor(gs, t)) || tb.types[0];
         page = Math.floor(tb.types.indexOf(type) / pageSize);
         selected = null;
         refresh();
       });
     });
+    if (od) { drawOverdriveTab(); return; }
     // Top right: the selected defense's tiers as pips, then your RP.
     const pg = m.add(scene.add.graphics());
     const balanceLeft = balance(scene, m, gs, true, m.x + W - 22, m.y + INFO_Y);
@@ -567,8 +593,84 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
       m.add(rb);
     }
   };
+  /**
+   * The Overdrive tab: a summary card on the left (icon, Overdrive Power, what it does) and one card per track in two
+   * columns (picture, name, level and bonus, the next level's price on its Upgrade button, or why it can't be bought).
+   */
+  const drawOverdriveTab = () => {
+    const lx = m.x + 22, ly = m.y + TOP, areaH = GRID_H + RESPEC_H;
+    const right = m.x + W - 22;
+    balance(scene, m, gs, false, balance(scene, m, gs, true, right, m.y + INFO_Y) - 10, m.y + INFO_Y);
+    // Summary card.
+    const g = m.add(scene.add.graphics());
+    g.fillStyle(COLORS.frame, 0.25).fillRoundedRect(lx, ly, LIST_W, areaH, 14);
+    g.fillStyle(0xf6f1e6, 1).fillRoundedRect(lx + 2, ly + 2, LIST_W - 4, areaH - 5, 13);
+    g.fillStyle(OD_BLUE, 1).fillRoundedRect(lx + 2, ly + 2, LIST_W - 4, 10, { tl: 13, tr: 13, bl: 0, br: 0 });
+    const icon = Math.min(110, areaH * 0.24);
+    fitIcon(m.add(scene.add.image(lx + LIST_W / 2, ly + 22 + icon / 2, TEX.overdrive)), icon);
+    let sy = ly + 34 + icon;
+    m.add(scene.add.text(lx + LIST_W / 2, sy, 'Overdrive Power', bodyStyle(15, COLORS.inkDim, { fontStyle: 'bold' })).setOrigin(0.5, 0));
+    const power = overdriveTracks().reduce((sum, t) => sum + (gs.overdrive?.[t] || 0), 0);
+    sy += 22;
+    m.add(scene.add.text(lx + LIST_W / 2, sy, power.toLocaleString('en-US'), textStyle(32)).setOrigin(0.5, 0));
+    sy += 50;
+    const desc = m.add(scene.add.text(lx + 16, sy, 'Every level adds damage and health to every building of a type, merged ones too, or to a Level 20 hero. Each level adds a little less, up to almost +50%.',
+      bodyStyle(15, COLORS.ink, { wordWrap: { width: LIST_W - 32 }, lineSpacing: 3 })));
+    const note = m.add(scene.add.text(lx + 16, ly + areaH - 16, 'Between waves only. Your Power shows on your profile and the leaderboard.',
+      bodyStyle(13, COLORS.inkDim, { fontStyle: 'italic', wordWrap: { width: LIST_W - 32 } })).setOrigin(0, 1));
+    if (desc.y + desc.height > note.y - note.height - 8) desc.setFontSize(13);
+    // The track cards, column by column.
+    const gx = lx + LIST_W + 14, gap = 8, cols = 2;
+    const rows = Math.ceil(overdriveTracks().length / cols);
+    const cw = (right - gx - gap) / cols, ch = (areaH - gap * (rows - 1)) / rows;
+    overdriveTracks().forEach((t, i) => drawOverdriveCard(t, gx + Math.floor(i / rows) * (cw + gap), ly + (i % rows) * (ch + gap), cw, ch));
+  };
+
+  const drawOverdriveCard = (t, x, y, w, h) => {
+    const o = overdriveTrack(gs, t);
+    if (!o) return;
+    const focus = t === odFocus;
+    const g = m.add(scene.add.graphics());
+    g.fillStyle(focus ? OD_BLUE : COLORS.frame, focus ? 1 : 0.2).fillRoundedRect(x, y, w, h, 9);
+    g.fillStyle(focus ? 0xe4efff : 0xf3ecdd, 1).fillRoundedRect(x + 2, y + 2, w - 4, h - 5, 8);
+    // Picture tile: the hero, or the building at the village's level.
+    const tile = h - 10;
+    g.fillStyle(focus ? 0xc7dcf7 : 0xe3dac6, 1).fillRoundedRect(x + 6, y + 4, tile, tile, 6);
+    const own = o.building;
+    const heroPic = HERO_PIC[t] && scene.textures.exists(HERO_PIC[t]) ? HERO_PIC[t] : null;
+    const pic = m.add(scene.add.image(x + 6 + tile / 2, y + 4 + tile / 2, heroPic || buildingTextureKey(scene, t, own ? own.level : 1)));
+    fitIcon(pic, tile - 4, tile - 4);
+    if (!own) pic.setAlpha(0.45);
+    // Name, then the level line (or why it can't be bought).
+    const bw = Math.min(200, w * 0.42), nx = x + tile + 14, textW = w - tile - 14 - bw - 14;
+    const name = m.add(scene.add.text(nx, y + h / 2 - 1, overdriveName(t), bodyStyle(IS_TOUCH ? 18 : 16, COLORS.ink, { fontStyle: 'bold' })).setOrigin(0, 1));
+    fitWidth(name, textW);
+    const blocked = o.reason && o.reason !== 'More resources needed';
+    const line = blocked ? `Level ${o.level} · ${o.reason}`
+      : `Level ${o.level}${o.level ? ` (${overdriveBonusText(o.level)})` : ''} → ${overdriveBonusText(o.level + 1)}`;
+    const sub = m.add(scene.add.text(nx, y + h / 2 + 1, line, bodyStyle(IS_TOUCH ? 15 : 14, blocked ? COLORS.inkBad : OD_INK, { fontStyle: 'bold' })));
+    fitWidth(sub, textW);
+    // Select the card (outlined), then the Upgrade button with the next level's price.
+    const zone = m.add(scene.add.zone(x, y, w, h).setOrigin(0).setInteractive({ useHandCursor: true }));
+    zone.on('pointerdown', () => { if (odFocus !== t) { odFocus = t; refresh(); } });
+    const costs = overdriveCosts(o.cost);
+    const btn = new Button(scene, x + w - bw / 2 - 7, y + h / 2 - 1, bw, h - 14, '', () => {
+      if (!own || o.reason) return;
+      odFocus = t;
+      confirmDialog(scene, {
+        title: 'Upgrade Overdrive?', lines: [overdriveName(t), `Level ${o.level + 1} · ${overdriveBonusText(o.level + 1)} damage and HP`],
+        costs, confirmLabel: 'Upgrade', confirmColor: COLORS.buttonGood,
+        onConfirm: () => { gs.upgradeOverdrive(own.id, o.level); refresh(); }
+      });
+    }, { color: COLORS.buttonGood, fontSize: 15, radius: 9, invalidFeedback: true });
+    const priced = markShort(gs, costs);
+    btn.setCosts(priced.costs, '', '').setEnabled(!o.reason).setAffordable(priced.ok); // (short amounts red)
+    m.add(btn);
+  };
+
   const stopFollowing = follow(scene, gs, refresh);
   const onGoldChanged = () => {
+    if (tab === 'overdrive') { refresh(); return; }
     if (goldThresholds.some((met, index) => met !== (gs.gold >= mergeConfig(type).mastery.goldCosts[index]))) refresh();
   };
   gs.on('goldChanged', onGoldChanged, m);

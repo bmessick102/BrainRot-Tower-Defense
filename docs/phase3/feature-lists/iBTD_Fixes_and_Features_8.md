@@ -7,8 +7,8 @@ Compiled by Brady Messick (creator: concept, design and every item on this list)
 | | |
 | --- | --- |
 | **Released in** | v0.17.0 (December 9, 2026) |
-| **Items** | 18 |
-| **Status** | 11 completed, 4 completed with changes, 3 cancelled |
+| **Items** | 20 |
+| **Status** | 13 completed, 4 completed with changes, 3 cancelled |
 
 **Continues List 7.** Every item shipped together as one minor release, v0.17.0: the late game and new bosses. Claude
 Code built the bosses and led the release; Codex built the late game (the Final Siege, Endless, Overdrive and the online
@@ -39,6 +39,8 @@ docs/design/v0.17.0-design-lategame.md; the balance numbers, old and new, are in
 | 16 | Icon prompts and stand-ins | Task | Completed | 0.17.0 | Dec 9, 2026 |
 | 17 | Art and sound installation | Task | Completed | 0.17.0 | Dec 9, 2026 |
 | 18 | Balance log, version and release notes | Task | Completed | 0.17.0 | Dec 9, 2026 |
+| 19 | Overdrive bought in the RV Lab | Change | Completed | 0.17.0 | Dec 9, 2026 |
+| 20 | Skip any guide | Change | Completed | 0.17.0 | Dec 9, 2026 |
 
 ## Items
 
@@ -81,7 +83,8 @@ under the Village Hall 20 storage caps. Shown in the Info panel, upgrade window 
 at Level 1, +13.13% at 10 and +47.62% at 100, never reaching +50%. Prices start at 50,000 Bitcoin and 1,500 Shakes, rise
 10% a level and stop at 900,000 and 25,000 (from Levels 32 and 31), which fit the 1,095,500 Bitcoin and 27,550 Shakes an
 unresearched Village Hall 20 village can hold (a test checks this). The panels show the current and next bonus, both
-prices and the resulting stats, with the usual confirm window, between waves only.
+prices and the resulting stats, with the usual confirm window, between waves only. Brady then moved buying into the
+RV Lab (item 19).
 
 ### 4. New boss: Brainrot Blimp (now Tropy)
 **Type:** Feature · **Status:** Completed with changes · **Version:** 0.17.0 · **Date:** December 9, 2026
@@ -226,3 +229,29 @@ bosses and of the Blimp, which Tropy replaced, were removed from the project; th
 
 **Outcome.** The game is version 0.17.0 with a new "v0.17" tab in What's New, a 0.17.0 section in the changelog and the
 balance log, and an updated README. Old saves load with all their progress (save version 12).
+
+### 19. Overdrive bought in the RV Lab
+**Type:** Change · **Status:** Completed · **Version:** 0.17.0 · **Date:** December 9, 2026
+
+**Request.** Move Overdrive into the RV Lab and rework its screens to fit; show an Overdriven defense's level when it
+is hovered, with a blue glow around it; make it all work on phones too.
+
+**Outcome.** After the Final Siege the RV Lab's research window gets a third tab, Overdrive: a summary card with the
+village's Overdrive Power, and one card for each of the 12 defense types and 3 heroes with its level, its bonus now and
+next, and an Upgrade button showing the price (or why it can't be bought yet, such as "Build one first" or "Needs hero
+level 20"). The defense panel, upgrade window and hero window now open this tab instead of buying there. Hovering or
+selecting an Overdriven building shows a blue glow around it, a blue outline on its tiles and an "Overdrive N" tag over
+its labels. The tab row widens for three tabs so they stay readable on phones; both were checked on a desktop and a
+phone-sized touch screen. Overdrive levels have no cap: past the price caps every level costs the same and adds a
+little less.
+
+### 20. Skip any guide
+**Type:** Change · **Status:** Completed · **Version:** 0.17.0 · **Date:** December 9, 2026
+
+**Request.** Add an option to dismiss every tutorial in the game.
+
+**Outcome.** The first tutorial can be skipped on every step (it used to be only the first two), except while its wave
+is on; skipping still gives the starter village. The RV Lab, Fuel Station and Village Bell guides show Skip on every
+step, and their notes inside the RV Lab and Fuel Station windows have a Skip button too. Skips are saved. The pause menu
+has a new Skip all guides button (pressed twice to confirm) that ends the tutorial, every guide, including the ones
+still to come, and all first-time tips at once.

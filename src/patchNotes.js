@@ -28,13 +28,15 @@ export const PATCH_NOTES = {
       { version: '0.17.0', icon: { building: 'townHall', level: 20 }, title: 'Endless: how far can your village go?',
         text: 'After the Siege, enemy health grows 3% every wave. Every 10 waves cleared is a checkpoint: lose at wave 187 and your village goes back to how it was at 180, to fight 181 again. Replayed waves pay 25%; your best wave stays on the board.' },
       { version: '0.17.0', icon: { texture: 'ui_overdrive' }, title: 'Overdrive: power past the top level',
-        text: 'After the Siege, spend Bitcoin and Shakes on Overdrive: more damage and health for every defense of a type at once (merged ones too), and for each Level 20 hero. Every level adds a little less, up to almost +50%.' },
+        text: 'After the Siege, the RV Lab gets an Overdrive tab: spend Bitcoin and Shakes for more damage and health on every defense of a type (merged ones too) and each Level 20 hero, up to almost +50%. Hover an Overdriven defense to see its level and a blue glow.' },
       { version: '0.17.0', icon: { enemy: 'tropy' }, title: 'New boss: Tropy (from wave 60)',
         text: 'A flying cat lobster. It flies straight over everything to your Village Hall and bombs it; only defenses that hit air can reach it. Shot down, it crashes for 500 damage and drops an army where it falls, so bring it down outside your walls.' }
     ] },
     { type: 'change', entries: [
       { version: '0.17.0', icon: { texture: 'ui_final_siege_trophy' }, title: 'Siege trophies and Overdrive Power online',
         text: 'Village profiles and the village leaderboard show which villages survived the Final Siege, and their Overdrive Power: all their Overdrive levels added up. Rank still goes by the furthest wave survived.' },
+      { version: '0.17.0', icon: { texture: 'guide_portrait' }, title: 'Skip any guide',
+        text: 'Every step of the tutorial and of the RV Lab, Fuel Station and Village Bell guides now has a Skip button, the notes inside windows too. Or open the pause menu and press Skip all guides to turn off the tutorial, every guide and all tips at once.' },
       { version: '0.17.0', icon: { texture: 'ui_spawn_marker' }, title: 'Waves from one to three sides come in faster',
         text: 'From wave 5, a wave that comes in from only one to three entrances no longer trickles in: it sends enemies faster, and from a single entrance three at a time. Waves from four or more entrances are unchanged.' },
       { version: '0.17.0', icon: { enemy: 'babycar' }, title: 'Bosses face the way they came in',

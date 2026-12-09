@@ -85,13 +85,17 @@ function infoLine(scene, m, gs, x, width) {
   }
   notifyGuideMessage(scene, gs, `fuel-${gs.fuelGuide}`);
   const g = m.add(scene.add.graphics());
-  const t = scene.add.text(x + 12, m.y + INFO_Y, `Guide: ${hint}`, bodyStyle(14, '#5a3a00', { fontStyle: 'bold', wordWrap: { width: width - 24 } })).setOrigin(0, 0.5);
+  const t = scene.add.text(x + 12, m.y + INFO_Y, `Guide: ${hint}`, bodyStyle(14, '#5a3a00', { fontStyle: 'bold', wordWrap: { width: width - 24 - SKIP_W } })).setOrigin(0, 0.5);
   // At most three lines: a long hint steps its font down so it stays clear of the title bar and the spells (the
   // guide bubbles' fit, src/logic/guideFit.js).
   t.setFontSize(pickFontSize((size) => t.setFontSize(size).height, FUEL_NOTE.sizes, FUEL_NOTE.maxH));
-  g.fillStyle(0xffd84a, 0.9).fillRoundedRect(x, m.y + INFO_Y - t.height / 2 - 5, Math.min(width, t.width + 24), t.height + 10, 10);
+  const boxW = Math.min(width, t.width + 24 + SKIP_W);
+  g.fillStyle(0xffd84a, 0.9).fillRoundedRect(x, m.y + INFO_Y - t.height / 2 - 5, boxW, t.height + 10, 10);
   m.add(t);
+  // v0.17: the guide can be skipped from here too (it ends the Fuel Station guide, its free brew included).
+  m.add(new Button(scene, x + boxW - SKIP_W / 2 - 4, m.y + INFO_Y, SKIP_W - 6, 30, 'Skip', () => gs.skipFuelGuide(), { color: COLORS.buttonDark, fontSize: 14, radius: 8 }));
 }
+const SKIP_W = 64; // the in-window guide note's Skip button, at its right end
 
 /** Brew / Perks tabs on the info row, drawn like the research window's Defenses / Economy tabs. */
 function drawTabs(scene, m, onPerks) {

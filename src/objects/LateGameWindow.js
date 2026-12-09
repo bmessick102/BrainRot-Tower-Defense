@@ -1,17 +1,23 @@
 import { TEX } from '../assetKeys.js';
 import { COLORS, bodyStyle, textStyle } from '../theme.js';
-import { overdriveBonus, overdriveOffer } from '../logic/overdrive.js';
+import { overdriveBonus } from '../logic/overdrive.js';
 import { buildingName, HERO_TYPES, typeConfig } from '../logic/buildings.js';
-import { Modal, confirmDialog } from './Modal.js';
+import { Modal } from './Modal.js';
 import { Button } from './Button.js';
 import { fitIcon, fitWidth } from './uiDraw.js';
 
-const nameOf = b => HERO_TYPES.includes(b.type) ? typeConfig(b.type).heroName : buildingName(b.type);
-function bonus(level) {
+// Overdrive is bought in the RV Lab (its Overdrive tab, AbilityWindow.js); this file has the victory window and the
+// info panel's Overdrive summary, which links there.
+
+/** A track's name: the hero's name for a hero altar, else the building's. */
+export const overdriveName = type => HERO_TYPES.includes(type) ? typeConfig(type).heroName : buildingName(type);
+/** "+31.2%": an Overdrive level's damage and HP bonus ("<50%" once it rounds to the cap). */
+export function overdriveBonusText(level) {
   const pct = (100 * overdriveBonus(level)).toFixed(2);
   return pct === '50.00' ? '<50%' : `+${Number(pct)}%`;
 }
-const price = c => `${c.bitcoin.toLocaleString('en-US')} Bitcoin + ${c.shakes.toLocaleString('en-US')} Shakes`;
+/** An Overdrive price as cost rows ({ bitcoin, shakes } -> the CurrencyCost format). */
+export const overdriveCosts = c => [{ currency: 'gold', amount: c.bitcoin }, { currency: 'rp', amount: c.shakes }];
 
 export function victoryWindow(scene, state) {
   const m = new Modal(scene, { width: 592, height: 390, title: 'Village Saved!', closable: false });
@@ -23,45 +29,25 @@ export function victoryWindow(scene, state) {
   return m;
 }
 
-export function drawOverdrive(scene, parent, state, b, x, y, width, refresh) {
-  const offer = overdriveOffer(state, b);
-  if (!offer) return y;
-  const { level, cost, reason } = offer;
-  const text = (at, value, size, bold = false) => {
-    const t = scene.add.text(x, y + at, value, bodyStyle(size, COLORS.ink, { fontStyle: bold ? 'bold' : 'normal' }));
+/**
+ * The info panel's Overdrive tab (UIScene): the type's level and bonus and a button to the RV Lab's Overdrive tab, where
+ * levels are bought. Returns the y below it.
+ */
+export function drawOverdriveSummary(scene, parent, state, b, x, y, width, openLab) {
+  const level = state.overdrive?.[b.type] || 0;
+  const S = 56;
+  parent.add(fitIcon(scene.add.image(x + S / 2, y + S / 2, TEX.overdrive), S));
+  const text = (at, value, size, color, bold = false) => {
+    const t = scene.add.text(x + S + 12, y + at, value, bodyStyle(size, color, { fontStyle: bold ? 'bold' : 'normal' }));
     parent.add(t);
-    fitWidth(t, width);
+    fitWidth(t, width - S - 12);
   };
-  text(0, `Overdrive · Level ${level}`, 21, true);
-  text(32, `Damage & HP    ${bonus(level)} → ${bonus(level + 1)}`, 17);
-  text(61, price(cost), 16, true);
-  const buy = new Button(scene, x + width / 2, y + 119, Math.min(width, 244), 52, 'Upgrade', () => {
-    confirmDialog(scene, { title: 'Upgrade Overdrive?', lines: [nameOf(b), `Level ${level + 1} · ${bonus(level + 1)} damage and HP`, price(cost)],
-      confirmLabel: 'Upgrade', confirmColor: COLORS.buttonGood, onConfirm: () => {
-        state.upgradeOverdrive(b.id, level);
-        refresh();
-      } });
-  }, { color: COLORS.buttonGood, fontSize: 18 });
-  parent.add(buy);
-  if (reason) buy.setLabel('Upgrade', reason).setEnabled(false);
-  return y + 154;
-}
-
-export function openOverdrive(scene, state, b, onClose = null) {
-  const m = new Modal(scene, { width: 536, height: 335, title: 'Overdrive', onClose });
-  const draw = () => {
-    if (!m.frame) return;
-    m.clear();
-    fitIcon(m.add(scene.add.image(m.x + 79, m.y + 156, TEX.overdrive)), 94);
-    const name = m.add(scene.add.text(m.x + 144, m.y + 85, nameOf(b), textStyle(24, COLORS.textGold)));
-    fitWidth(name, 350);
-    drawOverdrive(scene, m, state, b, m.x + 144, m.y + 132, 350, draw);
-    const scope = HERO_TYPES.includes(b.type) ? 'Applies to this hero.' : 'Applies to every defense of this type, including merges.';
-    m.add(scene.add.text(m.cx, m.y + 303, scope, bodyStyle(16, COLORS.inkDim)).setOrigin(0.5));
-  };
-  for (const event of ['goldChanged', 'researchPointsChanged', 'waveStarted', 'waveCleared']) state.on(event, draw, m);
-  const destroy = m.destroy.bind(m);
-  m.destroy = () => { state.offContext(m); destroy(); };
-  draw();
-  return m;
+  text(0, `Overdrive · Level ${level}`, 21, COLORS.ink, true);
+  text(30, level ? `Damage & HP ${overdriveBonusText(level)}` : 'No Overdrive levels yet', 17, COLORS.ink);
+  const scope = HERO_TYPES.includes(b.type) ? 'This hero' : 'Every building of this type, merged ones too';
+  const note = scene.add.text(x, y + S + 12, `${scope}. Levels are bought in the RV Lab.`, bodyStyle(15, COLORS.inkDim, { wordWrap: { width } }));
+  parent.add(note);
+  const by = note.y + note.height + 34;
+  parent.add(new Button(scene, x + width / 2, by, Math.min(width, 244), 50, 'Open RV Lab', openLab, { color: COLORS.buttonBlue, fontSize: 18 }));
+  return by + 34;
 }

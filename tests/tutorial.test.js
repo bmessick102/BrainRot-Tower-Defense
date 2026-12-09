@@ -90,7 +90,12 @@ describe('tutorial.js', () => {
     applyStarterBase(state);
     expect(state.buildings[0].level).toBe(1);
     expect(state.gold).toBe(150);
-    expect(canSkipTutorial(makeStateWithTownHall({ tutorialStep: 3 }))).toBe(false);
+    // v0.17: every step can be skipped, except while the tutorial's wave is on.
+    expect(canSkipTutorial(makeStateWithTownHall({ tutorialStep: 3 }))).toBe(true);
+    expect(canSkipTutorial(makeStateWithTownHall({ tutorialStep: 7 }))).toBe(true);
+    const night = makeStateWithTownHall({ tutorialStep: 8 });
+    night.wave = { ...night.wave, phase: 'active' };
+    expect(canSkipTutorial(night)).toBe(false);
   });
 
   it('skip produces the starter base', () => {

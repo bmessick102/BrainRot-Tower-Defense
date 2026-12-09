@@ -6,6 +6,8 @@ import { isWaveInProgress } from './util.js';
 export function isTrack(type) {
   return DEFENSE_TYPES.includes(type) || HERO_TYPES.includes(type);
 }
+/** Every Overdrive track, in the RV Lab's Overdrive tab order: the 12 defense types, then the 3 heroes. */
+export const overdriveTracks = () => [...DEFENSE_TYPES, ...HERO_TYPES]; // (a function: buildings.js imports this file)
 export function overdrivePower(levels = {}) {
   return Object.values(levels).reduce((sum, level) => sum + level, 0);
 }
@@ -35,6 +37,23 @@ export function overdriveOffer(state, b) {
   else if (HERO_TYPES.includes(b.type) && b.level < maxLevel(b.type)) reason = 'Needs hero level 20';
   else if (state.gold < cost.bitcoin || state.researchPoints < cost.shakes) reason = 'More resources needed';
   return { level, cost, reason };
+}
+/** The building that stands for a track in the RV Lab (a standing copy first), or null when the village has none. */
+export function overdriveBuilding(state, type) {
+  const all = state.buildings.filter(b => b.type === type);
+  return all.find(b => !b.destroyed) || all[0] || null;
+}
+/**
+ * One track as the RV Lab shows it: overdriveOffer for its building plus `building`; with none built, its level and
+ * next price and the reason it can't be bought yet. Null before the Final Siege is beaten.
+ */
+export function overdriveTrack(state, type) {
+  if (!state.finaleBeaten || !isTrack(type)) return null;
+  const b = overdriveBuilding(state, type);
+  if (b) return { ...overdriveOffer(state, b), building: b };
+  const level = state.overdrive?.[type] || 0;
+  return { level, cost: overdriveCost(level + 1), building: null,
+    reason: HERO_TYPES.includes(type) ? 'Build the altar first' : 'Build one first' };
 }
 export function purchaseOverdrive(state, id, expectedLevel) {
   const b = state.getBuilding(id), offer = overdriveOffer(state, b);

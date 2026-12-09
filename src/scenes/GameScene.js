@@ -20,7 +20,7 @@ import { mineShowsCoin } from '../logic/economy.js';
 import { collectorShowsIcon } from '../logic/shakes.js';
 import { MAX_STEP } from '../logic/simulate.js';
 import { stepsPerFrame } from '../logic/fastForward.js';
-import { BuildingView, buildingTextureKey, buildingPictureKey, mergedSizeFactor, placeBuildingSprite, footprintRipple } from '../objects/BuildingView.js';
+import { BuildingView, buildingTextureKey, buildingPictureKey, mergedSizeFactor, placeBuildingSprite, footprintRipple, OVERDRIVE_GLOW } from '../objects/BuildingView.js';
 import { EnemyView } from '../objects/EnemyView.js';
 import { djStats, buildingsInDjRange } from '../logic/dj.js';
 import { HeroView, QUEEN_VIEW } from '../objects/HeroView.js';
@@ -726,8 +726,10 @@ export class GameScene extends Phaser.Scene {
       gridToScreen(b.col, b.row), gridToScreen(b.col + fpW(b), b.row),
       gridToScreen(b.col + fpW(b), b.row + fpH(b)), gridToScreen(b.col, b.row + fpH(b))
     ];
-    this.hoverGfx.fillStyle(0xffffff, 0.12).fillPoints(pts, true);
-    this.hoverGfx.lineStyle(2, 0xffffff, 0.85).strokePoints(pts, true);
+    // v0.17: an Overdriven building's tiles light up blue (its picture glows blue too: BuildingView.drawOverdriveFocus).
+    const live = this.gs.getBuilding(b.id), color = live && live.overdrive > 0 && !live.destroyed && !this.editMode ? OVERDRIVE_GLOW : 0xffffff;
+    this.hoverGfx.fillStyle(color, color === 0xffffff ? 0.12 : 0.22).fillPoints(pts, true);
+    this.hoverGfx.lineStyle(2, color, 0.85).strokePoints(pts, true);
   }
 
   /** Show a building's "Lv" badge and tier pips? Only when it's hovered or selected, or in edit mode. */
@@ -2415,7 +2417,7 @@ export class GameScene extends Phaser.Scene {
       this.updateSelectionVisuals();
     });
     on('buildingMoved', () => this.updateSelectionVisuals());
-    on('baseReset', () => this.select(null));
+    on('baseReset', () => { this.select(null); if (this.placement) this.cancelPlacement(); }); // (v0.17: the tutorial can be skipped mid-placement)
     on('waveTriggered', (d) => {
       // The countdown: "!" badges on the attacking paths' corner markers, the countdown sound, and the planning music.
       this.showSpawnMarkers(d.paths);
