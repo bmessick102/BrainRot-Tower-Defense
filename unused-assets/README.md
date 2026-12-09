@@ -246,6 +246,19 @@ v0.15.9 drops (Brady's icons; moved straight into `art-source/ui/`, so no copy i
 | `ui_enemy_ability_<kind>.png` (16: babycar, balloon, bicus, bombo, breaker, frigo, grimace, lirili, patapim, pork, quandale, skeleton, thief, toilet, vaca, yahu) | `art-source/ui/ui_enemy_ability_<kind>.png` (the special enemies' ability icons, How to Play) |
 | `ui_feast_ready.png`, `ui_encore_ready.png`, `ui_aegis_ready.png`, `ui_beat_ready.png` | the same names in `art-source/ui/`, replacing the old hero and DJ icons (the old ones are only in git history) |
 
+v0.17 drops (Fixes and Features List 8, the four new bosses, installed 2026-12-08; kept here as the originals). The
+file names' "Traco" is the Tung Tung Tronco and "Brainrot Drill" the Skibidi Drill:
+
+| Dropped file | Installed as |
+| --- | --- |
+| `Brainrot Blimp.png`, `Brainrot Blimp Defeated.png` | `art-source/enemies/enemy_blimp.png`, `enemy_blimp_death.png` (faces right) |
+| `Tung Tung Traco Idle&firing.png`, `Tung Tung Traco Defeated.png` | `art-source/enemies/enemy_tronco.png` (moving, idle and firing), `enemy_tronco_death.png` (faces right) |
+| `Tung Tung Traco Log projectile.png` | `art-source/projectiles/proj_tronco_log.png` (its face on the right end) |
+| `Glurbo Catapult Image.png`, `Destroyed Glurbo Catapult.png` | `art-source/enemies/enemy_glurbocat.png`, `enemy_glurbocat_death.png` (face left) |
+| `Brainrot Drill Revealed Image.png`, `Brainrot Drill Revealed Destroyed.png` | `art-source/enemies/enemy_drill.png` (drilling, seen when revealed), `enemy_drill_death.png` (faces right) |
+| `Skibidi Drill Unearthed.png`, `Brainrot Drill Unearthed Destroyed.png` | `art-source/enemies/enemy_drill_planted.png` (the planted spawner), `enemy_drill_planted_death.png` (face right) |
+| `Da Baby Car Defeated Pose.png` | `art-source/enemies/enemy_babycar_death.png` (Da Baby Car's death picture; faces left) |
+
 v0.16 drops (Fixes and Features List 7, installed 2026-12-04; kept here as the originals):
 
 | Dropped file | Installed as |

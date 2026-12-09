@@ -20,14 +20,17 @@ const DISPLAY_HEIGHT = {
   pork: 54, skeleton: 52, bones: 38, vaca: 64, yahu: 56, patapim: 82,
   lirili: 82, chimp: 40, bicus: 56, frigo: 58, bombo: 60, // v0.7
   quandale: 54, grimace: 80, // v0.8
-  ballerina: 50, fruli: 38, glurbo: 80, bobrini: 52 // v0.16 (Glurbo as tall as Grimace; Fruli a small swarm bird)
+  ballerina: 50, fruli: 38, glurbo: 80, bobrini: 52, // v0.16 (Glurbo as tall as Grimace; Fruli a small swarm bird)
+  // v0.17 bosses: each about as big as Da Baby Car (106 x 78 px) or a little bigger, measured by visible area (the
+  // Catapult is tall for its width: the loaded Glurbo sits on top). The Drill's planted picture: POSE_HEIGHT_BY_KIND.
+  blimp: 98, tronco: 99, glurbocat: 112, drill: 86
 };
 // A dropped Neegy starts this far up (px) and floats down over its landing time.
 const DROP_HEIGHT = 95;
 // Real flyer art floats this far above its shadow (the placeholder has the shadow built in).
 const FLY_HEIGHT = 24;
 // Some flyers float higher (the Neegy Balloon drifts well above the building it drops onto).
-const FLY_HEIGHT_BY_KIND = { balloon: 80, vaca: 46, bombo: 44 };
+const FLY_HEIGHT_BY_KIND = { balloon: 80, vaca: 46, bombo: 44, blimp: 80 }; // v0.17: the Brainrot Blimp floats as high as the balloon
 // Pictures drawn facing left, by texture key (the rest face right or front). Each pose has its own
 // picture, so facing is per picture: enemies always face where they're going.
 const FACES_LEFT = new Set([
@@ -38,7 +41,9 @@ const FACES_LEFT = new Set([
   'enemy_quandale', 'enemy_quandale_attack', 'enemy_quandale_death', // v0.8 (Grimace's pictures face right / front)
   // v0.16: Fruli and Glurbo face left (Glurbo's death picture lies facing right); Ballerina's attack lunges left, her
   // other pictures face front; Bobrini faces right.
-  'enemy_fruli', 'enemy_fruli_attack', 'enemy_fruli_death', 'enemy_glurbo', 'enemy_glurbo_attack', 'enemy_ballerina_attack'
+  'enemy_fruli', 'enemy_fruli_attack', 'enemy_fruli_death', 'enemy_glurbo', 'enemy_glurbo_attack', 'enemy_ballerina_attack',
+  // v0.17: Da Baby Car's defeated picture and the Glurbo Catapult face left (the Blimp, Tronco and Drill face right).
+  'enemy_babycar_death', 'enemy_glurbocat', 'enemy_glurbocat_death'
 ]);
 // Extra poses: enemy_<kind>_attack / enemy_<kind>_death in art-source/enemies/, used when present. v0.6 abilities have
 // their own: enemy_pork_call (John Pork on the phone, while he calls) and enemy_skeleton_rage (Rahhh Skeleton's shield
@@ -50,7 +55,13 @@ const POSE_HEIGHT = { walk: 1, attack: 1, call: 1, rage: 1, death: 0.85 }; // sh
 // his death picture is drawn lower to stay about as long as he is tall.
 // Ballerina Cappuccina's spin picture is mostly coffee haze around a smaller figure: drawn larger so she matches her
 // idle picture (v0.16, measured against the cup and figure height).
-const POSE_HEIGHT_BY_KIND = { thief: { death: 0.68 }, ballerina: { spin: 1.2 } };
+// v0.17: the bosses' death pictures are drawn as big as their living ones (same canvas scale; measured from the
+// originals), not lying lower; Da Baby Car's defeated picture is matched by width (its smoke puff makes it taller).
+const POSE_HEIGHT_BY_KIND = {
+  thief: { death: 0.68 }, ballerina: { spin: 1.2 },
+  babycar: { death: 1.25 }, blimp: { death: 0.99 }, tronco: { death: 1 }, glurbocat: { death: 0.94 },
+  drill: { death: 1, planted: 1.16, planted_death: 1.12 }
+};
 // Ballerina's Pirouette (e.spinT > 0): the picture flips this often (ms) and wobbles in scale; a light foam swirl.
 const SPIN_FLIP_MS = 70;
 const SPIN_WOBBLE = 0.04;
