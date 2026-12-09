@@ -1722,6 +1722,21 @@ export class GameScene extends Phaser.Scene {
       if (v && v.swing) v.swing(this.time.now, 1);
       playSfxCapped(this, SFX.bellPulse, 1);
     });
+    // v0.17: the Village Hall's Royal Stomp (hallPerks.js): a gold shockwave over its radius, a hard shake, a thud.
+    on('hallStomp', (d) => {
+      const s = gridToScreen(d.x, d.y);
+      splashRing(this, s.x, s.y, d.radius, 0xffc93c, { duration: 700, depth: 2710 });
+      splashRing(this, s.x, s.y, d.radius * 0.55, 0xfff0b0, { duration: 480, depth: 2710 });
+      floatText(this, s.x, s.y - 90, 'ROYAL STOMP!', '#ffe27a', 22);
+      this.cameras.main.shake(220, 0.006);
+      playSfx(this, SFX.mortarImpact, { volume: 1 });
+    });
+    // v0.17: the Village Hall's Command rally (a spell was cast): a gold ring out to its reach, "RALLY!".
+    on('hallRally', (d) => {
+      const s = gridToScreen(d.x, d.y);
+      splashRing(this, s.x, s.y, d.radius, 0xffc93c, { duration: 900, depth: 2710 });
+      floatText(this, s.x, s.y - 90, 'RALLY!', '#ffe27a', 18);
+    });
     // v0.16: a tree or grove removed: it tips over in a puff of leaves, "+3 Shakes".
     on('decorRemoved', (d) => {
       this.decorLayer.fall(d);

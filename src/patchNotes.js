@@ -30,7 +30,9 @@ export const PATCH_NOTES = {
       { version: '0.17.0', icon: { texture: 'ui_overdrive' }, title: 'Overdrive: power past the top level',
         text: 'After the Siege, the RV Lab gets an Overdrive tab: spend Bitcoin and Shakes for more damage and health on every defense of a type (merged ones too) and each Level 20 hero, up to almost +50%. Hover an Overdriven defense to see its level and a blue glow.' },
       { version: '0.17.0', icon: { enemy: 'tropy' }, title: 'New boss: Tropy (from wave 60)',
-        text: 'A flying cat lobster. It flies straight over everything to your Village Hall and bombs it; only defenses that hit air can reach it. Shot down, it crashes for 500 damage and drops an army where it falls, so bring it down outside your walls.' }
+        text: 'A flying cat lobster. It flies straight over everything to your Village Hall and bombs it; only defenses that hit air can reach it. Shot down, it crashes for 500 damage and drops an army where it falls, so bring it down outside your walls.' },
+      { version: '0.17.0', icon: { building: 'townHall', level: 20 }, title: 'Village Hall perks (RV Lab, Economy tab)',
+        text: 'Research the Village Hall: Command rallies the defenses near it for 10 s after every spell you cast and adds a spell slot, Treasury boosts its Bitcoin, Shakes and your storages, and Bulwark toughens it when low, with a Royal Stomp once a raid.' }
     ] },
     { type: 'change', entries: [
       { version: '0.17.0', icon: { texture: 'ui_final_siege_trophy' }, title: 'Siege trophies and Overdrive Power online',

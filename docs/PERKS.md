@@ -30,3 +30,4 @@
 - Rules (lock, respec, research checks, save conversion): `src/logic/abilities.js`
 - RP cap and gain: `src/logic/researchPoints.js`
 - Window: `src/objects/AbilityWindow.js`; RP bar: `UIScene.buildResearchPoints`
+- Village-wide effects of the Village Hall's tree (v0.17: its aura, trickles, storage capacity, War Chest, Royal Stomp): `src/logic/hallPerks.js`

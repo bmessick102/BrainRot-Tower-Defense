@@ -1595,8 +1595,8 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     });
     add('HP', values[0].color, maxHp);
     const metric = {
-      'Bitcoin capacity': b.type === 'storage' ? storageCapacity : b.type === 'mine' ? mineStockCap : null, // (the hall's comes from its config row)
-      'Shake capacity': b.type === 'shakeStorage' ? (target) => shakeStorageCapacity(target.level, target) : null,
+      'Bitcoin capacity': b.type === 'storage' ? (target) => storageCapacity(target, this.gs) : b.type === 'mine' ? mineStockCap : null, // (the hall's comes from its config row)
+      'Shake capacity': b.type === 'shakeStorage' ? (target) => shakeStorageCapacity(target.level, target, this.gs) : null,
       'Stock capacity': collectorStockCap,
       'Bitcoin production': (target) => mineProduction(this.gs, target),
       'Production': collectorProduction,
@@ -1614,8 +1614,8 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
       else if (Number.isFinite(r.value) && Number.isFinite(r.next)) stats.push(r);
     }
     if (b.type === 'townHall') {
-      add('Bitcoin income', 0xffc93c, (t) => hallIncomeRate(t.level), ' / s');
-      add('Shake income', RP_COLOR, (t) => hallShakeRate(t.level) * 60, ' / min');
+      add('Bitcoin income', 0xffc93c, (t) => hallIncomeRate(t.level, t), ' / s');
+      add('Shake income', RP_COLOR, (t) => hallShakeRate(t.level, t) * 60, ' / min');
     }
     if (b.type === 'rvlab') add('Unlocked research tier', RP_COLOR, (t) => t.level);
     if (b.type === 'fuelStation') add('Unlocked spells', RP_COLOR, (t) => SPELL_KINDS.filter((kind) => spellConfig(kind).level <= t.level).length);
@@ -1779,7 +1779,7 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     }
     if (b.type === 'shakeStorage') {
       const cap = rpCap(this.gs), have = this.gs.researchPoints || 0;
-      return [`Holds ${rpText(shakeStorageCapacity(b.level, b))} of your cap`, preview ? 'Enemies that hit it spill some Shakes'
+      return [`Holds ${rpText(shakeStorageCapacity(b.level, b, this.gs))} of your cap`, preview ? 'Enemies that hit it spill some Shakes'
         : `Your Shakes: ${formatGold(have)} / ${formatGold(cap)}${have > cap ? ' (over the cap: no more come in until you spend some)' : ''}`];
     }
     if (b.type === 'wall') return [CONFIG.walls.segmentLength > 1 ? `Segment of ${CONFIG.walls.segmentLength} tiles` : 'Joins every wall it touches'];
@@ -1827,13 +1827,13 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
       return [`Researches ability tiers 1-${b.level}`, next ? `Level ${b.level + 1} (tier ${b.level + 1}) needs Village Hall ${next.townHall}` : 'Every tier unlocked'];
     }
     if (b.type === 'townHall') {
-      const rate = hallIncomeRate(b.level);
+      const rate = Math.round(hallIncomeRate(b.level, b) * 10) / 10;
       const next = nextWaveInfo(this.gs);
       // What the next upgrade lets the village build (more of each type it raises the cap of).
       const adds = b.level >= 1 ? hallUnlocks(b.level + 1) : [];
       const nextText = adds.length ? [`Level ${b.level + 1} adds: ${adds.map((u) => (u.type === 'wall' ? `${u.add} walls` : `${u.add > 1 ? `${u.add} ` : ''}${buildingName(u.type)}`)).join(', ')}`] : [];
       // (v0.14: and a trickle of Shakes, a minute's worth, plus its own Shake store)
-      const shakes = Math.round(hallShakeRate(b.level) * 600) / 10;
+      const shakes = Math.round(hallShakeRate(b.level, b) * 600) / 10;
       const own = rate > 0 ? [`Makes ${rate} Bitcoin / s and ${shakes} Shakes / min · holds ${formatGold(hallShakeCapacity(b.level))} Shakes`] : [];
       return [`Next attack: wave ${next.number}${next.specialInfo ? ` (${next.specialInfo.name})` : ''}`, ...own, ...nextText];
     }

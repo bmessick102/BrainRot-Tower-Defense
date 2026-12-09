@@ -3,6 +3,7 @@
  *  --escorts=1 benchmarks the ordinary troop budget. Multiply it to send more troop Space in the same time.
  *  --gap=1 uses ordinary spawn intervals. A fraction of 1 compresses the Siege reinforcements.
  *  --hands-off keeps the prepared base but skips mid-wave player actions.
+ *  --hall=a|b|c|none picks the Village Hall's RV Lab path (v0.17; default a, Command).
  *  --tables prints proposed upgrade prices, bonuses, and caps without running battles.
  */
 import assert from 'node:assert/strict';
@@ -38,7 +39,7 @@ const cx = hallCol + 1, cy = hallRow + 1;
 const values = parseArgs({ options: {
   waves: { type: 'string', default: '100,125,150,175' }, seeds: { type: 'string', default: '7,14,4' },
   mode: { type: 'string', default: 'siege' }, gap: { type: 'string' }, escorts: { type: 'string' },
-  tables: { type: 'boolean' }, 'hands-off': { type: 'boolean' }
+  tables: { type: 'boolean' }, 'hands-off': { type: 'boolean' }, hall: { type: 'string', default: 'a' }
 } }).values;
 assert(['siege', 'live'].includes(values.mode), 'Choose --mode=siege or --mode=live');
 const escorts = Number(values.escorts ?? 1);
@@ -127,6 +128,7 @@ function buildVillage(seed) {
   const paths = { archer: 'b', wizard: 'b', firework: 'b', flock: 'b', ra: 'b', ksi: 'b', house: 'b',
     altar: 'c', mageAltar: 'b', storage: 'b', shakeStorage: 'b', dj: 'b', mine: 'b' };
   for (const type of ABILITY_TYPES) state.research[type] = Array(MAX_TIER).fill(paths[type] ?? 'a');
+  if (values.hall === 'none') delete state.research.townHall; else state.research.townHall = Array(MAX_TIER).fill(values.hall);
   syncAbilityPicks(state);
   syncMastery(state);
   for (const b of state.buildings) b.hp = maxHp(b);

@@ -173,7 +173,7 @@ export function towerDamageMult(b) {
   // (+ DJ Babyface's Main Stage while Drop the Beat lasts, + a Rage spell)
   // A merged defense hits harder: its shots' DPS gain here (timed specials use only this), mergeShotMult on its shots.
   return (1 + ((abilityFx(b).damagePct || 0) + (aura(b).damagePct || 0) + (b.djBoostT > 0 ? b.djDmgPct || 0 : 0)
-    + (b.spellRageT > 0 ? b.spellRageDmgPct || 0 : 0) + (b._queenEncore || 0)) / 100) * mergeDpsMult(b) * overdriveMult(b); // (+ the Hatsune Queen's Encore+)
+    + (b.spellRageT > 0 ? b.spellRageDmgPct || 0 : 0) + (b._queenEncore || 0) + (b._hallDmg || 0)) / 100) * mergeDpsMult(b) * overdriveMult(b); // (+ the Hatsune Queen's Encore+)
 }
 
 /** Seconds between shots (faster with fire-rate tiers and a Commander aura). */
@@ -188,7 +188,8 @@ export function towerFireInterval(b) {
     + (b.djBoostT > 0 ? b.djBoostPct || 0 : 0)                             // DJ Babyface's Drop the Beat
     + (b.spellRageT > 0 ? b.spellRagePct || 0 : 0)                         // a Rage spell (spells.js)
     + (b._heroDecree || 0)                                                 // the Brisket King's Royal Decree
-    + (b._queenWarmup || 0);                                               // the Hatsune Queen's Warm-Up
+    + (b._queenWarmup || 0)                                                // the Hatsune Queen's Warm-Up
+    + (b._hallAura || 0);                                                  // the Village Hall's Command (hallPerks.js)
   // Frigo Camillo's cold aura (specialEnemies.js): slower shots while one is near.
   const chill = 1 - Math.max(0, Math.min(90, b.frigoSlow || 0)) / 100;
   // A merged defense: CONFIG.merges[type].fireIntervalMult, and the Mortar's Quick Reload Mastery.

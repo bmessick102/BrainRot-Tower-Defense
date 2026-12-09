@@ -4,6 +4,7 @@ import { stepDj } from './dj.js';
 import { stepBell, stepKnockFlash } from './bell.js';
 import { stepSpells } from './spells.js';
 import { stepEconomyPerks } from './econPerks.js';
+import { stepHallAura } from './hallPerks.js';
 import { DEFENSE_TYPES } from './buildings.js';
 import { produceMines, produceHallIncome } from './economy.js';
 import { produceShakeCollectors, produceHallShakes } from './shakes.js';
@@ -56,6 +57,7 @@ export function simulate(state, dt, recoveryDt = dt) {
   stepKnockFlash(state, dt);
   if (!state.gameOver) stepSpells(state, dt); // Fuel Station spells in play: Rage, Heal, Freeze, Invisibility, Heat Field
   stepEconomyPerks(state, dt); // economy perks on a timer: mine Auto-Collect, house Garden and Militia
+  stepHallAura(state, dt); // v0.17: the Village Hall's Command rally marks the defenses near it (hallPerks.js)
   if (!state.gameOver) stepDefenses(state, dt);
   if (!state.gameOver) stepSpecials(state, dt); // RV Lab specials on a timer (Arrow Storm, Meteor, Finale)
   if (!state.gameOver) stepSkyNets(state, dt); // Missile Silo (merged Firework Launcher): its nets (skyNet.js)

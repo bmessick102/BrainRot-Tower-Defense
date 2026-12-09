@@ -8,6 +8,7 @@
 import { CONFIG } from '../config.js';
 import { emit } from './util.js';
 import { abilityFx } from './abilities.js';
+import { villageCapMult } from './hallPerks.js';
 
 // ---------- what players call it ----------
 // The code, saves and config all say rp / researchPoints; every player-facing text says Shakes (v0.14; Burgers before).
@@ -31,11 +32,11 @@ export function hallShakeCapacity(level) {
   return (row && row.shakeCapacity) || 0;
 }
 
-/** What one Shake Storage holds at a level (CONFIG.shakeStorage). */
-export function shakeStorageCapacity(level, building) {
+/** What one Shake Storage holds at a level (CONFIG.shakeStorage; with `state`, the hall's Vault Annex too). */
+export function shakeStorageCapacity(level, building, state = null) {
   const L = CONFIG.shakeStorage.levels;
   const base = L[Math.max(1, Math.min(level, L.length)) - 1].capacity;
-  return Math.round(base * (1 + (building ? abilityFx(building).capacityPct || 0 : 0) / 100));
+  return Math.round(base * (1 + (building ? abilityFx(building).capacityPct || 0 : 0) / 100) * villageCapMult(state));
 }
 
 /**
@@ -47,7 +48,7 @@ export function rpCap(state) {
   let cap = 0;
   for (const b of state.buildings || []) {
     if (b.type === 'townHall') cap += hallShakeCapacity(b.level);
-    else if (b.type === 'shakeStorage') cap += shakeStorageCapacity(b.level, b);
+    else if (b.type === 'shakeStorage') cap += shakeStorageCapacity(b.level, b, state);
   }
   return cap;
 }

@@ -55,6 +55,29 @@ trophy or Power column until then).
   shared config) at the nearest walkable tile (`groundSpot`), with the Neegy Balloon's death sound (`tropyCrash`,
   `SFX.balloonDied`). Only slowed by Grounding Burst, ignores Decoy Flare. How to Play ability "Crash Landing". Art
   `enemy_tropy` / `_attack` / `_death` (face right; `DISPLAY_HEIGHT` 98), flies at the balloon's height.
+- **Village Hall perks** (Brady; `registerPerkTree('townHall', ..., 'economy')` in `src/abilityConfig.js`, effects in
+  the new `src/logic/hallPerks.js`): the hall gets an RV Lab tree, first in the Economy tab, at the usual prices.
+  *Command* is a rally: every spell cast (`castSpell` calls `startHallRally`) sets `state.hallRallyT` to
+  `ABILITY_RULES.hallRallySeconds` (10; not saved; event `hallRally`: a gold ring over the reach and "RALLY!"), and
+  while it runs Rallying Cry (`hallAuraPct` 10, `hallAuraRadius` 7: defenses whose footprint is within 7 tiles of the
+  hall's center), War Drums +10, Signal Towers 9 tiles, High Command +10 (30% in all) and `hallAuraDmgPct` 15 apply;
+  Hall Armory is `spellSlotsAdd` 1 (read by `spellSlots` with the Fuel Station's). `stepHallAura(state, dt)`
+  (simulate.js, after `stepEconomyPerks`) sets `b._hallAura` / `b._hallDmg`, read by `towerFireInterval` /
+  `towerDamageMult`; nothing from a destroyed hall; selecting the hall shows the reach (`inspectionRange`). The first
+  build was an always-on aura (5/5/10 tiles/slot/10 +10% damage, then 3/3/9/slot/4 +5%): either let the hands-off
+  test village clear the Siege from 4 and 8 entrances, so it was tied to spell casts (docs/BALANCE_LOG.md).
+  *Treasury*: Royal Mint `hallIncomePct` 50, Shake Bar `hallShakePct` 50 (`hallIncomeRate(level, hall)` /
+  `hallShakeRate(level, hall)`, also in the info panel), Vault Annex `villageCapPct` 10 (`villageCapMult`: every
+  Storage and Shake Storage, through `storageCapacity(b, state)` / `shakeStorageCapacity(level, b, state)`; the hall's
+  own store unchanged), War Chest `warChestPct` 10 of the wave's `bountyEarned` again in `economyWavePayout` (beside
+  After Party), Golden Throne +50 / +50 / +10. *Bulwark*: Barred Doors `lowHpArmor` 0.25, Spiked Gate `thorns` 0.25
+  (the existing building keys), Royal Stomp `hallShock` (`ABILITY_RULES.hallShock`: the hit that takes the hall under
+  40% shoves enemies within 5 tiles 3 tiles back with `pushFromBell` and stuns them 2 s, once a raid;
+  `hallStompCheck` from `damageBuilding`, `b.hallStomps` reset with Last Stand at the wave start; event `hallStomp`:
+  gold rings, a shake, `sfx_mortar_impact`), Emergency Repairs `hallShockWallHeal` 0.5 (standing walls within 7
+  tiles), Unbreakable (`hallShockTwice`: again under 15%; `lowHpArmor` 0.4). No Overdrive track for the hall. Older
+  saves have no hall research, so nothing changes until a path is picked. `scripts/sim-maxed-base.mjs
+  --hall=a|b|c|none` picks the hall's path for the test village (default a).
 
 ### Changes
 

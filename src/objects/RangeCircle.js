@@ -3,7 +3,7 @@
 import { rangeEllipse, gridToScreen } from '../logic/iso.js';
 import { footprintCenter } from '../logic/grid.js';
 import { isDefense } from '../logic/buildings.js';
-import { towerRange, towerMinRange } from '../logic/abilities.js';
+import { towerRange, towerMinRange, abilityFx } from '../logic/abilities.js';
 import { djStats } from '../logic/dj.js';
 import { bellStats } from '../logic/bell.js';
 import { heroStats } from '../logic/hero.js';
@@ -17,6 +17,7 @@ export function inspectionRange(b) {
   if (b.type === 'altar') return heroStats(b).guardRange;
   if (b.type === 'queenAltar') return queenStats(b).guardRange;
   if (b.type === 'mageAltar') return mageStats(b).attackRange;
+  if (b.type === 'townHall') return abilityFx(b).hallAuraRadius || 0; // v0.17: its Command reach (hallPerks.js), once researched
   return isDefense(b.type) ? towerRange(b) : 0;
 }
 

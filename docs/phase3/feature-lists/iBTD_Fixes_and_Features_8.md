@@ -7,8 +7,8 @@ Compiled by Brady Messick (creator: concept, design and every item on this list)
 | | |
 | --- | --- |
 | **Released in** | v0.17.0 (December 9, 2026) |
-| **Items** | 20 |
-| **Status** | 13 completed, 4 completed with changes, 3 cancelled |
+| **Items** | 21 |
+| **Status** | 14 completed, 4 completed with changes, 3 cancelled |
 
 **Continues List 7.** Every item shipped together as one minor release, v0.17.0: the late game and new bosses. Claude
 Code built the bosses and led the release; Codex built the late game (the Final Siege, Endless, Overdrive and the online
@@ -41,6 +41,7 @@ docs/design/v0.17.0-design-lategame.md; the balance numbers, old and new, are in
 | 18 | Balance log, version and release notes | Task | Completed | 0.17.0 | Dec 9, 2026 |
 | 19 | Overdrive bought in the RV Lab | Change | Completed | 0.17.0 | Dec 9, 2026 |
 | 20 | Skip any guide | Change | Completed | 0.17.0 | Dec 9, 2026 |
+| 21 | Village Hall perks | Feature | Completed | 0.17.0 | Dec 9, 2026 |
 
 ## Items
 
@@ -255,3 +256,19 @@ is on; skipping still gives the starter village. The RV Lab, Fuel Station and Vi
 step, and their notes inside the RV Lab and Fuel Station windows have a Skip button too. Skips are saved. The pause menu
 has a new Skip all guides button (pressed twice to confirm) that ends the tutorial, every guide, including the ones
 still to come, and all first-time tips at once.
+
+### 21. Village Hall perks
+**Type:** Feature · **Status:** Completed · **Version:** 0.17.0 · **Date:** December 9, 2026
+
+**Request.** Give the Village Hall perks in the RV Lab, and decide whether it should get Overdrive levels.
+
+**Outcome.** The Village Hall has its own tree, first in the RV Lab's Economy tab, with the usual prices and path lock.
+Command rallies the defenses within 7 tiles of the hall (9 at tier 3) for 10 seconds after every spell cast: up to 30%
+faster fire and 15% more damage, plus one more spell slot. Treasury makes the hall's Bitcoin and Shakes trickle up to
+twice as big, lets every Storage and Shake Storage hold 10% more, and pays up to 20% of a wave's Bitcoin bounty again
+when it is beaten. Bulwark cuts the damage the hall takes when it is low, hits attackers back, and adds the Royal Stomp:
+once a raid, when the hall drops below 40% health, it shoves nearby enemies back and stuns them, heals the walls around
+it (tier 4) and comes again below 15% (tier 5). The hall gets no Overdrive: its health only matters when the village
+is already losing. Command was first an always-on boost, but the late-game simulation showed it let a village nobody
+played win the Final Siege, so it was tied to spell casts; the other two paths change no Siege result. Checked on a
+desktop and a phone-sized touch screen.

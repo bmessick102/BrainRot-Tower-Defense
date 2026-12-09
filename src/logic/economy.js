@@ -6,11 +6,12 @@ import { abilityFx } from './abilities.js';
 import { isDark } from './clockLight.js';
 import { bellBoost } from './bell.js';
 import { footprintCenter, distanceToFootprint } from './grid.js';
+import { villageCapMult } from './hallPerks.js';
 
 // ---------- economy perks (RV Lab trees of the Mine, Storage and House; see abilityConfig.js) ----------
-/** A Storage's capacity with its perks (Extra Shelves, Expansion Wing, Mega Vault). */
-export function storageCapacity(b) {
-  return levelStats('storage', b.level).capacity * (1 + (abilityFx(b).capacityPct || 0) / 100);
+/** A Storage's capacity with its perks (Extra Shelves, Expansion Wing, Mega Vault; with `state`, the hall's Vault Annex). */
+export function storageCapacity(b, state = null) {
+  return levelStats('storage', b.level).capacity * (1 + (abilityFx(b).capacityPct || 0) / 100) * villageCapMult(state);
 }
 
 /** A mine's stock cap with its perks (Deep Vault). */
@@ -45,7 +46,7 @@ export function getCapacity(state) {
   let cap = 0;
   for (const b of state.buildings) {
     if (b.type === 'townHall') cap += levelStats(b.type, b.level).capacity;
-    else if (b.type === 'storage') cap += storageCapacity(b);
+    else if (b.type === 'storage') cap += storageCapacity(b, state);
   }
   return cap;
 }
@@ -74,11 +75,11 @@ export function spendGold(state, amount) {
   return true;
 }
 
-/** Gold per second the Village Hall makes at this level (0 for the level 0 ruin). */
-export function hallIncomeRate(level) {
+/** Gold per second the Village Hall makes at this level (0 for the level 0 ruin); with `hall`, its Treasury perks too. */
+export function hallIncomeRate(level, hall = null) {
   if (!level || level < 1) return 0;
   const H = CONFIG.rules.hallIncome;
-  return H.base + H.perLevel * (level - 1);
+  return (H.base + H.perLevel * (level - 1)) * (1 + ((hall && abilityFx(hall).hallIncomePct) || 0) / 100); // (Royal Mint, Golden Throne)
 }
 
 /**
@@ -88,7 +89,7 @@ export function hallIncomeRate(level) {
 export function produceHallIncome(state, dt) {
   const th = state.buildings.find((b) => b.type === 'townHall');
   if (!th || th.destroyed) return;
-  const rate = hallIncomeRate(th.level);
+  const rate = hallIncomeRate(th.level, th);
   if (rate <= 0) return;
   const batch = CONFIG.rules.hallIncome.batch;
   state.hallIncomeCarry = (state.hallIncomeCarry || 0) + rate * dt;
@@ -240,7 +241,7 @@ export function storageDrainAmount(state, storage, damage) {
   if (totalCap <= 0) return 0;
   const fx = abilityFx(storage);
   if (fx.drainImmuneAbove && storage.hp / maxHp(storage) > fx.drainImmuneAbove) return 0; // Fort Knox
-  const storedHere = (state.gold * storageCapacity(storage)) / totalCap;
+  const storedHere = (state.gold * storageCapacity(storage, state)) / totalCap;
   const resist = 1 - (fx.drainResistPct || 0) / 100;                                        // Time Lock
   return Math.round((damage / maxHp(storage)) * CONFIG.rules.storageDrainOnDestroy * storedHere * resist);
 }

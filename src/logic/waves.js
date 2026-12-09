@@ -18,6 +18,7 @@ import { emit, random, round2 } from './util.js';
 import { isRestless, nightLootMult } from './enrage.js';
 import { countedBuildings, starsFor, starBonus } from './waveStars.js';
 import { bossesForWave, bossSpace, bossKinds } from './bossSchedule.js'; // v0.17 bosses
+import { warChestPay } from './hallPerks.js'; // v0.17: the Village Hall's War Chest
 
 // The ways in (the map's eight entrances, clockwise from the top): gridConfig.js PATHS.
 export const PATHS = ['top', 'cave', 'right', 'stairsRight', 'bottom', 'stoneBridge', 'left', 'stairsLeft'];
@@ -695,12 +696,13 @@ function economyWavePayout(state, w) {
     if (b.destroyed) continue;
     const fx = abilityFx(b);
     if (b.type === 'storage' && fx.interestPct && cap > 0) {
-      const storedHere = (state.gold * storageCapacity(b)) / cap;
+      const storedHere = (state.gold * storageCapacity(b, state)) / cap;
       pay += storedHere * fx.interestPct / 100 * (dark && fx.nightInterestMult ? fx.nightInterestMult : 1);
     }
     if (b.type === 'dj' && fx.afterPartyPct) afterParty += (w.bountyEarned || 0) * fx.afterPartyPct / 100;
   }
   pay += w.insured || 0;
+  afterParty += warChestPay(state, w.bountyEarned); // the Village Hall's War Chest (hallPerks.js), on the same bounty
   return pay || afterParty ? addGold(state, Math.round(pay * (w.rewardRate ?? 1) + afterParty)) : 0;
 }
 
@@ -732,7 +734,7 @@ export function checkWaveCleared(state) {
   resetTraps(state); // every Mousetrap is set again for the next wave
   // Once per night: Last Stand; Spellsteal and Ready Rack start over. DJ Babyface's hype meter empties (v0.11.1, the
   // user's call: every wave starts from zero, so the meter never shows a charge between waves).
-  for (const b of state.buildings) { b.lastStandUsed = false; b.lastStandT = 0; b.stealStacks = 0; b.rack = 0; b.djBoostT = 0; if (b.type === 'dj') b.hype = 0; }
+  for (const b of state.buildings) { b.lastStandUsed = false; b.lastStandT = 0; b.hallStomps = 0; b.stealStacks = 0; b.rack = 0; b.djBoostT = 0; if (b.type === 'dj') b.hype = 0; }
   bellAfterWave(state); // v0.16: the Village Bell can ring again
   // No working mine and too broke to rebuild one: the gnomes salvage the cheapest for free.
   const salvaged = salvageMine(state);

@@ -56,6 +56,9 @@ export const ABILITY_RULES = {
   aftershockDelay: 0.5,   // Mortar Aftershock: the second blast comes this long after the first
   lastStandBelow: 0.3,    // Cannon Last Stand: kicks in below this share of its health...
   lastStandSeconds: 5,    // ...for this long (it can't fall meanwhile), once per night
+  // Village Hall Royal Stomp (v0.17): below `below` of its health (and below `again` with Unbreakable), once a raid
+  hallShock: { below: 0.4, again: 0.15, radius: 5, push: 3, stun: 2, wallRadius: 7 },
+  hallRallySeconds: 10,   // Village Hall Command (v0.17): how long a spell cast rallies the defenses near the hall
   shatterSpread: 0.9, shatterSplash: 0.6, // Diddypult Shatter: where the small splashes land and their size
   meltSeconds: 0.5        // Tower of Rah Melt Armor lingers this long after the beam leaves
 };
@@ -666,3 +669,32 @@ registerPerkTree('mageAltar', {
     t('Undying', 'Knocked out in a raid, he rises again after 20 s with 40% health (once per raid).', { mageReviveSeconds: 20, mageReviveHpPct: 0.4 })
   ] }
 });
+
+// v0.17: the Village Hall (no Overdrive: its health only matters when the village is losing). Command rallies the
+// defenses around it for a while after each spell cast, Treasury its own income and the village's stores, Bulwark holds the line when it's low
+// (src/logic/hallPerks.js; the numbers for the shockwave are ABILITY_RULES.hallShock).
+registerPerkTree('townHall', {
+  a: { name: 'Command', tiers: [
+    t('Rallying Cry', 'For 10 s after you cast a spell, defenses within 7 tiles of the hall fire 10% faster.', { hallAuraPct: 10, hallAuraRadius: 7 }),
+    t('War Drums', 'The rally makes them fire 10% faster more (20% in all).', { hallAuraPct: 10 }),
+    t('Signal Towers', 'The rally reaches 9 tiles from the hall.', { hallAuraRadius: 9 }),
+    t('Hall Armory', 'Carry 1 more spell into a raid (with a Fuel Station).', { spellSlotsAdd: 1 }),
+    t('High Command', 'The rally adds 10% more fire rate (30% in all) and 15% more damage.', { hallAuraPct: 10, hallAuraDmgPct: 15 })
+  ] },
+  b: { name: 'Treasury', tiers: [
+    t('Royal Mint', 'The hall makes 50% more Bitcoin.', { hallIncomePct: 50 }),
+    t('Shake Bar', 'The hall makes 50% more Shakes.', { hallShakePct: 50 }),
+    t('Vault Annex', 'Every Storage and Shake Storage holds 10% more.', { villageCapPct: 10 }),
+    t('War Chest', 'Beating a wave pays 10% of its Bitcoin bounty again.', { warChestPct: 10 }),
+    t('Golden Throne', 'The hall makes 50% more Bitcoin and Shakes again, and War Chest pays 20%.', { hallIncomePct: 50, hallShakePct: 50, warChestPct: 10 })
+  ] },
+  c: { name: 'Bulwark', tiers: [
+    t('Barred Doors', 'Below 30% health the hall takes 25% less damage.', { lowHpArmor: 0.25 }),
+    t('Spiked Gate', 'Enemies that hit the hall take 25% of that damage back.', { thorns: 0.25 }),
+    t('Royal Stomp', 'Once a raid, when the hall drops below 40% health, it shoves enemies within 5 tiles back 3 tiles and stuns them for 2 s.', { hallShock: 1 }),
+    t('Emergency Repairs', 'The stomp also heals every wall within 7 tiles by half its health.', { hallShockWallHeal: 0.5 }),
+    t('Unbreakable', 'The stomp comes again below 15% health, and Barred Doors blocks 40%.', { hallShockTwice: 1, lowHpArmor: 0.4 })
+  ] }
+}, 'economy');
+// The hall leads the Economy tab (the research window lists types in this order).
+ECONOMY_ABILITY_TYPES.unshift(...ECONOMY_ABILITY_TYPES.splice(ECONOMY_ABILITY_TYPES.indexOf('townHall'), 1));

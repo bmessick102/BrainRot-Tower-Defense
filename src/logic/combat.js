@@ -10,6 +10,7 @@ import { distance } from './iso.js';
 // v0.17 late game
 import { repeatBitcoin } from './endless.js';
 import { overdriveMult } from './overdrive.js';
+import { hallStompCheck } from './hallPerks.js';
 import { addGold, setGold, storageDrainAmount } from './economy.js';
 import { emit, nextId, random } from './util.js';
 import { enrageFactor, nightLootMult } from './enrage.js';
@@ -747,6 +748,8 @@ export function damageBuilding(state, b, amount, attacker = null) {
     emit(state, 'lastStand', { id: b.id });
   }
   if (b.lastStandT > 0) dmg = Math.max(0, Math.min(dmg, b.hp - 1));
+  // The Village Hall's Royal Stomp (hallPerks.js): the hit that takes it under the line shoves the attackers back.
+  if (b.type === 'townHall' && fx.hallShock) hallStompCheck(state, b, dmg);
   if (b.type === 'storage') {
     const lost = storageDrainAmount(state, b, dmg);
     if (lost > 0) {

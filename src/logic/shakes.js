@@ -76,11 +76,11 @@ export function collectShakes(state, b) {
 }
 
 // ---------- the Village Hall's trickle ----------
-/** Shakes per second the Village Hall makes at this level (0 for the level 0 ruin). */
-export function hallShakeRate(level) {
+/** Shakes per second the Village Hall makes at this level (0 for the level 0 ruin); with `hall`, its Treasury perks too. */
+export function hallShakeRate(level, hall = null) {
   if (!level || level < 1) return 0;
   const H = CONFIG.rules.hallShakeIncome;
-  return H.base + H.perLevel * (level - 1);
+  return (H.base + H.perLevel * (level - 1)) * (1 + ((hall && abilityFx(hall).hallShakePct) || 0) / 100); // (Shake Bar, Golden Throne)
 }
 
 /**
@@ -91,7 +91,7 @@ export function hallShakeRate(level) {
 export function produceHallShakes(state, dt) {
   const th = state.buildings.find((b) => b.type === 'townHall');
   if (!th || th.destroyed) return;
-  const rate = hallShakeRate(th.level);
+  const rate = hallShakeRate(th.level, th);
   if (rate <= 0) return;
   if (rpRoom(state) <= 0) { state.hallShakeCarry = 0; return; }
   const batch = CONFIG.rules.hallShakeIncome.batch;
@@ -118,7 +118,7 @@ export function shakeFill(state) {
 export function shakeStorageDrainAmount(state, storage, damage) {
   const cap = rpCap(state);
   if (cap <= 0) return 0;
-  const storedHere = (Math.min(researchPoints(state), cap) * shakeStorageCapacity(storage.level, storage)) / cap;
+  const storedHere = (Math.min(researchPoints(state), cap) * shakeStorageCapacity(storage.level, storage, state)) / cap;
   const retained = 1 - (abilityFx(storage).drainResistPct || 0) / 100;
   return Math.round((damage / maxHp(storage)) * CONFIG.rules.storageDrainOnDestroy * storedHere * retained);
 }

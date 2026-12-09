@@ -22,6 +22,7 @@
 import { CONFIG } from '../config.js';
 import { isDefense, townHallLevel, maxHp as maxHpOf } from './buildings.js';
 import { abilityFx } from './abilities.js';
+import { hallFx, startHallRally } from './hallPerks.js';
 import { damageEnemy, areaDamage, isBurrowedUnseen, applyVuln } from './combat.js';
 import { applyStun, applySlow } from './motion.js';
 import { researchPoints, spendResearchPoints, addResearchPoints, needRpReason } from './researchPoints.js';
@@ -88,7 +89,7 @@ export function spellSlots(state) {
   if (!fuelStation(state)) return 0;
   const th = townHallLevel(state);
   const base = FS().spellSlots[Math.max(0, Math.min(FS().spellSlots.length, th) - 1)] || 0;
-  return Math.max(0, base + (spellFx(state).spellSlotsAdd || 0));
+  return Math.max(0, base + (spellFx(state).spellSlotsAdd || 0) + (hallFx(state).spellSlotsAdd || 0)); // (+ the hall's Hall Armory)
 }
 
 /** Spells brewed and waiting (a list of kinds). */
@@ -257,6 +258,7 @@ export function castSpell(state, kind, x, y) {
   const spell = { id: nextId(state, 'sp'), kind, x, y, radius: s.radius, duration: s.duration, t: s.duration, stats: s };
   const refundPct = spellFx(state).spellRefundPct || 0;
   if (refundPct) addResearchPoints(state, Math.round(brewCost(state, kind) * refundPct / 100));
+  startHallRally(state); // v0.17: the Village Hall's Command rallies the defenses near it (hallPerks.js)
   if (kind === 'lightning') {
     const hit = enemiesIn(state, x, y, s.radius).sort((a, b) => b.hp - a.hp).slice(0, s.targets);
     const points = hit.map((e) => ({ id: e.id, x: e.x, y: e.y }));

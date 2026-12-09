@@ -48,6 +48,30 @@ Brief's starting values, all kept. Boss hits don't grow with the wave (like Da B
 Price 50,000 Bitcoin + 1,500 Shakes at Level 1, x1.1 a level, capped at 900,000 / 25,000 (from levels 32 / 31): both fit
 an unresearched VH20's 1,095,500 Bitcoin and 27,550 Shakes. 15 tracks (12 defense types, 3 heroes at Level 20).
 
+### Late game: Village Hall perks
+
+New tree (`registerPerkTree('townHall')`), no Overdrive for the hall. The question for every path: does it change who
+wins the Final Siege (wave 150, 3x escort) on the maxed test village? Played clears and hands-off falls on 4 and 8 is
+the target ("play decides"). `node scripts/sim-maxed-base.mjs --mode=siege --waves=150 --seeds=7,14,4 --escorts=3
+--hall=<path> [--hands-off]`; buildings lost per seed (1 / 4 / 8 entrances), L = lost the wave (Hall at 0%).
+
+| Hall path | Played | Hands-off |
+| --- | --- | --- |
+| none | 1 / 5 / 4 | 0 / 43 L / 60 L |
+| A Command, always-on aura, first build (5+5+10% fire rate, 10 tiles, +10% damage) | 3 / 6 / 6 | 3 / 5 / 16 (clears all) |
+| A Command, always-on aura (3+3+4% fire rate, 9 tiles, +5% damage) | 3 / 2 / 3 | 0 / 11 / 14 (clears all) |
+| A Command, always-on aura at a flat 2% fire rate (4 and 8 entrances only) | | - / 39 L / 5 |
+| A Command, always-on aura at a flat 5% fire rate (4 and 8 entrances only) | | - / 41 L / 47 L |
+| **A Command, rally for 10 s after a spell cast (shipped: 10+10+10% fire rate, 9 tiles, +15% damage)** | 1 / 5 / 4 | 0 / 43 L / 60 L |
+| B Treasury | 1 / 5 / 4 | 0 / 43 L / 60 L |
+| C Bulwark | 1 / 5 / 4 | 0 / 45 L / 64 L |
+
+Hands-off sits on a knife edge: any always-on boost from the hall flips it, and not in step with its size (2% cleared
+8 entrances, 5% lost both, 10% cleared both). Tying Command to spell casts keeps hands-off exactly where it was; the
+sim's player only casts under pressure (4+ enemies within 10 tiles, or the hall under 87%), which never happened, so
+its played runs show no rally either. Bulwark's stomp and armor only act below 40% / 30%, too late to save the
+hands-off runs, and the played runs never got the hall below 100%.
+
 ### Villager Houses
 
 | What | Old | New | Reason |
