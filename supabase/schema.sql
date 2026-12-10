@@ -215,11 +215,11 @@ begin
   end if;
   for track in select * from jsonb_each(tracks) loop
     if track.key <> all(array['cannon','archer','mortar','wizard','firework','spear','multiTurret',
-        'ksi','mousetrap','flock','ra','catapult','altar','queenAltar','mageAltar'])
+        'ksi','mousetrap','flock','ra','catapult','altar','queenAltar','mageAltar','caseoAltar'])
        or jsonb_typeof(track.value) <> 'number' then raise exception 'Invalid Overdrive track.'; end if;
     lvl := (track.value #>> '{}')::numeric;
     if lvl < 0 or lvl <> trunc(lvl) then raise exception 'Invalid Overdrive level.'; end if;
-    if lvl > 0 and track.key = any(array['altar','queenAltar','mageAltar']) and not exists (
+    if lvl > 0 and track.key = any(array['altar','queenAltar','mageAltar','caseoAltar']) and not exists (
       select 1 from jsonb_array_elements(new.save -> 'buildings') b
       where b ->> 'type' = track.key and b -> 'level' = '20'::jsonb
     ) then raise exception 'Hero Overdrive requires level 20.'; end if;
