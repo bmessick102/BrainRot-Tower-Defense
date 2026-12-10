@@ -146,7 +146,7 @@ describe('Village Halls 1-20: capacities and caps', () => {
     expect(checkBuy(s, 'ra').ok).toBe(true);
     place(s, 'cannon', 1); // 88: 2 free
     expect(roomFor(s, 'ra')).toBe(0);
-    expect(checkBuy(s, 'ra')).toMatchObject({ ok: false, reason: 'Needs 3 · 2 free' });
+    expect(checkBuy(s, 'ra')).toMatchObject({ ok: false, reason: 'Needs 3 Â· 2 free' });
     expect(checkBuy(s, 'ksi').ok).toBe(true); // (weight 2 still fits)
     place(s, 'ksi', 1);
     expect(checkBuy(s, 'cannon')).toMatchObject({ ok: false, reason: 'Defense Capacity full' });
@@ -224,7 +224,7 @@ describe('a village over its Defense Capacity (v0.18 keeps every building, decis
     // opens at VH13 now: this village keeps its own, but the shop can't sell it more yet.)
     expect(gs.sellBuilding(ra.id).ok).toBe(true);
     expect(checkBuy(gs, 'cannon').ok).toBe(true);
-    expect(checkBuy(gs, 'flock')).toMatchObject({ ok: false, reason: 'Needs 2 · 1 free' });
+    expect(checkBuy(gs, 'flock')).toMatchObject({ ok: false, reason: 'Needs 2 Â· 1 free' });
     expect(checkBuy(gs, 'ra')).toMatchObject({ ok: false, reason: 'Requires VH13' });
   });
 

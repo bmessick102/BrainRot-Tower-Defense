@@ -383,9 +383,9 @@ export function checkBuy(state, type) {
   if (th < unlock) return { ok: false, reason: `Requires VH${unlock}` };
   const group = capacityGroupOf(type);
   if (group && roomFor(state, type) <= 0) {
-    // v0.18: not enough free points in its capacity ("Needs 3 · 1 free"), or none at all.
+    // v0.18: not enough free points in its capacity ("Needs 3 Â· 1 free"), or none at all.
     const free = capacityFree(state, group);
-    return { ok: false, reason: free > 0 ? `Needs ${capacityWeight(type)} · ${free} free` : `${CAPACITY_NAMES[group]} full`, capacity: group };
+    return { ok: false, reason: free > 0 ? `Needs ${capacityWeight(type)} Â· ${free} free` : `${CAPACITY_NAMES[group]} full`, capacity: group };
   }
   if (!group && roomFor(state, type) <= 0) {
     // Limit is 0 at this TH level even though the type is "unlocked": point at the next TH that allows one.
