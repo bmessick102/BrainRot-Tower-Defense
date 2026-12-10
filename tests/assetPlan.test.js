@@ -30,7 +30,9 @@ describe('asset plan', () => {
     const core = new Set(coreImages().map((f) => f.key));
     for (const t of BUILDING_TYPES) if (keys.has(`bld_${t}_lv1`)) expect(core.has(`bld_${t}_lv1`)).toBe(true);
     // The title backdrop's art and the patch notes' building icons never wait.
-    for (const k of keys) if (/^(title|enemy|hero|ui|proj|villager|game_map)_/.test(k)) expect(core.has(k)).toBe(true);
+    for (const k of keys) if (/^(title|enemy|hero|ui|proj|villager|game_map)_/.test(k) && !k.startsWith('ui_perk_')) expect(core.has(k)).toBe(true);
+    // (v0.18) The RV Lab's perk icons wait: the window asks for a type's when it shows that type.
+    for (const k of ['ui_perk_cannon_a1', 'ui_perk_queenAltar_c5', 'ui_perk_cannon_m3']) expect(isDeferredImage(k)).toBe(true);
     for (const e of PATCH_RELEASES.flatMap((r) => r.entries)) if (e.icon.building) expect(isDeferredImage(levelArtKey(e.icon.building, e.icon.level || 1))).toBe(false);
   });
 

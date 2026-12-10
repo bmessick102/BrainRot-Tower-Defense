@@ -41,7 +41,7 @@ export const LAB_GUIDE_STEPS = [
   },
   {
     key: 'research',
-    text: 'Pick a defense on the left and research tier 1 of any path. Your first research is free!',
+    text: 'Pick a defense in the strip along the top and research tier 1 of any path. Your first research is free!',
     inWindow: 'research',
     advanceOn: 'abilityResearched'
   },

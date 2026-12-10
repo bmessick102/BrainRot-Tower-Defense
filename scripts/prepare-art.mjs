@@ -120,6 +120,9 @@ const TARGETS = [
   { match: /^ui_merge_arrow$/, width: 128, fit: 'box', trim: true, needsAlpha: true }, // v0.16: the green arrow bobbing over a merge partner
   { match: /^ui_merge_gear$/, width: 128, trim: true, needsAlpha: true },     // v0.8: the badge over merged defenses
   { match: /^ui_ability_[a-z_]+$/, width: 192, fit: 'box', trim: true, needsAlpha: true }, // v0.8.5: merged ability icons (MergeIcons.js)
+  // v0.18: the RV Lab's perk icons, ui_perk_<type>_<path><tier> (Mastery: _m<tier>), shown in round nodes about 50 px
+  // across; optional (until one exists the type's picture stands in), and loaded when the RV Lab shows that type.
+  { match: /^ui_perk_[A-Za-z]+_[abcm][1-5]$/, width: 128, fit: 'box', trim: true, needsAlpha: true },
   { match: /^ui_enemy_ability_[a-z]+$/, width: 192, fit: 'box', trim: true, needsAlpha: true }, // v0.15.8: special enemies' ability icons (How to Play; optional: until one exists the enemy's picture stands in)
   { match: /^ui_armor_shield$/, width: 64, fit: 'box', trim: true, needsAlpha: true },     // v0.8.5: the shield by an armored enemy's health bar
   { match: /^ui_stat_[a-z_]+$/, width: 96, fit: 'box', trim: true, needsAlpha: true },     // v0.15: icons beside the upgrade / merge windows' stat bars (shown about 38 px)

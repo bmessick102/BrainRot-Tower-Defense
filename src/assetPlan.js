@@ -38,8 +38,12 @@ const patchIconKeys = () => patchIcons || (patchIcons = new Set(PATCH_RELEASES.f
   .filter((e) => e.icon && e.icon.building)
   .flatMap((e) => { const k = levelArtKey(e.icon.building, e.icon.level || 1); return k ? artGroup(k) : []; })));
 
-/** Is this image file one that waits (a building picture past Level 1, other than walls and the Village Hall)? */
+/**
+ * Is this image file one that waits (a building picture past Level 1, other than walls and the Village Hall, or an
+ * RV Lab perk icon: the window asks for a type's icons when it shows that type, v0.18)?
+ */
 export function isDeferredImage(key) {
+  if (key.startsWith('ui_perk_')) return true;
   const m = LEVEL_ART.exec(key);
   return !!m && m[1] !== 'wall' && m[1] !== 'townHall' && Number(m[2]) >= 2 && !patchIconKeys().has(key);
 }
