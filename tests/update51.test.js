@@ -40,7 +40,7 @@ describe('Update 5.1 purchases and collection', () => {
     expect(gs.gold).toBe(gold - preview.cost);
     expect(mine.level).toBe(4);
     expect(hallUpgradeUnlocks(3)).toContainEqual({ type: 'shakeCollector', add: 1, isNew: true });
-    expect(hallUpgradeUnlocks(6)).toContainEqual({ type: 'shakeCollector', add: 1, isNew: false });
+    expect(hallUpgradeUnlocks(3)).toContainEqual({ capacity: 'economy', name: 'Economy Capacity', add: 4, isNew: false });
     expect(hallUpgradeUnlocks(8)).toContainEqual({ type: 'queenAltar', add: 1, isNew: true });
   });
 

@@ -33,6 +33,7 @@ import { advanceLabGuide, startLabGuideIfDue, skipLabGuide } from '../logic/labG
 import { brewSpell, discardSpell, castSpell } from '../logic/spells.js';
 import { fuelGuideEvent, skipFuelGuide } from '../logic/fuelGuide.js';
 import { mergeBuildings, checkMastery, syncMastery } from '../logic/merge.js';
+import { addPaid, sellBuilding } from '../logic/sell.js';
 
 // The Storage the game saves through. main.js sets it to the account session's storage (src/net/session.js),
 // which saves into the open village; without it (tests, blocked storage) it's plain localStorage.
@@ -355,8 +356,10 @@ export class GameState {
     const { w, h } = footprintDims(type, orient);
     const spot = canPlaceRect(withDecor(this), col, row, w, h); // (v0.16: trees and groves block)
     if (!spot.ok) return spot;
-    spendGold(this, buildCost(type, this)); // a wall costs (and starts at) the village's wall level
+    const price = buildCost(type, this);
+    spendGold(this, price); // a wall costs (and starts at) the village's wall level
     const b = createBuilding(this, type, col, row, type === 'wall' ? wallLevel(this) : 1, null, orient);
+    addPaid(b, price); // (v0.18: what it cost, for selling; capacity buildings only)
     this.buildings.push(b);
     this.emit('buildingPlaced', { id: b.id, type });
     this.emit('goldChanged', { gold: this.gold, capacity: this.capacity });
@@ -424,6 +427,7 @@ export class GameState {
     if (check.currency === 'rp') spendResearchPoints(this, check.cost); // costCurrency: 'rp' levels (the RV Lab)
     else spendGold(this, check.cost);
     if (check.shakes) spendResearchPoints(this, check.shakes); // ...and a level that costs both (the Village Bell, v0.16.1)
+    addPaid(b, check.currency === 'rp' ? 0 : check.cost, (check.currency === 'rp' ? check.cost : 0) + (check.shakes || 0));
     applyLevelUp(b);
     const ids = syncAbilityPicks(this);
     this.emit('buildingUpgraded', { id: b.id, type: b.type, level: b.level });
@@ -493,6 +497,17 @@ export class GameState {
     const r = mergeBuildings(this, keepId, otherId);
     if (!r.ok) return r;
     this.emit('goldChanged', { gold: this.gold, capacity: this.capacity });
+    this.save();
+    return r;
+  }
+
+  /**
+   * Sell a capacity building (v0.18, sell.js): 50% of what it cost comes back, past the storage caps too. The UI asks
+   * first (SellWindow). Returns { ok, reason, refund }.
+   */
+  sellBuilding(id) {
+    const r = sellBuilding(this, id);
+    if (!r.ok) return r;
     this.save();
     return r;
   }

@@ -1,22 +1,25 @@
-// Tutorial step state machine: rebuild the hall -> mine -> storage -> cannon -> first wave -> town hall tip.
-// tutorialStep holds the step number (1..9); 10 with tutorialDone = true means finished.
+// Tutorial step state machine: rebuild the hall -> mine -> storage -> cannon -> a second defense (v0.18: the last Defense
+// Capacity point, a Cannon or a Locklair Tower) -> first wave -> town hall tip.
+// tutorialStep holds the step number (1..10); 11 with tutorialDone = true means finished.
 import { MAP } from '../mapTiles.js';
-import { createBuilding, buildCost, upgradeCost } from './buildings.js';
+import { createBuilding, buildCost, upgradeCost, capacityGroupOf } from './buildings.js';
 import { emit, isWaveActive } from './util.js';
 
-export const TUTORIAL_DONE_STEP = 10;
+export const TUTORIAL_DONE_STEP = 11;
 
 // Charter §11 starter base (anchor tiles). The town hall uses MAP.townHallAnchor; the rest sit around it
-// (a mine 4 tiles left, a storage 4 right, a cannon 4 up: the same layout as ever, wherever the hall is).
+// (a mine 4 tiles left, a storage 4 right, a cannon 4 up: the same layout as ever, wherever the hall is; v0.18: and a
+// Locklair Tower up and right, the tutorial's second defense).
 const [HALL_COL, HALL_ROW] = MAP.townHallAnchor;
 export const STARTER_BASE = [
   { type: 'mine', col: HALL_COL - 4, row: HALL_ROW },
   { type: 'storage', col: HALL_COL + 4, row: HALL_ROW },
-  { type: 'cannon', col: HALL_COL, row: HALL_ROW - 4 }
+  { type: 'cannon', col: HALL_COL, row: HALL_ROW - 4 },
+  { type: 'archer', col: HALL_COL + 4, row: HALL_ROW - 4 }
 ];
 
 const NONE = { shop: false, cards: [], select: [], collect: false, upgrade: [], move: false, repair: false };
-const ALL = { shop: true, cards: 'all', select: 'all', collect: true, upgrade: 'all', move: true, repair: true };
+const ALL = { shop: true, cards: 'all', select: 'all', collect: true, upgrade: 'all', move: true, repair: true, sell: true }; // (sell: v0.18, never during the guide)
 
 /**
  * advanceOn: the event that completes the step. match: payload fields that must match.
@@ -44,19 +47,26 @@ export const TUTORIAL_STEPS = [
     goldGate: () => buildCost('cannon'), buyType: 'cannon',
     allow: { ...NONE, select: ['mine'], collect: true, shop: true, cards: ['cannon'] }
   },
+  // v0.18: the day-1 choice. Village Hall 1 has 2 Defense Capacity: the Cannon took 1, this spends the other.
+  {
+    text: 'Every defense takes Defense Capacity, and you have 1 point left. Buy a second Cannon, or a Locklair Tower: it can hit flyers.',
+    advanceOn: 'buildingPlaced', match: { type: ['cannon', 'archer'] },
+    goldGate: () => Math.min(buildCost('cannon'), buildCost('archer')), buyType: 'archer',
+    allow: { ...NONE, select: ['mine'], collect: true, shop: true, cards: ['cannon', 'archer'] }
+  },
   // Reaching this step sends wave 1 right away (GameState) and starts the day/night clock.
   {
     text: 'Here they come, defend your base! Enemies are coming from the flashing path.',
     advanceOn: 'waveStarted', focus: 'spawnMarker', allow: { ...NONE, select: ['mine'], collect: true }
   },
   {
-    text: `You beat the wave! From now on, press Start Wave when you're ready, day or night. Every wave is tougher than the last and new enemies join along the way. Upgrading your Village Hall unlocks more buildings.`,
+    text: `You beat the wave! From now on, press Start Wave when you're ready, day or night. Every wave is tougher than the last and new enemies join along the way. Upgrading your Village Hall gives you more capacity and new buildings.`,
     advanceOn: 'next', showNext: true, hiddenUntilWavesCleared: 1, allow: ALL
   }
 ];
 
 /** The step with the first wave; the day/night clock starts running here. */
-export const TUTORIAL_NIGHT_STEP = 8;
+export const TUTORIAL_NIGHT_STEP = 9;
 
 export function isTutorialActive(state) {
   return !state.tutorialDone && state.tutorialStep >= 1 && state.tutorialStep < TUTORIAL_DONE_STEP;
@@ -77,7 +87,7 @@ export function isWaitingForGold(state) {
   return state.gold < goldNeeded(state);
 }
 
-/** Step 10 stays hidden while wave 1 is being fought. */
+/** The last step stays hidden while wave 1 is being fought. */
 export function isGuideVisible(state) {
   const step = currentStep(state);
   if (!step) return false;
@@ -124,7 +134,7 @@ export function advanceTutorial(state, event, payload = {}) {
   }
   if (event !== step.advanceOn) return false;
   if (event === 'next' && !isGuideVisible(state)) return false;
-  if (step.match && !Object.entries(step.match).every(([k, v]) => payload[k] === v)) return false;
+  if (step.match && !Object.entries(step.match).every(([k, v]) => (Array.isArray(v) ? v.includes(payload[k]) : payload[k] === v))) return false;
   state.tutorialStep += 1;
   if (state.tutorialStep >= TUTORIAL_DONE_STEP) {
     state.tutorialStep = TUTORIAL_DONE_STEP;
@@ -145,7 +155,11 @@ export function applyStarterBase(state) {
   const rebuilt = !!old && old.level >= 1;
   const bell = state.buildings.find((b) => b.type === 'bell'); // the Village Bell's ruin stays (v0.16; clear of the starter base)
   state.buildings = [createBuilding(state, 'townHall', thCol, thRow, rebuilt ? 1 : 0)];
-  for (const s of STARTER_BASE) state.buildings.push(createBuilding(state, s.type, s.col, s.row, 1));
+  for (const s of STARTER_BASE) {
+    const b = createBuilding(state, s.type, s.col, s.row, 1);
+    if (capacityGroupOf(s.type)) b.paid = { gold: 0, rp: 0 }; // (free: selling one gives nothing back)
+    state.buildings.push(b);
+  }
   if (bell) state.buildings.push(bell);
   state.wallLevel = 1; // any starter walls are Level 1, the village's wall level
   if (!rebuilt) state.gold = upgradeCost('townHall', 0);

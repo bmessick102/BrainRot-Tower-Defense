@@ -26,8 +26,8 @@ describe('Spear Thrower', () => {
     expect(artTier(2, 'spear')).toBe(1);
     expect(artTier(10, 'spear')).toBe(5);
     for (let l = 1; l < 10; l++) expect(cfg.levels[l].cost).toBeGreaterThan(cfg.levels[l - 1].cost);
-    expect(unlockTownHall('spear')).toBe(3);
-    expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((th) => limitFor('spear', th))).toEqual([0, 0, 1, 1, 2, 2, 2, 3, 3, 3]);
+    expect(unlockTownHall('spear')).toBe(9); // (v0.18; was 3)
+    expect(CONFIG.capacity.weights.spear).toBe(1);
     expect(cfg.levels[0].damage).toBeGreaterThan(CONFIG.defenses.cannon.levels[0].damage * 2);
     expect(DEFENSE_TYPES.indexOf('spear')).toBeLessThan(DEFENSE_TYPES.indexOf('catapult'));
   });

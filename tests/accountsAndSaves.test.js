@@ -178,7 +178,7 @@ describe('saves from every old version load', () => {
     expect(walls.length).toBe(3);           // one per tile
     expect(walls.every((w) => w.level === 4)).toBe(true); // old level 7 of 10 -> ceil(7 / 2)
     expect(back.wallLevel).toBe(4);
-    expect(back.tutorialStep).toBe(8);
+    expect(back.tutorialStep).toBe(9); // (v1's 9 -> 8 -> v0.18's 9)
     expect(back.spells).toEqual([]);
     expect(back.researchPoints).toBe(0);
     expect(back.wavePlan).toBe(null);

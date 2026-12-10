@@ -19,6 +19,7 @@ const COMPLETES = [
   ['mineCollected', {}],
   ['buildingPlaced', { type: 'storage' }],
   ['buildingPlaced', { type: 'cannon' }],
+  ['buildingPlaced', { type: 'cannon' }], // (v0.18: a second Cannon or a Locklair Tower)
   ['waveStarted', {}],
   ['next', {}]
 ];
@@ -30,17 +31,17 @@ const ALL_EVENTS = [
 ];
 
 describe('tutorial.js', () => {
-  it('has 9 steps, with night introduced after the cannon', () => {
-    expect(TUTORIAL_STEPS.filter(Boolean)).toHaveLength(9);
-    expect(TUTORIAL_NIGHT_STEP).toBe(8);
+  it('has 10 steps, with night introduced after the second defense (v0.18)', () => {
+    expect(TUTORIAL_STEPS.filter(Boolean)).toHaveLength(10);
+    expect(TUTORIAL_NIGHT_STEP).toBe(9);
     expect(TUTORIAL_STEPS[TUTORIAL_NIGHT_STEP].advanceOn).toBe('waveStarted');
   });
 
   it('each step advances only on its own event', () => {
     const state = makeStateWithTownHall({ gold: 0 });
-    for (let step = 1; step <= 9; step++) {
+    for (let step = 1; step <= 10; step++) {
       expect(state.tutorialStep).toBe(step);
-      if (step === 9) state.wavesCleared = 1; // the last step shows after the first night is survived
+      if (step === 10) state.wavesCleared = 1; // the last step shows after the first night is survived
       const [goodEvent, goodPayload] = COMPLETES[step];
       for (const [ev, payload] of ALL_EVENTS) {
         if (ev === goodEvent && JSON.stringify(payload) === JSON.stringify(goodPayload)) continue;
@@ -54,6 +55,18 @@ describe('tutorial.js', () => {
     expect(state.tutorialDone).toBe(true);
   });
 
+  it('step 8 (v0.18): the last Defense Capacity point goes to a second Cannon or a Locklair Tower, nothing else', () => {
+    for (const type of ['cannon', 'archer']) {
+      const state = makeStateWithTownHall({ tutorialStep: 8, gold: 1000 });
+      expect(tutorialPermissions(state).cards).toEqual(['cannon', 'archer']);
+      expect(advanceTutorial(state, 'buildingPlaced', { type: 'mine' })).toBe(false);
+      expect(advanceTutorial(state, 'buildingPlaced', { type })).toBe(true);
+      expect(state.tutorialStep).toBe(TUTORIAL_NIGHT_STEP);
+    }
+    const poor = makeStateWithTownHall({ tutorialStep: 8, gold: buildCost('archer') - 1 });
+    expect(tutorialAllows(poor, 'card', 'archer')).toBe(false);
+  });
+
   it('cancelling placement on step 4 goes back to "Buy a Bitcoin Mine"', () => {
     const state = makeStateWithTownHall({ tutorialStep: 4 });
     advanceTutorial(state, 'placementCancelled');
@@ -61,7 +74,7 @@ describe('tutorial.js', () => {
   });
 
   it("the last step's Next is ignored until the first night is survived", () => {
-    const state = makeStateWithTownHall({ tutorialStep: 9 });
+    const state = makeStateWithTownHall({ tutorialStep: 10 });
     expect(isGuideVisible(state)).toBe(false);
     expect(advanceTutorial(state, 'next')).toBe(false);
     state.wavesCleared = 1;
@@ -93,7 +106,7 @@ describe('tutorial.js', () => {
     // v0.17: every step can be skipped, except while the tutorial's wave is on.
     expect(canSkipTutorial(makeStateWithTownHall({ tutorialStep: 3 }))).toBe(true);
     expect(canSkipTutorial(makeStateWithTownHall({ tutorialStep: 7 }))).toBe(true);
-    const night = makeStateWithTownHall({ tutorialStep: 8 });
+    const night = makeStateWithTownHall({ tutorialStep: TUTORIAL_NIGHT_STEP });
     night.wave = { ...night.wave, phase: 'active' };
     expect(canSkipTutorial(night)).toBe(false);
   });
@@ -108,7 +121,8 @@ describe('tutorial.js', () => {
       ['townHall', ...MAP.townHallAnchor, 0], // skippers start with the ruined hall too
       ...STARTER_BASE.map((s) => [s.type, s.col, s.row, 1])
     ]);
-    expect(STARTER_BASE.map((s) => [s.col, s.row])).toEqual([[21, 25], [29, 25], [25, 21]]); // 4 tiles left, right and up from the Village Hall (25, 25)
+    expect(STARTER_BASE.map((s) => [s.col, s.row])).toEqual([[21, 25], [29, 25], [25, 21], [29, 21]]); // 4 tiles left, right and up from the Village Hall (25, 25); v0.18: a Locklair Tower up and right
+    expect(state.buildings.filter((b) => b.type === 'cannon' || b.type === 'archer').every((b) => b.paid.gold === 0)).toBe(true); // (free: sells for nothing)
     // every starter building sits on grass without overlapping
     state.buildings.forEach((b) => {
       const others = state.buildings.filter((o) => o !== b);

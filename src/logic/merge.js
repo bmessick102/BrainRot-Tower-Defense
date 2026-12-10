@@ -26,6 +26,7 @@ import { distance } from './iso.js';
 import { footprintCenter } from './grid.js';
 import { overdriveMult } from './overdrive.js'; // v0.17 late game
 import { volleyStats } from './multiTurret.js';
+import { paidFor } from './sell.js'; // v0.18: a merged building's `paid`
 
 /** The types that can merge (CONFIG.merges keys), in config order. */
 /** A type's name for "another Level 5 Diddypult": without a leading "The" (The Diddypult). */
@@ -106,6 +107,9 @@ export function mergeBuildings(state, keepId, otherId) {
   const refund = shakesSpentOnLevels(other); // allowed past the Shake cap: nothing is lost
   if (refund) state.researchPoints += refund;
   state.buildings = state.buildings.filter((b) => b.id !== otherId);
+  // v0.18: what the merged building cost (for selling): both copies, plus the fee, less the Shakes handed back.
+  const a = paidFor(keep), o = paidFor(other);
+  keep.paid = { gold: a.gold + o.gold + check.cost.gold, rp: Math.max(0, a.rp + o.rp - refund) + check.cost.rp };
   keep.merged = true;
   keep.mastery = masteryLevel(state, keep.type);
   keep.hp = maxHp(keep);

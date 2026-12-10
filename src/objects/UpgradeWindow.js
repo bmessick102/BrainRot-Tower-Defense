@@ -8,7 +8,7 @@ import { overdriveOffer } from '../logic/overdrive.js';
 import { Modal } from './Modal.js';
 import { Button } from './Button.js';
 import { buildingTextureKey, showcaseFooting } from './BuildingView.js';
-import { drawShowcaseCard, fitIcon, fitWidth } from './uiDraw.js';
+import { drawShowcaseCard, fitIcon, fitWidth, addCapacityBadge } from './uiDraw.js';
 import { drawShowcase, drawStatBars, drawFacts, drawPurchaseFooter, PREVIEW_W, PREVIEW_H } from './PurchasePreview.js';
 import { ensureEncoreTextures, ENCORE_ICON } from './EncoreIcon.js';
 import { ensureAegisTexture, AEGIS_ICON } from './AegisIcon.js';
@@ -161,7 +161,7 @@ export function openUpgradeWindow(scene, gs, b) {
 
   const drawUnlocks = (g, top) => {
     const unlocks = hallUpgradeUnlocks(nextLevel);
-    m.add(scene.add.text(m.cx, m.y + top, 'Unlocks Buildings:', bodyStyle(19, COLORS.ink, { fontStyle: 'bold' })).setOrigin(0.5));
+    m.add(scene.add.text(m.cx, m.y + top, 'Unlocks:', bodyStyle(19, COLORS.ink, { fontStyle: 'bold' })).setOrigin(0.5));
     if (!unlocks.length) {
       m.add(scene.add.text(m.cx, m.y + top + 70, 'No new buildings at this level', bodyStyle(18, COLORS.inkDim)).setOrigin(0.5));
       return;
@@ -173,9 +173,11 @@ export function openUpgradeWindow(scene, gs, b) {
     items.forEach((item, i) => {
       const cx = m.cx + (i - (items.length - 1) / 2) * step, x = cx - cw / 2;
       drawShowcaseCard(g, x, cy, cw, ch, { tileY: cy + 66, tileW: 34 });
-      m.add(fitIcon(scene.add.image(cx, cy + 74, buildingTextureKey(scene, item.type, 1)).setOrigin(0.5, 1), 84, 62));
-      const tag = item.slots ? `+${item.add}` : item.isNew ? (item.add > 1 ? `New ×${item.add}` : 'New') : `+${item.add}`;
-      m.add(scene.add.text(x + 8, cy + 6, tag, textStyle(17)));
+      // v0.18: a capacity that grows is its shield with the points it adds; everything else, the building's picture.
+      if (item.capacity) m.add(addCapacityBadge(scene, cx, cy + 50, 50, item.capacity, `+${item.add}`));
+      else m.add(fitIcon(scene.add.image(cx, cy + 74, buildingTextureKey(scene, item.type, 1)).setOrigin(0.5, 1), 84, 62));
+      const tag = item.capacity ? '' : item.slots ? `+${item.add}` : item.isNew ? (item.add > 1 ? `New ×${item.add}` : 'New') : `+${item.add}`;
+      if (tag) m.add(scene.add.text(x + 8, cy + 6, tag, textStyle(17)));
       fitWidth(m.add(scene.add.text(cx, cy + ch - 17, item.name || buildingName(item.type), textStyle(14)).setOrigin(0.5)), cw - 10);
     });
     if (pages > 1) {

@@ -10,10 +10,12 @@ const setup = () => { const s = makeStateWithTownHall({}, 6); s.wave.phase = 'ac
 const big = (s, kind, x, y, hp) => addEnemy(s, kind, x, y, { hp, maxHp: hp });
 
 describe('Tower of Rah', () => {
-  it('is an 8-level beam tower unlocking at Village Hall 6 (2 allowed from VH9)', () => {
+  it('is an 8-level beam tower unlocking at Village Hall 13 (v0.18), 3 Defense Capacity each', () => {
     expect(isBeam('ra')).toBe(true);
     expect(maxLevel('ra')).toBe(8);
-    expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((th) => limitFor('ra', th))).toEqual([0, 0, 0, 0, 0, 1, 1, 1, 2, 2]);
+    expect(limitFor('ra', 12)).toBe(0);
+    expect(limitFor('ra', 13)).toBe(30); // (90 points / 3)
+    expect(CONFIG.defenses.ra.levels.map((l) => l.cost)).toEqual([2700, 5400, 10800, 21600, 43200, 86400, 172800, 345600]);
   });
 
   it('locks onto the enemy with the most health in range, ground or air', () => {

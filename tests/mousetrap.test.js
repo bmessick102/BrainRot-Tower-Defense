@@ -12,11 +12,12 @@ const T = CONFIG.defenses.mousetrap;
 const attack = () => { const s = makeStateWithTownHall({}, 5); s.wave.phase = 'active'; return s; };
 
 describe('Mousetrap', () => {
-  it('is a 1-tile, 10-level trap that unlocks at Village Hall 2', () => {
+  it('is a 1-tile, 10-level trap that unlocks at Village Hall 6 (v0.18)', () => {
     expect(isTrap('mousetrap')).toBe(true);
     expect(footprintDims('mousetrap')).toEqual({ w: 1, h: 1 });
     expect(maxLevel('mousetrap')).toBe(10);
-    expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((th) => limitFor('mousetrap', th))).toEqual([0, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
+    // v0.18: from Village Hall 6, 1 Trap Capacity each (about the old Mousetrap limits).
+    expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((th) => limitFor('mousetrap', th))).toEqual([0, 0, 0, 0, 0, 3, 4, 4, 5, 5]);
   });
 
   it('enemies cannot see it: never a target, never in the way, never damaged', () => {

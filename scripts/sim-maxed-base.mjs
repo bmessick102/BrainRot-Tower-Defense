@@ -5,8 +5,12 @@
  *  --hands-off keeps the prepared base but skips mid-wave player actions.
  *  --hall=a|b|c|none picks the Village Hall's RV Lab path (v0.17; default a, Command).
  *  --tables prints proposed upgrade prices, bonuses, and caps without running battles.
+ *  --base=legacy|value picks the VH20 village (v0.18). legacy (default): v0.17's maximum village from
+ *  tests/fixtures/limits-v0.17.json, which fills exactly 147 Defense and 32 Economy points. value: the same 147
+ *  points moved toward the types that held the most waves per point (docs/design/v0.18.0-design-capacity.md 9.2).
  */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { CONFIG } from '../src/config.js';
 import { GameState } from '../src/state/GameState.js';
@@ -15,7 +19,7 @@ import { ABILITY_TYPES, LAB_GUIDE_DONE, MAX_TIER, syncAbilityPicks } from '../sr
 import { BELL_GUIDE } from '../src/logic/bell.js';
 import {
   BUILDING_TYPES, DEFENSE_TYPES, HERO_TYPES, countOwned, createBuilding, footprintDims,
-  isDefense, limitFor, maxHp, maxLevel, mergeConfig
+  isDefense, limitFor, maxHp, maxLevel, mergeConfig, capacityGroupOf, capacityUsed, capacityFor, CAPACITY_GROUPS
 } from '../src/logic/buildings.js';
 import { getCapacity } from '../src/logic/economy.js';
 import { FUEL_GUIDE } from '../src/logic/fuelGuide.js';
@@ -39,8 +43,17 @@ const cx = hallCol + 1, cy = hallRow + 1;
 const values = parseArgs({ options: {
   waves: { type: 'string', default: '100,125,150,175' }, seeds: { type: 'string', default: '7,14,4' },
   mode: { type: 'string', default: 'siege' }, gap: { type: 'string' }, escorts: { type: 'string' },
-  tables: { type: 'boolean' }, 'hands-off': { type: 'boolean' }, hall: { type: 'string', default: 'a' }
+  tables: { type: 'boolean' }, 'hands-off': { type: 'boolean' }, hall: { type: 'string', default: 'a' },
+  base: { type: 'string', default: 'legacy' }
 } }).values;
+assert(['legacy', 'value'].includes(values.base), 'Choose --base=legacy or --base=value');
+// (v0.18) Capacity types have no per-type limit: their VH20 counts come from v0.17's maximum village, or from the
+// value mix (F.L.O.C.K 8 -> 4, Tower of Rah 8 -> 6, Cannon 16 -> 14; Locklair +6, Gandolf +6, Firework +2).
+const LEGACY_LIMITS = JSON.parse(readFileSync(new URL('../tests/fixtures/limits-v0.17.json', import.meta.url), 'utf8')).limits;
+const VALUE_MIX = { cannon: 14, archer: 21, wizard: 12, firework: 6, flock: 4, ra: 6 };
+const countFor = (type) => capacityGroupOf(type)
+  ? (values.base === 'value' && VALUE_MIX[type] !== undefined ? VALUE_MIX[type] : LEGACY_LIMITS[type][hallLevel - 1])
+  : limitFor(type, hallLevel);
 assert(['siege', 'live'].includes(values.mode), 'Choose --mode=siege or --mode=live');
 const escorts = Number(values.escorts ?? 1);
 const gap = Number(values.gap ?? 1);
@@ -112,7 +125,7 @@ function buildVillage(seed) {
   const economy = BUILDING_TYPES.filter(t => !isDefense(t) && !countOwned(state.buildings, t));
   const radii = { archer: 10.5, spear: 10.5, firework: 10.5, mousetrap: 13 };
   for (const type of [...economy, ...DEFENSE_TYPES]) {
-    const slots = limitFor(type, hallLevel);
+    const slots = countFor(type);
     const mergeable = !!mergeConfig(type);
     const count = mergeable ? Math.ceil(slots / 2) : slots;
     const radius = radii[type] ?? (isDefense(type) ? 7.5 : 6);
@@ -123,7 +136,10 @@ function buildVillage(seed) {
     offset += Math.PI * (3 - Math.sqrt(5));
     if (mergeable) state.mastery[type] = masteryTierCount(type);
   }
-  for (const type of BUILDING_TYPES) assert.equal(countOwned(state.buildings, type), limitFor(type, hallLevel), type);
+  for (const type of BUILDING_TYPES) assert.equal(countOwned(state.buildings, type), countFor(type), type);
+  for (const group of CAPACITY_GROUPS) {
+    assert(capacityUsed(state, group) <= capacityFor(group, hallLevel), `${group} capacity over at VH${hallLevel}`);
+  }
   const caps = { bitcoin: getCapacity(state), shakes: rpCap(state) };
   const paths = { archer: 'b', wizard: 'b', firework: 'b', flock: 'b', ra: 'b', ksi: 'b', house: 'b',
     altar: 'c', mageAltar: 'b', storage: 'b', shakeStorage: 'b', dj: 'b', mine: 'b' };

@@ -1,4 +1,4 @@
-// Building types, stats by level, costs, limits, and upgrade rules. Every number comes from CONFIG.
+// Building types, stats by level, costs, limits and capacities (v0.18), and upgrade rules. Every number comes from CONFIG.
 // v0.17 late game
 import { overdriveMult } from './overdrive.js';
 import { CONFIG } from '../config.js';
@@ -11,8 +11,8 @@ import { researchPoints, needRpReason } from './researchPoints.js';
 // Every building type (saves only accept these). New types must be added here too; a test checks that the
 // defense / economy / wall lists are all covered.
 export const BUILDING_TYPES = ['townHall', 'mine', 'storage', 'house', 'shakeCollector', 'shakeStorage', 'cannon', 'archer', 'mortar', 'wizard', 'firework', 'spear', 'multiTurret', 'ksi', 'mousetrap', 'flock', 'catapult', 'ra', 'rvlab', 'dj', 'altar', 'queenAltar', 'mageAltar', 'fuelStation', 'wall', 'bell'];
-// Shop order = unlock order; the Diddypult (Village Hall 10) is always last.
-export const DEFENSE_TYPES = ['cannon', 'archer', 'mortar', 'wizard', 'firework', 'spear', 'multiTurret', 'ksi', 'mousetrap', 'flock', 'ra', 'catapult'];
+// Shop order = unlock order (v0.18's: Cannon and Locklair Tower at VH1 ... the Diddypult at VH14, always last).
+export const DEFENSE_TYPES = ['cannon', 'archer', 'mortar', 'flock', 'firework', 'mousetrap', 'wizard', 'spear', 'multiTurret', 'ksi', 'ra', 'catapult'];
 // (v0.14: the Shake Collector and Shake Storage, Village Hall 3, after the gold buildings: see shakes.js.)
 export const ECONOMY_TYPES = ['mine', 'storage', 'house', 'shakeCollector', 'shakeStorage'];
 /** Buildings that fill a stock to be clicked and collected: the Bitcoin Mine (gold) and the Shake Collector (Shakes). */
@@ -255,9 +255,55 @@ export function upgradeCurrency(type, level) {
   return (next && next.costCurrency) || 'gold';
 }
 
-/** How many of a type are allowed at a town hall level (its cap). */
+// ---------- v0.18: Defense, Economy and Trap Capacity ----------
+// Each Village Hall raises three capacities (CONFIG.capacity); every capacity building takes its weight in points
+// (levels don't change it; a merged defense counts twice, as it took two copies). The player builds any mix of open
+// types that fits. Storages, walls and the one-of buildings keep a fixed number per hall (CONFIG.limits).
+export const CAPACITY_GROUPS = ['defense', 'economy', 'trap'];
+export const CAPACITY_NAMES = { defense: 'Defense Capacity', economy: 'Economy Capacity', trap: 'Trap Capacity' };
+export const TRAP_TYPES = ['mousetrap'];
+
+/** 'defense' | 'economy' | 'trap' for a capacity building type, null for the rest. */
+export function capacityGroupOf(type) {
+  if (!CONFIG.capacity.weights[type]) return null;
+  return TRAP_TYPES.includes(type) ? 'trap' : isDefense(type) ? 'defense' : 'economy';
+}
+
+/** A type's capacity points per building (0 for buildings outside the capacities). */
+export function capacityWeight(type) {
+  return CONFIG.capacity.weights[type] || 0;
+}
+
+/** The points one building takes: its type's weight, twice over when merged. */
+export function buildingWeight(b) {
+  return capacityWeight(b.type) * (b.merged ? 2 : 1);
+}
+
+/** A group's capacity at a Village Hall level (0 below Level 1: the starting hall's ruin). */
+export function capacityFor(group, hallLevel) {
+  return hallLevel >= 1 ? CONFIG.capacity[group][Math.min(hallLevel, CONFIG.capacity[group].length) - 1] : 0;
+}
+
+/** Points the village's buildings take in a group (buildings stored in edit mode's hotbar still count). */
+export function capacityUsed(state, group) {
+  let n = 0;
+  for (const b of state.buildings) if (capacityGroupOf(b.type) === group) n += buildingWeight(b);
+  return n;
+}
+
+/** Points left in a group (0 when full or over). */
+export function capacityFree(state, group) {
+  return Math.max(0, capacityFor(group, townHallLevel(state)) - capacityUsed(state, group));
+}
+
+/**
+ * How many of a type are allowed at a town hall level (its cap). A capacity type: as many as its group's capacity
+ * holds of it alone (0 before the hall that opens it).
+ */
 export function limitFor(type, townHallLevel) {
-  return CONFIG.limits[type][townHallLevel - 1] ?? 0;
+  const group = capacityGroupOf(type);
+  if (group) return townHallLevel >= unlockTownHall(type) ? Math.floor(capacityFor(group, townHallLevel) / capacityWeight(type)) : 0;
+  return CONFIG.limits[type]?.[townHallLevel - 1] ?? 0;
 }
 
 /** How many of a type count toward its limit: a merged building counts as 2 (it took two slots and keeps them). */
@@ -268,32 +314,47 @@ export function countOwned(buildings, type) {
 }
 
 /**
- * How many of `type` this village has past its cap (0 normally). v0.6.1-v0.7's Bonus Slots let Village Hall 11 build
- * up to 5 defenses past their caps; those villages keep them (they work, upgrade and move as usual), but no more of
- * that type can be built until the village is back under the cap.
+ * How far over its cap this village is for `type` (0 normally). A capacity type: the points its group is over (v0.18;
+ * a village from before the capacities keeps every building, decision 14). Other types: the extra buildings of that
+ * type. Either way the buildings work, upgrade and move as usual; no more can be built until back under.
  */
 export function overCap(state, type) {
+  const group = capacityGroupOf(type);
+  if (group) return Math.max(0, capacityUsed(state, group) - capacityFor(group, townHallLevel(state)));
   return Math.max(0, countOwned(state.buildings, type) - limitFor(type, townHallLevel(state)));
 }
 
-/** How many more of `type` this village may build now (its cap's room; 0 at or over the cap). */
+/** How many more of `type` this village may build now (0 at or over the cap; a capacity type: what its free points hold). */
 export function roomFor(state, type) {
+  const group = capacityGroupOf(type);
+  if (group) return townHallLevel(state) >= unlockTownHall(type) ? Math.floor(capacityFree(state, group) / capacityWeight(type)) : 0;
   return Math.max(0, limitFor(type, townHallLevel(state)) - countOwned(state.buildings, type));
 }
 
-/** How many more buildings and wall segments the Town Hall level allows (shop badge): every type's room under its cap. */
+/**
+ * The shop badge: free Defense + Economy + Trap Capacity points, plus every unbuilt wall segment and one-of building
+ * (Storages, the RV Lab, heroes...) the Village Hall allows.
+ */
 export function buildableCount(state) {
-  return BUILDING_TYPES.filter((t) => t !== 'townHall').reduce((n, t) => n + roomFor(state, t), 0);
+  const points = CAPACITY_GROUPS.reduce((n, g) => n + capacityFree(state, g), 0);
+  return points + BUILDING_TYPES.filter((t) => t !== 'townHall' && !capacityGroupOf(t)).reduce((n, t) => n + roomFor(state, t), 0);
 }
 
 /**
- * What each Village Hall level adds over the one before it: [{ type, add }] for every type whose cap goes up, in
- * shop order (defenses first, then the economy and the rest; walls last). Empty for levels past the top.
+ * What a Village Hall level adds over `fromLevel` (the one before it by default), in this order:
+ * - { capacity: 'defense' | 'economy' | 'trap', add } for each capacity that grows;
+ * - { type, add: 1, isNew: true } for each capacity type it opens (shop order);
+ * - { type, add } for every other type whose cap goes up (the economy and the rest; walls last).
+ * Empty for levels past the top.
  */
 export function hallUnlocks(level, fromLevel = Math.max(1, level - 1)) {
   if (level < 1 || level > CONFIG.rules.maxTownHallLevel) return [];
+  const caps = CAPACITY_GROUPS.map((g) => ({ capacity: g, add: capacityFor(g, level) - capacityFor(g, fromLevel) })).filter((u) => u.add > 0);
   const order = [...DEFENSE_TYPES, ...ECONOMY_TYPES, ...SPELL_TYPES, ...RESEARCH_TYPES, ...UTILITY_TYPES, ...HERO_TYPES, ...WALL_TYPES];
-  return order.map((type) => ({ type, add: limitFor(type, level) - limitFor(type, fromLevel) })).filter((u) => u.add > 0);
+  const opened = order.filter((t) => capacityGroupOf(t) && unlockTownHall(t) > fromLevel && unlockTownHall(t) <= level)
+    .map((type) => ({ type, add: 1, isNew: true }));
+  const fixed = order.filter((t) => !capacityGroupOf(t)).map((type) => ({ type, add: limitFor(type, level) - limitFor(type, fromLevel) })).filter((u) => u.add > 0);
+  return [...caps, ...opened, ...fixed];
 }
 
 export function getTownHall(state) {
@@ -320,7 +381,13 @@ export function checkBuy(state, type) {
   const th = townHallLevel(state);
   const unlock = unlockTownHall(type);
   if (th < unlock) return { ok: false, reason: `Requires VH${unlock}` };
-  if (roomFor(state, type) <= 0) {
+  const group = capacityGroupOf(type);
+  if (group && roomFor(state, type) <= 0) {
+    // v0.18: not enough free points in its capacity ("Needs 3 · 1 free"), or none at all.
+    const free = capacityFree(state, group);
+    return { ok: false, reason: free > 0 ? `Needs ${capacityWeight(type)} · ${free} free` : `${CAPACITY_NAMES[group]} full`, capacity: group };
+  }
+  if (!group && roomFor(state, type) <= 0) {
     // Limit is 0 at this TH level even though the type is "unlocked": point at the next TH that allows one.
     if (limitFor(type, th) === 0) return { ok: false, reason: `Requires VH${th + 1}` };
     return { ok: false, reason: 'Limit reached' }; // (over the cap too: see overCap)

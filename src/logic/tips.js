@@ -6,6 +6,7 @@ import { CONFIG } from '../config.js';
 import { emit } from './util.js';
 import { nextWaveInfo, nextWaveComposition } from './waves.js';
 import { isFuelGuideActive } from './fuelGuide.js';
+import { capacityGroupOf, capacityFree } from './buildings.js';
 
 const pct = (v) => `${Math.round(v * 100)}%`;
 const hallLevel = (state) => { const th = (state.buildings || []).find((b) => b.type === 'townHall'); return th ? th.level : 0; };
@@ -39,6 +40,9 @@ export const TIPS = {
   dj: () => 'DJ Babyface\'s hype is full! In a wave, use Drop the Beat on the hotbar at the bottom (or press its number key): every defense in its range fires much faster for a few seconds. Defeating enemies fills it again.',
   fuel: () => 'The Fuel Station (Shop, Economy tab) brews spells with Shakes: click it and press Brew. During waves, brewed spells sit on the hotbar at the bottom: click one (or press its number), then click the map to cast it. Each is used up when cast, and your Village Hall level sets how many you can carry.',
   layout: () => 'Edit mode: pick buildings up into the hotbar and place them again to rearrange your village. Nothing changes until you press Save.',
+  // v0.18: the first time Defense Capacity is full, and the first time a Sell button shows.
+  capacity: () => 'Your Defense Capacity is full! Every defense takes some (the number on the shield on its shop card). Sell a defense to make room, or upgrade your Village Hall for more.',
+  sell: () => 'Sell: between waves, any defense, trap, Bitcoin Mine, Shake Collector or Villager House can be sold for half of what it cost. Its research stays with its type.',
   walls: () => 'Walls all share one level. Click any wall and press Upgrade Walls to raise every wall at once (each wall costs the new level\'s price). New walls are built at your current wall level.'
 };
 export const TIP_KEYS = Object.keys(TIPS);
@@ -64,6 +68,8 @@ function tipsForEvent(state, name, data) {
   if (name === 'tipsChecked' && !guide && !state.fuelGuide && hallLevel(state) >= CONFIG.fuelStation.unlockTownHall
     && !(state.buildings || []).some((b) => b.type === 'fuelStation')) out.push('fuel');
   if (name === 'buildingPlaced' && data.type === 'wall') out.push('walls');
+  if (name === 'buildingPlaced' && capacityGroupOf(data.type) === 'defense' && capacityFree(state, 'defense') === 0) out.push('capacity');
+  if (name === 'sellShown') out.push('sell');
   // The Shake Collector: once the hall allows one and none is built yet (checked when the hall levels up, and on load).
   if (['townHallUpgraded', 'tipsChecked'].includes(name) && hallLevel(state) >= CONFIG.shakeCollector.unlockTownHall
     && !(state.buildings || []).some((b) => b.type === 'shakeCollector')) out.push('shakeCollector');

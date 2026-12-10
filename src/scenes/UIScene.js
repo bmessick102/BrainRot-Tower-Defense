@@ -8,7 +8,8 @@ import { CONFIG } from '../config.js';
 import { IS_TOUCH } from '../device.js';
 import {
   DEFENSE_TYPES, ECONOMY_TYPES, WALL_TYPES, buildableCount, buildCost, buildingName, checkBuy, checkUpgrade, countOwned, isDefense,
-  levelStats, limitFor, maxHp, maxLevel, typeConfig, footprintDims, wallLevel, overCap, hallUnlocks, displayName, mergedConfigOf
+  levelStats, limitFor, maxHp, maxLevel, typeConfig, footprintDims, wallLevel, overCap, hallUnlocks, displayName, mergedConfigOf,
+  capacityGroupOf, capacityWeight, capacityUsed, capacityFor, capacityFree, CAPACITY_NAMES, unlockTownHall
 } from '../logic/buildings.js';
 import { checkMerge, plainName } from '../logic/merge.js';
 import { abilityIcon } from '../objects/MergeIcons.js';
@@ -28,7 +29,7 @@ import { gnomeStats, gnomeTier } from '../logic/villagers.js';
 import { currencyCost, markShort } from '../objects/CurrencyCost.js';
 import { Button } from '../objects/Button.js';
 import { ResourceBar, formatSpaced } from '../objects/ResourceBar.js';
-import { drawWindow, drawGlossy, drawHudPill, drawRibbon, drawBadge, drawShowcaseCard, drawCardStrip, drawAngledArrow, fitWidth, fitIcon, addHeroBadge, heroKindOf } from '../objects/uiDraw.js';
+import { drawWindow, drawGlossy, drawHudPill, drawRibbon, drawBadge, drawShowcaseCard, drawCardStrip, drawAngledArrow, fitWidth, fitIcon, addHeroBadge, heroKindOf, addCapacityBadge, addCapacityMeter } from '../objects/uiDraw.js';
 import {
   TOP_ROW_CY, topRowY, GOLD_BAR, RP_BAR, CLOCK, clockRect, PROFILE, WAVE_CX, waveSpan,
   fitInSpan, fitPill, liftClear, rectsOverlap, findOverlaps, SCREEN, SHOP_TAB, shopTabLayout
@@ -57,7 +58,7 @@ import { djStats, hypeNeeded } from '../logic/dj.js';
 import { hotbarGroups, isStored as isStoredIn } from '../logic/layout.js';
 import { abilityFx, hasAbilities, canResearchFor, labLevel, towerRange, towerMinRange, towerFireInterval, towerDamageMult } from '../logic/abilities.js';
 import { openResearchWindow, abilitySummary } from '../objects/AbilityWindow.js';
-import { currentTip } from '../logic/tips.js';
+import { currentTip, tipEvent } from '../logic/tips.js';
 import { isLabGuideVisible, labGuideStep, labGuideText } from '../logic/labGuide.js';
 import { isFuelGuideVisible, fuelGuideCurrent, fuelGuideText } from '../logic/fuelGuide.js';
 import { GUIDE_BUBBLE, TUTORIAL_SIZES, GUIDE_SIZES, layoutGuide } from '../logic/guideFit.js';
@@ -65,6 +66,8 @@ import { getBell, checkRing, bellStats, isBellRinging, isBellGuideVisible, bellG
 import { checkRemoveDecor, decorKind } from '../logic/decor.js';
 import { isBellRuin } from '../logic/buildings.js';
 import { Modal } from '../objects/Modal.js';
+import { openSellWindow } from '../objects/SellWindow.js';
+import { checkSell } from '../logic/sell.js';
 import { openUpgradeWindow, statIconFor } from '../objects/UpgradeWindow.js';
 import { openMergeWindow } from '../objects/MergeWindow.js';
 import { beamDamagePerSecond } from '../logic/beams.js';
@@ -93,6 +96,8 @@ function shopCardGrid() {
 }
 // Traps (hidden, like the Mousetrap) get their own tab; they're still defenses in the game rules.
 const TRAP_TYPES = DEFENSE_TYPES.filter((t) => CONFIG.defenses[t].trap);
+// v0.18: the capacity a shop tab's meter shows (in the footer strip, in place of the hint).
+const TAB_CAPACITY = { defenses: 'defense', traps: 'trap', economy: 'economy' };
 const SHOP_TABS = [
   { key: 'defenses', label: 'Defenses', types: DEFENSE_TYPES.filter((t) => !TRAP_TYPES.includes(t)) },
   { key: 'traps', label: 'Traps', types: TRAP_TYPES },
@@ -133,6 +138,7 @@ const MERGE_COLOR = 0xd9a21b; // the Merge buttons and the "MERGED" tag: gold
 // The greyed Merge preview on a mergeable building below its top level (v0.8.12): a dimmed gold, narrower than Upgrade.
 const MERGE_PREVIEW_DIM = 0xa8955e;
 const MERGE_PREVIEW_W = { info: 118, qb: 104 };
+const INFO_SELL_W = 92; // v0.18: the Info panel's Sell, at the right end of its last row
 const EARLY_W = 150; // "Start Wave" button beside the wave pill
 const EARLY_GAP = 10;
 const FAST_D = 46;  // the round "1x" / "2x" / "4x" wave speed button after the Start Wave / Cancel buttons
@@ -515,8 +521,10 @@ export class UIScene extends Phaser.Scene {
       const info = nextWaveInfo(this.gs);
       special = info.specialInfo || (info.babyCars ? { name: info.babyCars > 1 ? `${info.babyCars} ${CONFIG.enemies.babycar.name}s` : CONFIG.enemies.babycar.name, hint: 'Raid boss: rams straight at your Village Hall' } : null);
       const n = nightWaveNumber(this.gs);
-      // (v0.16: and its capacity, the Space its enemies fill, when the pill has room for it)
-      texts = [`Next: Wave ${n}${special ? ` · ${special.name}!` : ''} · Capacity ${info.capacity}`, `Next: Wave ${n}${special ? ` · ${special.name}!` : ''}`, `Wave ${n}${special ? '!' : ''}`];
+      // (v0.16: and its capacity, the Space its enemies fill, when the pill has room for it; v0.18: beside the Defense
+      // Capacity the village uses, "Your defense 41 · Wave 50")
+      const head = `Next: Wave ${n}${special ? ` · ${special.name}!` : ''}`;
+      texts = [`${head} · Your defense ${capacityUsed(this.gs, 'defense')} · Wave ${info.capacity}`, `${head} · Capacity ${info.capacity}`, head, `Wave ${n}${special ? '!' : ''}`];
     }
     const text = texts[0] || '';
     this.waveText.setText(text).setColor(special ? COLORS.textBad : COLORS.text);
@@ -1051,7 +1059,9 @@ export class UIScene extends Phaser.Scene {
 
     // Footer: hint on the left, gold / capacity in a dark pill in the middle.
     const fy = FOOTER.y + FOOTER.h / 2 - 2;
-    c.add(this.add.text(TRAY.x + 18, fy, IS_TOUCH ? 'Tap a building, drag it where you want it, then tap Place' : 'Pick a building, then click the map to place it', textStyle(15)).setOrigin(0, 0.5));
+    this.footerHint = this.add.text(TRAY.x + 18, fy, IS_TOUCH ? 'Tap a building, drag it where you want it, then tap Place' : 'Pick a building, then click the map to place it', textStyle(15)).setOrigin(0, 0.5);
+    this.footerMeter = this.add.container(0, 0); // (v0.18: the tab's capacity meter, refreshShopFooter)
+    c.add([this.footerHint, this.footerMeter]);
     this.footerPill = this.add.graphics();
     this.footerGold = this.add.text(0, fy, '', textStyle(18)).setOrigin(1, 0.5);
     this.footerCoin = this.add.image(0, fy, TEX.coin);
@@ -1062,6 +1072,14 @@ export class UIScene extends Phaser.Scene {
 
   refreshShopFooter() {
     const fy = FOOTER.y + FOOTER.h / 2 - 2;
+    // v0.18: on the Defenses, Traps and Economy tabs, the tab's capacity meter ("Defense Capacity 34 / 41") replaces the hint.
+    const group = TAB_CAPACITY[this.shopTab];
+    this.footerMeter.removeAll(true);
+    this.footerHint.setVisible(!group);
+    if (group) {
+      const meter = addCapacityMeter(this, TRAY.x + 16, fy, 440, group, CAPACITY_NAMES[group], capacityUsed(this.gs, group), capacityFor(group, this.gs.townHallLevel), textStyle);
+      this.footerMeter.add(meter);
+    }
     this.footerGold.setText(`${formatSpaced(this.gs.gold)} / ${formatSpaced(this.gs.capacity)}`);
     const w = this.footerGold.width + 56, right = SHOP_W - TRAY.x - 40;
     this.footerPill.clear().fillStyle(0x000000, 0.4).fillRoundedRect(right - w, fy - 13, w, 26, 13);
@@ -1070,11 +1088,15 @@ export class UIScene extends Phaser.Scene {
   }
 
   /**
-   * How many more of this tab's buildings the Village Hall level still allows under their caps.
+   * The tab's red count: free capacity points of its capacity (v0.18, once one of its types is open), plus how many more
+   * of its other buildings the Village Hall still allows.
    */
   tabBuildable(types) {
     const th = this.gs.townHallLevel;
-    return types.reduce((n, t) => n + Math.max(0, limitFor(t, th) - countOwned(this.gs.buildings, t)), 0);
+    const groups = new Set(types.filter((t) => capacityGroupOf(t) && th >= unlockTownHall(t)).map(capacityGroupOf));
+    let n = 0;
+    for (const g of groups) n += capacityFree(this.gs, g);
+    return n + types.filter((t) => !capacityGroupOf(t)).reduce((k, t) => k + Math.max(0, limitFor(t, th) - countOwned(this.gs.buildings, t)), 0);
   }
 
   setShopTab(tab) {
@@ -1188,6 +1210,15 @@ export class UIScene extends Phaser.Scene {
   lockedText(reason, type = null) {
     const vh = /^Requires VH(\d+)/.exec(reason || '');
     if (vh) return `Village Hall ${vh[1]}\nrequired`;
+    // v0.18: its capacity is full (or over it), and the next Village Hall with room for one; at the top hall, sell one.
+    const full = /^(Defense|Economy|Trap) Capacity full$/.exec(reason || '');
+    if (full && type) {
+      const g = capacityGroupOf(type), used = capacityUsed(this.gs, g), w = capacityWeight(type);
+      const head = used > capacityFor(g, this.gs.townHallLevel) ? `Over ${CAPACITY_NAMES[g]}` : reason;
+      for (let l = this.gs.townHallLevel + 1; l <= CONFIG.rules.maxTownHallLevel; l++) if (capacityFor(g, l) - used >= w) return `${head}\nMore at VH${l}`;
+      return `${head}\nSell ${g === 'defense' ? 'a defense' : g === 'trap' ? 'a trap' : 'one'} to make room`;
+    }
+    if (/^Needs \d+ · \d+ free$/.test(reason || '')) return reason.replace(' · ', '\n'); // "Needs 3\n1 free"
     // At the cap (or over it: built with v0.6.1-v0.7's Bonus Slots), and the next Village Hall that allows more of it.
     if (reason === 'Limit reached' && type) {
       const owned = countOwned(this.gs.buildings, type);
@@ -1236,8 +1267,12 @@ export class UIScene extends Phaser.Scene {
     const trait = this.add.text(10, rowY, this.cardTrait(type, w < 130), textStyle(13)).setOrigin(0, 1);
     const builtLabel = this.add.text(w - 10, rowY - 17, type === 'wall' ? 'Walls:' : 'Built:', textStyle(11)).setOrigin(1, 1);
     // (A village over the cap, from v0.6.1-v0.7's Bonus Slots: the count turns gold, e.g. 6/5; the "i" says why.)
+    // v0.18: a capacity building shows how many are built (no cap: its shield says what each takes); gold when its
+    // capacity is over.
+    const group = capacityGroupOf(type);
     const owned = countOwned(this.gs.buildings, type), cap = limitFor(type, th);
-    const built = this.add.text(w - 10, rowY + 1, `${owned}/${cap}`, textStyle(16, owned > cap && type !== 'wall' ? COLORS.textGold : COLORS.text)).setOrigin(1, 1);
+    const overGroup = !!group && capacityUsed(this.gs, group) > capacityFor(group, th);
+    const built = this.add.text(w - 10, rowY + 1, group ? String(owned) : `${owned}/${cap}`, textStyle(16, (group ? overGroup : owned > cap && type !== 'wall') ? COLORS.textGold : COLORS.text)).setOrigin(1, 1);
     // Narrow cards (a full Defenses tab): wrap the trait onto a second line (growing upward) so it never runs
     // into the Built count.
     const room = w - 10 - Math.max(built.width, builtLabel.width) - 6 - 10;
@@ -1262,6 +1297,8 @@ export class UIScene extends Phaser.Scene {
       pill.fillStyle(0x000000, 0.62).fillRoundedRect(cx - (tip.displayWidth + 18) / 2, tip.y - (tip.displayHeight + 10) / 2, tip.displayWidth + 18, tip.displayHeight + 10, 10);
       card.add([pill, tip]);
     }
+    // v0.18: what one takes of its capacity, on a shield under the "i".
+    if (group) { const badge = addCapacityBadge(this, w - 18, 54, 30, group, capacityWeight(type)); if (locked) badge.setAlpha(0.7); card.add(badge); }
     // The Brisket King's altar: his portrait beside it.
     if (HERO_TYPES.includes(type)) { const hb = addHeroBadge(this, w - 30, tileY - 22, 38, heroKindOf(type)); if (locked) hb.setAlpha(0.55); card.add(hb); }
     if (locked) {
@@ -1309,7 +1346,9 @@ export class UIScene extends Phaser.Scene {
     const th = this.gs.townHallLevel;
     const unlock = typeConfig(type).unlockTownHall ?? 1;
     const limitNow = limitFor(type, th);
-    const allowed = th < unlock ? `Unlocks at VH${unlock}`
+    const group = capacityGroupOf(type); // v0.18: a capacity building says what it takes and how full that capacity is
+    const allowed = th < unlock ? `Opens at VH${unlock}`
+      : group ? `Takes ${capacityWeight(type)} of ${capacityUsed(this.gs, group)} / ${capacityFor(group, th)} ${CAPACITY_NAMES[group]}`
       : `${type === 'wall' ? 'Walls' : 'Built'} ${countOwned(this.gs.buildings, type)} / ${limitNow} at VH${th}`;
     const price = currencyCost(this, [{ currency: 'gold', amount: buildCost(type, this.gs) }], bodyStyle(14, COLORS.inkAccent), 'Cost', 19);
     c.add(price.setPosition(18, header + 23));
@@ -1317,7 +1356,10 @@ export class UIScene extends Phaser.Scene {
     c.add(this.add.text(28 + price.width, header + 16, `${level} · ${allowed}`, bodyStyle(14, COLORS.inkAccent)));
     // Over the cap (built with v0.6.1-v0.7's Bonus Slots): they stay, but no more until the village is back under it.
     const over = th >= unlock && type !== 'wall' ? overCap(this.gs, type) : 0;
-    const poolNote = over > 0
+    const poolNote = over > 0 && group
+      ? `
+Your buildings take ${over} more ${CAPACITY_NAMES[group]} than Village Hall ${th} has. They all keep working and can be upgraded and moved; sell some or upgrade your Village Hall to build more.`
+      : over > 0
       ? `
 You have ${over} more than Village Hall ${th} allows (built with Bonus Slots). They all keep working and can be upgraded and moved; you can build another once you have fewer than ${limitNow}.`
       // Walls: why a new one comes in at a high level and price.
@@ -1423,7 +1465,9 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
       mergePreview: new Button(this, INFO_W - 16 - MERGE_PREVIEW_W.info / 2, 0, MERGE_PREVIEW_W.info, INFO_BTN_H, 'Merge', null,
         { color: MERGE_COLOR, disabledColor: MERGE_PREVIEW_DIM, invalidFeedback: true, fontSize: 17, onDisabledClick: () => this.mergePreviewTip() }),
       // A merged defense: its Mastery (gold), the RV Lab opened on the Mastery column.
-      mastery: new Button(this, INFO_W / 2, 0, bw, INFO_BTN_H, 'Mastery', () => this.openAbilities(true), { color: MERGE_COLOR, invalidFeedback: true, fontSize: 19 })
+      mastery: new Button(this, INFO_W / 2, 0, bw, INFO_BTN_H, 'Mastery', () => this.openAbilities(true), { color: MERGE_COLOR, invalidFeedback: true, fontSize: 19 }),
+      // v0.18: Sell, a narrow red button at the right end of the last row (the panel keeps at most three rows).
+      sell: new Button(this, INFO_W - 16 - INFO_SELL_W / 2, 0, INFO_SELL_W, INFO_BTN_H, 'Sell', () => this.onSell(), { color: COLORS.buttonDanger, fontSize: 19, invalidFeedback: true })
     };
     const close = new Button(this, INFO_W - 12, 12, 42, 40, '', () => this.world.select(null), { color: COLORS.buttonDanger, icon: 'x', radius: 9 });
     c.add([this.infoBg, this.infoBlocker, this.infoName, this.infoLevel, this.infoPicBox, this.infoHeroBadge, this.infoQueenBadge, this.infoMageBadge, this.infoGear, this.infoTagBg, this.infoTagText, this.infoContent,
@@ -1831,7 +1875,10 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
       const next = nextWaveInfo(this.gs);
       // What the next upgrade lets the village build (more of each type it raises the cap of).
       const adds = b.level >= 1 ? hallUnlocks(b.level + 1) : [];
-      const nextText = adds.length ? [`Level ${b.level + 1} adds: ${adds.map((u) => (u.type === 'wall' ? `${u.add} walls` : `${u.add > 1 ? `${u.add} ` : ''}${buildingName(u.type)}`)).join(', ')}`] : [];
+      // (v0.18: capacities first, "+11 Defense Capacity", then each type it opens and every other cap it raises)
+      const addText = (u) => (u.capacity ? `+${u.add} ${CAPACITY_NAMES[u.capacity]}` : u.isNew ? `New: ${buildingName(u.type)}`
+        : u.type === 'wall' ? `${u.add} walls` : `${u.add > 1 ? `${u.add} ` : ''}${buildingName(u.type)}`);
+      const nextText = adds.length ? [`Level ${b.level + 1} adds: ${adds.map(addText).join(', ')}`] : [];
       // (v0.14: and a trickle of Shakes, a minute's worth, plus its own Shake store)
       const shakes = Math.round(hallShakeRate(b.level, b) * 600) / 10;
       const own = rate > 0 ? [`Makes ${rate} Bitcoin / s and ${shakes} Shakes / min · holds ${formatGold(hallShakeCapacity(b.level))} Shakes`] : [];
@@ -2174,6 +2221,8 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
       // v0.16: a selected tree or grove's Remove.
       remove: new Button(this, 0, QB.h / 2, QB.upgradeW, QB.btnH, 'Remove', () => this.onRemoveDecor(), { color: COLORS.buttonGood, fontSize: 17, invalidFeedback: true }),
       info: new Button(this, 0, QB.h / 2, QB.infoW, QB.btnH, 'Info', () => this.openInfo(), { color: COLORS.buttonBlue, fontSize: 17 }),
+      // v0.18: a capacity building's Sell (between waves; it opens the confirm window).
+      sell: new Button(this, 0, QB.h / 2, QB.infoW, QB.btnH, 'Sell', () => this.onSell(), { color: COLORS.buttonDanger, fontSize: 17, invalidFeedback: true }),
       merge: new Button(this, 0, QB.h / 2, QB.upgradeW, QB.btnH, 'Merge', () => this.onMerge(), { color: MERGE_COLOR, invalidFeedback: true, fontSize: 17 }),
       mergePreview: new Button(this, 0, QB.h / 2, MERGE_PREVIEW_W.qb, QB.btnH, 'Merge', null,
         { color: MERGE_COLOR, disabledColor: MERGE_PREVIEW_DIM, invalidFeedback: true, fontSize: 15, onDisabledClick: () => this.mergePreviewTip() }),
@@ -2250,6 +2299,7 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
       shown.push(btn[ab.key]);
     }
     if (ab.show && b.merged && !b.destroyed && ab.key === 'abilities') shown.push(btn.mastery);
+    if (this.sellShown(b)) { shown.push(btn.sell); tipEvent(gs, 'sellShown'); } // (its first-time tip)
     shown.push(btn.info);
     this.layoutQuickBar(shown);
   }
@@ -2314,6 +2364,26 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     if (!c.show) return { show: false, preview: !!c.preview, top: maxLevel(b.type) };
     const price = markShort(this.gs, [{ currency: 'gold', amount: c.cost.gold }, { currency: 'rp', amount: c.cost.rp }]);
     return { show: true, label: 'Merge', sub: c.ok ? '' : c.reason, ok: !b.destroyed, costs: price.costs, afford: price.ok };
+  }
+
+  /**
+   * v0.18: does this building show Sell? A capacity building (sell.js), standing, between waves (the countdown too),
+   * outside edit mode and after the guide. Pressing it explains anything else in the way (a full panel says why).
+   */
+  sellShown(b) {
+    return !!b && !!capacityGroupOf(b.type) && !b.destroyed && !isWaveActive(this.gs) && !this.gs.gameOver
+      && !this.world.editMode && tutorialAllows(this.gs, 'sell');
+  }
+
+  /** Sell pressed: the confirm window (always asked, design decision 22). */
+  onSell() {
+    if (Modal.isOpen(this)) return;
+    const id = this.selectedId;
+    const b = this.gs.getBuilding(id);
+    if (!b) return;
+    const chk = checkSell(this.gs, b);
+    if (!chk.ok) { playSfxCapped(this, SFX.invalid, 1); this.showBanner(`${chk.reason}.`); return; }
+    openSellWindow(this, this.gs, id, { onSold: () => this.world.select(null) });
   }
 
   /** The greyed Merge preview tapped: one line on how merging works. */
@@ -2436,7 +2506,6 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     btn.mastery.setVisible(false);
     if (ab.show && b.merged && !b.destroyed && ab.key === 'abilities') { btn.mastery.setLabel('Mastery', masteryButtonSub(this.gs, b.type)).setEnabled(true); visible.push(btn.mastery); }
 
-    // (No Sell button since v0.8: each type has a set number per Village Hall, and buildings move in edit mode.)
 
     // Mid-wave ruins can be rebuilt early for gold; everything is rebuilt free when the wave is beaten.
     const showRepair = b.destroyed && b.type !== 'wall';
@@ -2448,9 +2517,23 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
       visible.push(btn.repair);
     }
 
-    for (const bt of Object.values(btn)) if (!visible.includes(bt)) bt.setY(-1000);
+    // Full-width rows again (the last one may have made room for Sell last time); Upgrade is sized above.
+    for (const bt of visible) if (bt !== btn.upgrade) bt.resize(INFO_W - 32).setX(INFO_W / 2);
+    // v0.18: Sell shares the last row, at its right end. (Upgrade with the greyed Merge beside it is never the last
+    // row: every type that can merge has Abilities below it.)
+    const sellOn = this.sellShown(b);
+    btn.sell.setVisible(sellOn);
+    if (sellOn) tipEvent(gs, 'sellShown'); // (its first-time tip)
+    if (sellOn && visible.length) {
+      const last = visible[visible.length - 1], lw = (last === btn.upgrade ? upW : INFO_W - 32) - INFO_SELL_W - 6;
+      last.resize(lw).setX(16 + lw / 2);
+      const chk = checkSell(gs, b);
+      btn.sell.setEnabled(chk.ok);
+    }
+    for (const bt of Object.values(btn)) if (!visible.includes(bt) && !(bt === btn.sell && sellOn)) bt.setY(-1000);
     for (const bt of visible) { bt.setY(y + INFO_BTN_H / 2).setVisible(true); y += INFO_BTN_H + 6; }
     if (preview) btn.mergePreview.setY(btn.upgrade.y); // (beside Upgrade, on its row)
+    if (sellOn) btn.sell.setY(visible.length ? visible[visible.length - 1].y : y + INFO_BTN_H / 2);
     const h = y + 8;
     this.infoBg.clear();
     drawWindow(this.infoBg, 0, 0, INFO_W, h, { header: INFO_HEADER });
@@ -2804,15 +2887,16 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
       case 5: return mine();
       case 6:
       case 7:
+      case 8: // (v0.18: the second defense, the arrow on the Locklair Tower's card; the Cannon's works too)
         if (waiting) return mine();
         if (this.placementActive) return null;
         return this.shopOpen ? card(step.buyType) : imageRect(this.shopButton);
-      case 8: {
+      case 9: {
         const s = this.world.spawnMarkerScreen();
         return s ? { x: s.x - 40, y: s.y - 40, w: 80, h: 80 } : null;
       }
       // (The bubble's own Next button sits right under its text: the arrow points at it from the left, v0.16.)
-      case 9: return { ...btnRect(this.guideNext), side: 'left' };
+      case 10: return { ...btnRect(this.guideNext), side: 'left' };
       default: return null;
     }
   }

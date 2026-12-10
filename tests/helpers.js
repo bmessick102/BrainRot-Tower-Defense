@@ -68,6 +68,16 @@ import { CONFIG } from '../src/config.js';
 import { BUILDING_TYPES, typeConfig, maxLevel, levelStats, limitFor } from '../src/logic/buildings.js';
 import { ABILITY_COSTS } from '../src/abilityConfig.js';
 
+// ---------- v0.18: today's (v0.17) maximum village, the reference base for capacity tests and sims ----------
+import { readFileSync } from 'node:fs';
+import { capacityGroupOf } from '../src/logic/buildings.js';
+const LEGACY = JSON.parse(readFileSync(new URL('./fixtures/limits-v0.17.json', import.meta.url), 'utf8')).limits;
+
+/** How many of `type` v0.17's limits allowed at Village Hall `vh` (fixed types: today's limit, the same). */
+export function legacyLimit(type, vh) {
+  return capacityGroupOf(type) ? (LEGACY[type]?.[vh - 1] ?? 0) : limitFor(type, vh);
+}
+
 /** The lowest Village Hall at which a building can reach `level` (no higher than the hall, plus any level's own `townHall`). */
 export function firstHallFor(type, level) {
   if (type === 'townHall') return Math.max(1, level - 1);

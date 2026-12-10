@@ -143,7 +143,7 @@ describe('save version 10', () => {
     const d = r.data;
     expect(d.version).toBe(SAVE_VERSION); // (then migrateV10)
     expect(d.buildings.find((b) => b.type === 'bell')).toMatchObject({ id: 'bell', level: 0, col: 25, row: 29 });
-    expect(d.buildings.filter((b) => b.type !== 'bell')).toEqual(old.buildings);
+    expect(d.buildings.filter((b) => b.type !== 'bell').map(({ paid, ...b }) => b)).toEqual(old.buildings.map(({ paid, ...b }) => b)); // (`paid`: v0.18, restamped on load)
     expect(d.decor.length).toBeGreaterThanOrEqual(13);
     expect(d.decor).toEqual(generateDecor(424242, d.buildings.map((b) => ({ ...b, w: b.type === 'townHall' ? 3 : 2, h: b.type === 'townHall' ? 3 : 2 })).filter((b) => b.type !== 'bell').concat([{ type: 'bell', col: 25, row: 29, w: 2, h: 2 }])));
     for (const k of ['gold', 'researchPoints', 'wavesCleared', 'research', 'decorSeed', 'townHallLevel', 'clock']) expect(d[k]).toEqual(old[k]);
@@ -180,7 +180,7 @@ describe('save version 10', () => {
     const d = r.data;
     const bell = d.buildings.find((b) => b.type === 'bell');
     expect(bell).toMatchObject({ level: 0 });
-    expect(d.buildings.filter((b) => b !== bell)).toEqual(before); // nothing it had is moved
+    expect(d.buildings.filter((b) => b !== bell).map(({ paid, ...b }) => b)).toEqual(before.map(({ paid, ...b }) => b)); // nothing it had is moved (`paid`: v0.18, restamped on load)
     const fp = (b) => ({ col: b.col, row: b.row, w: b.type === 'townHall' ? 3 : b.type === 'wall' ? 1 : 2, h: b.type === 'townHall' ? 3 : b.type === 'wall' ? 1 : 2 });
     for (const b of d.buildings) if (b !== bell) expect(footprintsOverlap(fp(b), fp(bell))).toBe(false);
     for (const [c, r2] of [[0, 0], [1, 0], [0, 1], [1, 1]]) expect(isGrass(bell.col + c, bell.row + r2)).toBe(true);

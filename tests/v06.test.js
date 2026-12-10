@@ -23,12 +23,12 @@ const tough = (s, kind, x, y, extra = {}) => addEnemy(s, kind, x, y, { hp: 1e6, 
 
 describe('KSI Tower', () => {
   const K = CONFIG.defenses.ksi;
-  it('is a 10-level ground + air splash tower from Village Hall 5, a picture per 2 levels, up to 3', () => {
+  it('is a 10-level ground + air splash tower from Village Hall 12 (v0.18), a picture per 2 levels, 2 Defense Capacity each', () => {
     expect(BUILDING_TYPES).toContain('ksi');
     expect(DEFENSE_TYPES).toContain('ksi');
-    expect(unlockTownHall('ksi')).toBe(5);
+    expect(unlockTownHall('ksi')).toBe(12);
     expect(maxLevel('ksi')).toBe(10);
-    expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((th) => limitFor('ksi', th))).toEqual([0, 0, 0, 0, 1, 1, 2, 2, 3, 3]);
+    expect(CONFIG.capacity.weights.ksi).toBe(2);
     expect(artTier(10, 'ksi')).toBe(5);
     expect(K.hitsGround && K.hitsAir).toBe(true);
     expect(BUILDING_DESCRIPTIONS.ksi).toBeTruthy();

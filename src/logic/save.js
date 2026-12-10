@@ -2,7 +2,8 @@
 // `storage` is passed in (window.localStorage in the game, a fake in tests). Every access is try/catch.
 import { validHeroSleep } from './hero.js';
 import { CONFIG } from '../config.js';
-import { BUILDING_TYPES, COLLECTOR_TYPES, HERO_TYPES, WALL_ORIENTS, footprintDims, buildingSize, maxLevel, levelStats, isDefense, maxHp, wallLevel, commonWallLevel } from './buildings.js';
+import { BUILDING_TYPES, COLLECTOR_TYPES, HERO_TYPES, WALL_ORIENTS, footprintDims, buildingSize, maxLevel, levelStats, isDefense, maxHp, wallLevel, commonWallLevel, capacityGroupOf, totalSpent } from './buildings.js';
+import { V017_LEVEL_COSTS, V017_MERGE_GOLD } from './legacyPrices.js';
 import { collectorStockCap } from './shakes.js';
 import { isRectOnGrass, footprintsOverlap } from './grid.js';
 import { MAP } from '../mapTiles.js';
@@ -33,7 +34,28 @@ import { isMergeable, serializeMastery, validMastery, validFreeRespecs } from '.
 import { emptyEndless, validEndless } from './endless.js';
 import { validTracks, overdrivePower } from './overdrive.js';
 
-export const SAVE_VERSION = 12;
+// Version 12 (v0.17): the late game (finaleBeaten, endless, overdrive); see migrateV11.
+// Version 13 (v0.18): capacity buildings record what they cost (`paid`, for selling); see migrateV12.
+export const SAVE_VERSION = 13;
+
+/**
+ * Version 12 -> 13 (v0.18). Every capacity building gets `paid` (what it cost, so it sells for 50% of that) from v0.17's
+ * prices (legacyPrices.js; merged: both copies plus v0.17's merge fee), and the tutorial's steps from the old Step 8 move
+ * up one (a new Step 8 spends the last Defense Capacity point). Nothing else changes: every building stays, even past
+ * the new capacities (buildings.js overCap).
+ */
+export function migrateV12(obj) {
+  const v017 = (type, level) => V017_LEVEL_COSTS[type] ? V017_LEVEL_COSTS[type].slice(0, level).reduce((a, c) => a + c, 0) : totalSpent(type, level);
+  const buildings = Array.isArray(obj.buildings) ? obj.buildings.map((b) => {
+    if (!b || typeof b !== 'object' || !capacityGroupOf(b.type) || !isInt(b.level) || b.level < 1) return b;
+    const one = v017(b.type, Math.min(b.level, maxLevel(b.type)));
+    const fee = CONFIG.merges[b.type]?.cost;
+    const paid = b.merged === true && fee ? { gold: one * 2 + (V017_MERGE_GOLD[b.type] ?? fee.gold), rp: fee.rp } : { gold: one, rp: 0 };
+    return { ...b, paid };
+  }) : obj.buildings;
+  const step = isInt(obj.tutorialStep) && obj.tutorialStep >= 8 ? obj.tutorialStep + 1 : obj.tutorialStep;
+  return { ...obj, version: 13, tutorialStep: step, buildings };
+}
 
 export function migrateV11(obj) {
   return { ...obj, version: 12, finaleBeaten: false, endless: emptyEndless(), overdrive: {} };
@@ -91,6 +113,7 @@ export function serializeGame(state, now = new Date()) {
       if (HERO_TYPES.includes(b.type) && b.heroSleep > 0) out.heroSleep = b.heroSleep;
       if (b.type === 'wall') out.orient = b.orient || 'x';
       if (b.merged) out.merged = true; // a merged defense (merge.js): its Mastery comes from `mastery`, by type
+      if (b.paid && capacityGroupOf(b.type)) out.paid = { gold: Math.floor(b.paid.gold || 0), rp: Math.floor(b.paid.rp || 0) }; // v0.18: what it cost (sell.js)
       // Ruins only exist mid-night (everything is rebuilt free when the wave is beaten).
       if (b.destroyed && b.type !== 'townHall') out.destroyed = true;
       return out;
@@ -364,6 +387,9 @@ export function validateSave(obj) {
     if (b.destroyed !== undefined && (b.destroyed !== true || b.type === 'townHall')) return false;
     // Merged (v0.8): only a mergeable type, at its top level.
     if (b.merged !== undefined && (b.merged !== true || !isMergeable(b.type) || b.level !== maxLevel(b.type))) return false;
+    // Paid (v0.18): only a capacity building, whole non-negative Bitcoin and Shakes.
+    if (b.paid !== undefined && (!capacityGroupOf(b.type) || !b.paid || typeof b.paid !== 'object'
+      || !isInt(b.paid.gold) || b.paid.gold < 0 || !isInt(b.paid.rp) || b.paid.rp < 0)) return false;
   }
   if (townHalls !== 1) return false;
   if (HERO_TYPES.some(type => obj.overdrive[type] > 0 && !obj.buildings.some(b => b.type === type && b.level === maxLevel(type)))) return false;
@@ -395,6 +421,7 @@ export function deserializeGame(obj) {
     if (hasAbilities(s.type)) b.picks = picksFor(research, s.type);
     if (obj.overdrive?.[s.type]) b.overdrive = obj.overdrive[s.type];
     if (s.merged) { b.merged = true; if (mastery[s.type]) b.mastery = mastery[s.type]; } // a merged defense, with its type's Mastery
+    if (s.paid) b.paid = { gold: s.paid.gold, rp: s.paid.rp }; // v0.18: what it cost (sell.js)
     b.hp = maxHp(b); // with any health tiers (and a merged one's extra health)
     if (s.type === 'mine') b.stock = Math.min(b.stock, mineStockCap(b));
     if (s.type === 'shakeCollector') b.stock = Math.min(b.stock, collectorStockCap(b)); // (v0.16: caps are ~10x smaller)
@@ -446,6 +473,7 @@ export function parseSave(text) {
   if (obj && typeof obj === 'object' && obj.version === 9) obj = migrateV9(obj);
   if (obj && typeof obj === 'object' && obj.version === 10) obj = migrateV10(obj); // v0.16.1: the bell's 10 levels
   if (obj && obj.version === 11) obj = migrateV11(obj);
+  if (obj && typeof obj === 'object' && obj.version === 12) obj = migrateV12(obj); // v0.18: `paid` from v0.17's prices
   // A planned wave from an entrance the map no longer has (v0.9.1 dropped the left waterfall): plan it again on load.
   if (obj && typeof obj === 'object' && obj.wavePlan && Array.isArray(obj.wavePlan.paths) && !obj.wavePlan.paths.every((x) => PATHS.includes(x))) obj = { ...obj, wavePlan: null };
   if (!validateSave(obj)) return { status: 'invalid', data: null };

@@ -20,7 +20,8 @@ import { CONFIG } from '../config.js';
 import { IS_TOUCH } from '../device.js';
 import {
   DEFENSE_TYPES, buildingName, typeConfig, maxLevel, levelStats, limitFor, unlockTownHall, footprintDims, buildCost,
-  totalSpent, isDefense, isSupport, ECONOMY_TYPES, RESEARCH_TYPES, UTILITY_TYPES, SPELL_TYPES, WALL_TYPES, HERO_TYPES
+  totalSpent, isDefense, isSupport, ECONOMY_TYPES, RESEARCH_TYPES, UTILITY_TYPES, SPELL_TYPES, WALL_TYPES, HERO_TYPES,
+  CAPACITY_GROUPS, CAPACITY_NAMES, capacityGroupOf, capacityWeight, capacityFor
 } from '../logic/buildings.js';
 import { ENEMY_KINDS } from '../logic/enemies.js';
 import { formatGold } from '../logic/economy.js';
@@ -32,11 +33,12 @@ import { session } from '../net/account.js';
 import { buildingTextureKey, artTier } from '../objects/BuildingView.js';
 import { TEX, enemyKey, buildingLevelKey } from '../assetKeys.js';
 import { ASSETS_ADDED } from '../assetLoader.js';
-import { drawWindow, drawShowcaseCard, drawCardStrip, drawStatBar, drawTag, drawGlossy, fitWidth, fitIcon, addHeroBadge, heroKindOf } from '../objects/uiDraw.js';
+import { drawWindow, drawShowcaseCard, drawCardStrip, drawStatBar, drawTag, drawGlossy, fitWidth, fitIcon, addHeroBadge, heroKindOf, CAPACITY_COLORS } from '../objects/uiDraw.js';
 import { ENEMY_DESCRIPTIONS, enemyAbility } from '../enemyText.js';
 import { BUILDING_DESCRIPTIONS } from '../buildingText.js';
 import { COLORS, bodyStyle, textStyle, RP_COLOR } from '../theme.js';
 import { rpText } from '../logic/researchPoints.js';
+import { SELL_SHARE } from '../logic/sell.js';
 import { SPELL_KINDS, spellConfig, spellName, spellEffect } from '../logic/spells.js';
 import { addSpellIcon } from '../objects/SpellIcons.js';
 import { showTitleBackdrop } from './TitleBackdropScene.js';
@@ -191,7 +193,13 @@ function buildingStats(type) {
   const levels = fixed('Levels', String(top), top / 10, 0x9a7cff);
   if (type === 'townHall') {
     out.push(grow(type, 'Bitcoin capacity', 'capacity', 0xffc93c));
-    out.push(fixed('Unlocks', 'New buildings', 1, 0x3cb8ff));
+    // (v0.18) Each hall raises the three capacities: level 1 → max.
+    const maxHall = CONFIG.rules.maxTownHallLevel;
+    for (const group of CAPACITY_GROUPS) {
+      const first = CONFIG.capacity[group].findIndex((n) => n > 0) + 1;
+      const lo = capacityFor(group, first), hi = capacityFor(group, maxHall);
+      out.push({ label: CAPACITY_NAMES[group] + (first > 1 ? ` (from VH${first})` : ''), value: `${lo} → ${hi}`, frac: lo / hi, growth: true, color: CAPACITY_COLORS[group] });
+    }
   } else if (type === 'mine') {
     out.push(grow(type, 'Bitcoin production (per second)', 'production', 0xffc93c));
     out.push(grow(type, 'Bitcoin capacity (before collecting)', 'stockCap', 0x3cb8ff));
@@ -204,7 +212,6 @@ function buildingStats(type) {
     const perMin = (l) => Math.round(levelStats(type, l).production * 600) / 10;
     out.push({ label: 'Shakes per minute', value: `${perMin(1)} → ${perMin(top)}`, frac: perMin(1) / perMin(top), growth: true, color: RP_COLOR });
     out.push(grow(type, 'Holds before collecting', 'stockCap', 0x3cb8ff));
-    out.push(fixed('More at Village Hall', moreAt(type), 1, 0x9b59d0));
   } else if (type === 'shakeStorage') {
     out.push(grow(type, 'Shake capacity', 'capacity', RP_COLOR));
     out.push(fixed('More at Village Hall', moreAt(type), 1, 0x9b59d0));
@@ -309,8 +316,11 @@ function buildingTags(type) {
     tags.push(cfg.hitsGround && cfg.hitsAir ? ['Ground & air', COLORS.buttonBlue] : cfg.hitsAir ? ['Air only', COLORS.buttonBlue] : ['Ground only', COLORS.button]);
   }
   if (type !== 'townHall') {
-    tags.push([`Unlocks at VH${unlockTownHall(type)}`, COLORS.buttonDark]);
-    tags.push([`Up to ${limitFor(type, CONFIG.rules.maxTownHallLevel)}${type === 'wall' ? ' walls' : ''}`, COLORS.buttonDark]);
+    const group = capacityGroupOf(type);
+    tags.push([`${group ? 'Opens' : 'Unlocks'} at VH${unlockTownHall(type)}`, COLORS.buttonDark]);
+    // (v0.18) Capacity buildings: how many points one takes; the rest: how many you can have.
+    if (group) tags.push([`Takes ${capacityWeight(type)} ${CAPACITY_NAMES[group]}`, CAPACITY_COLORS[group]]);
+    else tags.push([`Up to ${limitFor(type, CONFIG.rules.maxTownHallLevel)}${type === 'wall' ? ' walls' : ''}`, COLORS.buttonDark]);
   }
   const { w, h } = footprintDims(type);
   tags.push([`${w}x${h} tile${w * h === 1 ? '' : 's'}`, COLORS.buttonDark]);
@@ -552,12 +562,12 @@ export class HowToPlayScene extends Phaser.Scene {
     this.bullets(LEFT + 18, y, lw - 36, [
       'Select a building and press Upgrade. The window shows the next level, what it adds and its price; a red note says what\'s missing. Upgrades are instant, between raids only.',
       'A building can\'t be a higher level than your Village Hall. Each level adds health and power, and buildings get bigger with new art every few levels.',
-      'Upgrading the Village Hall unlocks buildings and lets you build more of each. It never makes waves harder: they grow with the wave number.',
-      `Village Halls 11 to ${CONFIG.rules.maxTownHallLevel} add no building levels, just a few more defenses and 12 more walls each.`,
+      'Upgrading the Village Hall unlocks buildings and raises your Defense, Economy and Trap Capacity. It never makes waves harder: they grow with the wave number.',
+      'Each defense, trap and economy building takes capacity points (the shield on its Shop card): build any mix that fits.',
       'Walls share one level: "Upgrade Walls" raises every wall at once, and new walls start at that level.',
       `Destroyed buildings are rebuilt free after you beat a wave, or early with Rebuild for ${Math.round(CONFIG.rules.rebuildCostShare * 100)}% of their cost.`,
-      "Buildings can't be sold. Rearrange your village by moving them in Edit Mode.",
-      `Merging: two ${MERGE_AT} copies of a defense with a Merge button (greyed out below the top level) become one stronger building with its own ability. Confirm in the Merge window, then tap the second copy. It still counts as two toward the limit.`
+      `Sell a building when no enemies are out for ${Math.round(SELL_SHARE * 100)}% of what it cost; its perks stay with its type. Or move it in Edit Mode.`,
+      `Merging: two ${MERGE_AT} copies of a defense with a Merge button (greyed out below the top level) become one stronger building with its own ability. Confirm in the Merge window, then tap the second copy. It takes its capacity twice.`
     ]);
 
     // Right: the RV Lab and abilities, in three numbered steps plus an example.

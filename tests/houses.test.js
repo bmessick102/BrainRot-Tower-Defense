@@ -20,7 +20,7 @@ describe('Villager Houses and gnome workers', () => {
       expect(l % 2 === 0 ? better : same).toBe(true);
     }
     expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(gnomeTier)).toEqual([1, 2, 2, 3, 3, 4, 4, 5, 5, 6]);
-    expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((th) => limitFor('house', th))).toEqual([1, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
+    expect(CONFIG.capacity.weights.house).toBe(2); // (v0.18: 2 Economy Capacity each; a Mine or Shake Collector takes 1)
   });
 
   it('every gnome lives in a Villager House (the Village Hall has none of its own)', () => {

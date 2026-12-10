@@ -2,7 +2,7 @@
 // merged abilities (Rolling Thunder, Ballista Bolt, Triple Strike), every Mastery tier, and saves.
 import { describe, it, expect, afterEach } from 'vitest';
 import { CONFIG } from '../src/config.js';
-import { maxHp, maxLevel, levelStats, roomFor, countOwned, displayName, totalSpent } from '../src/logic/buildings.js';
+import { maxHp, maxLevel, levelStats, roomFor, countOwned, displayName, totalSpent, capacityFor, capacityUsed, limitFor } from '../src/logic/buildings.js';
 import { towerRange, towerFireInterval, towerDamageMult, checkRespec } from '../src/logic/abilities.js';
 import {
   checkMerge, previewMerge, mergeBuildings, mergeCandidates, mergePreview, checkMastery, masteryLevel, syncMastery, MERGE_TYPES, shakesSpentOnLevels
@@ -13,7 +13,7 @@ import { stepPools } from '../src/logic/combat.js';
 import { rpCap } from '../src/logic/researchPoints.js';
 import { serializeGame, parseSave, deserializeGame } from '../src/logic/save.js';
 import { GameState } from '../src/state/GameState.js';
-import { makeStateWithTownHall, addBuilding, addEnemy, shakeCapAt } from './helpers.js';
+import { makeStateWithTownHall, addBuilding, addEnemy, shakeCapAt, firstHallFor, topLevelAt } from './helpers.js';
 import { netSpots, netStats, fireNets, stepSkyNets } from '../src/logic/skyNet.js';
 import { wallStats, wallLines, raiseWalls, stepWizardWalls, distToSegment } from '../src/logic/wizardWall.js';
 import { zapStats, zapTargets, zap, empPulse, stepFlockZaps } from '../src/logic/flockZap.js';
@@ -28,7 +28,7 @@ import { facingToward, mergedFacingKey } from '../src/logic/merge.js';
 
 const TOP = (type) => maxLevel(type);
 const village = (extra = {}) => {
-  const s = makeStateWithTownHall({ gold: 400000, researchPoints: 9000, research: {}, tutorialDone: true, tutorialStep: 99, ...extra }, 10);
+  const s = makeStateWithTownHall({ gold: 1000000, researchPoints: 9000, research: {}, tutorialDone: true, tutorialStep: 99, ...extra }, 10);
   addBuilding(s, 'rvlab', 21, 11, 5);
   return s;
 };
@@ -55,10 +55,11 @@ describe('merging: rules', () => {
     }
   });
 
-  it('costs fit what a Village Hall 10 village can hold (Shake cap with two top Shake Storages, gold capacity)', () => {
-    const burgerCap = shakeCapAt(10); // (merging needs a top-level defense: Village Hall 10)
-    const goldCap = CONFIG.townHall.levels[9].capacity + 5 * levelStats('storage', 10).capacity;
+  it('costs fit what a village can hold at the hall where the type first reaches its top level (v0.18 unlock halls)', () => {
     for (const t of MERGE_TYPES) {
+      const vh = firstHallFor(t, TOP(t)); // (merging needs two top-level copies)
+      const burgerCap = shakeCapAt(vh);
+      const goldCap = CONFIG.townHall.levels[vh - 1].capacity + limitFor('storage', vh) * levelStats('storage', topLevelAt('storage', vh)).capacity;
       const m = CONFIG.merges[t];
       expect(m.cost.rp).toBeLessThanOrEqual(burgerCap);
       expect(m.cost.gold).toBeLessThanOrEqual(goldCap);
@@ -111,7 +112,7 @@ describe('merging: rules', () => {
     expect(previewMerge(s, a)).toMatchObject({ ok: false, notes: [expect.stringMatching(/^You need [\d,]+ more Bitcoin!$/)] });
     expect(mergeBuildings(s, a.id, b.id).ok).toBe(false);
     expect(s.gold).toBe(1000);
-    s.gold = 400000;
+    s.gold = 1000000;
     s.researchPoints = 10;
     expect(checkMerge(s, a)).toMatchObject({ ok: false, reason: expect.stringMatching(/more Shakes/) });
     expect(previewMerge(s, a).costs).toEqual([{ currency: 'gold', amount: CONFIG.merges.cannon.cost.gold, short: false }, { currency: 'rp', amount: CONFIG.merges.cannon.cost.rp, short: true }]);
@@ -119,22 +120,23 @@ describe('merging: rules', () => {
     expect(s.buildings).toEqual(expect.arrayContaining([a, b]));
   });
 
-  it('merging takes both costs, removes the other copy, keeps both slots (counts as 2)', () => {
+  it('merging takes both costs, removes the other copy, keeps both points of Defense Capacity (counts as 2)', () => {
     const s = village();
     const [a, b] = pair(s, 'cannon');
-    const limit = CONFIG.limits.cannon[9];
+    const limit = capacityFor('defense', 10); // (Cannons weigh 1: the hall's whole Defense Capacity)
     let n = 0;
-    while (countOwned(s.buildings, 'cannon') < limit) addBuilding(s, 'cannon', 2 + 3 * n++, 2, 1);
+    while (countOwned(s.buildings, 'cannon') < limit) addBuilding(s, 'cannon', 2 + 3 * (n % 12), 2 + 3 * Math.floor(n++ / 12), 1);
     expect(roomFor(s, 'cannon')).toBe(0);
     const r = mergeBuildings(s, a.id, b.id);
     expect(r.ok).toBe(true);
-    expect(s.gold).toBe(400000 - CONFIG.merges.cannon.cost.gold);
+    expect(s.gold).toBe(1000000 - CONFIG.merges.cannon.cost.gold);
     expect(s.researchPoints).toBe(9000 - CONFIG.merges.cannon.cost.rp);
     expect(s.buildings.find((x) => x.id === b.id)).toBeUndefined();
     expect(a.merged).toBe(true);
     expect(a.hp).toBe(maxHp(a));
-    expect(roomFor(s, 'cannon')).toBe(0); // the merged one counts as 2: no slot is freed
+    expect(roomFor(s, 'cannon')).toBe(0); // the merged one counts as 2: no point is freed
     expect(countOwned(s.buildings, 'cannon')).toBe(limit);
+    expect(capacityUsed(s, 'defense')).toBe(limit);
     expect(events(s, 'buildingsMerged')).toHaveLength(1);
     expect(displayName(a)).toBe('Mega Cannon');
     // One merge level: it can't merge again.

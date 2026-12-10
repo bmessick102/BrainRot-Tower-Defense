@@ -81,9 +81,10 @@ describe('Shakes: the name and the buildings', () => {
     }
   });
 
-  it('counts per hall: Collectors 1 at VH3, 2 at VH6, 3 at VH10, 4 at VH14; Storages 1 at VH3, 2 at VH8 (never more)', () => {
+  it('Collectors take 1 Economy Capacity from VH3 (v0.18, a free mix with Mines); Storages 1 at VH3, 2 at VH8 (never more)', () => {
     const at = (t) => Array.from({ length: 20 }, (_, i) => limitFor(t, i + 1));
-    expect(at('shakeCollector')).toEqual([0, 0, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4]);
+    expect(at('shakeCollector')).toEqual(at('mine').map((n, i) => (i + 1 >= 3 ? n : 0)));
+    expect(CONFIG.capacity.weights.shakeCollector).toBe(CONFIG.capacity.weights.mine);
     expect(at('shakeStorage')).toEqual([0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]);
     const s = makeStateWithTownHall({ gold: 1e6 }, 7);
     addBuilding(s, 'shakeStorage', 5, 5);

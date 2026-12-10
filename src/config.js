@@ -367,13 +367,13 @@ export const CONFIG = {
   dj: {
     name: "DJ Babyface",
     size: 2,
-    unlockTownHall: 5,
+    unlockTownHall: 6, // v0.18: VH6 (was 5), with the Mousetrap; its level gates moved up one hall too
     levels: [
-      { cost: 3000, hp: 1200, townHall: 5, range: 4.5, gnomeBoostPct: 25, hypeNeeded: 40, beatSeconds: 6, beatPct: 60 },
-      { cost: 7000, hp: 1500, townHall: 6, range: 5, gnomeBoostPct: 35, hypeNeeded: 36, beatSeconds: 7, beatPct: 70 },
-      { cost: 15000, hp: 1875, townHall: 7, range: 5.5, gnomeBoostPct: 45, hypeNeeded: 32, beatSeconds: 8, beatPct: 80 },
-      { cost: 35000, hp: 2344, townHall: 8, range: 6, gnomeBoostPct: 55, hypeNeeded: 28, beatSeconds: 9, beatPct: 90 },
-      { cost: 70000, hp: 2930, townHall: 9, range: 6.5, gnomeBoostPct: 70, hypeNeeded: 24, beatSeconds: 10, beatPct: 100 }
+      { cost: 3000, hp: 1200, townHall: 6, range: 4.5, gnomeBoostPct: 25, hypeNeeded: 40, beatSeconds: 6, beatPct: 60 },
+      { cost: 7000, hp: 1500, townHall: 7, range: 5, gnomeBoostPct: 35, hypeNeeded: 36, beatSeconds: 7, beatPct: 70 },
+      { cost: 15000, hp: 1875, townHall: 8, range: 5.5, gnomeBoostPct: 45, hypeNeeded: 32, beatSeconds: 8, beatPct: 80 },
+      { cost: 35000, hp: 2344, townHall: 9, range: 6, gnomeBoostPct: 55, hypeNeeded: 28, beatSeconds: 9, beatPct: 90 },
+      { cost: 70000, hp: 2930, townHall: 10, range: 6.5, gnomeBoostPct: 70, hypeNeeded: 24, beatSeconds: 10, beatPct: 100 }
     ]
   },
   // The Village Bell (v0.16, src/logic/bell.js): a utility building, one per village, that every village starts with as a
@@ -612,16 +612,16 @@ export const CONFIG = {
       splashRadius: 0,
       unlockTownHall: 1,
       levels: [
-        { cost: 150, hp: 400, damage: 44 },
-        { cost: 300, hp: 500, damage: 55 },
-        { cost: 600, hp: 625, damage: 69 },
-        { cost: 1200, hp: 781, damage: 86 },
-        { cost: 2400, hp: 977, damage: 108 },
-        { cost: 4800, hp: 1221, damage: 135 },
-        { cost: 9600, hp: 1526, damage: 169 },
-        { cost: 19200, hp: 1908, damage: 212 },
-        { cost: 38400, hp: 2385, damage: 265 },
-        { cost: 76800, hp: 2981, damage: 331 }
+        { cost: 225, hp: 400, damage: 44 },
+        { cost: 450, hp: 500, damage: 55 },
+        { cost: 900, hp: 625, damage: 69 },
+        { cost: 1800, hp: 781, damage: 86 },
+        { cost: 3600, hp: 977, damage: 108 },
+        { cost: 7200, hp: 1221, damage: 135 },
+        { cost: 14400, hp: 1526, damage: 169 },
+        { cost: 28800, hp: 1908, damage: 212 },
+        { cost: 57600, hp: 2385, damage: 265 },
+        { cost: 115200, hp: 2981, damage: 331 }
       ]
     },
     // Anti-air only: rockets burst among flyers. Fragile, and only a few allowed. v0.5: damage -10% (the Spear
@@ -634,18 +634,18 @@ export const CONFIG = {
       range: 7.5,
       minRange: 0,
       splashRadius: 1,
-      unlockTownHall: 3,
+      unlockTownHall: 5,
       levels: [
-        { cost: 500, hp: 250, damage: 81 },
-        { cost: 1000, hp: 313, damage: 102 },
-        { cost: 2000, hp: 391, damage: 127 },
-        { cost: 4000, hp: 488, damage: 158 },
-        { cost: 8000, hp: 610, damage: 198 },
-        { cost: 16000, hp: 763, damage: 248 },
-        { cost: 32000, hp: 954, damage: 309 },
-        { cost: 64000, hp: 1192, damage: 386 },
-        { cost: 128000, hp: 1490, damage: 482 },
-        { cost: 256000, hp: 1863, damage: 604 }
+        { cost: 450, hp: 250, damage: 81 },
+        { cost: 900, hp: 313, damage: 102 },
+        { cost: 1800, hp: 391, damage: 127 },
+        { cost: 3600, hp: 488, damage: 158 },
+        { cost: 7200, hp: 610, damage: 198 },
+        { cost: 14400, hp: 763, damage: 248 },
+        { cost: 28800, hp: 954, damage: 309 },
+        { cost: 57600, hp: 1192, damage: 386 },
+        { cost: 115200, hp: 1490, damage: 482 },
+        { cost: 230400, hp: 1863, damage: 604 }
       ]
     },
     // v0.5: damage -10% (air cover is shared with the Spear Thrower now).
@@ -657,18 +657,18 @@ export const CONFIG = {
       range: 7,
       minRange: 0,
       splashRadius: 0,
-      unlockTownHall: 2,
+      unlockTownHall: 1,
       levels: [
-        { cost: 250, hp: 350, damage: 11 },
-        { cost: 500, hp: 438, damage: 14 },
-        { cost: 1000, hp: 547, damage: 17 },
-        { cost: 2000, hp: 684, damage: 21 },
-        { cost: 4000, hp: 854, damage: 26 },
-        { cost: 8000, hp: 1068, damage: 32 },
-        { cost: 16000, hp: 1335, damage: 41 },
-        { cost: 32000, hp: 1669, damage: 50 },
-        { cost: 64000, hp: 2086, damage: 63 },
-        { cost: 128000, hp: 2608, damage: 79 }
+        { cost: 225, hp: 350, damage: 11 },
+        { cost: 450, hp: 438, damage: 14 },
+        { cost: 900, hp: 547, damage: 17 },
+        { cost: 1800, hp: 684, damage: 21 },
+        { cost: 3600, hp: 854, damage: 26 },
+        { cost: 7200, hp: 1068, damage: 32 },
+        { cost: 14400, hp: 1335, damage: 41 },
+        { cost: 28800, hp: 1669, damage: 50 },
+        { cost: 57600, hp: 2086, damage: 63 },
+        { cost: 115200, hp: 2608, damage: 79 }
       ]
     },
     // v0.5: damage -5% (with Gandolf, the strongest per building in the balance runs).
@@ -682,16 +682,16 @@ export const CONFIG = {
       splashRadius: 1.5,
       unlockTownHall: 2,
       levels: [
-        { cost: 400, hp: 450, damage: 48 },
-        { cost: 800, hp: 563, damage: 60 },
-        { cost: 1600, hp: 703, damage: 74 },
-        { cost: 3200, hp: 879, damage: 93 },
-        { cost: 6400, hp: 1099, damage: 116 },
-        { cost: 12800, hp: 1374, damage: 145 },
-        { cost: 25600, hp: 1718, damage: 181 },
-        { cost: 51200, hp: 2148, damage: 227 },
-        { cost: 102400, hp: 2685, damage: 284 },
-        { cost: 204800, hp: 3356, damage: 355 }
+        { cost: 225, hp: 450, damage: 48 },
+        { cost: 450, hp: 563, damage: 60 },
+        { cost: 900, hp: 703, damage: 74 },
+        { cost: 1800, hp: 879, damage: 93 },
+        { cost: 3600, hp: 1099, damage: 116 },
+        { cost: 7200, hp: 1374, damage: 145 },
+        { cost: 14400, hp: 1718, damage: 181 },
+        { cost: 28800, hp: 2148, damage: 227 },
+        { cost: 57600, hp: 2685, damage: 284 },
+        { cost: 115200, hp: 3356, damage: 355 }
       ]
     },
     // Long-range lobber with a big dead zone. Light impact, but it leaves a pink pool that hurts ground
@@ -707,7 +707,7 @@ export const CONFIG = {
       hitsAir: false,
       range: 1.5,    // catch radius from the trap's center
       minRange: 0,
-      unlockTownHall: 2,
+      unlockTownHall: 6,
       levels: [
         { cost: 300, hp: 300, damage: 150, hold: 3 },
         { cost: 600, hp: 375, damage: 200, hold: 3.2 },
@@ -733,16 +733,16 @@ export const CONFIG = {
       minRange: 0,
       unlockTownHall: 3,
       levels: [
-        { cost: 600, hp: 400, range: 6, markBonus: 15 },
-        { cost: 1200, hp: 500, range: 6.25, markBonus: 17 },
-        { cost: 2400, hp: 625, range: 6.5, markBonus: 19 },
-        { cost: 4800, hp: 781, range: 6.75, markBonus: 21 },
-        { cost: 9600, hp: 977, range: 7, markBonus: 24 },
-        { cost: 16000, hp: 1221, range: 7.25, markBonus: 26 },
-        { cost: 28000, hp: 1526, range: 7.5, markBonus: 28 },
-        { cost: 50000, hp: 1907, range: 7.75, markBonus: 30 },
-        { cost: 90000, hp: 2384, range: 8, markBonus: 32 },
-        { cost: 150000, hp: 2981, range: 8.5, markBonus: 35 }
+        { cost: 450, hp: 400, range: 6, markBonus: 15 },
+        { cost: 900, hp: 500, range: 6.25, markBonus: 17 },
+        { cost: 1800, hp: 625, range: 6.5, markBonus: 19 },
+        { cost: 3600, hp: 781, range: 6.75, markBonus: 21 },
+        { cost: 7200, hp: 977, range: 7, markBonus: 24 },
+        { cost: 14400, hp: 1221, range: 7.25, markBonus: 26 },
+        { cost: 28800, hp: 1526, range: 7.5, markBonus: 28 },
+        { cost: 57600, hp: 1907, range: 7.75, markBonus: 30 },
+        { cost: 115200, hp: 2384, range: 8, markBonus: 32 },
+        { cost: 230400, hp: 2981, range: 8.5, markBonus: 35 }
       ]
     },
     // v0.5: upgrades cheaper (it cost about 3x as much per wave held as the other towers). Beam tower
@@ -760,16 +760,16 @@ export const CONFIG = {
       // Once locked on, the beam holds its target this many tiles past its range (v0.6.3): a flyer hovering at the
       // edge (La Vaca Saturno, nudged by the crowd) kept stepping out and back, so the beam kept starting cold.
       leash: 0.75,
-      unlockTownHall: 6,
+      unlockTownHall: 13,
       levels: [
-        { cost: 5000, hp: 450, dps: 20 },
-        { cost: 6000, hp: 563, dps: 25 },
-        { cost: 8000, hp: 703, dps: 30 },
-        { cost: 11000, hp: 879, dps: 36 },
-        { cost: 15000, hp: 1099, dps: 43 },
-        { cost: 20000, hp: 1373, dps: 51 },
-        { cost: 35000, hp: 1717, dps: 60 },
-        { cost: 50000, hp: 2146, dps: 70 }
+        { cost: 2700, hp: 450, dps: 20 },
+        { cost: 5400, hp: 563, dps: 25 },
+        { cost: 10800, hp: 703, dps: 30 },
+        { cost: 21600, hp: 879, dps: 36 },
+        { cost: 43200, hp: 1099, dps: 43 },
+        { cost: 86400, hp: 1373, dps: 51 },
+        { cost: 172800, hp: 1717, dps: 60 },
+        { cost: 345600, hp: 2146, dps: 70 }
       ]
     },
     catapult: {
@@ -781,15 +781,15 @@ export const CONFIG = {
       minRange: 6,
       splashRadius: 1,
       pool: { radius: 1.5, duration: 5, slow: 0.25 },
-      unlockTownHall: 10, // the final unlock: last in the shop
+      unlockTownHall: 14,
       // 5 levels, one picture each (Levels 4 and 5 added in v0.5). Level 1 is the user's (20 impact, 8 pool dps);
       // v0.5 rebalance: x1.7 per level (was x1.25) so Level 5 holds up at Village Hall 10, and cheaper top levels.
       levels: [
-        { cost: 30000, hp: 600, damage: 20, poolDps: 8 },
-        { cost: 50000, hp: 750, damage: 34, poolDps: 14 },
-        { cost: 80000, hp: 938, damage: 58, poolDps: 23 },
-        { cost: 120000, hp: 1172, damage: 98, poolDps: 39 },
-        { cost: 170000, hp: 1465, damage: 167, poolDps: 67 }
+        { cost: 28800, hp: 600, damage: 20, poolDps: 8 },
+        { cost: 57600, hp: 750, damage: 34, poolDps: 14 },
+        { cost: 115200, hp: 938, damage: 58, poolDps: 23 },
+        { cost: 230400, hp: 1172, damage: 98, poolDps: 39 },
+        { cost: 460800, hp: 1465, damage: 167, poolDps: 67 }
       ]
     },
     // Long-range sniper (ground and air): slow, hard-hitting spears that pierce. The first enemy takes 100% damage and
@@ -805,20 +805,20 @@ export const CONFIG = {
       minRange: 0,
       splashRadius: 0,
       pierce: { max: 4, falloff: 0.25, length: 3 },
-      unlockTownHall: 3,
+      unlockTownHall: 9,
       // 10 levels, a picture per 2 (like the Cannon): cost doubles per level (the top two less, so they fit in the
       // gold a village can hold), HP and damage x1.25 per level.
       levels: [
-        { cost: 900, hp: 300, damage: 90 },
-        { cost: 1800, hp: 375, damage: 113 },
-        { cost: 3600, hp: 469, damage: 141 },
-        { cost: 7200, hp: 586, damage: 176 },
-        { cost: 14400, hp: 732, damage: 220 },
-        { cost: 28800, hp: 916, damage: 275 },
-        { cost: 57600, hp: 1144, damage: 343 },
-        { cost: 100000, hp: 1430, damage: 429 },
-        { cost: 180000, hp: 1788, damage: 536 },
-        { cost: 280000, hp: 2235, damage: 671 }
+        { cost: 225, hp: 300, damage: 90 },
+        { cost: 450, hp: 375, damage: 113 },
+        { cost: 900, hp: 469, damage: 141 },
+        { cost: 1800, hp: 586, damage: 176 },
+        { cost: 3600, hp: 732, damage: 220 },
+        { cost: 7200, hp: 916, damage: 275 },
+        { cost: 14400, hp: 1144, damage: 343 },
+        { cost: 28800, hp: 1430, damage: 429 },
+        { cost: 57600, hp: 1788, damage: 536 },
+        { cost: 115200, hp: 2235, damage: 671 }
       ]
     },
     // MultiTurret (v0.16, src/logic/multiTurret.js): a swarm and flyer killer. Every fireInterval s (volley start to
@@ -836,18 +836,18 @@ export const CONFIG = {
       splashRadius: 0,
       volley: { balls: 4, gap: 0.15 },
       lightShot: { space: 10, mult: 0.5, kinds: ['lirili', 'patapim', 'grimace', 'glurbo', 'babycar'] },
-      unlockTownHall: 4,
+      unlockTownHall: 11,
       levels: [
-        { cost: 1000, hp: 350, damage: 18 },
-        { cost: 2000, hp: 438, damage: 23 },
-        { cost: 4000, hp: 547, damage: 28 },
-        { cost: 8000, hp: 684, damage: 35 },
-        { cost: 16000, hp: 854, damage: 44 },
-        { cost: 30000, hp: 1068, damage: 55 },
-        { cost: 55000, hp: 1335, damage: 69 },
-        { cost: 100000, hp: 1669, damage: 86 },
-        { cost: 160000, hp: 2086, damage: 107 },
-        { cost: 240000, hp: 2608, damage: 134 }
+        { cost: 225, hp: 350, damage: 18 },
+        { cost: 450, hp: 438, damage: 23 },
+        { cost: 900, hp: 547, damage: 28 },
+        { cost: 1800, hp: 684, damage: 35 },
+        { cost: 3600, hp: 854, damage: 44 },
+        { cost: 7200, hp: 1068, damage: 55 },
+        { cost: 14400, hp: 1335, damage: 69 },
+        { cost: 28800, hp: 1669, damage: 86 },
+        { cost: 57600, hp: 2086, damage: 107 },
+        { cost: 115200, hp: 2608, damage: 134 }
       ]
     },
     // KSI Tower (v0.6): an ice tower (ground and air). It lobs bottles that burst in a splash, dealing light damage and
@@ -866,18 +866,18 @@ export const CONFIG = {
       minRange: 0,
       splashRadius: 1.25,
       chill: { seconds: 2.5, bossShare: 0.5 },
-      unlockTownHall: 5,
+      unlockTownHall: 12,
       levels: [
-        { cost: 3000, hp: 500, damage: 26, slow: 0.3 },
-        { cost: 4500, hp: 625, damage: 32, slow: 0.32 },
-        { cost: 6500, hp: 781, damage: 40, slow: 0.34 },
-        { cost: 9500, hp: 977, damage: 50, slow: 0.36 },
-        { cost: 14000, hp: 1221, damage: 63, slow: 0.38 },
-        { cost: 21000, hp: 1526, damage: 78, slow: 0.4 },
-        { cost: 32000, hp: 1907, damage: 98, slow: 0.42 },
-        { cost: 50000, hp: 2384, damage: 122, slow: 0.44 },
-        { cost: 80000, hp: 2980, damage: 153, slow: 0.47 },
-        { cost: 120000, hp: 3725, damage: 191, slow: 0.5 }
+        { cost: 450, hp: 500, damage: 26, slow: 0.3 },
+        { cost: 900, hp: 625, damage: 32, slow: 0.32 },
+        { cost: 1800, hp: 781, damage: 40, slow: 0.34 },
+        { cost: 3600, hp: 977, damage: 50, slow: 0.36 },
+        { cost: 7200, hp: 1221, damage: 63, slow: 0.38 },
+        { cost: 14400, hp: 1526, damage: 78, slow: 0.4 },
+        { cost: 28800, hp: 1907, damage: 98, slow: 0.42 },
+        { cost: 57600, hp: 2384, damage: 122, slow: 0.44 },
+        { cost: 115200, hp: 2980, damage: 153, slow: 0.47 },
+        { cost: 230400, hp: 3725, damage: 191, slow: 0.5 }
       ]
     },
     // v0.5: damage -7% (splash on ground and air: the strongest per building in the balance runs).
@@ -889,18 +889,18 @@ export const CONFIG = {
       range: 4.5,
       minRange: 0,
       splashRadius: 1,
-      unlockTownHall: 3,
+      unlockTownHall: 7,
       levels: [
-        { cost: 600, hp: 400, damage: 20 },
-        { cost: 1200, hp: 500, damage: 26 },
-        { cost: 2400, hp: 625, damage: 32 },
-        { cost: 4800, hp: 781, damage: 40 },
-        { cost: 9600, hp: 977, damage: 50 },
-        { cost: 19200, hp: 1221, damage: 63 },
-        { cost: 38400, hp: 1526, damage: 79 },
-        { cost: 76800, hp: 1908, damage: 99 },
-        { cost: 153600, hp: 2385, damage: 124 },
-        { cost: 307200, hp: 2981, damage: 154 }
+        { cost: 225, hp: 400, damage: 20 },
+        { cost: 450, hp: 500, damage: 26 },
+        { cost: 900, hp: 625, damage: 32 },
+        { cost: 1800, hp: 781, damage: 40 },
+        { cost: 3600, hp: 977, damage: 50 },
+        { cost: 7200, hp: 1221, damage: 63 },
+        { cost: 14400, hp: 1526, damage: 79 },
+        { cost: 28800, hp: 1908, damage: 99 },
+        { cost: 57600, hp: 2385, damage: 124 },
+        { cost: 115200, hp: 2981, damage: 154 }
       ]
     }
   },
@@ -932,7 +932,7 @@ export const CONFIG = {
       abilityIcon: 'ui_ability_rolling_thunder',
       abilityShort: 'Shots roll on through every ground enemy in their path.',
       abilityText: 'Every shot is a huge cannonball that keeps rolling 4 tiles past its target, hitting every ground enemy in its path for full damage, then bursts at the end.',
-      cost: { gold: 76800, rp: 4500 },
+      cost: { gold: 115200, rp: 4500 },
       hpMult: 2, rangeAdd: 0.5, damageMult: 3.2, fireIntervalMult: 1.6,
       roll: { length: 4, speed: 7, hitRadius: 0.55, burstRadius: 1.25, burstDamage: 0.5, pierceLengthShare: 0.4, bossSlow: 0.5 },
       mastery: {
@@ -960,7 +960,7 @@ export const CONFIG = {
       abilityIcon: 'ui_ability_ballista_bolt',
       abilityShort: 'Every 5th shot is a 4x bolt that pins its target.',
       abilityText: 'Every 5th shot is a big ballista bolt: 4x damage, and it pins its target for 1 s (flyers too; bosses are only slowed). A pinned Quandale Dingle\'s dash ends.',
-      cost: { gold: 128000, rp: 4500 },
+      cost: { gold: 115200, rp: 4500 },
       hpMult: 2, rangeAdd: 0.5, damageMult: 2, fireIntervalMult: 1,
       bolt: { every: 5, mult: 4, pinSeconds: 1, bossSlow: 0.5, skewerLength: 3 },
       mastery: {
@@ -986,7 +986,7 @@ export const CONFIG = {
       abilityIcon: 'ui_ability_triple_strike',
       abilityShort: 'Fires three shells at once, at three enemies.',
       abilityText: 'Every volley fires three shells at once: one on its target, the others on the next enemies in range (or around the target), each at 67% damage with the full splash.',
-      cost: { gold: 204800, rp: 4500 },
+      cost: { gold: 115200, rp: 4500 },
       hpMult: 2, rangeAdd: 1, damageMult: 1, fireIntervalMult: 1,
       triple: { shells: 3, shellMult: 0.67, spread: 1.2, spreadApart: 1.1, sideShellDrops: ['cluster', 'bounce', 'crack', 'aftershock', 'craterSlow', 'fireRadius'] },
       mastery: {
@@ -1013,7 +1013,7 @@ export const CONFIG = {
       abilityIcon: 'ui_ability_sky_net',
       abilityShort: 'Every 6 s a net rocket pulls a group of flyers together and slows them.',
       abilityText: 'Every 6 s it also fires a net rocket at the biggest group of flyers in range: for 3 s the net pulls them together and slows them 50% (bosses are only slowed). With Ground Show it catches ground troops too.',
-      cost: { gold: 256000, rp: 4500 },
+      cost: { gold: 230400, rp: 4500 },
       hpMult: 2, rangeAdd: 0.5, damageMult: 2, fireIntervalMult: 1,
       net: { every: 6, flightTime: 0.5, radius: 1.5, seconds: 3, pull: 1.5, slow: 0.5, linger: 0.25, coreRadius: 0.2 },
       mastery: {
@@ -1038,7 +1038,7 @@ export const CONFIG = {
       abilityIcon: 'ui_ability_shall_not_pass',
       abilityShort: 'Every 10 s a magic wall stops ground enemies in their tracks.',
       abilityText: 'Every 10 s he slams his staff and raises a magic wall in front of the biggest group of ground enemies in range: for 3 s nothing on the ground gets through, so they pile up for his fireballs (bosses are only slowed; flyers go over).',
-      cost: { gold: 307200, rp: 4500 },
+      cost: { gold: 115200, rp: 4500 },
       hpMult: 2, rangeAdd: 0.5, damageMult: 2, fireIntervalMult: 1,
       wall: { every: 10, seconds: 3, length: 3, thickness: 0.45, ahead: 1, minFromTower: 1.5, linger: 0.2, bossSlow: 0.5 },
       mastery: {
@@ -1063,7 +1063,7 @@ export const CONFIG = {
       abilityShort: 'Zaps the 3 closest enemies at once, every second.',
       description: 'The F.L.O.C.K fights back. It still marks every enemy in its range so your defenses hit them harder, and reveals invisible ones, but now it zaps them too.',
       abilityText: 'The F.L.O.C.K fights back: every second it zaps the 3 closest enemies within 5.5 tiles at once (ground and air) for 60 damage each, and its own mark makes the zaps hit harder. It still marks enemies, a little stronger.',
-      cost: { gold: 150000, rp: 4500 },
+      cost: { gold: 230400, rp: 4500 },
       hpMult: 2, rangeAdd: 0.5, markAdd: 5,
       zap: { every: 1, range: 5.5, damage: 60, targets: 3, bossSlow: 0.5 },
       mastery: {
@@ -1094,7 +1094,7 @@ export const CONFIG = {
       abilityShort: 'Every 3rd throw harpoons the toughest enemy and drags it 3 tiles back.',
       description: 'Two Spear Throwers bolted into one giant ballista. Its spears hit twice as hard, and every few throws it harpoons the toughest enemy in range and hauls it back.',
       abilityText: 'Every 3rd throw is a harpoon aimed at the toughest enemy in range (ground or air): it drags it 3 tiles back the way it came, and walls stop the drag. Bosses are only slowed.',
-      cost: { gold: 280000, rp: 4500 },
+      cost: { gold: 115200, rp: 4500 },
       hpMult: 2, damageMult: 2, fireIntervalMult: 1, rangeAdd: 0.5,
       harpoon: { every: 3, pull: 3, pullSeconds: 0.4, bossSlow: 0.5, bossSlowSeconds: 2, dragRadius: 0.6 },
       mastery: {
@@ -1125,7 +1125,7 @@ export const CONFIG = {
       abilityShort: 'Enemies it chilled burst into ice shards when they die.',
       description: 'Two KSI Towers frozen into one fortress. Its bottles hit twice as hard, and anything it has chilled shatters into ice shards when it falls, hurting everything around it.',
       abilityText: 'Every enemy its bottles chill shatters if it dies while still chilled, whatever finishes it: ice shards hit every enemy within 1.5 tiles (ground and air) for a full bottle\'s damage. A shard kill on another chilled enemy shatters that one too.',
-      cost: { gold: 120000, rp: 4500 },
+      cost: { gold: 230400, rp: 4500 },
       hpMult: 2, damageMult: 2, fireIntervalMult: 1, rangeAdd: 0.5,
       shatter: { radius: 1.5, mult: 1 },
       mastery: {
@@ -1158,7 +1158,7 @@ export const CONFIG = {
       abilityShort: 'Its barrel bursts into oil jugs that splash all around.',
       description: 'Two Diddypults lashed into one siege engine. It hurls a giant barrel that hits twice as hard and bursts on impact, flinging oil jugs that cover the area in slick pools.',
       abilityText: "Every shot is a giant barrel. Where it lands it bursts and throws 4 oil jugs 2 tiles out, one each way: they land a moment later for half the barrel's hit and each leaves its own 1-tile oil pool with the same damage and slow. An enemy in several pools only takes one pool's damage.",
-      cost: { gold: 170000, rp: 5250 }, // gold: the Diddypult's own last upgrade, like every merge (the brief's 200,000 was 18% over)
+      cost: { gold: 460800, rp: 5250 }, // gold: the Diddypult's own last upgrade, like every merge
       hpMult: 2, damageMult: 2, fireIntervalMult: 1, rangeAdd: 0.5,
       barrelBurst: { jugs: 4, distance: 2, delay: 0.4, mult: 0.5, poolRadius: 1 },
       mastery: {
@@ -1191,14 +1191,12 @@ export const CONFIG = {
       abilityShort: 'At full heat its beam becomes a lance that burns everything in its path.',
       description: 'Two Towers of Rah raised into one great pyramid. Its beam burns twice as hot, and once it reaches full heat it becomes a solar lance that pierces through every enemy in a line.',
       abilityText: "Once its beam reaches top heat, it becomes a lance to the end of its range: every other enemy along it (ground and air) takes 50% of the beam's damage, and the target still takes full. A new target starts the beam cold, so the lance ends until it heats up again.",
-      cost: { gold: 50000, rp: 4500 }, // gold: the Tower of Rah's own last upgrade (Level 8), like every merge
+      cost: { gold: 345600, rp: 4500 }, // gold: the Tower of Rah's own last upgrade (Level 8), like every merge
       hpMult: 2, damageMult: 2, fireIntervalMult: 1, rangeAdd: 0.5,
       lance: { stage: 2, halfWidth: 0.5, mult: 0.5, bossShare: 0.5, slowLinger: 0.25 },
       mastery: {
-        ...masteryPrices,
-        // v0.16: the only merge open at Village Hall 8 (Shake cap 5,750), so its Tiers 4-5 are trimmed to fit it, like the
-        // Hatsune Queen's Levels 7-8 (4,750, 5,000); every other merge's are 6,300 and 8,400.
-        costs: [1800, 3000, 4500, 4750, 5000],
+        ...masteryPrices, // (v0.18: the shared prices again; v0.16 trimmed Tiers 4-5 to 4,750 and 5,000 for the VH8 Shake cap,
+        // but the Tower of Rah now opens at Village Hall 13)
         tiers: [
           { name: 'Early Lance', desc: 'The lance starts at x3 heat instead of full heat.', fx: { lanceStage: 1 } },
           { name: 'Wide Lance', desc: "The lance is twice as wide and deals 75% of the beam's damage.", fx: { lanceHalfWidth: 1, lanceMult: 0.75 } },
@@ -1227,7 +1225,7 @@ export const CONFIG = {
       abilityShort: 'Every volley spins it up: up to 60% faster after 4 volleys.',
       description: 'Two MultiTurrets bolted onto one spinning gun deck. Its cannonballs hit twice as hard, and the longer it keeps firing, the faster its barrels spin.',
       abilityText: 'Every volley it fires while an enemy is in range spins its barrels up a step: 15% less time between volleys per step, up to 4 steps (60% faster). With nothing in range it loses a step every second. The barrels glow hotter with each step.',
-      cost: { gold: 240000, rp: 4500 }, // gold: the MultiTurret's own last upgrade, like every merge
+      cost: { gold: 115200, rp: 4500 }, // gold: the MultiTurret's own last upgrade, like every merge
       hpMult: 2, rangeAdd: 0.5, damageMult: 2, fireIntervalMult: 1,
       spinUp: { steps: 4, cut: 0.15, coolSeconds: 1 },
       mastery: {
@@ -1249,45 +1247,37 @@ export const CONFIG = {
       }
     }
   },
-  // Per Village Hall level (1-20; 16-20 since v0.11). Every hall from 11 adds 12 walls. v0.8 (user, 2026-11-22; replaced v0.6.1's Bonus
-  // Slots): on top of the hall before it, Village Hall 11 adds a Tower of Rah, Gandolf, Diddypult, KSI Tower and Cannon
-  // (and, since v0.6.3, a Mine, Storage and House); VH12 a Tower of Rah and Gandolf; VH13 a Diddypult, KSI Tower,
-  // Locklair Tower and Storage (so the VH14 upgrade fits); VH14 a Cannon, Mortar, Spear Thrower and F.L.O.C.K Tower;
-  // VH15 a Tower of Rah, Firework Launcher, Mine, Storage and House (v0.13.1: no more Storages after VH11; see below).
-  // A village over a cap (built with Bonus Slots)
-  // keeps those buildings (checkBuy just won't add more).
+  // v0.18 (docs/design/v0.18.0-design-capacity.md): Village Halls no longer give a set number of each defense. Each hall
+  // opens types (their unlockTownHall) and raises three capacities; every capacity building takes its `weights` points
+  // (levels don't change it; a merged defense counts twice) and the player builds any mix of open types that fits
+  // (buildings.js capacityUsed / capacityFor). Per Village Hall level 1-20. Defense: today's (v0.17) maximum village in
+  // these weights, smoothed so every hall adds some, a few points over it at VH6-9 (the new unlock order opens the
+  // MultiTurret, KSI and Tower of Rah later), 147 at VH20. Economy: Mines + Shake Collectors + 2 x Houses, the same way.
+  // Trap: the Mousetrap limits, from VH6 where it now opens. v0.17's per-type rows: tests/fixtures/limits-v0.17.json.
+  capacity: {
+    defense: [2, 4, 11, 16, 22, 31, 37, 43, 49, 54, 67, 79, 90, 101, 111, 121, 129, 136, 142, 147],
+    economy: [3, 4, 8, 9, 11, 12, 15, 16, 18, 19, 22, 23, 24, 25, 26, 27, 28, 29, 30, 32],
+    trap: [0, 0, 0, 0, 0, 3, 4, 4, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 7, 7],
+    // Points per building, tuned by simulation (the design doc's section 9): each point is worth about the same.
+    weights: {
+      cannon: 1, archer: 1, mortar: 1, wizard: 1, spear: 1, multiTurret: 1, firework: 2, ksi: 2, flock: 2, ra: 3, catapult: 4,
+      mousetrap: 1,
+      mine: 1, shakeCollector: 1, house: 2
+    }
+  },
+  // Per Village Hall level (1-20) for the buildings outside the capacities: Storages, walls (+12 a hall) and the one-of
+  // buildings. A village over a cap keeps those buildings (checkBuy just won't add more).
   limits: {
-    // Village Halls 11-15 (v0.10.1): +1 Cannon and +1 Locklair Tower each, plus one more of about two other defenses
-    // per hall, taking turns; every other mergeable defense ends even at VH15 so each one has a merge partner.
-    // Village Halls 16-20 (v0.11, the same pattern): +1 Cannon and +1 Locklair Tower each, plus two or three others in
-    // turn (VH16 Mortar, Tower of Rah; VH17 KSI, Spear, Diddypult; VH18 F.L.O.C.K, Mortar; VH19 Tower of Rah, KSI,
-    // Mousetrap; VH20 Spear, F.L.O.C.K, Diddypult), every other mergeable defense even again at VH20; a Mine, Storage
-    // or House now and then (the Storages keep each hall upgrade affordable); +12 walls each.
-    mine: [1, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 7, 7, 8, 8, 9, 9, 9, 10],
     // Storage (v0.13.1): stays at 6 from Village Hall 11 (it went on to 10 at VH19). Since v0.13 Storage Levels 11-20 hold
     // far more (73,000 ... 181,000), so 6 hold every purchase (tests/costs.test.js), and the Village Hall upgrades were
     // raised to match (VH12: 515,500 for the 460,000 upgrade; VH19: 1,023,000 for 920,000). A village that already has
     // more keeps them (checkBuy just won't add another).
     storage: [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6],
-    house: [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 6, 6, 7, 7, 7, 8, 8, 9],
-    shakeCollector: [0, 0, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4], // v0.14: 1 at VH3, 2 at VH6, 3 at VH10, 4 at VH14
     shakeStorage: [0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],     // v0.14: 1 at VH3, 2 at VH8 (max 2)
-    cannon: [1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], // (v0.10.1: one more per Village Hall after 10)
-    archer: [0, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], // (v0.10.1: one more per Village Hall after 10)
-    mortar: [0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 8, 9, 9, 10, 10, 10],
-    wizard: [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6], // (v0.8.2: back to 6 after v0.8.1's cap of 4; they can merge instead)
     townHall: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
     wall: [24, 36, 48, 60, 72, 84, 96, 108, 120, 132, 144, 156, 168, 180, 192, 204, 216, 228, 240, 252],
-    firework: [0, 0, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4],
-    catapult: [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 3, 3, 4, 4, 5, 5, 5, 6], // the final unlock: from Village Hall 10
-    spear: [0, 0, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 6, 6, 7, 7, 7, 8],
-    multiTurret: [0, 0, 0, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4], // v0.16: 2 at VH4, 3 at VH8, 4 at VH12
-    ksi: [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8],
-    flock: [0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 5, 6, 6, 6, 7, 7, 8],
-    mousetrap: [0, 1, 2, 2, 3, 3, 4, 4, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 7, 7],
-    ra: [0, 0, 0, 0, 0, 1, 1, 1, 2, 2, 3, 4, 4, 5, 6, 7, 7, 7, 8, 8],
     rvlab: [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-    dj: [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    dj: [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], // v0.18: from Village Hall 6 (was 5)
     bell: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], // the Village Bell (v0.16): every village has its one (a ruin until rebuilt)
     fuelStation: [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
     altar: [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],

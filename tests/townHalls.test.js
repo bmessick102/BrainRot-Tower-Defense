@@ -1,10 +1,12 @@
-// v0.8: Village Halls 12-15 and fixed caps per hall (they replaced Village Hall 11's Bonus Slots). A village that
-// built past a cap with Bonus Slots keeps every building; it just can't build more of that type until it's under the cap.
+// Village Halls 1-20. v0.18: each hall opens defense types and raises Defense, Economy and Trap Capacity (every capacity
+// building takes its weight in points); Storages, walls and the one-of buildings keep fixed caps. A village over a
+// capacity keeps every building; it just can't build more in that group until it's under.
 import { describe, it, expect } from 'vitest';
 import { CONFIG } from '../src/config.js';
 import {
   BUILDING_TYPES, DEFENSE_TYPES, limitFor, checkBuy, checkUpgrade, roomFor, overCap, buildableCount, hallUnlocks, maxLevel,
-  upgradeCost, createBuilding, footprintDims, countOwned
+  upgradeCost, createBuilding, footprintDims, countOwned, CAPACITY_GROUPS, capacityGroupOf, capacityFor, capacityUsed,
+  capacityWeight, unlockTownHall
 } from '../src/logic/buildings.js';
 import { canPlaceRect } from '../src/logic/grid.js';
 import { serializeGame, validateSave } from '../src/logic/save.js';
@@ -12,7 +14,7 @@ import { waveComposition, scaledWaveComposition, waveStrength, themesAt, debutKi
 import { ENEMY_KINDS, hallWaveGrowth } from '../src/logic/enemies.js';
 import { GameState } from '../src/state/GameState.js';
 import { MAP } from '../src/mapTiles.js';
-import { makeStateWithTownHall } from './helpers.js';
+import { makeStateWithTownHall, legacyLimit } from './helpers.js';
 
 const MAX = 20; // (v0.11: Village Halls 16-20)
 const halls = Array.from({ length: MAX }, (_, i) => i + 1);
@@ -42,83 +44,79 @@ function memoryStorage() {
   return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
 }
 
-describe('Village Halls 1-20: caps', () => {
+describe('Village Halls 1-20: capacities and caps', () => {
   it('Village Hall 20 is the top level; every per-hall table has 20 entries', () => {
     expect(CONFIG.rules.maxTownHallLevel).toBe(MAX);
     expect(maxLevel('townHall')).toBe(MAX);
     expect(CONFIG.townHall.levels).toHaveLength(MAX);
     expect(upgradeCost('townHall', MAX)).toBeNull();
-    for (const t of BUILDING_TYPES) expect(CONFIG.limits[t]).toHaveLength(MAX);
+    for (const t of Object.keys(CONFIG.limits)) expect(CONFIG.limits[t], t).toHaveLength(MAX);
+    for (const g of CAPACITY_GROUPS) expect(CONFIG.capacity[g], g).toHaveLength(MAX);
+    // Every building type is either a capacity building or has its own fixed cap.
+    for (const t of BUILDING_TYPES) expect(!!capacityGroupOf(t) !== !!CONFIG.limits[t], t).toBe(true);
     expect(CONFIG.fuelStation.spellSlots).toHaveLength(MAX);
     expect(CONFIG.rules.bonusSlots).toBeUndefined(); // (Bonus Slots are gone)
     const s = makeStateWithTownHall({ gold: 1e9 }, MAX);
     expect(checkUpgrade(s, s.buildings[0])).toMatchObject({ ok: false, reason: 'Max level' });
   });
 
-  it('the caps per hall (Village Halls 10-20) are exactly the agreed ones', () => {
-    // [VH10, VH11, ... VH20]
+  it('the capacities and fixed caps per hall are exactly the agreed ones (v0.18 design, section 5)', () => {
+    expect(CONFIG.capacity.defense).toEqual([2, 4, 11, 16, 22, 31, 37, 43, 49, 54, 67, 79, 90, 101, 111, 121, 129, 136, 142, 147]);
+    expect(CONFIG.capacity.economy).toEqual([3, 4, 8, 9, 11, 12, 15, 16, 18, 19, 22, 23, 24, 25, 26, 27, 28, 29, 30, 32]);
+    expect(CONFIG.capacity.trap).toEqual([0, 0, 0, 0, 0, 3, 4, 4, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 7, 7]);
     const one = Array(11).fill(1);
     const expected = {
-      ra: [2, 3, 4, 4, 5, 6, 7, 7, 7, 8, 8],
-      wizard: [4, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6],
-      catapult: [1, 2, 2, 3, 3, 4, 4, 5, 5, 5, 6],
-      ksi: [3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8],
-      cannon: [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], // (v0.10.1: one more Cannon and Locklair Tower per hall after 10)
-      archer: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
-      mortar: [5, 5, 6, 6, 7, 8, 9, 9, 10, 10, 10],
-      spear: [3, 4, 4, 4, 5, 6, 6, 7, 7, 7, 8],
-      multiTurret: [3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4], // v0.16 (VH4)
-      flock: [3, 3, 4, 4, 5, 6, 6, 6, 7, 7, 8],
-      firework: [3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4],
-      mousetrap: [5, 5, 5, 6, 6, 6, 6, 6, 6, 7, 7],
-      mine: [6, 7, 7, 7, 7, 8, 8, 9, 9, 9, 10],
       storage: [5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6], // v0.13.1: stays at 6 from VH11 (Levels 12-20 hold far more)
-      house: [5, 6, 6, 6, 6, 7, 7, 7, 8, 8, 9],
-      shakeCollector: [3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4], // v0.14
       shakeStorage: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],   // v0.14
       wall: [132, 144, 156, 168, 180, 192, 204, 216, 228, 240, 252],
-      townHall: one, rvlab: one, dj: one, fuelStation: one, altar: one,
-      queenAltar: one, // the Hatsune Queen (from VH8)
-      mageAltar: one,  // the Locklair Mage (from VH10, v0.12)
-      bell: one        // the Village Bell (every village has its one, v0.16)
+      townHall: one, rvlab: one, dj: one, fuelStation: one, altar: one, queenAltar: one, mageAltar: one, bell: one
     };
-    expect(Object.keys(expected).sort()).toEqual([...BUILDING_TYPES].sort());
+    expect(Object.keys(expected).sort()).toEqual(Object.keys(CONFIG.limits).sort());
     for (const [t, caps] of Object.entries(expected)) expect([10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20].map((th) => limitFor(t, th)), t).toEqual(caps);
   });
 
+  it('every hall raises Defense and Economy Capacity; Halls 11-20 add a steadily smaller share of Defense', () => {
+    for (let th = 2; th <= MAX; th++) for (const g of ['defense', 'economy']) expect(capacityFor(g, th), `${g} VH${th}`).toBeGreaterThan(capacityFor(g, th - 1));
+    const gains = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20].map((th) => capacityFor('defense', th) - capacityFor('defense', th - 1));
+    expect(gains).toEqual([13, 12, 11, 11, 10, 10, 8, 7, 6, 5]);
+  });
+
+  it("capacity is never below v0.17's maximum village at any hall, counted in the weights (so waves stay fair)", () => {
+    for (let th = 1; th <= MAX; th++) {
+      const used = { defense: 0, economy: 0, trap: 0 };
+      for (const t of BUILDING_TYPES) { const g = capacityGroupOf(t); if (g) used[g] += capacityWeight(t) * legacyLimit(t, th); }
+      // (Trap Capacity starts at VH6, where the Mousetrap now opens: before that v0.17 allowed a few.)
+      for (const g of CAPACITY_GROUPS) if (g !== 'trap' || th >= unlockTownHall('mousetrap')) expect(capacityFor(g, th), `${g} VH${th}`).toBeGreaterThanOrEqual(used[g]);
+      if (th === MAX) expect(used.defense).toBe(capacityFor('defense', MAX)); // (147: exactly today's VH20 defense set)
+    }
+  });
+
   it('what each new hall adds (hallUnlocks: the Village Hall panel lists it)', () => {
-    const adds = (th) => Object.fromEntries(hallUnlocks(th).map((u) => [u.type, u.add]));
-    expect(adds(11)).toEqual({ cannon: 1, archer: 1, wizard: 1, spear: 1, ksi: 1, ra: 1, catapult: 1, mine: 1, storage: 1, house: 1, wall: 12 });
-    expect(adds(12)).toEqual({ cannon: 1, archer: 1, mortar: 1, wizard: 1, multiTurret: 1, firework: 1, flock: 1, ra: 1, wall: 12 });
-    expect(adds(13)).toEqual({ cannon: 1, archer: 1, ksi: 1, mousetrap: 1, catapult: 1, wall: 12 });
-    expect(adds(14)).toEqual({ cannon: 1, archer: 1, mortar: 1, spear: 1, flock: 1, ra: 1, shakeCollector: 1, wall: 12 }); // (v0.14: the 4th Shake Collector)
-    expect(adds(15)).toEqual({ cannon: 1, archer: 1, mortar: 1, spear: 1, ksi: 1, flock: 1, ra: 1, catapult: 1, mine: 1, house: 1, wall: 12 });
-    // v0.11: Village Halls 16-20.
-    expect(adds(16)).toEqual({ cannon: 1, archer: 1, mortar: 1, ra: 1, wall: 12 });
-    expect(adds(17)).toEqual({ cannon: 1, archer: 1, ksi: 1, spear: 1, catapult: 1, mine: 1, wall: 12 });
-    expect(adds(18)).toEqual({ cannon: 1, archer: 1, mortar: 1, flock: 1, house: 1, wall: 12 });
-    expect(adds(19)).toEqual({ cannon: 1, archer: 1, ksi: 1, mousetrap: 1, ra: 1, wall: 12 });
-    expect(adds(20)).toEqual({ cannon: 1, archer: 1, spear: 1, flock: 1, catapult: 1, mine: 1, house: 1, wall: 12 });
+    const list = (th) => hallUnlocks(th).map((u) => (u.capacity ? `${u.capacity}+${u.add}` : u.isNew ? `new ${u.type}` : `${u.type}+${u.add}`));
+    expect(list(2)).toEqual(['defense+2', 'economy+1', 'new mortar', 'fuelStation+1', 'wall+12']);
+    expect(list(3)).toEqual(['defense+7', 'economy+4', 'new flock', 'new shakeCollector', 'storage+1', 'shakeStorage+1', 'wall+12']);
+    expect(list(6)).toEqual(['defense+9', 'economy+1', 'trap+3', 'new mousetrap', 'dj+1', 'wall+12']);
+    expect(list(14)).toEqual(['defense+11', 'economy+1', 'new catapult', 'wall+12']);
+    expect(list(15)).toEqual(['defense+10', 'economy+1', 'wall+12']);
     expect(hallUnlocks(21)).toEqual([]);
     expect(hallUnlocks(1)).toEqual([]);
-    // Defenses first (shop order), walls last.
-    expect(hallUnlocks(11).map((u) => u.type)).toEqual(['cannon', 'archer', 'wizard', 'spear', 'ksi', 'ra', 'catapult', 'mine', 'storage', 'house', 'wall']);
+    // Every non-hero hall from 2 to 14 opens something new (decision 13); hero halls open no defense.
+    for (let th = 2; th <= 14; th++) if (![4, 8, 10].includes(th)) expect(hallUnlocks(th).some((u) => u.isNew), `VH${th}`).toBe(true);
+    for (const th of [4, 8, 10, 15]) expect(DEFENSE_TYPES.filter((t) => unlockTownHall(t) === th), `VH${th}`).toEqual([]);
+  });
+
+  it('the unlock order: counters first, power late (v0.18 design, section 4)', () => {
+    const at = Object.fromEntries(DEFENSE_TYPES.map((t) => [t, unlockTownHall(t)]));
+    expect(at).toEqual({ cannon: 1, archer: 1, mortar: 2, flock: 3, firework: 5, mousetrap: 6, wizard: 7, spear: 9, multiTurret: 11, ksi: 12, ra: 13, catapult: 14 });
+    expect(DEFENSE_TYPES.map((t) => at[t])).toEqual([...DEFENSE_TYPES.map((t) => at[t])].sort((x, y) => x - y)); // (shop order = unlock order)
+    expect(unlockTownHall('dj')).toBe(6);
   });
 
   it('caps never go down from one hall to the next', () => {
     for (const t of BUILDING_TYPES) for (let th = 2; th <= MAX; th++) expect(limitFor(t, th), `${t} VH${th}`).toBeGreaterThanOrEqual(limitFor(t, th - 1));
   });
 
-  it('Village Halls 11-20 add 4 to 8 defenses each; every mergeable defense ends even at Village Halls 15 and 20', () => {
-    const defenses = (th) => DEFENSE_TYPES.reduce((n, t) => n + limitFor(t, th), 0);
-    expect(defenses(10)).toBe(43); // (v0.16: +3 MultiTurrets at VH8-11, +4 from VH12)
-    expect([11, 12, 13, 14, 15].map(defenses)).toEqual([50, 58, 63, 69, 77]);
-    expect([16, 17, 18, 19, 20].map(defenses)).toEqual([81, 86, 90, 95, 100]); // (v0.11)
-    // (Cannon and Locklair Tower grow by one every hall, the user's call; every other mergeable defense ends even.)
-    for (const th of [15, 20]) for (const t of DEFENSE_TYPES) if (CONFIG.merges[t] && t !== 'cannon' && t !== 'archer') expect(limitFor(t, th) % 2, `${t} VH${th}`).toBe(0);
-  });
-
-  it('a Village Hall 20 village with every building it allows fits on the map, with a tile of space between buildings', () => {
+  it("a Village Hall 20 village built to v0.17's limits fits on the map, with a tile of space between buildings", () => {
     const s = makeStateWithTownHall({ gold: 1e9, tutorialDone: true }, MAX);
     // Each building takes the first spot (row by row) whose footprint plus a one-tile margin is free grass.
     const pack = (type, n) => {
@@ -128,28 +126,32 @@ describe('Village Halls 1-20: caps', () => {
       }
       return n;
     };
-    let tiles = 0;
     for (const t of BUILDING_TYPES) {
       if (t === 'townHall' || t === 'wall') continue;
-      expect(pack(t, limitFor(t, MAX)), `no room for ${t}`).toBe(0);
-      const { w, h } = footprintDims(t);
-      tiles += w * h * limitFor(t, MAX);
+      expect(pack(t, legacyLimit(t, MAX)), `no room for ${t}`).toBe(0);
     }
-    for (const t of BUILDING_TYPES) if (t !== 'wall') expect(countOwned(s.buildings, t), t).toBe(limitFor(t, MAX));
+    for (const t of BUILDING_TYPES) if (t !== 'wall') expect(countOwned(s.buildings, t), t).toBe(legacyLimit(t, MAX));
+    for (const g of CAPACITY_GROUPS) expect(overCap(s, g === 'trap' ? 'mousetrap' : g === 'defense' ? 'cannon' : 'mine'), g).toBe(0);
     // ...and its 252 walls still have room on what's left.
     let free = 0;
     for (let c = 0; c < 60; c++) for (let r = 0; r < 60; r++) if (canPlaceRect(s.buildings, c, r, 1, 1).ok) free++;
     expect(free).toBeGreaterThan(limitFor('wall', MAX) * 2);
   });
 
-  it('the shop allows each type up to its cap at Village Hall 13, then "Limit reached"', () => {
-    const s = makeStateWithTownHall({ gold: 1e9, tutorialDone: true }, 13);
-    place(s, 'ra', 3);
+  it('the shop allows any mix that fits the Defense Capacity, then says what is missing', () => {
+    const s = makeStateWithTownHall({ gold: 1e9, tutorialDone: true }, 13); // (90 points)
+    place(s, 'ra', 29); // 87 points: 3 free
+    expect(capacityUsed(s, 'defense')).toBe(87);
     expect(roomFor(s, 'ra')).toBe(1);
     expect(checkBuy(s, 'ra').ok).toBe(true);
-    place(s, 'ra', 1);
-    expect(checkBuy(s, 'ra')).toEqual({ ok: false, reason: 'Limit reached' });
+    place(s, 'cannon', 1); // 88: 2 free
     expect(roomFor(s, 'ra')).toBe(0);
+    expect(checkBuy(s, 'ra')).toMatchObject({ ok: false, reason: 'Needs 3 · 2 free' });
+    expect(checkBuy(s, 'ksi').ok).toBe(true); // (weight 2 still fits)
+    place(s, 'ksi', 1);
+    expect(checkBuy(s, 'cannon')).toMatchObject({ ok: false, reason: 'Defense Capacity full' });
+    expect(checkBuy(s, 'catapult')).toMatchObject({ ok: false, reason: 'Requires VH14' }); // (not open yet)
+    expect(checkBuy(s, 'mine').ok).toBe(true); // (its own capacity)
   });
 });
 
@@ -178,40 +180,37 @@ describe('Village Hall upgrades: cost, health, capacity', () => {
   });
 });
 
-describe('a village over its caps (built with Bonus Slots before v0.8)', () => {
-  // A Village Hall 11 village that put all 5 Bonus Slots into Towers of Rah: 2 (its old cap) + 5 = 7, cap now 3.
-  function bonusVillage(th = 11) {
+describe('a village over its Defense Capacity (v0.18 keeps every building, decision 14)', () => {
+  // A Village Hall 11 village (67 points) with 23 Level 8 Towers of Rah (69 points): 2 over.
+  function overVillage(th = 11) {
     const s = makeStateWithTownHall({ gold: 1e6, tutorialDone: true, tutorialStep: 99, wavesCleared: 40 }, th);
     s.capacity = 1e7;
-    place(s, 'ra', 7, 8);
-    place(s, 'cannon', 6, 10);
+    place(s, 'ra', 23, 8);
     place(s, 'storage', 6, 10);
     return s;
   }
 
   it('loads intact: the save is valid and every building comes back', () => {
-    const save = serializeGame(bonusVillage());
+    const save = serializeGame(overVillage());
     expect(validateSave(save)).toBe(true);
     const gs = new GameState({ storage: memoryStorage() });
     gs.loadFromSave(JSON.parse(JSON.stringify(save)));
-    expect(countOwned(gs.buildings, 'ra')).toBe(7);
+    expect(countOwned(gs.buildings, 'ra')).toBe(23);
     expect(gs.buildings.filter((b) => b.type === 'ra').every((b) => b.level === 8 && !b.destroyed)).toBe(true);
     expect(gs.buildings.filter((b) => b.type !== 'bell')).toHaveLength(save.buildings.length); // (+ the Village Bell's ruin, v0.16)
   });
 
-  it("can't build another of that type until under the cap; upgrading, moving and other types still work", () => {
-    const save = serializeGame(bonusVillage());
+  it("can't build another defense until under capacity; upgrading, moving and the economy still work", () => {
+    const save = serializeGame(overVillage());
     const gs = new GameState({ storage: memoryStorage() });
     gs.loadFromSave(JSON.parse(JSON.stringify(save)));
     gs.gold = 900000;
-    expect(limitFor('ra', 11)).toBe(3);
-    expect(overCap(gs, 'ra')).toBe(4);
-    expect(roomFor(gs, 'ra')).toBe(0);
-    expect(checkBuy(gs, 'ra')).toEqual({ ok: false, reason: 'Limit reached' });
+    expect(overCap(gs, 'ra')).toBe(2);
+    expect(overCap(gs, 'cannon')).toBe(2); // (one Defense Capacity for every defense)
+    expect(roomFor(gs, 'cannon')).toBe(0);
+    expect(checkBuy(gs, 'cannon')).toMatchObject({ ok: false, reason: 'Defense Capacity full' });
+    expect(checkBuy(gs, 'mine').ok).toBe(true);
     expect(buildableCount(gs)).toBeGreaterThanOrEqual(0);
-    // Other types fill their own caps (the cannon: 6 of 7).
-    expect(checkBuy(gs, 'cannon').ok).toBe(true);
-    // An over-cap Tower of Rah can be upgraded (to its top level 8 it already is: use a Level 7 one) and moved.
     const ra = gs.buildings.find((b) => b.type === 'ra');
     ra.level = 7;
     expect(checkUpgrade(gs, ra).ok).toBe(true);
@@ -221,22 +220,19 @@ describe('a village over its caps (built with Bonus Slots before v0.8)', () => {
     let moved = false;
     for (let dc = -14; dc <= 14 && !moved; dc++) for (let dr = -14; dr <= 14 && !moved; dr++) moved = gs.moveBuilding(ra.id, hc + dc, hr + dr).ok;
     expect(moved).toBe(true);
-    expect(countOwned(gs.buildings, 'ra')).toBe(7);
-    // Down to the cap still doesn't allow one more; under it does. (There's no selling since v0.8; this stands in
-    // for a village that has fewer for any other reason, e.g. merging for mergeable types.)
-    const drop = () => { const r = gs.buildings.find((b) => b.type === 'ra'); gs.buildings = gs.buildings.filter((b) => b !== r); };
-    for (let i = 0; i < 4; i++) drop();
-    expect(checkBuy(gs, 'ra').ok).toBe(false);
-    drop();
-    expect(checkBuy(gs, 'ra').ok).toBe(true);
+    // Selling one brings it to 66 of 67: a Cannon fits, a F.L.O.C.K Tower (2 points) doesn't. (The Tower of Rah itself
+    // opens at VH13 now: this village keeps its own, but the shop can't sell it more yet.)
+    expect(gs.sellBuilding(ra.id).ok).toBe(true);
+    expect(checkBuy(gs, 'cannon').ok).toBe(true);
+    expect(checkBuy(gs, 'flock')).toMatchObject({ ok: false, reason: 'Needs 2 · 1 free' });
+    expect(checkBuy(gs, 'ra')).toMatchObject({ ok: false, reason: 'Requires VH13' });
   });
 
-  it('higher halls raise the cap: still over at Village Hall 15 (6), so no more Towers of Rah there either', () => {
-    const s = bonusVillage(15);
+  it('a higher hall raises the capacity: at Village Hall 15 (111 points) it is under again', () => {
+    const s = overVillage(15);
     expect(validateSave(serializeGame(s))).toBe(true);
-    expect(overCap(s, 'ra')).toBe(1);
-    expect(checkBuy(s, 'ra').ok).toBe(false);
-    expect(overCap(s, 'cannon')).toBe(0);
+    expect(overCap(s, 'ra')).toBe(0);
+    expect(checkBuy(s, 'ra').ok).toBe(true); // (open from VH13)
   });
 });
 

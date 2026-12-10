@@ -51,9 +51,13 @@ export function getCapacity(state) {
   return cap;
 }
 
-/** Set gold, clamped to [0, capacity], and announce it. */
+/**
+ * Set gold, clamped to [0, capacity], and announce it. A balance already over the capacity (a sale's refund, v0.18: the
+ * sell window warns about it) isn't cut by spending: it can be spent down, and nothing new comes in until it's under.
+ */
 export function setGold(state, value) {
-  const clamped = Math.max(0, Math.min(getCapacity(state), Math.round(value)));
+  const v = Math.round(value);
+  const clamped = Math.max(0, v <= state.gold ? v : Math.min(v, Math.max(getCapacity(state), state.gold)));
   if (clamped !== state.gold) {
     state.gold = clamped;
     emit(state, 'goldChanged', { gold: state.gold, capacity: getCapacity(state) });

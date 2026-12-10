@@ -1,6 +1,6 @@
 // What the upgrade window (src/objects/UpgradeWindow.js) shows about buying a building's next level: its price, and
 // every reason it can't be bought right now, as whole sentences for the window's red "Note!" band. No Phaser here.
-import { checkUpgrade, hallUnlocks, limitFor, townHallLevel, upgradeHallRequirement, wallLevel } from './buildings.js';
+import { checkUpgrade, hallUnlocks, limitFor, townHallLevel, upgradeHallRequirement, wallLevel, CAPACITY_NAMES } from './buildings.js';
 import { researchPoints } from './researchPoints.js';
 import { isWaveActive } from './util.js';
 import { tutorialAllows } from './tutorial.js';
@@ -43,11 +43,15 @@ export function previewUpgrade(state, building) {
 }
 
 /**
- * What Village Hall `level` adds over the one before: [{ type, add, isNew }] for every building type whose cap goes up,
- * plus the Fuel Station's spell slots as { type: 'fuelStation', name: 'Spell slots', add } when they grow.
+ * What Village Hall `level` adds over the one before (buildings.js hallUnlocks): { capacity, name, add, isNew: false }
+ * for each capacity that grows (v0.18), { type, add: 1, isNew: true } for each defense or economy type it opens,
+ * { type, add, isNew } for every other type whose cap goes up, plus the Fuel Station's spell slots as
+ * { type: 'fuelStation', name: 'Spell slots', add } when they grow.
  */
 export function hallUpgradeUnlocks(level) {
-  const list = hallUnlocks(level, level - 1).map((item) => ({ ...item, isNew: limitFor(item.type, level - 1) === 0 }));
+  const list = hallUnlocks(level, level - 1).map((item) => (item.capacity
+    ? { capacity: item.capacity, name: CAPACITY_NAMES[item.capacity], add: item.add, isNew: false }
+    : { ...item, isNew: item.isNew ?? limitFor(item.type, level - 1) === 0 }));
   const slots = CONFIG.fuelStation.spellSlots;
   const addedSlots = (slots[level - 1] || 0) - (slots[level - 2] || 0);
   if (addedSlots > 0 && level > 1) list.push({ type: 'fuelStation', name: 'Spell slots', add: addedSlots, isNew: false, slots: true });

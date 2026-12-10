@@ -1,27 +1,36 @@
 import { describe, it, expect } from 'vitest';
 import { CONFIG } from '../src/config.js';
-import { limitFor, checkBuy, checkUpgrade, upgradeCost, buildCost, totalSpent, maxLevel, buildableCount, BUILDING_TYPES } from '../src/logic/buildings.js';
+import { limitFor, checkBuy, checkUpgrade, upgradeCost, buildCost, totalSpent, maxLevel, buildableCount, BUILDING_TYPES, capacityGroupOf, capacityWeight, unlockTownHall } from '../src/logic/buildings.js';
 import { makeStateWithTownHall, addBuilding } from './helpers.js';
 import { artTier } from '../src/objects/BuildingView.js';
 
 describe('buildings.js', () => {
-  it('limits per town hall level match config', () => {
+  it('limits per town hall level match config (fixed types) or what the capacity holds (capacity types, v0.18)', () => {
     for (const type of BUILDING_TYPES) {
-      for (let th = 1; th <= CONFIG.rules.maxTownHallLevel; th++) expect(limitFor(type, th)).toBe(CONFIG.limits[type][th - 1]);
+      const g = capacityGroupOf(type);
+      for (let th = 1; th <= CONFIG.rules.maxTownHallLevel; th++) {
+        const want = g ? (th >= unlockTownHall(type) ? Math.floor(CONFIG.capacity[g][th - 1] / capacityWeight(type)) : 0) : CONFIG.limits[type][th - 1];
+        expect(limitFor(type, th), `${type} VH${th}`).toBe(want);
+      }
     }
   });
 
-  it('enforces the limit when buying', () => {
-    const state = makeStateWithTownHall({ gold: 500 });
+  it('enforces the capacity and fixed limits when buying', () => {
+    const state = makeStateWithTownHall({ gold: 500 }); // VH1: 3 Economy Capacity
     expect(checkBuy(state, 'mine').ok).toBe(true);
-    addBuilding(state, 'mine', 13, 15);
-    expect(checkBuy(state, 'mine')).toEqual({ ok: false, reason: 'Limit reached' });
+    addBuilding(state, 'house', 13, 15); // 2 points
+    expect(checkBuy(state, 'mine').ok).toBe(true);
+    addBuilding(state, 'mine', 17, 15);
+    expect(checkBuy(state, 'mine')).toMatchObject({ ok: false, reason: 'Economy Capacity full' });
+    addBuilding(state, 'storage', 21, 15);
+    expect(checkBuy(state, 'storage')).toEqual({ ok: false, reason: 'Limit reached' });
   });
 
   it('locks buildings until their town hall level', () => {
     const state = makeStateWithTownHall({ gold: 5000 });
-    expect(checkBuy(state, 'archer')).toEqual({ ok: false, reason: 'Requires VH2' });
-    expect(checkBuy(state, 'wizard')).toEqual({ ok: false, reason: 'Requires VH3' });
+    expect(checkBuy(state, 'archer').ok).toBe(true); // (v0.18: the Locklair Tower opens at VH1, the day-1 choice)
+    expect(checkBuy(state, 'mortar')).toEqual({ ok: false, reason: 'Requires VH2' });
+    expect(checkBuy(state, 'wizard')).toEqual({ ok: false, reason: 'Requires VH7' });
   });
 
   it('explains missing Bitcoin', () => {
@@ -58,13 +67,17 @@ describe('buildings.js', () => {
     expect(checkUpgrade(state, state.buildings[0])).toMatchObject({ ok: false, reason: 'Max level' });
   });
 
-  it('counts buildings and wall segments still allowed (shop badge)', () => {
+  it('counts free capacity points, walls and buildings still allowed (shop badge)', () => {
     const state = makeStateWithTownHall({ gold: 0 });
-    const th1 = Object.entries(CONFIG.limits).filter(([t]) => t !== 'townHall').reduce((n, [, l]) => n + l[0], 0);
+    const points = CONFIG.capacity.defense[0] + CONFIG.capacity.economy[0] + CONFIG.capacity.trap[0];
+    const th1 = points + Object.entries(CONFIG.limits).filter(([t]) => t !== 'townHall').reduce((n, [, l]) => n + l[0], 0);
     expect(buildableCount(state)).toBe(th1);
     addBuilding(state, 'mine', 13, 15);
     addBuilding(state, 'wall', 2, 8);
     expect(buildableCount(state)).toBe(th1 - 2);
+    addBuilding(state, 'house', 17, 15); // (2 points)
+    expect(buildableCount(state)).toBe(th1 - 4);
+    state.buildings.pop();
     state.buildings[0].level = 2; // a Town Hall upgrade opens new slots
     expect(buildableCount(state)).toBeGreaterThan(th1 - 2);
   });

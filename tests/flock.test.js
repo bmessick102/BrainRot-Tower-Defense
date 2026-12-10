@@ -19,7 +19,8 @@ describe('F.L.O.C.K Tower', () => {
     expect(defenseRange('cannon', 4)).toBe(CONFIG.defenses.cannon.range);
     expect(flockBonus(1)).toBeCloseTo(0.15);
     expect(flockBonus(10)).toBeCloseTo(0.35);
-    expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((th) => limitFor('flock', th))).toEqual([0, 0, 1, 1, 1, 2, 2, 2, 3, 3]);
+    expect(CONFIG.capacity.weights.flock).toBe(2); // (v0.18: 2 Defense Capacity each, from VH3)
+    expect(limitFor('flock', 2)).toBe(0);
   });
 
   it('marks enemies inside its range only, and marked enemies take extra damage', () => {

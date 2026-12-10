@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { CONFIG } from '../src/config.js';
 import { isValidTarget, fireDefense, stepProjectiles, stepPools, createPool, POOL_TICK } from '../src/logic/combat.js';
 import { stepEnemy } from '../src/logic/enemies.js';
-import { checkBuy, limitFor, maxLevel, buildCost, DEFENSE_TYPES } from '../src/logic/buildings.js';
+import { checkBuy, limitFor, maxLevel, buildCost, DEFENSE_TYPES, capacityWeight } from '../src/logic/buildings.js';
 import { footprintCenter } from '../src/logic/grid.js';
 import { makeStateWithTownHall, addBuilding, addEnemy } from './helpers.js';
 
@@ -80,21 +80,16 @@ describe('Catapult', () => {
     expect(slowed / normal).toBeCloseTo(1 - cfg.pool.slow, 1);
   });
 
-  it('is the last unlock: from Village Hall 10, one at the normal price, and has 5 levels', () => {
-    expect(cfg.unlockTownHall).toBe(10);
-    expect(limitFor('catapult', 9)).toBe(0);
-    expect(limitFor('catapult', 10)).toBe(1);
-    expect([11, 12, 13, 14, 15].map((th) => limitFor('catapult', th))).toEqual([2, 2, 3, 3, 4]); // v0.8: +1 at VH11 and VH13; v0.10.1: a 4th at VH15 (two Diddy Trebuchets)
+  it('is the last unlock: from Village Hall 14 (v0.18), 4 Defense Capacity each, and has 5 levels', () => {
+    expect(cfg.unlockTownHall).toBe(14);
+    expect(capacityWeight('catapult')).toBe(4);
+    expect(limitFor('catapult', 13)).toBe(0);
     expect(maxLevel('catapult')).toBe(5);
-    const s = makeStateWithTownHall({ gold: 9999999 }, 10);
+    expect(cfg.levels.map((l) => l.cost)).toEqual([28800, 57600, 115200, 230400, 460800]); // (4 x the curve's top levels)
+    expect(checkBuy(makeStateWithTownHall({ gold: 9999999 }, 13), 'catapult')).toMatchObject({ ok: false, reason: 'Requires VH14' });
+    const s = makeStateWithTownHall({ gold: 9999999 }, 14);
     expect(checkBuy(s, 'catapult').ok).toBe(true);
-    addBuilding(s, 'catapult', 2, 2);
-    expect(checkBuy(s, 'catapult')).toEqual({ ok: false, reason: 'Limit reached' }); // Village Hall 10: one
-    // Village Hall 11 allows a second, at the normal price.
-    const s11 = makeStateWithTownHall({ gold: 9999999 }, 11);
-    addBuilding(s11, 'catapult', 2, 2);
-    expect(checkBuy(s11, 'catapult').ok).toBe(true);
-    expect(buildCost('catapult', s11)).toBe(cfg.levels[0].cost);
+    expect(buildCost('catapult', s)).toBe(cfg.levels[0].cost);
     // Last in the shop too.
     expect(DEFENSE_TYPES[DEFENSE_TYPES.length - 1]).toBe('catapult');
     for (const t of DEFENSE_TYPES) expect(CONFIG.defenses[t].unlockTownHall).toBeLessThanOrEqual(cfg.unlockTownHall);

@@ -34,10 +34,10 @@ const run = (s, seconds) => { for (let i = 0; i < Math.round(seconds / DT); i++)
 const land = (s, seconds = 2) => { for (let i = 0; i < seconds / 0.02; i++) stepProjectiles(s, 0.02); };
 
 describe('MultiTurret: the defense', () => {
-  it('has the design numbers: 10 levels, range 6.5, a volley of 4 balls 0.15 s apart every 2.5 s, ground and air, VH4', () => {
-    expect(T).toMatchObject({ range: 6.5, fireInterval: 2.5, hitsGround: true, hitsAir: true, splashRadius: 0, unlockTownHall: 4, volley: { balls: 4, gap: 0.15 } });
+  it('has the design numbers: 10 levels, range 6.5, a volley of 4 balls 0.15 s apart every 2.5 s, ground and air, VH11 (v0.18)', () => {
+    expect(T).toMatchObject({ range: 6.5, fireInterval: 2.5, hitsGround: true, hitsAir: true, splashRadius: 0, unlockTownHall: 11, volley: { balls: 4, gap: 0.15 } });
     expect(T.levels).toHaveLength(10);
-    expect(T.levels.map((l) => l.cost)).toEqual([1000, 2000, 4000, 8000, 16000, 30000, 55000, 100000, 160000, 240000]);
+    expect(T.levels.map((l) => l.cost)).toEqual([225, 450, 900, 1800, 3600, 7200, 14400, 28800, 57600, 115200]); // (v0.18: the weight-1 curve)
     expect(T.levels.map((l) => l.hp)).toEqual([350, 438, 547, 684, 854, 1068, 1335, 1669, 2086, 2608]);
     expect(T.levels.map((l) => l.damage)).toEqual([18, 23, 28, 35, 44, 55, 69, 86, 107, 134]);
     expect(T.lightShot).toMatchObject({ space: 10, mult: 0.5 });
@@ -45,7 +45,8 @@ describe('MultiTurret: the defense', () => {
     expect(DEFENSE_TYPES).toContain('multiTurret');
     expect(BUILDING_TYPES).toContain('multiTurret');
     expect(DEFENSE_TYPES[DEFENSE_TYPES.length - 1]).toBe('catapult');
-    expect([1, 3, 4, 7, 8, 11, 12, 20].map((th) => limitFor('multiTurret', th))).toEqual([0, 0, 2, 2, 3, 3, 4, 4]);
+    expect(limitFor('multiTurret', 10)).toBe(0);
+    expect(CONFIG.capacity.weights.multiTurret).toBe(1);
   });
 
   it('a volley spreads its balls over the enemies in range, nearest first, starting over when all were shot', () => {
@@ -166,9 +167,9 @@ describe('MultiTurret: the RV Lab tree', () => {
 });
 
 describe('Barrage Bastion: Spin-Up and Mastery', () => {
-  it('the merge entry: 240,000 Bitcoin + 4,500 Shakes, x2 health and damage, +0.5 range, Spin-Up 4 x -15%', () => {
+  it('the merge entry: 115,200 Bitcoin + 4,500 Shakes, x2 health and damage, +0.5 range, Spin-Up 4 x -15%', () => {
     const m = CONFIG.merges.multiTurret;
-    expect(m).toMatchObject({ name: 'Barrage Bastion', ability: 'Spin-Up', cost: { gold: 240000, rp: 4500 }, hpMult: 2, rangeAdd: 0.5, damageMult: 2, fireIntervalMult: 1 });
+    expect(m).toMatchObject({ name: 'Barrage Bastion', ability: 'Spin-Up', cost: { gold: 115200, rp: 4500 }, hpMult: 2, rangeAdd: 0.5, damageMult: 2, fireIntervalMult: 1 });
     expect(m.spinUp).toEqual({ steps: 4, cut: 0.15, coolSeconds: 1 });
     expect(m.mastery.tiers.map((t) => t.name)).toEqual(['Belt Feed', 'Hot Start', 'Incendiary Rounds', 'Flak Curtain', 'Meltdown']);
     const { b } = setup({ merged: true });

@@ -72,10 +72,10 @@ describe('save.js', () => {
     delete v1.nightsAtMaxTownHall;
     const done = parseSave(JSON.stringify({ ...v1, tutorialStep: 11, tutorialDone: true }));
     expect(done.status).toBe('ok');
-    expect(done.data).toMatchObject({ version: SAVE_VERSION, clock: { phase: 'day', t: 0 }, nightsAtMaxTownHall: 0, tutorialStep: 10, tutorialDone: true });
-    // old step 9 ("enemies are coming") -> new night step 8; old 10 ("you did it") -> new 9
-    expect(parseSave(JSON.stringify({ ...v1, tutorialStep: 9, tutorialDone: false })).data.tutorialStep).toBe(8);
-    expect(parseSave(JSON.stringify({ ...v1, tutorialStep: 10, tutorialDone: false })).data.tutorialStep).toBe(9);
+    expect(done.data).toMatchObject({ version: SAVE_VERSION, clock: { phase: 'day', t: 0 }, nightsAtMaxTownHall: 0, tutorialStep: 11, tutorialDone: true });
+    // old step 9 ("enemies are coming") -> v2's night step 8 -> v0.18's 9 (a new step 8); old 10 ("you did it") -> 9 -> 10
+    expect(parseSave(JSON.stringify({ ...v1, tutorialStep: 9, tutorialDone: false })).data.tutorialStep).toBe(9);
+    expect(parseSave(JSON.stringify({ ...v1, tutorialStep: 10, tutorialDone: false })).data.tutorialStep).toBe(10);
     expect(parseSave(JSON.stringify({ ...v1, tutorialStep: 4, tutorialDone: false })).data.tutorialStep).toBe(4);
   });
 

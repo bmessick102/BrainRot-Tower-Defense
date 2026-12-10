@@ -29,17 +29,17 @@ describe('v0.16 Shake prices (1.5x the v0.15 prices, trimmed to fit each hall\'s
     expect(brew).toMatchObject({ rage: 60, heal: 75, freeze: 120, heat: 150, invisibility: 180, lightning: 270 });
   });
 
-  it('merges cost 4,500 Shakes (Diddy Trebuchet 5,250); their Bitcoin part is unchanged', () => {
-    const gold = { cannon: 76800, archer: 128000, catapult: 170000, ra: 50000 };
+  it("merges cost 4,500 Shakes (Diddy Trebuchet 5,250); their Bitcoin part is the type's last upgrade (v0.18 prices)", () => {
+    const gold = { cannon: 115200, archer: 115200, catapult: 460800, ra: 345600, ksi: 230400 };
     for (const [type, m] of Object.entries(CONFIG.merges)) {
       expect(m.cost.rp, type).toBe(type === 'catapult' ? 5250 : 4500);
       if (gold[type]) expect(m.cost.gold, type).toBe(gold[type]);
     }
   });
 
-  it('Mastery costs 1,800 ... 8,400 Shakes (the Great Pyramid of Rah, open at VH8, trimmed to 4,750 and 5,000 for Tiers 4-5)', () => {
+  it('Mastery costs 1,800 ... 8,400 Shakes for every merge (v0.18: the Great Pyramid of Rah back on the shared prices)', () => {
     for (const [type, m] of Object.entries(CONFIG.merges)) {
-      expect(m.mastery.costs, type).toEqual(type === 'ra' ? [1800, 3000, 4500, 4750, 5000] : [1800, 3000, 4500, 6300, 8400]);
+      expect(m.mastery.costs, type).toEqual([1800, 3000, 4500, 6300, 8400]);
       expect(m.mastery.goldCosts, type).toEqual([12000, 24000, 40000, 60000, 85000]);
     }
   });

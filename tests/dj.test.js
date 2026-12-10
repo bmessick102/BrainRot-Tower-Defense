@@ -20,10 +20,11 @@ function village(vh = 6) {
 }
 
 describe('DJ Babyface', () => {
-  it('a 2x2 utility building, 1 allowed from Village Hall 5', () => {
-    expect([1, 2, 3, 4, 5, 10].map((th) => limitFor('dj', th))).toEqual([0, 0, 0, 0, 1, 1]);
-    expect(checkBuy(makeStateWithTownHall({ gold: 1e6 }, 4), 'dj').ok).toBe(false);
-    expect(checkBuy(makeStateWithTownHall({ gold: 1e6 }, 5), 'dj').ok).toBe(true);
+  it('a 2x2 utility building, 1 allowed from Village Hall 6 (v0.18; was 5), its level gates 6-10', () => {
+    expect([1, 2, 3, 4, 5, 6, 10].map((th) => limitFor('dj', th))).toEqual([0, 0, 0, 0, 0, 1, 1]);
+    expect(checkBuy(makeStateWithTownHall({ gold: 1e6 }, 5), 'dj').ok).toBe(false);
+    expect(checkBuy(makeStateWithTownHall({ gold: 1e6 }, 6), 'dj').ok).toBe(true);
+    expect(CONFIG.dj.levels.map((l) => l.townHall)).toEqual([6, 7, 8, 9, 10]);
   });
 
   it('work playlist: gnomes at buildings in range work faster; out of range, no change', () => {
