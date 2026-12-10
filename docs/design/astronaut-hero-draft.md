@@ -14,8 +14,42 @@ the Space waves.
   and Overdrive at Level 20, like the other heroes.
 - **Movement:** he hovers on a jetpack, the only hero who flies. He crosses walls and patrols near his altar like the
   others. Drawn lifted off the ground with a shadow under him, like flyers.
-- **Attack:** a ray gun that hits ground and air. Every 3rd shot is a charged blast that pierces a short line of
-  enemies.
+- **Attack (changed December 10, Brady): a minigun**, not a ray gun. It hits ground and air, spins up to fire faster
+  the longer he keeps shooting, and overheats if he fires too long. Details in the next section.
+
+## Weapon: the minigun
+
+The numbers are starting points for the simulations, like the rest of this spec.
+
+**Bullets.** One target at a time, ground or air, range 5 tiles (the Queen's). Every bullet hits (no misses, so the
+simulations stay steady); no piercing. Each bullet draws a short yellow-orange tracer from the barrels.
+
+**Spin-up (fire rate build-up).**
+- A *spin* value from 0 to 1 rises while he has a target in range: 0 to 1 in **2.5 s**.
+- Fire rate = **2 shots/s at spin 0, up to 10 shots/s at full spin** (straight line in between).
+- With no target, the spin winds down at 0.5 a second (full to stopped in 2 s), so a short gap between enemies keeps
+  most of the speed. Switching targets doesn't reset it.
+- Damage per bullet is set so full-spin damage per second is about 1.6x the Hatsune Queen's at the same level and
+  the spin-0 rate about a third of hers: weak against a lone fast enemy, the strongest single shooter against a
+  steady stream. Tuned with the Final Siege simulations.
+
+**Overheat.**
+- *Heat* from 0 to 100: **+1 per bullet**. From a cold start that is about 11 s of nonstop fire (2.5 s spinning up,
+  then about 8.5 s at full speed).
+- He cools at **20 heat a second** whenever he hasn't fired for 0.5 s (5 s from full to cold), so short pauses
+  between enemies let him keep going.
+- At 100 he **overheats**: he stops firing for **3 s**, the barrels glow red and vent steam, and the overheat sound
+  plays. Then heat is 0 and the spin starts again from 0 (he has to spin up again).
+- **Zero-G vents the gun:** casting it sets his heat to 0 (the spin is kept). The player gets a reason to time the
+  ability, and his hands-off power stays lower than his played power (the Siege lesson from the hall perks).
+- Game time, so 2x and 4x wave speed work the same.
+
+**What players see.**
+- A thin **heat bar** under his health bar, shown only when heat is above 0: yellow, then orange, then red, blinking
+  above 80%. While he's overheated it's red and drains over the 3 s, with steam puffs from the barrels.
+- His attack picture while firing, his idle picture otherwise (both hold the minigun).
+- The firing sound loops while he fires: its speed follows the spin (about 0.8x at spin 0, 1.15x at full spin), and it
+  fades out within 0.15 s when he stops or overheats.
 
 ## Active ability: Zero-G
 
@@ -39,7 +73,7 @@ Once per wave, from the ability hotbar like the other heroes' abilities.
 
 | Path | What it does |
 | --- | --- |
-| **Ray Gunner** | Damage, a longer piercing blast, then an overheat burst every few seconds. |
+| **Heavy Gunner** (was Ray Gunner) | 1 Hollow Points: +20% damage per bullet. 2 Quick Spool: spins up in 1.5 s instead of 2.5, and winds down half as fast. 3 Heat Sinks: overheats at 150 heat instead of 100 and cools 50% faster. 4 Red Hot: above 60% heat his bullets deal +30% damage (red tracers). 5 Meltdown: overheating vents a blast that hits every enemy within 2 tiles, and he's back in 1.5 s instead of 3. |
 | **Gravity Well** | A bigger, longer Zero-G that pulls floating enemies together (so splash defenses hit more of them); the last tier slams them down for damage. |
 | **Mission Control** | A support satellite: marks the enemy he shoots so defenses deal extra damage to it, gives air defenses more range near him, and lets him spot invisible and tunneling enemies. |
 
@@ -53,7 +87,7 @@ The same picture set as the King and the Queen (art-source/heroes/), all facing 
 | Picture | Floating or ground |
 | --- | --- |
 | Idle (`hero_<key>.png`) | floating, jetpack firing softly |
-| Attack (`_attack`) | floating, ray gun firing (no ground attack pose: he never attacks from the ground) |
+| Attack (`_attack`) | floating, minigun firing (no ground attack pose: he never attacks from the ground) |
 | Defeated (`_defeated`) | ground: crash-landed, jetpack sputtering smoke |
 | Select (`_select`) | floating, a confident pose |
 | Sleep (`_sleep`) | landed: Brady's picture has him sitting asleep on the ground, so he's drawn at ground height between waves (a small code change: heroes have no lift today) |
@@ -61,7 +95,7 @@ The same picture set as the King and the Queen (art-source/heroes/), all facing 
 | Zero-G cast (optional) | floating, one hand raised with violet energy |
 
 - His altar: 5 pictures, one per altar level (`bld_<key>Altar_lv1` to `lv5`), like the Queen's and the Mage's.
-- Sounds: ray gun shot, Zero-G whoosh, a select (tap) sound; knocked out, snore and ready can use the shared hero sounds.
+- Sounds: the minigun firing loop, the overheat hiss, the Zero-G whoosh, a select (tap) sound; knocked out, snore and ready can use the shared hero sounds.
 
 ### Delivered (Brady, December 9; source files in the project folder, not installed until he's built)
 
@@ -69,17 +103,24 @@ The poses were redrawn the same day without the NASA logo and lettering (Brady);
 
 | File (as dropped) | Becomes |
 | --- | --- |
-| Captain Case. O floating idle pose.png | `hero_caseo.png` (floating, faces right, ray gun in hand) |
-| Captain Case. O Attack Pose.png | `hero_caseo_attack.png` (floating, firing right) |
-| Captain Case. O Interact-Ability Pose.png | `hero_caseo_select.png` (fist raised; also his Zero-G cast pose) |
+| Captain Case O. Floating idle v2.png (December 10) | `hero_caseo.png` (floating, faces right, minigun in hand) |
+| Captain Case O. Attack Pose v2.png (December 10) | `hero_caseo_attack.png` (floating, minigun firing right) |
+| Captain Case. O Interact-Ability Pose.png | `hero_caseo_select.png` (fist raised; also his Zero-G cast pose; **still holds the ray gun**, see below) |
 | Captain Case. O Sleeping Pose.png | `hero_caseo_sleep.png` (sitting asleep on the ground) |
 | Captain Case. O Wake Up Pose.png | `hero_caseo_wake.png` (sitting, stretching awake) |
 | Captain Case. O defeated pose.png | `hero_caseo_defeated.png` (slumped on the ground) |
 | Captain Case O. Alter level 1-5.png | `bld_caseoAltar_lv1` to `lv5` (a landing pad, growing per level) |
 | ui_zerog_ready.png | `ui_zerog_ready.png` (the helmet in the violet vortex) |
-| Captain Case O. attack sound.mp3 | `sfx_caseo_attack.mp3` |
+| Mingun Firing Sound Effect.mp3 (December 10; 15.5 s, loops) | `sfx_caseo_minigun.mp3` |
+| Case O. Mingun Overheated sound.mp3 (December 10; 1.5 s, very quiet: raised at install) | `sfx_caseo_overheat.mp3` |
 | Captain Case-O Ability sound effect.mp3 | `sfx_caseo_zerog.mp3` |
 | Captain Case-O Interact Sound Effect.mp3 | `sfx_caseo_select.mp3` |
+
+Replaced on December 10 and not used: `Captain Case. O floating idle pose.png`, `Captain Case. O Attack Pose.png`
+(ray gun) and `Captain Case O. attack sound.mp3` (ray gun shot); they go to unused-assets/root/ at install.
+
+**Still open:** the select / Zero-G cast pose holds the ray gun (with its "X RAY GUN" lettering). It needs a minigun
+version; until then the build uses it as is.
 
 Every picture he needs is in: the full hero set (idle, attack, select, sleep, wake, defeated) plus the Zero-G cast
 (the select picture), his altar and his ability icon. Knocked out, snore and ready use the shared hero sounds.
