@@ -118,7 +118,7 @@ function buildVillage(seed) {
     }
   }
   for (const [dx, dy] of [[-1, 0], [0, 1], [1, 0], [0, -1]]) nearest('wall', cx + dx * 17, cy + dy * 17);
-  for (const [type, dx, dy] of [['mageAltar', 2, 0], ['altar', -3, 0], ['queenAltar', 0, 3], ['dj', 0, -3], ['bell', 3, 3]]) {
+  for (const [type, dx, dy] of [['mageAltar', 2, 0], ['altar', -3, 0], ['queenAltar', 0, 3], ['caseoAltar', -3, 3], ['dj', 0, -3], ['bell', 3, 3]]) {
     nearest(type, cx + dx, cy + dy);
   }
   let offset = 0;
@@ -217,6 +217,9 @@ function play(state, hall, dj) {
   if (state.hero && (state.hero.hp < state.hero.hpMax * 0.65 || threats.length >= 7)) state.useFeast();
   if (state.queen && (state.queen.hp < state.queen.hpMax * 0.65 || threats.length >= 7)) state.useEncore();
   if (hall.hp < maxHp(hall) * 0.8 || threats.length >= 9) state.useAegis();
+  // v0.18: Captain Case-O floats a crowd around him (or when he's hurt).
+  const c = state.caseo;
+  if (c && (c.hp < c.hpMax * 0.65 || state.enemies.filter(e => e.alive && Math.hypot(e.x - c.x, e.y - c.y) < 3).length >= 4)) state.useZeroG();
   state.dropTheBeat(dj.id);
   if (hall.hp < maxHp(hall) * 0.87 && !state.activeSpells.some(s => s.kind === 'heal')) {
     const { x, y } = footprintCenter(hall);

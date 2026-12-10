@@ -88,9 +88,9 @@ function defenseFacts(b, next) {
 function heroFacts(next) {
   const st = heroStatsFor(next);
   const reach = next.type === 'mageAltar' ? `${fmt(st.attackRange)} tiles (aura ${fmt(st.auraRadius)})`
-    : next.type === 'queenAltar' ? `Shoots ${fmt(st.attackRange)} tiles · guards ${fmt(st.guardRange)}`
+    : next.type === 'queenAltar' || next.type === 'caseoAltar' ? `Shoots ${fmt(st.attackRange)} tiles · guards ${fmt(st.guardRange)}`
       : `Guards ${fmt(st.guardRange)} tiles`;
-  const charges = st.feastCharges || st.encoreCharges || st.aegisCharges || 1;
+  const charges = st.feastCharges || st.encoreCharges || st.aegisCharges || st.zeroGCharges || 1;
   return [
     { label: 'Attacks every', value: `${fmt(st.attackInterval)} s` },
     { label: 'Range', value: reach },

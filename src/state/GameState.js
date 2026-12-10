@@ -4,6 +4,7 @@
 import { useFeast } from '../logic/hero.js';
 import { useEncore } from '../logic/queen.js';
 import { useAegis } from '../logic/mage.js';
+import { useZeroG } from '../logic/caseo.js';
 import { heroesWaveStarted, heroesAfterWave } from '../logic/heroes.js';
 import { CONFIG } from '../config.js';
 import { MAP } from '../mapTiles.js';
@@ -122,6 +123,8 @@ export class GameState {
     this.hero = null;            // the Brisket King (hero.js; rebuilt from his altar, not saved)
     this.queen = null;           // the Hatsune Queen (queen.js; rebuilt from her altar, not saved)
     this.queenBolts = [];        // her bolts in flight (queen.js)
+    this.caseo = null;           // Captain Case-O (caseo.js, v0.18; rebuilt from his launch pad, not saved)
+    this.zeroGFields = [];       // his Zero-G fields (caseo.js)
     this.tipsSeen = [];          // first-time tips already shown (tips.js), saved
     this.tipQueue = [];          // tips waiting to show (not saved: they come up again if still due)
     this.researchPoints = 0;     // RP: the currency for RV Lab abilities (researchPoints.js)
@@ -227,6 +230,10 @@ export class GameState {
   /** The Hatsune Queen's Encore Cloak (during a wave). */
   useAegis() { // the Locklair Mage's Arcane Aegis (mage.js)
     return useAegis(this);
+  }
+
+  useZeroG() { // Captain Case-O's Zero-G (caseo.js, v0.18)
+    return useZeroG(this);
   }
 
   useEncore() {

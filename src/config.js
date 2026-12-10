@@ -556,6 +556,55 @@ export const CONFIG = {
       { cost: 15000, costCurrency: 'rp', townHall: 20, hp: 18126, heroDamage: 1272, heal: 108 }
     ]
   },
+  // Captain Case-O (src/logic/caseo.js, v0.18, Brady's design; spec docs/design/astronaut-hero-draft.md): the fourth hero, an
+  // astronaut at Village Hall 15 (the hall kept for him). He hovers on his jetpack (the only flying hero: he flies straight
+  // over walls and buildings) and guards guardRange tiles around his launch pad like the Hatsune Queen, keeping keepAway
+  // tiles from ground enemies.
+  //   - Minigun (Brady, December 10): one target, ground or air, attackRange tiles, every bullet hits (heroDamage each).
+  //     It spins up while he has a target: the fire rate climbs from minRate to maxRate shots/s over spinUpSeconds, and
+  //     winds down by spinDownPerSecond of full spin a second without one. Each bullet adds heatPerShot heat; at heatMax he
+  //     overheats and stops for overheatSeconds (then cold, the spin from 0). coolPerSecond heat drains once he hasn't
+  //     fired for coolDelay s.
+  //   - Zero-G (zeroG, from the hotbar, once per wave): every non-boss enemy within radius tiles floats for `seconds`
+  //     (can't move or attack, takes +vulnPct% damage); a floating Steve's and Rizzler's ability timers restart; bosses
+  //     are slowed bossSlowPct% instead; his gun vents (heat 0). Drawn as a violet column, never a dome (Brady).
+  // Bullet damage is a fifth of the Hatsune Queen's bolt at the same level: at full spin (10 shots/s) that's 1.6x her
+  // damage per second, at spin 0 a third of it. Level 1 costs Bitcoin; Levels 2-20 cost Shakes and, like the other heroes,
+  // Level N needs Village Hall N (Levels 1-15 at VH15). Per level: his health x1.058, damage x1.067; his pad's health is
+  // the Queen's altar's x1.3.
+  caseoAltar: {
+    name: "Captain Case-O's Launch Pad",
+    heroName: 'Captain Case-O',
+    size: 2,
+    unlockTownHall: 15,
+    hero: {
+      speed: 1.6, attackRange: 5, guardRange: 8, keepAway: 2, maxSleepSeconds: 120, wakeSeconds: 1.5,
+      minigun: { minRate: 2, maxRate: 10, spinUpSeconds: 2.5, spinDownPerSecond: 0.5, heatPerShot: 1, heatMax: 100, coolPerSecond: 20, coolDelay: 0.5, overheatSeconds: 3 },
+      zeroG: { seconds: 3, secondsPerMilestone: 0.25, radius: 3, vulnPct: 25, bossSlowPct: 40 }
+    },
+    levels: [
+      { cost: 300000, townHall: 15, hp: 3120, heroHp: 4000, heroDamage: 32 },
+      { cost: 4000, costCurrency: 'rp', townHall: 15, hp: 3588, heroHp: 4232, heroDamage: 34 },
+      { cost: 4750, costCurrency: 'rp', townHall: 15, hp: 4126, heroHp: 4477, heroDamage: 36 },
+      { cost: 5500, costCurrency: 'rp', townHall: 15, hp: 4745, heroHp: 4737, heroDamage: 39 },
+      { cost: 6250, costCurrency: 'rp', townHall: 15, hp: 5457, heroHp: 5012, heroDamage: 41 },
+      { cost: 7000, costCurrency: 'rp', townHall: 15, hp: 6275, heroHp: 5303, heroDamage: 44 },
+      { cost: 7750, costCurrency: 'rp', townHall: 15, hp: 7216, heroHp: 5610, heroDamage: 47 },
+      { cost: 8500, costCurrency: 'rp', townHall: 15, hp: 8299, heroHp: 5936, heroDamage: 50 },
+      { cost: 9250, costCurrency: 'rp', townHall: 15, hp: 9545, heroHp: 6280, heroDamage: 54 },
+      { cost: 10000, costCurrency: 'rp', townHall: 15, hp: 10976, heroHp: 6644, heroDamage: 57 },
+      { cost: 11000, costCurrency: 'rp', townHall: 15, hp: 12622, heroHp: 7029, heroDamage: 61 },
+      { cost: 12000, costCurrency: 'rp', townHall: 15, hp: 14514, heroHp: 7437, heroDamage: 65 },
+      { cost: 13000, costCurrency: 'rp', townHall: 15, hp: 16692, heroHp: 7868, heroDamage: 70 },
+      { cost: 14000, costCurrency: 'rp', townHall: 15, hp: 19196, heroHp: 8325, heroDamage: 74 },
+      { cost: 15000, costCurrency: 'rp', townHall: 15, hp: 22075, heroHp: 8808, heroDamage: 79 },
+      { cost: 15000, costCurrency: 'rp', townHall: 16, hp: 25386, heroHp: 9318, heroDamage: 85 },
+      { cost: 15000, costCurrency: 'rp', townHall: 17, hp: 29194, heroHp: 9859, heroDamage: 90 },
+      { cost: 15000, costCurrency: 'rp', townHall: 18, hp: 33574, heroHp: 10431, heroDamage: 96 },
+      { cost: 15000, costCurrency: 'rp', townHall: 19, hp: 38610, heroHp: 11036, heroDamage: 103 },
+      { cost: 15000, costCurrency: 'rp', townHall: 20, hp: 44402, heroHp: 11676, heroDamage: 110 }
+    ]
+  },
   // Gnome villagers all live in Villager Houses (house.levels[].gnomes; their stats come from the same
   // table). Between waves each works a Mine or (v0.16) a Shake Collector (up to maxPerMine per building), mining its own
   // gold / Shakes into a sack for storage; during an attack they repair damaged buildings (up to maxRepairersPerBuilding each). A gnome
@@ -1282,7 +1331,8 @@ export const CONFIG = {
     fuelStation: [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
     altar: [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
     queenAltar: [0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], // the Hatsune Queen: from Village Hall 8
-    mageAltar: [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] // the Locklair Mage: from Village Hall 10 (v0.12)
+    mageAltar: [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], // the Locklair Mage: from Village Hall 10 (v0.12)
+    caseoAltar: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1] // Captain Case-O: from Village Hall 15 (v0.18)
   },
   // radius (tiles): body size; enemies push apart so they never stack on top of each other.
   // name: shown to players; role: the enemy's job, shown as subtext under the name.

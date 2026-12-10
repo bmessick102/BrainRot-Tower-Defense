@@ -37,6 +37,7 @@ export const TIPS = {
   tropy: () => `A new boss leads the next Boss Wave: ${CONFIG.enemies.tropy.name}, a flying cat lobster! It flies straight at your Village Hall over everything, and only defenses that hit air can reach it. Shot down, it crashes and drops an army where it falls, so bring it down outside your walls.`,
   hero: () => 'The Brisket King guards his altar, clubbing ground enemies nearby. In a wave, use Brisket Feast on the hotbar at the bottom (or press its number key) to heal, boost and slam. He naps after waves to heal.',
   queen: () => 'The Hatsune Queen guards her altar, shooting ground and flying enemies from range with her crossbow. In a wave, use Encore Cloak on the hotbar at the bottom (or press G): she vanishes, hits harder with piercing bolts and heals. She naps after waves to heal.',
+  caseo: () => 'Captain Case-O guards his launch pad, hovering out to shoot ground and flying enemies with his minigun. It fires faster the longer it spins, but overheats if it never stops. In a wave, use Zero-G on the hotbar at the bottom (or press J): enemies around him float, helpless, and take extra damage.',
   dj: () => 'DJ Babyface\'s hype is full! In a wave, use Drop the Beat on the hotbar at the bottom (or press its number key): every defense in its range fires much faster for a few seconds. Defeating enemies fills it again.',
   fuel: () => 'The Fuel Station (Shop, Economy tab) brews spells with Shakes: click it and press Brew. During waves, brewed spells sit on the hotbar at the bottom: click one (or press its number), then click the map to cast it. Each is used up when cast, and your Village Hall level sets how many you can carry.',
   layout: () => 'Edit mode: pick buildings up into the hotbar and place them again to rearrange your village. Nothing changes until you press Save.',
@@ -62,6 +63,7 @@ function tipsForEvent(state, name, data) {
   if (name === 'hypeFull') out.push('dj');
   if (name === 'buildingPlaced' && data.type === 'altar') out.push('hero');
   if (name === 'buildingPlaced' && data.type === 'queenAltar') out.push('queen');
+  if (name === 'buildingPlaced' && data.type === 'caseoAltar') out.push('caseo');
   // The Fuel Station: the plain tip, for villages that aren't in its guide (fuelGuide.js, from Village Hall 2).
   const guide = isFuelGuideActive(state);
   if (name === 'buildingPlaced' && data.type === 'fuelStation' && !guide) out.push('fuel');

@@ -49,7 +49,7 @@ export const OVERDRIVE_GLOW = 0x4aa8ff;
 const BUILDING_LIT_WARMTH = 0.2;
 const LIGHT_COLORS = {
   townHall: 0xffa23c, mine: 0xffa23c, storage: 0xffb43c, house: 0xffc86b, shakeCollector: 0xc070ff, shakeStorage: 0xb36bff, cannon: 0xff8a3c,
-  archer: 0xff9a3c, mortar: 0xff7a3c, wizard: 0xb066ff, firework: 0xff4d6d, catapult: 0xff5fa8, spear: 0xc98a4a, multiTurret: 0xff8a3c, ksi: 0x6cc8ff, flock: 0x4cd6ff, mousetrap: 0xffc24a, ra: 0xff7a2a, rvlab: 0xffd27a, dj: 0xc070ff, altar: 0xffb04a, queenAltar: 0x7ff0e8, mageAltar: 0xc070ff, fuelStation: 0xffc24a,
+  archer: 0xff9a3c, mortar: 0xff7a3c, wizard: 0xb066ff, firework: 0xff4d6d, catapult: 0xff5fa8, spear: 0xc98a4a, multiTurret: 0xff8a3c, ksi: 0x6cc8ff, flock: 0x4cd6ff, mousetrap: 0xffc24a, ra: 0xff7a2a, rvlab: 0xffd27a, dj: 0xc070ff, altar: 0xffb04a, queenAltar: 0x7ff0e8, mageAltar: 0xc070ff, caseoAltar: 0x9a8cff, fuelStation: 0xffc24a,
   bell: 0xffc86b
 };
 
@@ -85,7 +85,7 @@ export const LEVELS_PER_ART = 2;
 // Babyface: a picture per level, and a level without one yet shows the closest lower picture).
 // Catapult: 5 levels, a picture each. (The Spear Thrower, 10 levels / 5 pictures, and the Fuel Station, 8 levels /
 // 4 pictures, use the usual picture per 2 levels and grow on the levels in between, like the Cannon.)
-const LEVELS_PER_ART_BY_TYPE = { rvlab: 1, wall: 1, dj: 1, catapult: 1, altar: 4, queenAltar: 4, mageAltar: 4, bell: 2 }; // (the Village Bell: 10 levels, 5 pictures, v0.16.1) // (the heroes' altars: 20 levels, a picture every 4: v0.11; every 3 for 15 levels in v0.10.1)
+const LEVELS_PER_ART_BY_TYPE = { rvlab: 1, wall: 1, dj: 1, catapult: 1, altar: 4, queenAltar: 4, mageAltar: 4, caseoAltar: 4, bell: 2 }; // (the Village Bell: 10 levels, 5 pictures, v0.16.1) // (the heroes' altars: 20 levels, a picture every 4: v0.11; every 3 for 15 levels in v0.10.1)
 
 /** Which picture (1-based) a building level shows. */
 export function artTier(level, type = null) {
@@ -232,7 +232,7 @@ const DEFAULT_SPRITE_SCALE = 0.75;
 // 0.74-0.85 (BELL_SCALE 0.86, 4% per level). Measured from the pictures' ground outlines (the lowest pixel in each
 // column): picture 5's (its red carpet) fits the plot's 92% rim up to 0.625 wide, pictures 1-4 up to 0.67-0.73.
 export const PLOT_SHARE_BY_TIER = { bell: [0.6, 0.6, 0.605, 0.61, 0.615, 0.62] };
-const SPRITE_SCALE = { shakeCollector: 0.58, shakeStorage: 0.72, mortar: 0.585, cannon: 0.63, firework: 0.52, catapult: 0.66, spear: 0.66, multiTurret: 0.62, ksi: 0.62, flock: 0.9, mousetrap: 1.1, ra: 0.40, rvlab: 0.77, dj: 0.77, altar: 0.66, queenAltar: 0.66, mageAltar: 0.78, fuelStation: 0.8 };
+const SPRITE_SCALE = { shakeCollector: 0.58, shakeStorage: 0.72, mortar: 0.585, cannon: 0.63, firework: 0.52, catapult: 0.66, spear: 0.66, multiTurret: 0.62, ksi: 0.62, flock: 0.9, mousetrap: 1.1, ra: 0.40, rvlab: 0.77, dj: 0.77, altar: 0.66, queenAltar: 0.66, mageAltar: 0.78, caseoAltar: 0.66, fuelStation: 0.8 };
 
 // Buildings grow as they level up: this share of their normal size at Level 1, up to LEVEL_SIZE.max at
 // their top level (Level 10, or the type's own top level). They only grow on upgrades that keep the same
@@ -280,7 +280,7 @@ function topLevelOf(type) {
 // Flat pads whose picture shows thick sides: the share of the picture's height (from its bottom) where its
 // side corners meet the ground. That point goes on the footprint's center, so the pad sits flush with its
 // tiles instead of floating above them. (The Brisket King's altar: about 0.44 in all 5 pictures.)
-const GROUND_SHARE = { altar: 0.44, queenAltar: 0.45, mageAltar: 0.21 }; // (the Hatsune Queen's: about 0.45; the Locklair Mage's pedestal meets the ground about 21% up his pictures)
+const GROUND_SHARE = { altar: 0.44, queenAltar: 0.45, mageAltar: 0.21, caseoAltar: 0.45 }; // (the Hatsune Queen's: about 0.45; the Locklair Mage's pedestal meets the ground about 21% up his pictures)
 
 export function spriteScale(type) {
   return SPRITE_SCALE[type] ?? DEFAULT_SPRITE_SCALE;

@@ -8,7 +8,7 @@ import { Button } from '../objects/Button.js';
 import { drawHudPill, drawWindow, drawShowcaseCard, drawGlossy, fitWidth, fitIcon, addHeroBadge, heroKindOf } from '../objects/uiDraw.js';
 import { buildingTextureKey, buildingPictureKey, MERGE_GEAR } from '../objects/BuildingView.js';
 import { COLORS, bodyStyle, textStyle } from '../theme.js';
-import { buildingName, maxLevel, maxHp, levelStats, typeConfig, isDefense, displayName, mergedConfigOf } from '../logic/buildings.js';
+import { buildingName, maxLevel, maxHp, levelStats, typeConfig, isDefense, displayName, mergedConfigOf, HERO_TYPES } from '../logic/buildings.js';
 import { formatGold } from '../logic/economy.js';
 import { fpW, fpH } from '../logic/grid.js';
 import { picksOf, hasAbilities } from '../logic/abilities.js';
@@ -123,7 +123,7 @@ export class VisitHudScene extends Phaser.Scene {
       fitIcon(pic, PIC.w - 20, PIC.h - 40);
       c.add(pic);
     }
-    if (b.type === 'altar' || b.type === 'queenAltar' || b.type === 'mageAltar') c.add(addHeroBadge(this, pad + PIC.w - 22, top + 22, 32, heroKindOf(b.type))); // the hero's portrait
+    if (HERO_TYPES.includes(b.type)) c.add(addHeroBadge(this, pad + PIC.w - 22, top + 22, 32, heroKindOf(b.type))); // the hero's portrait
     if (merge && this.textures.exists(MERGE_GEAR)) c.add(fitIcon(this.add.image(pad + PIC.w - 20, top + 20, MERGE_GEAR), 32)); // merged: the gear
     const col = pad + PIC.w + 16, colW = W - col - pad;
     let sy = top + 2;

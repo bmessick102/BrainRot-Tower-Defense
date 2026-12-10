@@ -102,7 +102,7 @@ export function inMageAura(altar, st, o) {
  */
 function markBuildings(state, h, st, altar, dt = 0) {
   const awake = h.status === 'ready';
-  for (const hero of [state.hero, state.queen]) if (hero && hero._auraHealT > 0) hero._auraHealT = Math.max(0, hero._auraHealT - dt);
+  for (const hero of [state.hero, state.queen, state.caseo]) if (hero && hero._auraHealT > 0) hero._auraHealT = Math.max(0, hero._auraHealT - dt);
   for (const b of state.buildings) {
     if (b._auraHealT > 0) b._auraHealT = Math.max(0, b._auraHealT - dt); // healed by his aura just now: drawn green
     const near = inMageAura(altar, st, b);
@@ -217,7 +217,7 @@ function stepAura(state, h, st, altar, dt) {
     b._auraHealT = tick + 0.1; // (v0.16.0: the views tint it heal green while this lasts)
     healed++;
   }
-  for (const hero of [state.hero, state.queen]) {
+  for (const hero of [state.hero, state.queen, state.caseo]) {
     if (!hero || hero.status !== 'ready' || !(hero.hpMax > 0) || hero.hp >= hero.hpMax) continue;
     if (distance(c.x, c.y, hero.x, hero.y) > st.auraRadius) continue;
     hero.hp = Math.min(hero.hpMax, hero.hp + amount);

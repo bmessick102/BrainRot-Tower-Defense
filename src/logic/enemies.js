@@ -541,7 +541,7 @@ function fightHero(state, e, cfg, step, rage) {
   e.cooldown = cfg.attackInterval;
   hitHero(state, h, cfg.damage * rage.damage * (e.pack || 1) * (1 - enemyWeaken(e)), melee);
   if (cfg.heal && e.alive) coconutWater(state, e, cfg); // (a hit on a hero is an attack too)
-  emit(state, 'enemyAttack', { id: e.id, kind: e.kind, targetId: h === state.queen ? 'queen' : 'hero' });
+  emit(state, 'enemyAttack', { id: e.id, kind: e.kind, targetId: h === state.queen ? 'queen' : h === state.caseo ? 'caseo' : 'hero' });
   return true;
 }
 

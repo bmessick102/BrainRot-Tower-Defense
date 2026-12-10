@@ -6,10 +6,14 @@
 // asleep (SnoreLoop) and turns red while Brisket Feast lasts. The Hatsune Queen holds her shooting pose while she has
 // a target in range, shimmers half-transparent with music notes floating up while Encore Cloak lasts, and her bolts
 // in flight (state.queenBolts) are drawn here too (the Locklair's arrow, a bit bigger).
+// Captain Case-O (CASEO_VIEW, src/logic/caseo.js, v0.18) hovers on his jetpack while awake, his minigun's tracers fly
+// from its barrels (tracer, from the caseoShot event), a heat bar under his health shows how hot it runs (yellow,
+// orange, then a blinking red), and its firing loop plays while he shoots, faster as the barrels spin up (MinigunLoop).
 import { gridToScreen } from '../logic/iso.js';
 import { fpW, fpH } from '../logic/grid.js';
 import { heroStats, checkFeast, getAltar } from '../logic/hero.js';
 import { queenStats, checkEncore, getQueenAltar } from '../logic/queen.js';
+import { caseoStats, checkZeroG, getCaseoAltar } from '../logic/caseo.js';
 import { ensureEncoreTextures, NOTE_TEX, ENCORE_COLOR } from './EncoreIcon.js';
 import { HealthBar, HP_TEAM } from './HealthBar.js';
 import { spriteHit } from './BuildingView.js';
@@ -48,6 +52,29 @@ export const QUEEN_VIEW = {
   noFlip: new Set(['sleep', 'wake', 'defeated', 'select']),
   ringColor: ENCORE_COLOR, readyIcon: (scene) => ensureEncoreTextures(scene), readyIconW: 32
 };
+// Captain Case-O (v0.18): every picture faces right; he hovers while awake (his sleep, waking and knocked-out pictures
+// sit on the ground). Zero-G's icon bobs over him while it's ready.
+export const CASEO_VIEW = {
+  heroKey: 'caseo', getAltar: getCaseoAltar, stats: caseoStats, ready: checkZeroG, snore: false, holdAttack: true, minigun: true, hover: 14,
+  keys: {
+    stand: 'hero_caseo', attack: 'hero_caseo_attack', attack2: 'hero_caseo_attack',
+    sleep: 'hero_caseo_sleep', wake: 'hero_caseo_wake', defeated: 'hero_caseo_defeated', select: 'hero_caseo_select'
+  },
+  height: { stand: 72, attack: 72, attack2: 72, sleep: 58, wake: 60, defeated: 58, select: 74 },
+  facesRight: { stand: true, attack: true, attack2: true, select: true },
+  noFlip: new Set(['sleep', 'wake', 'defeated']),
+  ringColor: 0x7a6bff, readyIcon: () => TEX.zeroGReady, readyIconW: 32
+};
+// His minigun's muzzle in his firing picture (hero_caseo_attack, facing right): x = share of the picture's width right of
+// its center, y = share of its height above his feet. Tracers leave from here, on the side he faces.
+const MINIGUN_TIP = { x: 0.3, y: 0.56 };
+const TRACER_MS = 90;           // a tracer shows this long
+const TRACER_COLOR = 0xffc94a;  // yellow-orange; Red Hot rounds burn redder
+const TRACER_HOT = 0xff5a2a;
+const HEAT_W = 44;              // his heat bar under the health bar
+const HEAT_H = 5;
+const MINIGUN_VOLUME = 0.55;
+const MINIGUN_FADE_S = 0.15;    // the loop fades in and out this fast
 const BOLT_W = 40;              // her bolt on screen (the Locklair's arrow is 34)
 const BOLT_LIFT = 34;           // px over the ground her bolts leave from when her shooting picture isn't loaded
 // Her crossbow's tip in her shooting picture (hero_queen_attack, facing right; v0.8.6): x = share of the picture's width
@@ -116,6 +143,52 @@ class SnoreLoop {
   }
 }
 
+/** His minigun's firing loop: plays while he shoots, its speed following the barrels' spin (0.8x to 1.15x). */
+class MinigunLoop {
+  constructor(scene) {
+    this.scene = scene;
+    this.sound = null;
+    this.volume = 0;
+    this.onPause = () => { if (this.sound && this.sound.isPlaying) this.sound.pause(); };
+    this.onResume = () => { if (this.sound && this.sound.isPaused) this.sound.resume(); };
+    scene.events.on('pause', this.onPause);
+    scene.events.on('resume', this.onResume);
+    scene.events.once('shutdown', () => this.destroy());
+  }
+
+  /** `firing`: he's shooting; `spin` 0..1; `dt` in seconds. */
+  update(firing, spin, dt) {
+    const target = firing ? MINIGUN_VOLUME : 0;
+    const k = dt > 0 ? Math.min(1, dt / MINIGUN_FADE_S) : 0;
+    this.volume += Math.sign(target - this.volume) * Math.min(Math.abs(target - this.volume), MINIGUN_VOLUME * k);
+    if (this.volume > 0 && !this.sound) this.start();
+    if (this.volume <= 0 && this.sound) this.stop();
+    if (!this.sound) return;
+    this.sound.setVolume(sfxVolume(this.volume));
+    this.sound.setRate(0.8 + 0.35 * Math.max(0, Math.min(1, spin)));
+  }
+
+  start() {
+    if (!this.scene.cache.audio.exists(SFX.caseoMinigun)) { this.volume = 0; return; }
+    this.sound = this.scene.sound.add(SFX.caseoMinigun, { loop: true, volume: 0 });
+    this.sound.play();
+  }
+
+  stop() {
+    if (!this.sound) return;
+    this.sound.stop();
+    this.sound.destroy();
+    this.sound = null;
+    this.volume = 0;
+  }
+
+  destroy() {
+    this.stop();
+    this.scene.events.off('pause', this.onPause);
+    this.scene.events.off('resume', this.onResume);
+  }
+}
+
 export class HeroView {
   constructor(scene, spec = BRISKET_VIEW) {
     this.scene = scene;
@@ -151,6 +224,12 @@ export class HeroView {
     }).setDepth(5002) : null;
     this.boltViews = new Map(); // her bolts in flight: id -> { img, startD, last, lift }
     this.snore = spec.snore ? new SnoreLoop(scene) : null;
+    // Captain Case-O: his tracers and heat bar, and the minigun's loop.
+    this.gun = spec.minigun ? scene.add.graphics().setDepth(2001) : null;
+    this.heatGfx = spec.minigun ? scene.add.graphics().setDepth(5001) : null;
+    this.tracers = [];
+    this.minigun = spec.minigun ? new MinigunLoop(scene) : null;
+    this.lift = 0; // how high he hovers (eased)
     this.lastSync = null;
   }
 
@@ -184,6 +263,9 @@ export class HeroView {
     if (this.snore) this.snore.update(!!h && (h.status === 'asleep' || (h.resting && h.status === 'ready')), h ? gridToScreen(h.x, h.y) : null, dt);
     if (spec.bolts) this.syncBolts(gs);
     const show = !!h && !this.scene.editMode;
+    if (this.minigun) this.minigun.update(show && h.attacking && h.status === 'ready' && !(h.overheatT > 0), h ? h.spin : 0, dt);
+    if (this.gun) this.drawTracers(time, show);
+    if (this.heatGfx) this.heatGfx.clear();
     this.sprite.setVisible(show);
     this.ring.setVisible(show);
     if (!show) { this.hpBar.draw(0, 0, 1, false); this.timer.setVisible(false); this.glow.setVisible(false); this.stars.clear(); this.anger.emitting = false; if (this.notes) this.notes.emitting = false; if (this.readyIcon) this.readyIcon.setVisible(false); return; }
@@ -204,8 +286,11 @@ export class HeroView {
     this.sprite.setFlipX(!spec.noFlip.has(pose) && this.facingRight !== !!spec.facesRight[pose]);
     // Breathing while asleep; a bounce in his step while walking; a hop over walls (eased).
     const bob = pose === 'sleep' || pose === 'defeated' ? Math.sin(time * 0.002) * 1.5 : h.moving ? -Math.abs(Math.sin(time * 0.012)) * STEP_BOUNCE : 0;
-    this.hop += ((h.overWall ? HOP_HEIGHT : 0) - this.hop) * 0.3;
-    this.sprite.setPosition(s.x, s.y + bob - this.hop);
+    this.hop += ((h.overWall && !spec.hover ? HOP_HEIGHT : 0) - this.hop) * 0.3;
+    // Captain Case-O hovers on his jetpack while he's up (asleep, waking or knocked out he sits on the ground).
+    const hovering = spec.hover && h.status === 'ready' && !resting;
+    this.lift += ((hovering ? spec.hover + Math.sin(time * 0.004) * 3 : 0) - this.lift) * 0.2;
+    this.sprite.setPosition(s.x, s.y + (hovering ? 0 : bob) - this.hop - this.lift);
     // Standing on his altar (a flat tile), he draws on top of it; elsewhere like any ground troop.
     const onAltar = altar && h.x >= altar.col && h.x < altar.col + fpW(altar) && h.y >= altar.row && h.y < altar.row + fpH(altar);
     const depth = onAltar ? altar.col + altar.row + 2 * fpW(altar) + 0.1 : groundDepth(gs.buildings, h.x, h.y);
@@ -245,6 +330,7 @@ export class HeroView {
     }
     // The ability ready (Brisket Feast, Encore Cloak): a pulsing ring at the hero's feet.
     this.ring.clear().setDepth(depth - 0.05);
+    if (this.lift > 2) this.ring.fillStyle(0x000000, 0.22).fillEllipse(s.x, s.y, 34 - this.lift * 0.4, 12 - this.lift * 0.15); // his shadow while he hovers
     const feastReady = spec.ready(gs).ok;
     if (feastReady) {
       const k = 0.5 + 0.5 * Math.sin(time * 0.008);
@@ -258,9 +344,10 @@ export class HeroView {
     const asleep = h.status === 'asleep';
     const down = h.status === 'down';
     const top = this.sprite.y - this.tallest;
-    const barY = top - 13;
+    const barY = top - 13 - (spec.minigun ? HEAT_H + 4 : 0); // (Captain Case-O: room for his heat bar under it)
     this.hpBar.setColor(down ? HP_TEAM.enemy : asleep ? SLEEP_COLOR : HP_TEAM.player);
     this.hpBar.draw(s.x, barY, Math.max(0, h.hp) / (h.hpMax || st.maxHp), true, altar.level); // always shown (health, level, crown)
+    if (this.heatGfx) this.drawHeat(h, st, s.x + 6, barY + 15, time); // (the bar spans barY..barY+12)
     if (resting && time >= this.zzzAt) { this.zzzAt = time + ZZZ_EVERY_MS; floatText(this.scene, s.x + 36, top + 10, 'z Z', '#d9e4ff', 15); }
     if (asleep) {
       if (time >= this.zzzAt) { this.zzzAt = time + ZZZ_EVERY_MS; floatText(this.scene, s.x + 36, top + 10, 'z Z', '#d9e4ff', 15); }
@@ -274,6 +361,54 @@ export class HeroView {
         const barUp = this.hpBar.container.visible ? 20 : 4;
         this.readyIcon.setPosition(s.x, barY - barUp + Math.sin(time * 0.006) * 3);
       }
+    }
+  }
+
+  /** Captain Case-O's heat bar: yellow, orange past half, then red blinking past 80% (and while overheated). */
+  drawHeat(h, st, x, y, time) {
+    const over = h.overheatT > 0;
+    const k = over ? 1 : Math.max(0, Math.min(1, h.heat / (st.heatMax || 100)));
+    if (k <= 0.01 || h.status !== 'ready') return;
+    const g = this.heatGfx;
+    const hot = over || k >= 0.8;
+    const color = hot ? 0xff3b2a : k >= 0.5 ? 0xff8a2a : 0xffd34a;
+    const blink = hot ? 0.55 + 0.45 * Math.sin(time * (over ? 0.02 : 0.03)) : 1;
+    g.fillStyle(0x1a1020, 0.85).fillRoundedRect(x - HEAT_W / 2 - 1, y - 1, HEAT_W + 2, HEAT_H + 2, 2);
+    g.fillStyle(color, blink).fillRect(x - HEAT_W / 2, y, HEAT_W * (over ? Math.max(0, h.overheatT / (st.overheatSeconds || 3)) : k), HEAT_H);
+  }
+
+  /** A bullet from his minigun (the caseoShot event): a tracer from its barrels to the target's body. */
+  tracer(gs, d) {
+    if (!this.gun || this.scene.editMode) return;
+    const s = gridToScreen(d.x, d.y);
+    const t = gridToScreen(d.tx, d.ty);
+    const right = t.x >= s.x;
+    const key = this.spec.keys.attack;
+    const ph = this.spec.height.attack;
+    let w = ph;
+    if (this.scene.textures.exists(key)) { const src = this.scene.textures.get(key).getSourceImage(); w = (ph * src.width) / src.height; }
+    const x0 = s.x + (right ? 1 : -1) * MINIGUN_TIP.x * w, y0 = s.y - this.lift - MINIGUN_TIP.y * ph;
+    const ev = this.scene.views && this.scene.views.enemies && this.scene.views.enemies.get(d.targetId);
+    const y1 = ev && ev.sprite ? ev.sprite.y - ev.sprite.displayHeight * 0.5 : t.y - (d.air ? 60 : 20);
+    const spread = () => (Math.random() - 0.5) * 8;
+    this.tracers.push({ x0, y0, x1: t.x + spread(), y1: y1 + spread(), until: this.scene.time.now + TRACER_MS, hot: d.hot });
+    if (this.tracers.length > 24) this.tracers.shift();
+  }
+
+  drawTracers(time, show) {
+    const g = this.gun.clear();
+    this.tracers = this.tracers.filter((t) => t.until > time);
+    if (!show) return;
+    for (const t of this.tracers) {
+      const a = Math.max(0, (t.until - time) / TRACER_MS);
+      const color = t.hot ? TRACER_HOT : TRACER_COLOR;
+      // A short bright streak running from the barrels to the target as the tracer ages.
+      const p = 1 - a, q = Math.min(1, p + 0.45);
+      const ax = t.x0 + (t.x1 - t.x0) * p, ay = t.y0 + (t.y1 - t.y0) * p;
+      const bx = t.x0 + (t.x1 - t.x0) * q, by = t.y0 + (t.y1 - t.y0) * q;
+      g.lineStyle(5, color, 0.35 * a).lineBetween(ax, ay, bx, by);
+      g.lineStyle(2, mixColor(color, 0xffffff, 0.5), 0.9 * a + 0.1).lineBetween(ax, ay, bx, by);
+      if (p < 0.35) g.fillStyle(0xfff2b0, 0.8 * a).fillCircle(t.x0, t.y0, 4 + 3 * a); // muzzle flash
     }
   }
 
@@ -355,6 +490,9 @@ export class HeroView {
     for (const v of this.boltViews.values()) v.img.destroy();
     this.boltViews.clear();
     if (this.snore) this.snore.destroy();
+    if (this.gun) this.gun.destroy();
+    if (this.heatGfx) this.heatGfx.destroy();
+    if (this.minigun) this.minigun.destroy();
   }
 }
 

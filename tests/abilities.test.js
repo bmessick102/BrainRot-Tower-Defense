@@ -26,7 +26,7 @@ function memoryStorage() {
 
 describe('ability trees', () => {
   it('every defense and economy building has three paths (A, B, C) of five tiers, each with a name, text and effects', () => {
-    expect([...DEFENSE_ABILITY_TYPES].sort()).toEqual([...DEFENSE_TYPES, 'altar', 'queenAltar', 'mageAltar'].sort()); // (+ the heroes' altars)
+    expect([...DEFENSE_ABILITY_TYPES].sort()).toEqual([...DEFENSE_TYPES, 'altar', 'queenAltar', 'mageAltar', 'caseoAltar'].sort()); // (+ the heroes' altars)
     expect([...ECONOMY_ABILITY_TYPES].sort()).toEqual(['bell', 'dj', 'fuelStation', 'house', 'mine', 'shakeCollector', 'shakeStorage', 'storage', 'townHall']);
     expect([...ABILITY_TYPES].sort()).toEqual([...DEFENSE_ABILITY_TYPES, ...ECONOMY_ABILITY_TYPES].sort());
     // Every tier name is unique across the whole game (no repeats).

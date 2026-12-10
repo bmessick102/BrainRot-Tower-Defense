@@ -228,6 +228,14 @@ function buildingStats(type) {
     out.push(fixed('Range / guard range', `${Q.attackRange} / ${Q.guardRange} tiles`, Q.guardRange / 10, 0x3cb8ff));
     out.push(fixed('Longest nap', `${Q.maxSleepSeconds} s`, 0.6, 0x9b59d0));
     out.push(fixed('Upgrades cost', `${formatGold(levelStats(type, 2).cost)} → ${rpText(levelStats(type, top).cost)}`, 0.5, RP_COLOR));
+  } else if (type === 'caseoAltar') {
+    const H = CONFIG.caseoAltar.hero, G = H.minigun;
+    out.push(grow(type, 'Hero health', 'heroHp', 0x4cd137));
+    out.push(grow(type, 'Hero damage per bullet', 'heroDamage', 0xff6b3d));
+    out.push(fixed('Minigun fire rate', `${G.minRate} → ${G.maxRate} shots / s as it spins up`, G.minRate / G.maxRate, 0xffc93c));
+    out.push(fixed('Overheats after', `${Math.ceil(G.heatMax / G.heatPerShot)} shots · cools ${G.overheatSeconds} s`, 0.5, 0xff5a2a));
+    out.push(fixed('Range / guard range', `${H.attackRange} / ${H.guardRange} tiles`, H.guardRange / 10, 0x3cb8ff));
+    out.push(fixed('Upgrades cost', `${formatGold(levelStats(type, 2).cost)} → ${rpText(levelStats(type, top).cost)}`, 0.5, RP_COLOR));
   } else if (type === 'mageAltar') {
     const M = CONFIG.mageAltar.hero;
     out.push(grow(type, 'Hero health', 'hp', 0x4cd137));
@@ -308,6 +316,7 @@ function buildingTags(type) {
   else if (type === 'altar') tags.push(['Hero', 0xc98a12], ['Melee', 0xd0583c], ['Sleeps to heal', 0x6c7a89]);
   else if (type === 'queenAltar') tags.push(['Hero', 0xc98a12], ['Ranged', 0x23a99a], ['Ground & air', 0x3c8ad0], ['Sleeps to heal', 0x6c7a89]);
   else if (type === 'mageAltar') tags.push(['Hero', 0xc98a12], ['Never moves', 0x6c7a89], ['Ground & air', 0x3c8ad0], ['Heals', 0x9b4dff]);
+  else if (type === 'caseoAltar') tags.push(['Hero', 0xc98a12], ['Hovers', 0x7a6bff], ['Ground & air', 0x3c8ad0], ['Overheats', 0xd0583c]);
   else if (!isDefense(type)) tags.push(['Economy', COLORS.buttonGood]);
   else if (cfg.trap) tags.push(['Hidden trap', 0x6c7a89]);
   else if (isSupport(type)) tags.push(['Support', 0x23a99a]);
@@ -910,7 +919,7 @@ export class HowToPlayScene extends Phaser.Scene {
     this.wantedArt = buildingLevelKey(type, artTier(level, type));
     const strip = type === 'townHall' ? 'Your base' : formatGold(buildCost(type));
     this.pictureCard(g, buildingTextureKey(this, type, level), index, b.count, strip, type !== 'townHall', animate);
-    if (type === 'altar' || type === 'queenAltar' || type === 'mageAltar') this.detail.add(addHeroBadge(this, CARD.x + CARD.w - 30, CARD.y + 32, 42, heroKindOf(type))); // the hero's portrait
+    if (HERO_TYPES.includes(type)) this.detail.add(addHeroBadge(this, CARD.x + CARD.w - 30, CARD.y + 32, 42, heroKindOf(type))); // the hero's portrait
     // Level 1 / Max level picture toggle under the card.
     const p = this.detail;
     const tw = (CARD.w - 8) / 2, ty = CARD.y + CARD.h + 26;
@@ -921,7 +930,7 @@ export class HowToPlayScene extends Phaser.Scene {
     });
 
     const cfg = typeConfig(type);
-    const sub = type === 'townHall' ? 'The heart of your village' : isDefense(type) ? (cfg.trap ? 'Trap' : isSupport(type) ? 'Support tower' : 'Defense') : type === 'wall' ? 'Wall' : type === 'rvlab' ? 'Research' : type === 'altar' || type === 'queenAltar' || type === 'mageAltar' ? 'Hero' : type === 'dj' || type === 'bell' ? 'Utility' : type === 'fuelStation' ? 'Spells' : 'Economy';
+    const sub = type === 'townHall' ? 'The heart of your village' : isDefense(type) ? (cfg.trap ? 'Trap' : isSupport(type) ? 'Support tower' : 'Defense') : type === 'wall' ? 'Wall' : type === 'rvlab' ? 'Research' : HERO_TYPES.includes(type) ? 'Hero' : type === 'dj' || type === 'bell' ? 'Utility' : type === 'fuelStation' ? 'Spells' : 'Economy';
     let y = this.nameBlock(buildingName(type), sub);
     y = this.tagRow(p, RX, y + 6, buildingTags(type));
     y = this.description(BUILDING_DESCRIPTIONS[type], y + 4) + 10;

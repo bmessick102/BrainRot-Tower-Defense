@@ -27,7 +27,8 @@ export const EFFECT_COLORS = {
   poison: 0xa6e22e,     // Locklair Venom: toxic lime (kept apart from heal green)
   vulnerable: 0xff4d6d, // Hex, Spotlight, Tenderizer, net / freeze vulnerability: a crimson outline, not a tint
   hacked: 0xc58cff,     // F.L.O.C.K Override: keeps its violet
-  dazzled: 0xff3fa4     // v0.17: dazzled by the Rizzler: hot pink with hearts (a defense shooting its own side)
+  dazzled: 0xff3fa4,    // v0.17: dazzled by the Rizzler: hot pink with hearts (a defense shooting its own side)
+  zeroG: 0x7a6bff       // v0.18: floating in Captain Case-O's Zero-G: a cool violet (the column shares it)
 };
 
 /** Other effects found in the code, mapped to the nearest color above. */
@@ -59,7 +60,7 @@ export const EFFECT_ALIASES = {
 
 /** A unit with several effects shows the first of these it has (the outline-only vulnerable mark is drawn apart). */
 export const EFFECT_PRIORITY = [
-  'frozen', 'stunned', 'dazzled', 'invincible', 'hidden', 'spinning', 'shocked', 'burning',
+  'frozen', 'zeroG', 'stunned', 'dazzled', 'invincible', 'hidden', 'spinning', 'shocked', 'burning',
   // the rest: short flashes first, then holds, then lasting states, then buffs
   'knockback', 'heal', 'netted', 'pinned', 'hacked', 'goo', 'poison', 'oiled', 'chilled', 'silenced', 'rage', 'haste'
 ];
@@ -133,7 +134,9 @@ export function enemyEffects(e, { netted = false } = {}) {
   const out = [];
   const pinned = e.pinT > 0 || e.reelT > 0 || e.grounded > 0;
   if (e.frozenT > 0) out.push('frozen');
-  if (e.held > 0 && !pinned) out.push('stunned'); // (a Ballista Bolt's pin also holds: it shows as pinned)
+  const floating = e.floatT > 0; // (Zero-G holds too: it shows in its own violet)
+  if (floating) out.push('zeroG');
+  if (e.held > 0 && !pinned && !floating) out.push('stunned'); // (a Ballista Bolt's pin also holds: it shows as pinned)
   if (e.hidden) out.push('hidden');
   if (e.spinT > 0) out.push('spinning');
   if (e.shockT > 0) out.push('shocked');

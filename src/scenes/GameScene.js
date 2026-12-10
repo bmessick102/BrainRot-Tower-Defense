@@ -23,7 +23,9 @@ import { stepsPerFrame } from '../logic/fastForward.js';
 import { BuildingView, buildingTextureKey, buildingPictureKey, mergedSizeFactor, placeBuildingSprite, footprintRipple, OVERDRIVE_GLOW } from '../objects/BuildingView.js';
 import { EnemyView } from '../objects/EnemyView.js';
 import { djStats, buildingsInDjRange } from '../logic/dj.js';
-import { HeroView, QUEEN_VIEW } from '../objects/HeroView.js';
+import { HeroView, QUEEN_VIEW, CASEO_VIEW } from '../objects/HeroView.js';
+import { ZeroGFx } from '../objects/ZeroGFx.js';
+import { getCaseoAltar } from '../logic/caseo.js';
 import { getAltar } from '../logic/hero.js';
 import { getQueenAltar } from '../logic/queen.js';
 import { WallView, placeWallTile } from '../objects/WallView.js';
@@ -153,6 +155,8 @@ export class GameScene extends Phaser.Scene {
     this.views = { buildings: new Map(), enemies: new Map(), projectiles: new Map(), pools: new Map() };
     this.heroView = new HeroView(this); // the Brisket King
     this.queenView = new HeroView(this, QUEEN_VIEW); // the Hatsune Queen (v0.8)
+    this.caseoView = new HeroView(this, CASEO_VIEW); // Captain Case-O (v0.18)
+    this.zeroGFx = new ZeroGFx(this); // ...and his Zero-G columns
     this.rangeCircle = new RangeCircle(this);
     // Fuel Station spells: the aiming ring (while a hotbar spell waits for a spot on the map) and zones in play.
     this.spellFx = new SpellFx(this, gs);
@@ -1083,6 +1087,12 @@ export class GameScene extends Phaser.Scene {
       if (altar) { playVoiceLine(this, [SFX.queenSelect], 'queenSelect'); this.queenView.selectPose(this.time.now); this.select(altar.id); }
       return;
     }
+    // Captain Case-O the same way (v0.18; Zero-G is only on the hotbar).
+    if (this.caseoView.hitTest(w.x, w.y) && (!b || b.type === 'caseoAltar')) {
+      const altar = getCaseoAltar(this.gs);
+      if (altar) { playVoiceLine(this, [SFX.caseoSelect], 'caseoSelect'); this.caseoView.selectPose(this.time.now); this.select(altar.id); }
+      return;
+    }
     if (!b) {
       // v0.16: a tree or grove: selected, for the quick bar's Remove.
       const d = this.pickDecor(w.x, w.y);
@@ -1808,6 +1818,47 @@ export class GameScene extends Phaser.Scene {
     on('queenKnockedOut', () => { const s = queenAt(); if (s) floatText(this, s.x, s.y - 70, 'Knocked out! Zzz', '#d9e4ff', 18); playSfx(this, SFX.heroKnockedOut); });
     on('queenCurtainCall', (d) => { const s = gridToScreen(d.x, d.y); floatText(this, s.x, s.y - 80, 'Curtain Call!', '#9bf07a', 18); playSfx(this, SFX.heroReady); });
     on('queenReady', () => { const s = queenAt(); if (s) floatText(this, s.x, s.y - 80, 'Ready!', '#7ff0e8', 16); playSfx(this, SFX.heroReady); });
+    // Captain Case-O (v0.18): tracers for his bullets (the firing loop is HeroView's), overheating, Zero-G and its
+    // perks' blasts, knockouts and getting back up.
+    const caseoAt = () => { const h = this.gs.caseo; return h ? gridToScreen(h.x, h.y) : null; };
+    on('caseoShot', (d) => this.caseoView.tracer(this.gs, d));
+    on('caseoOverheat', () => {
+      const s = caseoAt();
+      if (s) floatText(this, s.x, s.y - 96, 'OVERHEATED!', '#ff6a3a', 16);
+      playSfx(this, this.cache.audio.exists(SFX.caseoOverheat) ? SFX.caseoOverheat : SFX.invalid);
+    });
+    on('caseoCooled', () => { const s = caseoAt(); if (s) floatText(this, s.x, s.y - 96, 'Cooled', '#ffe08a', 13); });
+    on('caseoZeroG', (d) => {
+      const s = gridToScreen(d.x, d.y);
+      splashRing(this, s.x, s.y, d.radius, EFFECT_COLORS.zeroG, { duration: 560, depth: 2710 });
+      floatText(this, s.x, s.y - 110, 'ZERO-G!', effectCss('zeroG'), 22);
+      playSfx(this, this.cache.audio.exists(SFX.caseoZeroG) ? SFX.caseoZeroG : SFX.upgrade);
+    });
+    on('caseoSlam', (d) => {
+      const s = gridToScreen(d.x, d.y);
+      splashRing(this, s.x, s.y, d.radius, EFFECT_COLORS.zeroG, { duration: 420, depth: 2710 });
+      floatText(this, s.x, s.y - 70, 'GROUND SLAM!', effectCss('zeroG'), 18);
+      this.cameras.main.shake(160, 0.005);
+      playSfx(this, SFX.enemyHitBig);
+    });
+    on('caseoMeltdown', (d) => {
+      const s = gridToScreen(d.x, d.y);
+      splashRing(this, s.x, s.y, d.radius, 0xff5a2a, { duration: 480, depth: 2710 });
+      floatText(this, s.x, s.y - 110, 'MELTDOWN!', '#ff6a3a', 20);
+      this.cameras.main.shake(140, 0.004);
+      playSfx(this, SFX.enemyHitBig);
+    });
+    on('caseoOrbital', (d) => {
+      const s = gridToScreen(d.x, d.y);
+      const beam = this.add.graphics().setDepth(2711);
+      beam.fillStyle(0xfff2b0, 0.85).fillRect(s.x - 5, s.y - 600, 10, 600);
+      beam.fillStyle(0xffffff, 1).fillRect(s.x - 2, s.y - 600, 4, 600);
+      this.tweens.add({ targets: beam, alpha: 0, duration: 320, onComplete: () => beam.destroy() });
+      splashRing(this, s.x, s.y, d.radius, 0xffe08a, { duration: 420, depth: 2710 });
+      playSfx(this, SFX.enemyHitBig);
+    });
+    on('caseoKnockedOut', () => { const s = caseoAt(); if (s) floatText(this, s.x, s.y - 80, 'Knocked out! Zzz', '#d9e4ff', 18); playSfx(this, SFX.heroKnockedOut); });
+    on('caseoReady', () => { const s = caseoAt(); if (s) floatText(this, s.x, s.y - 90, 'Ready!', effectCss('zeroG'), 16); playSfx(this, SFX.heroReady); });
     // The Locklair Mage: the same knocked-out and ready sounds as the other heroes.
     on('mageKnockedOut', () => playSfx(this, SFX.heroKnockedOut));
     on('mageRevived', () => playSfx(this, SFX.heroReady));
@@ -2583,6 +2634,8 @@ export class GameScene extends Phaser.Scene {
     if (!this.bossFx.destroyed) this.bossFx.sync(gs, this.time.now);
     this.heroView.sync(gs, this.time.now);
     this.queenView.sync(gs, this.time.now);
+    this.caseoView.sync(gs, this.time.now);
+    this.zeroGFx.sync(gs, this.time.now);
     if (this.placement && this.placement.mode === 'move') {
       const v = this.views.buildings.get(this.placement.id);
       if (v) v.setAlpha(0.3);

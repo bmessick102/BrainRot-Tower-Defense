@@ -121,6 +121,7 @@ function nettedIds(scene) {
 
 // Wall jumpers arc up this high while they're over a wall.
 const HOP_HEIGHT = 30;
+const FLOAT_LIFT = 26;        // px an enemy floats up in Captain Case-O's Zero-G (v0.18)
 // Night visibility: a soft warm glow around each enemy, only once it's dark (DARK_AT), fading in from there.
 const NIGHT_GLOW_ALPHA = 0.75;
 const NIGHT_GLOW_COLOR = 0xffb36b;
@@ -192,7 +193,12 @@ export class EnemyView {
     // Firework Grounding Burst: a flyer knocked down drops to the ground (and floats back up after).
     this.groundedLift = this.groundedLift ?? 0;
     this.groundedLift += ((e.grounded > 0 ? this.lift : 0) - this.groundedLift) * 0.25;
-    this.sprite.setPosition(s.x, s.y + bob - this.lift + this.groundedLift - this.hop - fall + sink);
+    // v0.18 Captain Case-O's Zero-G: it floats up off the ground with a slow wobble, and drifts back down after.
+    this.floatLift = this.floatLift ?? 0;
+    this.floatLift += ((e.floatT > 0 ? FLOAT_LIFT + Math.sin(time * 0.005 + this.phase) * 4 : 0) - this.floatLift) * 0.12;
+    this.sprite.setPosition(s.x, s.y + bob - this.lift + this.groundedLift - this.hop - fall + sink - this.floatLift);
+    if (this.floatLift > 0.5) this.sprite.setRotation(Math.sin(time * 0.003 + this.phase) * 0.12 * Math.min(1, this.floatLift / FLOAT_LIFT));
+    else if (this.sprite.rotation) this.sprite.setRotation(0);
     // Ground enemies use the shared draw-order rule so they never vanish behind a building they're in front of.
     const depth = this.air ? e.x + e.y + 1000 : groundDepth(this.scene.gs ? this.scene.gs.buildings : [], e.x, e.y);
     this.sprite.setDepth(depth);
@@ -242,7 +248,7 @@ export class EnemyView {
     if (e.dashT > 0 && e.alive && !isLowQuality()) this.dashTrail(time);
     // Armored (Bri Bri Bicus Dicus): its bar shows from the start, with the armor bar and shield while it holds.
     const armor = e.maxArmor ? e.armor / e.maxArmor : null;
-    this.hpBar.draw(s.x, s.y - this.lift - this.sprite.displayHeight - 10, e.hp / e.maxHp, (e.hit || armor > 0) && e.alive && !(tunneling && !e.flockSeen), enemyLevel(e), armor);
+    this.hpBar.draw(s.x, s.y - this.lift - (this.floatLift || 0) - this.sprite.displayHeight - 10, e.hp / e.maxHp, (e.hit || armor > 0) && e.alive && !(tunneling && !e.flockSeen), enemyLevel(e), armor);
     // Marked by a F.L.O.C.K Tower: an eye floats over its head (above the HP bar once it shows).
     const marked = (e.markBonus || 0) > 0 && e.alive;
     this.eye.setVisible(marked);

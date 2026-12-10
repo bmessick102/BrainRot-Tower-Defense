@@ -22,10 +22,13 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(ROOT, 'art-source', 'audio');
 const OUT = path.join(ROOT, 'public', 'assets', 'audio');
 
-const LOOPS = new Set(['sfx_bomber_flying', 'sfx_ra_beam', 'sfx_hero_snore', 'sfx_catapult_pool']);
+const LOOPS = new Set(['sfx_bomber_flying', 'sfx_ra_beam', 'sfx_hero_snore', 'sfx_catapult_pool', 'sfx_caseo_minigun']); // (v0.18: Captain Case-O's minigun, looped while he fires)
 // Seconds kept: a little past the longest maxSeconds the game plays them for (GameScene).
 const CLIPS = { sfx_patapim_quake: 2.5, sfx_pork_call: 3.8, sfx_skeleton_rage: 2.8, sfx_lirili_voice: 3 };
 const FADE = 0.15;
+// Effects supplied much quieter than the rest: raised by this many dB (v0.18: Captain Case-O's overheat hiss peaked
+// at -19 dB), with a limiter so the loudest part can't clip.
+const GAIN_DB = { sfx_caseo_overheat: 15 };
 // Tracks that end abruptly in the original: a quick fade-out over their last seconds (v0.15: the startup jingle; its
 // v0.15.8 version fades out on its own, so none is needed now).
 const FADE_OUT = {};
@@ -68,6 +71,9 @@ for (const name of fs.readdirSync(SRC).sort()) {
     const t = CLIPS[key];
     encode(src, dst, ['-t', String(t), '-af', `afade=t=out:st=${(t - FADE).toFixed(2)}:d=${FADE}`, '-c:a', 'libmp3lame', '-b:a', '128k']);
     how = `trimmed to ${t} s`;
+  } else if (GAIN_DB[key]) {
+    encode(src, dst, ['-af', `volume=${GAIN_DB[key]}dB,alimiter=limit=0.95`, '-c:a', 'libmp3lame', '-b:a', '128k']);
+    how = `raised ${GAIN_DB[key]} dB`;
   } else if (TRIM_SILENCE.has(key)) {
     encode(src, dst, ['-af', TRIM_FILTER, '-c:a', 'libmp3lame', '-b:a', '128k']);
     how = 'trimmed (silence at both ends)';
@@ -75,7 +81,7 @@ for (const name of fs.readdirSync(SRC).sort()) {
   else { fs.copyFileSync(src, dst); how = 'copied'; }
   // An original that was already small (a low bitrate) can come out bigger: keep it as is, unless it's trimmed
   // or made mono (those save memory once it's decoded, whatever the file size).
-  if (how !== 'copied' && !how.startsWith('trimmed') && !how.includes('mono') && !how.includes('fade') && fs.statSync(dst).size >= fs.statSync(src).size) {
+  if (how !== 'copied' && !how.startsWith('trimmed') && !how.startsWith('raised') && !how.includes('mono') && !how.includes('fade') && fs.statSync(dst).size >= fs.statSync(src).size) {
     fs.copyFileSync(src, dst);
     how = 'copied (re-encoding was no smaller)';
   }

@@ -71,7 +71,7 @@ const REFRESH_ON = ['abilityResearched', 'abilitiesApplied', 'buildingPlaced', '
   'overdriveUpgraded', 'buildingSold'];
 // The Overdrive tab's blue (the Overdrive icon's cobalt) and the heroes' pictures (HeroWindow's).
 const OD_BLUE = 0x3d8fe0, OD_INK = '#2a6fb0';
-const HERO_PIC = { altar: 'hero_brisket', queenAltar: 'hero_queen' };
+const HERO_PIC = { altar: 'hero_brisket', queenAltar: 'hero_queen', caseoAltar: 'hero_caseo' };
 
 /** A perk's icon key: ui_perk_cannon_a3, Mastery ui_perk_cannon_m2 (Brady's art in art-source/ui/, v0.18). */
 export const perkIconKey = (type, path, tier) => `ui_perk_${type}_${path}${tier}`;

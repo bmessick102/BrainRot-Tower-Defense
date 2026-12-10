@@ -54,6 +54,7 @@ import { openHeroWindow, drawHeroAbilityProgress } from '../objects/HeroWindow.j
 import { ensureAegisTexture, AEGIS_COLOR } from '../objects/AegisIcon.js';
 import { heroStatsFor, heroOfAltar, heroAbilityProgress } from '../logic/heroes.js';
 import { ensureEncoreTextures, ENCORE_COLOR } from '../objects/EncoreIcon.js';
+import { EFFECT_COLORS } from '../effectColors.js';
 import { djStats, hypeNeeded } from '../logic/dj.js';
 import { hotbarGroups, isStored as isStoredIn } from '../logic/layout.js';
 import { abilityFx, hasAbilities, canResearchFor, labLevel, towerRange, towerMinRange, towerFireInterval, towerDamageMult } from '../logic/abilities.js';
@@ -1203,6 +1204,7 @@ export class UIScene extends Phaser.Scene {
     if (type === 'altar') return narrow ? 'Hero' : 'Hero: the Brisket King';
     if (type === 'queenAltar') return narrow ? 'Hero' : 'Hero: the Hatsune Queen';
     if (type === 'mageAltar') return narrow ? 'Hero' : 'Hero: the Locklair Mage';
+    if (type === 'caseoAltar') return narrow ? 'Hero' : 'Hero: Captain Case-O';
     return '';
   }
 
@@ -1432,6 +1434,7 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     this.infoHeroBadge = addHeroBadge(this, PIC.x + PIC.w - 24, INFO_PIC_Y + 24, 36).setVisible(false);
     this.infoQueenBadge = addHeroBadge(this, PIC.x + PIC.w - 24, INFO_PIC_Y + 24, 36, 'queen').setVisible(false); // ...the Hatsune Queen's on hers
     this.infoMageBadge = addHeroBadge(this, PIC.x + PIC.w - 24, INFO_PIC_Y + 24, 36, 'mage').setVisible(false); // ...and the Locklair Mage's on his
+    this.infoCaseoBadge = addHeroBadge(this, PIC.x + PIC.w - 24, INFO_PIC_Y + 24, 36, 'caseo').setVisible(false); // ...and Captain Case-O's on his pad (v0.18)
     // A merged defense: the gear in the picture's corner, and a gold "MERGED" tag after its name.
     this.infoGear = this.add.image(PIC.x + PIC.w - 22, INFO_PIC_Y + 22, this.textures.exists(MERGE_GEAR) ? MERGE_GEAR : TEX.coin).setVisible(false);
     fitIcon(this.infoGear, 34);
@@ -1470,7 +1473,7 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
       sell: new Button(this, INFO_W - 16 - INFO_SELL_W / 2, 0, INFO_SELL_W, INFO_BTN_H, 'Sell', () => this.onSell(), { color: COLORS.buttonDanger, fontSize: 19, invalidFeedback: true })
     };
     const close = new Button(this, INFO_W - 12, 12, 42, 40, '', () => this.world.select(null), { color: COLORS.buttonDanger, icon: 'x', radius: 9 });
-    c.add([this.infoBg, this.infoBlocker, this.infoName, this.infoLevel, this.infoPicBox, this.infoHeroBadge, this.infoQueenBadge, this.infoMageBadge, this.infoGear, this.infoTagBg, this.infoTagText, this.infoContent,
+    c.add([this.infoBg, this.infoBlocker, this.infoName, this.infoLevel, this.infoPicBox, this.infoHeroBadge, this.infoQueenBadge, this.infoMageBadge, this.infoCaseoBadge, this.infoGear, this.infoTagBg, this.infoTagText, this.infoContent,
       ...Object.values(this.infoTabs), ...Object.values(this.infoButtons), close]);
     this.infoPanel = c;
     this.hideInfo();
@@ -1502,9 +1505,19 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
             : q.status === 'asleep' || q.resting ? 'hero_queen_sleep' : q.attacking ? 'hero_queen_attack' : 'hero_queen';
       if (this.textures.exists(k)) picKey = k;
     }
+    // ...and Captain Case-O (v0.18: the same, firing while he has a target).
+    if (b.type === 'caseoAltar' && this.infoTab === 'hero') {
+      const c = this.gs.caseo;
+      const k = !c ? 'hero_caseo'
+        : c.status === 'down' || (c.status === 'asleep' && c.knockedOut) ? 'hero_caseo_defeated'
+          : c.status === 'waking' ? 'hero_caseo_wake'
+            : c.status === 'asleep' || c.resting ? 'hero_caseo_sleep' : c.attacking ? 'hero_caseo_attack' : 'hero_caseo';
+      if (this.textures.exists(k)) picKey = k;
+    }
     this.infoHeroBadge.setVisible(b.type === 'altar' && this.infoTab !== 'hero');
     this.infoQueenBadge.setVisible(b.type === 'queenAltar' && this.infoTab !== 'hero');
     this.infoMageBadge.setVisible(b.type === 'mageAltar' && this.infoTab !== 'hero');
+    this.infoCaseoBadge.setVisible(b.type === 'caseoAltar' && this.infoTab !== 'hero');
     // A hero's altar (or the Mage's statue, standing when destroyed) stands on its tile like in the village.
     const footing = picKey.startsWith(`bld_${b.type}_lv`) ? showcaseFooting(b.type, b.level) : null;
     const cacheKey = `${picKey}:${footing ? b.level : ''}`;
@@ -1839,6 +1852,12 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
       return [`Hatsune Queen Lv ${b.level}: ${formatGold(st.maxHp)} HP, ${formatGold(Math.round(st.damage))} per bolt${preview ? '' : ` · ${status}`}`,
         `Shoots ground & air ${st.attackRange} tiles · guards ${st.guardRange} · Encore Cloak ${st.encoreCharges}x per wave`];
     }
+    if (b.type === 'caseoAltar') {
+      const st = heroStatsFor(b), h = this.gs.caseo;
+      const status = !h ? '' : h.status === 'asleep' ? `asleep (${Math.floor(Math.ceil(h.sleepT) / 60)}:${String(Math.ceil(h.sleepT) % 60).padStart(2, '0')})` : h.status === 'waking' ? 'waking up' : h.status === 'down' ? 'knocked out' : h.resting ? 'sleeping (night)' : h.overheatT > 0 ? 'overheated' : 'ready';
+      return [`Captain Case-O Lv ${b.level}: ${formatGold(st.maxHp)} HP, ${formatGold(Math.round(st.damage))} per bullet${preview ? '' : ` · ${status}`}`,
+        `Minigun ${st.minRate}-${st.maxRate} shots/s, ground & air ${st.attackRange} tiles · Zero-G ${st.zeroGCharges}x per wave`];
+    }
     if (b.type === 'mageAltar') {
       const st = heroStatsFor(b), h = this.gs.mage;
       const status = !h ? '' : b.destroyed || h.status === 'down' ? 'knocked out' : h.status === 'asleep' ? `asleep (${Math.floor(Math.ceil(h.sleepT) / 60)}:${String(Math.ceil(h.sleepT) % 60).padStart(2, '0')})` : h.status === 'waking' ? 'waking up' : h.resting ? 'sleeping (night)' : 'ready';
@@ -1913,6 +1932,7 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
    */
   drawHeroInfo(box, b, y) {
     if (b.type === 'mageAltar') return this.drawMageInfo(box, b, y);
+    if (b.type === 'caseoAltar') return this.drawCaseoInfo(box, b, y);
     const queen = b.type === 'queenAltar';
     const st = heroStatsFor(b), h = heroOfAltar(this.gs, b);
     const nxt = b.level < maxLevel(b.type) ? heroStatsFor({ ...b, level: b.level + 1 }) : null;
@@ -2056,6 +2076,70 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
       bodyStyle(13, COLORS.inkDim, { align: 'center', wordWrap: { width: INFO_W - PIC.x * 2 - 16 } })).setOrigin(0.5, 0);
     box.add(tip);
     return tip.y + tip.height + 10;
+  }
+
+  /**
+   * Captain Case-O's Hero tab (v0.18): like the Queen's (status, health, damage, range, targets) plus his minigun's
+   * spin-up and heat, then Zero-G's card. Returns the y below.
+   */
+  drawCaseoInfo(box, b, y) {
+    const st = heroStatsFor(b), h = this.gs.caseo;
+    const nxt = b.level < maxLevel(b.type) ? heroStatsFor({ ...b, level: b.level + 1 }) : null;
+    const name = this.add.text(INFO_COL, y, `${typeConfig(b.type).heroName}`, textStyle(19));
+    box.add(name);
+    box.add(this.add.text(name.x + name.width + 8, y + 4, `Lv ${b.level}`, textStyle(15, COLORS.textGold)));
+    y += 32;
+    const fmt = (n) => formatGold(Math.round(n));
+    const one = (n) => Math.round(n * 10) / 10;
+    const left = h ? Math.ceil(h.sleepT) : 0;
+    const status = !h ? '-' : h.status === 'down' ? 'Knocked out' : h.status === 'asleep' ? `Asleep · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`
+      : h.status === 'waking' ? 'Waking up' : h.resting ? 'Sleeping (night) · wakes for a raid' : h.overheatT > 0 ? `Overheated · ${Math.ceil(h.overheatT)} s` : 'Ready';
+    const shots = Math.ceil(st.heatMax / st.heatPerShot);
+    const rows = [
+      ['Status', status, '', h && (h.status === 'asleep' || h.status === 'down' || h.overheatT > 0) ? COLORS.inkBad : COLORS.inkGood],
+      ['Health', `${fmt(h ? Math.max(0, h.hp) : st.maxHp)} / ${fmt(st.maxHp)}`, nxt ? `+${fmt(nxt.maxHp - st.maxHp)}` : ''],
+      ['Damage', `${fmt(st.damage)} per bullet`, nxt ? `+${fmt(nxt.damage - st.damage)}` : ''],
+      ['Fire rate', `${st.minRate} to ${st.maxRate} / s · spins up in ${one(st.spinUpSeconds)} s`, ''],
+      ['Heat', `overheats after ${shots} shots · ${one(st.overheatSeconds)} s`, ''],
+      ['Range', `${st.attackRange} tiles · ground & air`, ''],
+      ['Guard range', `${st.guardRange} tiles`, '']
+    ];
+    const g = this.add.graphics();
+    box.add(g);
+    y = this.drawHeroRows(box, g, b, y, rows, { current: h ? Math.max(0, h.hp) : st.maxHp, value: st.maxHp, next: nxt ? nxt.maxHp : null });
+    y = this.drawZeroGCard(box, st, Math.max(y + 4, INFO_PIC_Y + PIC.h + 12));
+    drawHeroAbilityProgress(this, box, g, b, PIC.x, y + 5, INFO_W - PIC.x * 2, EFFECT_COLORS.zeroG);
+    y += 36;
+    const tip = this.add.text(INFO_W / 2, y + 8, 'His minigun fires faster the longer it spins, but overheats if it never stops. He naps after a wave to heal; knocked out in a raid, he stays down until it ends.',
+      bodyStyle(13, COLORS.inkDim, { align: 'center', wordWrap: { width: INFO_W - PIC.x * 2 - 16 } })).setOrigin(0.5, 0);
+    box.add(tip);
+    return tip.y + tip.height + 10;
+  }
+
+  /** Zero-G's card on Captain Case-O's Hero tab, like Encore Cloak's. Returns the y below. */
+  drawZeroGCard(box, st, y) {
+    const Z = CONFIG.caseoAltar.hero.zeroG, h = this.gs.caseo;
+    const x = PIC.x, w = INFO_W - PIC.x * 2, slot = 64;
+    const tx = x + 10 + slot + 12, tw = x + w - 12 - tx;
+    const title = this.add.text(tx, y + 10, 'Zero-G', textStyle(19));
+    const kind = this.add.text(title.x + title.width + 8, y + 14, 'Ability', textStyle(14, COLORS.textGold));
+    const used = h && isWaveActive(this.gs) ? h.zeroGUsed : 0;
+    const charges = this.add.text(x + w - 12, y + 12, isWaveActive(this.gs) ? `${Math.max(0, st.zeroGCharges - used)} / ${st.zeroGCharges} left` : `${st.zeroGCharges}x per wave`,
+      textStyle(16, COLORS.textGold)).setOrigin(1, 0);
+    const secs = Math.round(st.zeroGSeconds * 100) / 100;
+    const text = this.add.text(tx, y + 40, `Enemies within ${st.zeroGRadius} tiles float for ${secs} s: they can't move or attack and take +${Z.vulnPct}% damage. Bosses are slowed ${Z.bossSlowPct}% instead. It also cools his minigun. In a wave, ${IS_TOUCH ? 'tap its hotbar slot' : 'use its hotbar slot or the J key'}.`,
+      bodyStyle(13, COLORS.ink, { wordWrap: { width: tw }, lineSpacing: 2 }));
+    const hgt = Math.max(slot + 16, text.height + 50);
+    const g = this.add.graphics();
+    g.fillStyle(COLORS.frame, 0.25).fillRoundedRect(x, y, w, hgt, 12);
+    g.fillStyle(COLORS.tray, 1).fillRoundedRect(x + 2, y + 3, w - 4, hgt - 5, 11);
+    const sy = y + (hgt - slot) / 2;
+    drawGlossy(g, x + 10, sy, slot, slot, EFFECT_COLORS.zeroG, { radius: 12, lip: 4 });
+    box.add(g);
+    if (this.textures.exists(TEX.zeroGReady)) box.add(fitIcon(this.add.image(x + 10 + slot / 2, sy + slot / 2 - 2, TEX.zeroGReady), slot - 14));
+    else box.add(this.add.text(x + 10 + slot / 2, sy + slot / 2 - 2, 'ZERO-G', textStyle(12)).setOrigin(0.5));
+    box.add([title, kind, charges, text]);
+    return y + hgt;
   }
 
   /** Arcane Aegis's card on the Locklair Mage's Hero tab, like Encore Cloak's. Returns the y below. */

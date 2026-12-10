@@ -47,7 +47,7 @@ describe('effect colors (design doc table)', () => {
     const tints = Object.keys(EFFECT_COLORS).filter((k) => k !== 'vulnerable');
     expect([...EFFECT_PRIORITY].sort()).toEqual([...tints].sort());
     expect(new Set(EFFECT_PRIORITY).size).toBe(EFFECT_PRIORITY.length);
-    expect(EFFECT_PRIORITY.slice(0, 8)).toEqual(['frozen', 'stunned', 'dazzled', 'invincible', 'hidden', 'spinning', 'shocked', 'burning']); // (v0.17: + dazzled)
+    expect(EFFECT_PRIORITY.slice(0, 9)).toEqual(['frozen', 'zeroG', 'stunned', 'dazzled', 'invincible', 'hidden', 'spinning', 'shocked', 'burning']); // (v0.17: + dazzled; v0.18: + zeroG)
   });
 
   it('the highest effect wins', () => {
@@ -89,6 +89,7 @@ describe('which effects a unit shows', () => {
     expect(one({ frozenT: 1 })).toContain('frozen');
     expect(one({ held: 1 })).toContain('stunned');
     expect(one({ held: 1, pinT: 1 })).toEqual(['pinned']); // a Ballista Bolt holds too: it shows as pinned
+    expect(one({ held: 1, floatT: 2 })).toEqual(['zeroG']); // v0.18: floating in Captain Case-O's Zero-G
     expect(one({ hidden: true })).toContain('hidden');
     expect(one({ spinT: 1 })).toContain('spinning');
     expect(one({ shockT: 0.6 })).toContain('shocked');

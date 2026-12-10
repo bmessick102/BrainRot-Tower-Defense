@@ -1,11 +1,12 @@
 // The ability hotbar (bottom middle of the HUD, UIScene): every ability the player triggers by hand, in one row.
-// Slot order: the Brisket King's Brisket Feast, the Hatsune Queen's Encore Cloak, the Locklair Mage's Arcane Aegis, DJ Babyface's Drop the Beat (one per booth), then the brewed Fuel
+// Slot order: the Brisket King's Brisket Feast, the Hatsune Queen's Encore Cloak, the Locklair Mage's Arcane Aegis, Captain Case-O's Zero-G (v0.18), DJ Babyface's Drop the Beat (one per booth), then the brewed Fuel
 // Station spells (one slot per spell type, with how many are brewed). Number keys 1-9 trigger the slots. Clicking
 // the hero or the DJ booth on the map never triggers anything: these slots are the only way. Pure: no Phaser.
 import { fuelGuidePulses } from './fuelGuide.js';
 import { checkFeast, getAltar, heroStats } from './hero.js';
 import { checkEncore, getQueenAltar, queenStats } from './queen.js';
 import { checkAegis, getMageAltar, mageStats } from './mage.js';
+import { checkZeroG, getCaseoAltar, caseoStats } from './caseo.js';
 import { checkDropBeat, hypeFill, hypeNeeded, djStats } from './dj.js';
 import { SPELL_KINDS, spellCount, checkCast, spellName, spellSubtext } from './spells.js';
 import { CONFIG } from '../config.js';
@@ -17,7 +18,7 @@ function heroAbilityReason(hero, check) {
 }
 
 /**
- * The hotbar's slots right now. Each: { id, type: 'feast' | 'encore' | 'aegis' | 'beat' | 'spell', name, ready, reason, meter (0..1 or
+ * The hotbar's slots right now. Each: { id, type: 'feast' | 'encore' | 'aegis' | 'zerog' | 'beat' | 'spell', name, ready, reason, meter (0..1 or
  * null), count (or null), kind (spell kind), buildingId (DJ booth), desc, guide (pulse it: the guide's first Karuba Coffee) }. `ready` = pressing it now does
  * something (a spell slot then starts aiming).
  */
@@ -59,6 +60,19 @@ export function hotbarSlots(state) {
       id: 'aegis', type: 'aegis', name: 'Arcane Aegis', ready: c.ok, reason: heroAbilityReason(state.mage, c),
       meter: st.aegisCharges ? left / st.aegisCharges : 0, count: st.aegisCharges > 1 ? left : null,
       desc: `Every building inside the Locklair Mage's aura (${st.auraRadius} tiles) can't be damaged for ${st.aegisSeconds} s. ${st.aegisCharges} per wave.`
+    });
+  }
+  const cAltar = getCaseoAltar(state);
+  if (cAltar && state.caseo) {
+    const st = caseoStats(cAltar);
+    const used = state.caseo.zeroGUsed || 0;
+    const left = Math.max(0, st.zeroGCharges - used);
+    const c = checkZeroG(state);
+    const Z = CONFIG.caseoAltar.hero.zeroG;
+    slots.push({
+      id: 'zerog', type: 'zerog', name: 'Zero-G', ready: c.ok, reason: heroAbilityReason(state.caseo, c),
+      meter: st.zeroGCharges ? left / st.zeroGCharges : 0, count: st.zeroGCharges > 1 ? left : null,
+      desc: `Every enemy within ${st.zeroGRadius} tiles of Captain Case-O floats for ${st.zeroGSeconds} s: it can't move or attack and takes +${Z.vulnPct}% damage (bosses are slowed). It also cools his minigun. ${st.zeroGCharges} per wave.`
     });
   }
   for (const b of state.buildings) {

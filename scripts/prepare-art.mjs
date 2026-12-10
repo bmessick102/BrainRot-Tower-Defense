@@ -117,6 +117,7 @@ const TARGETS = [
   { match: /^ui_research_ready$/, width: 128, trim: true, needsAlpha: true }, // book over the RV Lab: research ready
   { match: /^ui_beat_ready$/, width: 128, trim: true, needsAlpha: true },     // over DJ Babyface: Drop the Beat ready
   { match: /^ui_aegis_ready$/, width: 192, trim: true, needsAlpha: true },    // v0.12: the Locklair Mage's Arcane Aegis (AegisIcon.js draws a stand-in until it exists)
+  { match: /^ui_zerog_ready$/, width: 192, trim: true, needsAlpha: true },    // v0.18: Captain Case-O's Zero-G (the helmet in the violet vortex)
   { match: /^ui_merge_arrow$/, width: 128, fit: 'box', trim: true, needsAlpha: true }, // v0.16: the green arrow bobbing over a merge partner
   { match: /^ui_merge_gear$/, width: 128, trim: true, needsAlpha: true },     // v0.8: the badge over merged defenses
   { match: /^ui_ability_[a-z_]+$/, width: 192, fit: 'box', trim: true, needsAlpha: true }, // v0.8.5: merged ability icons (MergeIcons.js)

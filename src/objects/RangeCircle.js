@@ -9,6 +9,7 @@ import { bellStats } from '../logic/bell.js';
 import { heroStats } from '../logic/hero.js';
 import { queenStats } from '../logic/queen.js';
 import { mageStats } from '../logic/mage.js';
+import { caseoStats } from '../logic/caseo.js';
 
 export function inspectionRange(b) {
   if (!b) return 0;
@@ -16,6 +17,7 @@ export function inspectionRange(b) {
   if (b.type === 'bell') return b.level >= 1 ? bellStats(b).radius : 0; // v0.16: its pulse radius
   if (b.type === 'altar') return heroStats(b).guardRange;
   if (b.type === 'queenAltar') return queenStats(b).guardRange;
+  if (b.type === 'caseoAltar') return caseoStats(b).guardRange;
   if (b.type === 'mageAltar') return mageStats(b).attackRange;
   if (b.type === 'townHall') return abilityFx(b).hallAuraRadius || 0; // v0.17: its Command reach (hallPerks.js), once researched
   return isDefense(b.type) ? towerRange(b) : 0;

@@ -10,7 +10,7 @@ import { researchPoints, needRpReason } from './researchPoints.js';
 
 // Every building type (saves only accept these). New types must be added here too; a test checks that the
 // defense / economy / wall lists are all covered.
-export const BUILDING_TYPES = ['townHall', 'mine', 'storage', 'house', 'shakeCollector', 'shakeStorage', 'cannon', 'archer', 'mortar', 'wizard', 'firework', 'spear', 'multiTurret', 'ksi', 'mousetrap', 'flock', 'catapult', 'ra', 'rvlab', 'dj', 'altar', 'queenAltar', 'mageAltar', 'fuelStation', 'wall', 'bell'];
+export const BUILDING_TYPES = ['townHall', 'mine', 'storage', 'house', 'shakeCollector', 'shakeStorage', 'cannon', 'archer', 'mortar', 'wizard', 'firework', 'spear', 'multiTurret', 'ksi', 'mousetrap', 'flock', 'catapult', 'ra', 'rvlab', 'dj', 'altar', 'queenAltar', 'mageAltar', 'caseoAltar', 'fuelStation', 'wall', 'bell'];
 // Shop order = unlock order (v0.18's: Cannon and Locklair Tower at VH1 ... the Diddypult at VH14, always last).
 export const DEFENSE_TYPES = ['cannon', 'archer', 'mortar', 'flock', 'firework', 'mousetrap', 'wizard', 'spear', 'multiTurret', 'ksi', 'ra', 'catapult'];
 // (v0.14: the Shake Collector and Shake Storage, Village Hall 3, after the gold buildings: see shakes.js.)
@@ -25,8 +25,9 @@ export const UTILITY_TYPES = ['dj', 'bell']; // (v0.16: the Village Bell, bell.j
 // Spell buildings (the Fuel Station: brews spells for the hotbar with RP, see spells.js). In the shop's Economy tab.
 export const SPELL_TYPES = ['fuelStation'];
 // Hero altars: the Brisket King's (hero.js), from Village Hall 8 the Hatsune Queen's (queen.js) and from Village Hall 10
-// the Locklair Mage (mage.js; he and his pedestal are one building). Each hero levels up with his or her building.
-export const HERO_TYPES = ['altar', 'queenAltar', 'mageAltar'];
+// the Locklair Mage (mage.js; he and his pedestal are one building), and from Village Hall 15 Captain Case-O (caseo.js,
+// v0.18). Each hero levels up with his or her building.
+export const HERO_TYPES = ['altar', 'queenAltar', 'mageAltar', 'caseoAltar'];
 /** Wall orientations: 'x' runs along columns (N wide, 1 tall), 'y' along rows (1 wide, N tall). */
 export const WALL_ORIENTS = ['x', 'y'];
 
@@ -60,6 +61,7 @@ export function typeConfig(type) {
   if (type === 'altar') return CONFIG.altar;
   if (type === 'queenAltar') return CONFIG.queenAltar;
   if (type === 'mageAltar') return CONFIG.mageAltar;
+  if (type === 'caseoAltar') return CONFIG.caseoAltar;
   if (type === 'fuelStation') return CONFIG.fuelStation;
   return CONFIG.defenses[type];
 }

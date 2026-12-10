@@ -40,7 +40,8 @@ const BUILDING_LOOK = {
   dj: { color: 0x6a3fa0, label: 'DJ' },
   fuelStation: { color: 0xc0392b, label: 'FS' },
   altar: { color: 0xb03a2e, label: 'BK' },
-  queenAltar: { color: 0x2fc7c0, label: 'HQ' }
+  queenAltar: { color: 0x2fc7c0, label: 'HQ' },
+  caseoAltar: { color: 0x7a6bff, label: 'CO' }
 };
 
 const TIP_MS = 4500; // how long each loading tip stays up

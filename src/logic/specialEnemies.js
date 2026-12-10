@@ -137,7 +137,7 @@ export function stepChillAuras(state) {
     }
     b.frigoSlow = slow;
   }
-  for (const h of [state.hero, state.queen]) { // both heroes (the Hatsune Queen reloads slower too)
+  for (const h of [state.hero, state.queen, state.caseo]) { // the walking heroes (the Queen reloads, Captain Case-O's minigun spins slower too)
     if (!h) continue;
     let slow = 0;
     for (const f of frigos) {

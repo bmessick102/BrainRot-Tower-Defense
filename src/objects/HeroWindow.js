@@ -1,5 +1,5 @@
 // A hero's profile window (v0.12.1), opened from the shop's info card for any hero (the Brisket King, the Hatsune Queen,
-// the Locklair Mage), built or not: the hero's picture, name and role; his or her stats at a level you step through with
+// the Locklair Mage, Captain Case-O), built or not: the hero's picture, name and role; his or her stats at a level you step through with
 // the arrows (starting at your hero's level, or 1); the level's price and the Village Hall it needs; the ability's icon
 // and what it does; and the three RV Lab perk paths. Stats include the perks you've researched for that hero.
 import { openResearchWindow } from './AbilityWindow.js';
@@ -12,6 +12,7 @@ import { buildingTextureKey } from './BuildingView.js';
 import { ensureEncoreTextures, ENCORE_COLOR } from './EncoreIcon.js';
 import { ensureAegisTexture, AEGIS_COLOR } from './AegisIcon.js';
 import { TEX } from '../assetKeys.js';
+import { EFFECT_COLORS } from '../effectColors.js';
 import { COLORS, bodyStyle, textStyle } from '../theme.js';
 import { CONFIG } from '../config.js';
 import { ABILITIES, PATH_COLORS, picksFor } from '../abilityConfig.js';
@@ -25,10 +26,11 @@ const PIC = { w: 220, h: 250 };
 const HERO_INFO = {
   altar: { role: 'Melee guardian · fights ground enemies near his altar', pic: () => 'hero_brisket' },
   queenAltar: { role: 'Crossbow sniper · ground & air · stays back', pic: () => 'hero_queen' },
-  mageAltar: { role: 'Spellcaster on his pedestal · ground & air · heals', pic: (scene, level) => buildingTextureKey(scene, 'mageAltar', level) }
+  mageAltar: { role: 'Spellcaster on his pedestal · ground & air · heals', pic: (scene, level) => buildingTextureKey(scene, 'mageAltar', level) },
+  caseoAltar: { role: 'Minigun astronaut · ground & air · hovers', pic: () => 'hero_caseo' }
 };
 
-/** Open the profile window of hero building type `type` ('altar' | 'queenAltar' | 'mageAltar') in `scene`. */
+/** Open the profile window of hero building type `type` ('altar' | 'queenAltar' | 'mageAltar' | 'caseoAltar') in `scene`. */
 export function openHeroWindow(scene, gs, type) {
   const own = gs.buildings.find((b) => b.type === type);
   const top = maxLevel(type);
@@ -68,6 +70,9 @@ export function openHeroWindow(scene, gs, type) {
     ] : type === 'queenAltar' ? [
       ['Health', fmt(st.maxHp)], ['Damage', `${fmt(st.damage)} per bolt`], ['Attack speed', perSec(st.attackInterval)],
       ['Range / guard', `${st.attackRange} / ${st.guardRange} tiles`], ['Altar health', fmt(L.hp)]
+    ] : type === 'caseoAltar' ? [
+      ['Health', fmt(st.maxHp)], ['Damage', `${fmt(st.damage)} per bullet`], ['Fire rate', `${st.minRate} to ${st.maxRate} / s`],
+      ['Range / guard', `${st.attackRange} / ${st.guardRange} tiles`], ['Pad health', fmt(L.hp)]
     ] : [
       ['Health', fmt(st.maxHp)], ['Damage', `${fmt(st.damage)} per zap`], ['Attack speed', perSec(st.attackInterval)],
       ['Range', `${st.attackRange} tiles`], ['Sanctuary Aura', `${fmt(st.heal)} HP/s · ${st.auraRadius} tiles`]
@@ -135,6 +140,11 @@ function abilityOf(scene, type, st) {
   if (type === 'mageAltar') {
     return { name: 'Arcane Aegis', icon: ensureAegisTexture(scene), color: AEGIS_COLOR, charges: st.aegisCharges,
       text: `Every building inside his aura (${st.auraRadius} tiles), his own too, can't be damaged for ${st.aegisSeconds} s.` };
+  }
+  if (type === 'caseoAltar') {
+    const Z = CONFIG.caseoAltar.hero.zeroG;
+    return { name: 'Zero-G', icon: TEX.zeroGReady, color: EFFECT_COLORS.zeroG, charges: st.zeroGCharges,
+      text: `Enemies within ${st.zeroGRadius} tiles float for ${Math.round(st.zeroGSeconds * 100) / 100} s, held and taking +${Z.vulnPct}% damage (bosses are slowed ${Z.bossSlowPct}%). It cools his minigun.` };
   }
   const F = CONFIG.altar.hero.feast;
   return { name: 'Brisket Feast', icon: TEX.feastReady, color: COLORS.button, charges: st.feastCharges,

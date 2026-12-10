@@ -69,7 +69,8 @@ describe('Village Halls 1-20: capacities and caps', () => {
       storage: [5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6], // v0.13.1: stays at 6 from VH11 (Levels 12-20 hold far more)
       shakeStorage: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],   // v0.14
       wall: [132, 144, 156, 168, 180, 192, 204, 216, 228, 240, 252],
-      townHall: one, rvlab: one, dj: one, fuelStation: one, altar: one, queenAltar: one, mageAltar: one, bell: one
+      townHall: one, rvlab: one, dj: one, fuelStation: one, altar: one, queenAltar: one, mageAltar: one, bell: one,
+      caseoAltar: [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1] // v0.18: Captain Case-O from Village Hall 15
     };
     expect(Object.keys(expected).sort()).toEqual(Object.keys(CONFIG.limits).sort());
     for (const [t, caps] of Object.entries(expected)) expect([10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20].map((th) => limitFor(t, th)), t).toEqual(caps);
@@ -97,7 +98,7 @@ describe('Village Halls 1-20: capacities and caps', () => {
     expect(list(3)).toEqual(['defense+7', 'economy+4', 'new flock', 'new shakeCollector', 'storage+1', 'shakeStorage+1', 'wall+12']);
     expect(list(6)).toEqual(['defense+9', 'economy+1', 'trap+3', 'new mousetrap', 'dj+1', 'wall+12']);
     expect(list(14)).toEqual(['defense+11', 'economy+1', 'new catapult', 'wall+12']);
-    expect(list(15)).toEqual(['defense+10', 'economy+1', 'wall+12']);
+    expect(list(15)).toEqual(['defense+10', 'economy+1', 'caseoAltar+1', 'wall+12']); // (v0.18: Captain Case-O's pad)
     expect(hallUnlocks(21)).toEqual([]);
     expect(hallUnlocks(1)).toEqual([]);
     // Every non-hero hall from 2 to 14 opens something new (decision 13); hero halls open no defense.

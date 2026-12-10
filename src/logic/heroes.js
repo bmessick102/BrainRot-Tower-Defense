@@ -6,11 +6,12 @@
 import { ensureHero, stepHero, heroWaveStarted, heroAfterWave, damageHero, heroStats } from './hero.js';
 import { ensureQueen, stepQueen, queenWaveStarted, queenAfterWave, damageQueen, queenStats, queenTargetable } from './queen.js';
 import { ensureMage, stepMage, mageWaveStarted, mageAfterWave, mageStats } from './mage.js';
+import { ensureCaseo, stepCaseo, caseoWaveStarted, caseoAfterWave, damageCaseo, caseoStats, caseoTargetable } from './caseo.js';
 import { abilityFx } from './abilities.js';
 import { abilityLevelProgress } from './heroAbilityLevels.js';
 
 /** The altar types and which hero each one holds. */
-export const HERO_OF_ALTAR = { altar: 'brisket', queenAltar: 'queen', mageAltar: 'mage' };
+export const HERO_OF_ALTAR = { altar: 'brisket', queenAltar: 'queen', mageAltar: 'mage', caseoAltar: 'caseo' };
 
 /** Is this building a hero's altar? */
 export function isHeroAltar(b) {
@@ -20,18 +21,21 @@ export function isHeroAltar(b) {
 /** The hero standing for this altar (state.hero or state.queen), or null. */
 export function heroOfAltar(state, altar) {
   if (!altar) return null;
-  const h = altar.type === 'queenAltar' ? state.queen : altar.type === 'altar' ? state.hero : altar.type === 'mageAltar' ? state.mage : null;
+  const h = altar.type === 'queenAltar' ? state.queen : altar.type === 'altar' ? state.hero : altar.type === 'mageAltar' ? state.mage
+    : altar.type === 'caseoAltar' ? state.caseo : null;
   return h && h.altarId === altar.id ? h : null;
 }
 
 /** A hero's numbers from its altar (heroStats for the Brisket King, queenStats for the Hatsune Queen, mageStats for the Mage). */
 export function heroStatsFor(altar) {
-  return altar.type === 'queenAltar' ? queenStats(altar) : altar.type === 'mageAltar' ? mageStats(altar) : heroStats(altar);
+  return altar.type === 'queenAltar' ? queenStats(altar) : altar.type === 'mageAltar' ? mageStats(altar)
+    : altar.type === 'caseoAltar' ? caseoStats(altar) : heroStats(altar);
 }
 
 export function heroAbilityProgress(altar) {
   const fx = abilityFx(altar);
-  const bonus = altar.type === 'queenAltar' ? fx.encoreSecondsAdd : altar.type === 'mageAltar' ? fx.aegisSecondsAdd : 0;
+  const bonus = altar.type === 'queenAltar' ? fx.encoreSecondsAdd : altar.type === 'mageAltar' ? fx.aegisSecondsAdd
+    : altar.type === 'caseoAltar' ? fx.zeroGSecondsAdd : 0;
   return abilityLevelProgress(altar.type, altar.level, bonus);
 }
 
@@ -40,7 +44,8 @@ export function allHeroes(state) {
   ensureHero(state);
   ensureQueen(state);
   ensureMage(state);
-  return [state.hero, state.queen].filter(Boolean);
+  ensureCaseo(state);
+  return [state.hero, state.queen, state.caseo].filter(Boolean);
 }
 
 /** Heroes enemies can fight right now: awake, and (the Queen) not hidden by Encore Cloak. */
@@ -48,6 +53,7 @@ export function fightableHeroes(state) {
   const out = [];
   if (state.hero && state.hero.status === 'ready') out.push(state.hero);
   if (queenTargetable(state.queen)) out.push(state.queen);
+  if (caseoTargetable(state.caseo)) out.push(state.caseo);
   return out;
 }
 
@@ -55,6 +61,7 @@ export function fightableHeroes(state) {
 export function hitHero(state, h, amount, melee = false) {
   if (h && h === state.queen) damageQueen(state, amount, { melee });
   else if (h && h === state.hero) damageHero(state, amount);
+  else if (h && h === state.caseo) damageCaseo(state, amount);
 }
 
 /** One step of every hero (simulate.js). */
@@ -62,6 +69,7 @@ export function stepHeroes(state, dt, recoveryDt = dt) {
   stepHero(state, dt, recoveryDt);
   if (!state.gameOver) stepQueen(state, dt, recoveryDt);
   if (!state.gameOver) stepMage(state, dt, recoveryDt);
+  if (!state.gameOver) stepCaseo(state, dt, recoveryDt);
 }
 
 /** A wave starts: each hero's ability charges come back. */
@@ -69,6 +77,7 @@ export function heroesWaveStarted(state) {
   heroWaveStarted(state);
   queenWaveStarted(state);
   mageWaveStarted(state);
+  caseoWaveStarted(state);
 }
 
 /** The wave is beaten: each hero naps off the damage taken. */
@@ -76,4 +85,5 @@ export function heroesAfterWave(state) {
   heroAfterWave(state);
   queenAfterWave(state);
   mageAfterWave(state);
+  caseoAfterWave(state);
 }

@@ -27,6 +27,7 @@ export const TEX = {
   researchReady: 'ui_research_ready', // the book bobbing over the RV Lab when research is ready (falls back to the RP token)
   beatReady: 'ui_beat_ready',        // over DJ Babyface when Drop the Beat is ready (falls back to a "DROP!" label)
   feastReady: 'ui_feast_ready',      // Brisket Feast's hotbar icon, and over him while it's ready (a gold crown)
+  zeroGReady: 'ui_zerog_ready',      // v0.18: Zero-G's hotbar icon, and over Captain Case-O while it's ready
   bellReady: 'ui_bell_ready',        // v0.16: over the Village Bell while Ring the Bell is ready
   ringBell: 'ui_ability_ring_bell',  // v0.16: the Ring the Bell button's icon
   heroCrown: 'ui_hero_crown',        // the crown behind the hero's level number beside his health bar
@@ -146,6 +147,10 @@ export const SFX = {
   queenSelect: 'sfx_queen_select',       // clicking the Hatsune Queen or her altar (her voice; never talks over itself)
   queenEncore: 'sfx_queen_encore',       // the Hatsune Queen's Encore Cloak goes off (v0.15.8: Brady's "nani" clip; was the Invisibility spell's sound)
   mageAttack: 'sfx_mage_attack',         // the Locklair Mage's staff zap (v0.12; one at a time)
+  caseoMinigun: 'sfx_caseo_minigun',     // v0.18: Captain Case-O's minigun, looping while he fires (its speed follows the spin)
+  caseoOverheat: 'sfx_caseo_overheat',   // v0.18: his minigun overheats
+  caseoZeroG: 'sfx_caseo_zerog',         // v0.18: Zero-G goes off
+  caseoSelect: 'sfx_caseo_select',       // v0.18: clicking Captain Case-O or his launch pad (his voice; never talks over itself)
   heroKnockedOut: 'sfx_hero_knocked_out', // the King, the Queen or the Mage is knocked out (v0.12.4)
   heroReady: 'sfx_hero_ready',            // a hero is ready again or gets back up (Second Wind, Curtain Call, waking up)
   arrowHit: 'sfx_arrow_hit',              // a Locklair arrow or one of the Queen's bolts hits

@@ -670,6 +670,40 @@ registerPerkTree('mageAltar', {
   ] }
 });
 
+// ---------- Captain Case-O (his launch pad's tree; read by src/logic/caseo.js through caseoStats, v0.18) ----------
+// caseoDamagePct: his bullets' damage. spinUpFasterPct / spinDownSlowerPct: the minigun spins up in that share less time,
+// and winds down that share slower. heatMaxAdd / coolFasterPct: heat he holds before overheating, and faster cooling.
+// redHotPct / redHotAbove: bullets deal more while his heat is above that share. meltdownRadius / meltdownBullets /
+// meltdownSeconds: overheating vents a blast (that many bullets' damage to every enemy within the radius) and he's back
+// after that long. zeroGRadiusAdd / zeroGSecondsAdd / zeroGPull / zeroGCharges / zeroGSlamBullets: Zero-G's size,
+// length, how far it pulls the floating enemies toward its middle, casts per wave, and a slam when they drop (bullets'
+// damage). caseoMarkPct: enemies he hits take that much more damage from everything for 2 s. caseoSpeedPct /
+// caseoRangeAdd / caseoArmorPct / caseoSleepFasterPct / zeroGHealPct: speed, range, damage taken, naps, Zero-G heal.
+// orbitalEvery / orbitalRadius / orbitalBullets: a satellite strike on his target every so often in a wave.
+registerPerkTree('caseoAltar', {
+  a: { name: 'Heavy Gunner', tiers: [
+    t('Hollow Points', "Captain Case-O's bullets deal 20% more damage.", { caseoDamagePct: 20 }),
+    t('Quick Spool', 'His minigun spins up in 1.5 s instead of 2.5, and winds down half as fast.', { spinUpFasterPct: 40, spinDownSlowerPct: 50 }),
+    t('Heat Sinks', 'He overheats at 150 heat instead of 100, and cools 50% faster.', { heatMaxAdd: 50, coolFasterPct: 50 }),
+    t('Red Hot', 'While his heat is above 60%, his bullets deal 30% more damage.', { redHotPct: 30, redHotAbove: 0.6 }),
+    t('Meltdown', 'Overheating vents a blast that hits every enemy within 2 tiles for 25 bullets of damage, and he is back in 1.5 s instead of 3.', { meltdownRadius: 2, meltdownBullets: 25, meltdownSeconds: 1.5 })
+  ] },
+  b: { name: 'Gravity Well', tiers: [
+    t('Wider Field', 'Zero-G reaches 1 tile farther.', { zeroGRadiusAdd: 1 }),
+    t('Long Float', 'Zero-G lasts 1.5 s longer.', { zeroGSecondsAdd: 1.5 }),
+    t('Gravity Pull', 'Floating enemies drift together toward the middle of the field, so splash damage hits more of them.', { zeroGPull: 0.6 }),
+    t('Second Launch', 'Zero-G can be used twice per wave.', { zeroGCharges: 2 }),
+    t('Ground Slam', 'When the float ends, every enemy slams down for 40 bullets of damage.', { zeroGSlamBullets: 40 })
+  ] },
+  c: { name: 'Mission Control', tiers: [
+    t('Target Lock', 'Enemies he hits take 10% more damage from everything for 2 s.', { caseoMarkPct: 10 }),
+    t('Thrusters', 'He flies 25% faster and shoots 1 tile farther.', { caseoSpeedPct: 25, caseoRangeAdd: 1 }),
+    t('Heat Shield', 'He takes 25% less damage.', { caseoArmorPct: 25 }),
+    t('Supply Drop', 'He sleeps 50% shorter after a wave, and Zero-G heals him 30% of his health.', { caseoSleepFasterPct: 50, zeroGHealPct: 30 }),
+    t('Orbital Strike', 'Every 8 s in a wave, a satellite strike hits his target and the enemies within 1.5 tiles for 30 bullets of damage.', { orbitalEvery: 8, orbitalRadius: 1.5, orbitalBullets: 30 })
+  ] }
+});
+
 // v0.17: the Village Hall (no Overdrive: its health only matters when the village is losing). Command rallies the
 // defenses around it for a while after each spell cast, Treasury its own income and the village's stores, Bulwark holds the line when it's low
 // (src/logic/hallPerks.js; the numbers for the shockwave are ABILITY_RULES.hallShock).

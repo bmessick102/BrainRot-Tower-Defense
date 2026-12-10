@@ -74,8 +74,12 @@ Once per wave, from the ability hotbar like the other heroes' abilities.
 | Path | What it does |
 | --- | --- |
 | **Heavy Gunner** (was Ray Gunner) | 1 Hollow Points: +20% damage per bullet. 2 Quick Spool: spins up in 1.5 s instead of 2.5, and winds down half as fast. 3 Heat Sinks: overheats at 150 heat instead of 100 and cools 50% faster. 4 Red Hot: above 60% heat his bullets deal +30% damage (red tracers). 5 Meltdown: overheating vents a blast that hits every enemy within 2 tiles, and he's back in 1.5 s instead of 3. |
-| **Gravity Well** | A bigger, longer Zero-G that pulls floating enemies together (so splash defenses hit more of them); the last tier slams them down for damage. |
-| **Mission Control** | A support satellite: marks the enemy he shoots so defenses deal extra damage to it, gives air defenses more range near him, and lets him spot invisible and tunneling enemies. |
+| **Gravity Well** | 1 Wider Field: Zero-G reaches 1 tile farther. 2 Long Float: Zero-G lasts 1.5 s longer. 3 Gravity Pull: floating enemies drift together toward the middle of the field (so splash defenses hit more of them). 4 Second Launch: Zero-G twice per wave. 5 Ground Slam: when the float ends, every enemy in it slams down for 40 bullets of damage. |
+| **Mission Control** | 1 Target Lock: enemies he hits take 10% more damage from everything for 2 s. 2 Thrusters: he flies 25% faster and shoots 1 tile farther. 3 Heat Shield: he takes 25% less damage. 4 Supply Drop: his naps are 50% shorter and Zero-G heals him 30%. 5 Orbital Strike: every 8 s in a wave, a satellite strike hits his target and the enemies within 1.5 tiles for 30 bullets of damage. |
+
+As built (v0.18, `src/abilityConfig.js`): Mission Control became a self-support path (mark, mobility, toughness, a
+satellite strike) instead of the first draft's air-defense range aura and invisible-enemy spotting, so his power stays
+in what the player casts and in his own gun, per the balance note below.
 
 **Balance note:** the hall-perk simulations showed that always-on boosts swing the hands-off Final Siege result
 unpredictably. Most of his power should be in Zero-G, which the player casts, not in passive auras.
