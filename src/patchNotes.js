@@ -2,7 +2,7 @@
 // once per `version` (the first time the title screen opens after an update; saved in ibtd.patchNotes), and its
 // "What's New" button opens it any time. Keep `version` equal to package.json's for the release it describes.
 //
-// One tab per minor update (v0.7.1): PATCH_NOTES is the newest (its tab is "v0.17 · Latest"), PATCH_HISTORY the older
+// One tab per minor update (v0.7.1): PATCH_NOTES is the newest (its tab is "v0.18 · Latest"), PATCH_HISTORY the older
 // ones, newest first. Each has `release` (the tab's name: '0.7'), `version` (its newest patch) and `sections`.
 // When a new minor update ships, the current PATCH_NOTES content moves to the front of PATCH_HISTORY.
 //
@@ -18,47 +18,27 @@
 const allEntries = (release) => release.sections.flatMap((s) => s.entries);
 
 export const PATCH_NOTES = {
-  release: '0.17',
-  version: '0.17.0',
-  title: "What's New in v0.17",
+  release: '0.18',
+  version: '0.18.0',
+  title: "What's New in v0.18",
   sections: [
     { type: 'feature', entries: [
-      { version: '0.17.0', icon: { texture: 'ui_final_siege_trophy' }, title: 'The Final Siege at wave 150',
-        text: 'Wave 150 brings every boss, two of each: Da Baby Car, Tropy and the four giants (Lirili, Patapim, Grimace, Glurbo), at full strength in front of three times the usual army. Save your Village Hall to earn the trophy and unlock Endless and Overdrive.' },
-      { version: '0.17.0', icon: { building: 'townHall', level: 20 }, title: 'Endless: how far can your village go?',
-        text: 'After the Siege, enemy health grows 3% every wave. Every 10 waves cleared is a checkpoint: lose at wave 187 and your village goes back to how it was at 180, to fight 181 again. Replayed waves pay 25%; your best wave stays on the board.' },
-      { version: '0.17.0', icon: { texture: 'ui_overdrive' }, title: 'Overdrive: power past the top level',
-        text: 'After the Siege, the RV Lab gets an Overdrive tab: spend Bitcoin and Shakes for more damage and health on every defense of a type (merged ones too) and each Level 20 hero, up to almost +50%. Hover an Overdriven defense to see its level and a blue glow.' },
-      { version: '0.17.0', icon: { enemy: 'tropy' }, title: 'New boss: Tropy (from wave 60)',
-        text: 'A flying cat lobster. It flies straight over everything to your Village Hall and bombs it; only defenses that hit air can reach it. Shot down, it crashes for 500 damage and drops an army where it falls, so bring it down outside your walls.' },
-      { version: '0.17.0', icon: { enemy: 'steve' }, title: 'New enemy: Steve (from wave 42)',
-        text: 'A support miner. Every 8 seconds he shouts and every enemy within 3 tiles, himself too, gains a level (up to 3): more health, damage and speed, shown by gold chevrons. Bosses never level up. Pick him off before his crowd stacks up.' },
-      { version: '0.17.0', icon: { enemy: 'rizzler' }, title: 'New enemy: Rizzler (from wave 45)',
-        text: 'A support who throws cookies at your defenses from range. Every 9 seconds he dazzles the one he is hitting: it glows pink and shoots your other defenses for 5 seconds at 40% of its base damage. Traps are immune. Reach him first.' },
-      { version: '0.17.0', icon: { building: 'townHall', level: 20 }, title: 'Village Hall perks (RV Lab, Economy tab)',
-        text: 'Research the Village Hall: Command rallies the defenses near it for 10 s after every spell you cast and adds a spell slot, Treasury boosts its Bitcoin, Shakes and your storages, and Bulwark toughens it when low, with a Royal Stomp once a raid.' }
+      { version: '0.18.0', icon: { texture: 'hero_caseo' }, title: 'New hero: Captain Case-O (from Village Hall 15)',
+        text: 'An astronaut who hovers out on his jetpack and shoots ground and flying enemies with a minigun. It fires faster the longer it spins, but overheats if it never stops. Zero-G on the hotbar (key J) floats the enemies around him: helpless, and taking extra damage.' },
+      { version: '0.18.0', icon: { building: 'cannon', level: 10 }, title: 'Defense, Economy and Trap Capacity',
+        text: 'Each Village Hall level now gives capacity points instead of a limit per building. Every building takes a few points (shown on its shop card: a Cannon 1, a Tower of Rah 3, the Diddypult 4), so you pick your own mix. Upgrade the Village Hall for more.' },
+      { version: '0.18.0', icon: { building: 'mine', level: 10 }, title: 'Selling is back',
+        text: 'Between waves, any defense, trap, Bitcoin Mine, Shake Collector or Villager House can be sold for half of what it cost, to make room for something else. Its research stays with its type, and a merged defense sells whole.' }
     ] },
     { type: 'change', entries: [
-      { version: '0.17.0', icon: { texture: 'ui_final_siege_trophy' }, title: 'Siege trophies and Overdrive Power online',
-        text: 'Village profiles and the village leaderboard show which villages survived the Final Siege, and their Overdrive Power: all their Overdrive levels added up. Rank still goes by the furthest wave survived.' },
-      { version: '0.17.0', icon: { texture: 'guide_portrait' }, title: 'Close any guide',
-        text: 'Every tutorial, guide and tip message now has a red X in its corner: press it to close the whole guide at once instead of clicking through it (the guide notes inside the RV Lab and Fuel Station windows too). Closing the tutorial gives you the starter village.' },
-      { version: '0.17.0', icon: { texture: 'ui_spawn_marker' }, title: 'Waves from one to three sides come in faster',
-        text: 'From wave 5, a wave that comes in from only one to three entrances no longer trickles in: it sends enemies faster, and from a single entrance three at a time. Waves from four or more entrances are unchanged.' },
-      { version: '0.17.0', icon: { enemy: 'babycar' }, title: 'Bosses face the way they came in',
-        text: 'Da Baby Car and Tropy now face your village from the side they came in, the whole way, instead of turning with every bend of the path.' },
-      { version: '0.17.0', icon: { texture: 'enemy_babycar_death' }, title: 'Da Baby Car leaves a wreck',
-        text: 'A destroyed Da Baby Car now leaves its wreck where it falls, like other enemies. Its troops still burst out.' },
-      { version: '0.17.0', icon: { enemy: 'slinger' }, title: 'How to Play: no Ranged tab',
-        text: 'Cappuccino Assasino and Big Yahu walk in like the rest, so they now sit in the Ground tab; their cards still say they shoot from range.' }
+      { version: '0.18.0', icon: { building: 'rvlab', level: 5 }, title: 'A new look for the RV Lab',
+        text: 'Perks now run left to right in rows, one row per path, from Tier 1 to a gold-ringed Tier 5. Pick a building in the strip along the top; its card shows how many you have and which path it is on. The Overdrive tab shows, locked, until the Final Siege.' },
+      { version: '0.18.0', icon: { building: 'catapult', level: 5 }, title: 'New unlock order for defenses',
+        text: 'The Locklair Tower now opens at Village Hall 1. Later: Firework Launcher 5, the Mousetrap and DJ Babyface 6, Gandolf Tower 7, Spear Thrower 9, MultiTurret 11, KSI Tower 12, Tower of Rah 13, the Diddypult 14. Buildings you already have stay.' }
     ] },
     { type: 'balance', entries: [
-      { version: '0.17.0', icon: { enemy: 'babycar' }, title: 'Boss waves bring Tropy',
-        text: 'Once you have met Tropy, Boss Waves (every 10th) add one to their three Da Baby Cars, and on other boss waves from wave 62 the second Da Baby Car is a Tropy instead.' }
-    ] },
-    { type: 'fix', entries: [
-      { version: '0.17.0', icon: { building: 'house', level: 20 }, title: 'Waves that never ended',
-        text: 'A wave could go on forever when an enemy no defense could reach kept hitting a building that Brave Gnomes kept repairing. Brave Gnomes now stop repairing under fire once the enemies enrage.' }
+      { version: '0.18.0', icon: { building: 'ra', level: 8 }, title: 'Defense prices follow their capacity',
+        text: 'A defense now costs by the points it takes: its top level costs 115,200 Bitcoin per point (a Cannon 115,200, a Tower of Rah 345,600, the Diddypult 460,800), and its lower levels follow one doubling curve. Merging costs the top level price.' }
     ] }
   ],
   get entries() { return allEntries(this); }
@@ -66,6 +46,52 @@ export const PATCH_NOTES = {
 
 /** Older updates, newest first: one What's New tab each (players can read them any time). */
 export const PATCH_HISTORY = [
+  {
+    release: '0.17',
+    version: '0.17.0',
+    title: "What's New in v0.17",
+    sections: [
+      { type: 'feature', entries: [
+        { version: '0.17.0', icon: { texture: 'ui_final_siege_trophy' }, title: 'The Final Siege at wave 150',
+          text: 'Wave 150 brings every boss, two of each: Da Baby Car, Tropy and the four giants (Lirili, Patapim, Grimace, Glurbo), at full strength in front of three times the usual army. Save your Village Hall to earn the trophy and unlock Endless and Overdrive.' },
+        { version: '0.17.0', icon: { building: 'townHall', level: 20 }, title: 'Endless: how far can your village go?',
+          text: 'After the Siege, enemy health grows 3% every wave. Every 10 waves cleared is a checkpoint: lose at wave 187 and your village goes back to how it was at 180, to fight 181 again. Replayed waves pay 25%; your best wave stays on the board.' },
+        { version: '0.17.0', icon: { texture: 'ui_overdrive' }, title: 'Overdrive: power past the top level',
+          text: 'After the Siege, the RV Lab gets an Overdrive tab: spend Bitcoin and Shakes for more damage and health on every defense of a type (merged ones too) and each Level 20 hero, up to almost +50%. Hover an Overdriven defense to see its level and a blue glow.' },
+        { version: '0.17.0', icon: { enemy: 'tropy' }, title: 'New boss: Tropy (from wave 60)',
+          text: 'A flying cat lobster. It flies straight over everything to your Village Hall and bombs it; only defenses that hit air can reach it. Shot down, it crashes for 500 damage and drops an army where it falls, so bring it down outside your walls.' },
+        { version: '0.17.0', icon: { enemy: 'steve' }, title: 'New enemy: Steve (from wave 42)',
+          text: 'A support miner. Every 8 seconds he shouts and every enemy within 3 tiles, himself too, gains a level (up to 3): more health, damage and speed, shown by gold chevrons. Bosses never level up. Pick him off before his crowd stacks up.' },
+        { version: '0.17.0', icon: { enemy: 'rizzler' }, title: 'New enemy: Rizzler (from wave 45)',
+          text: 'A support who throws cookies at your defenses from range. Every 9 seconds he dazzles the one he is hitting: it glows pink and shoots your other defenses for 5 seconds at 40% of its base damage. Traps are immune. Reach him first.' },
+        { version: '0.17.0', icon: { building: 'townHall', level: 20 }, title: 'Village Hall perks (RV Lab, Economy tab)',
+          text: 'Research the Village Hall: Command rallies the defenses near it for 10 s after every spell you cast and adds a spell slot, Treasury boosts its Bitcoin, Shakes and your storages, and Bulwark toughens it when low, with a Royal Stomp once a raid.' }
+      ] },
+      { type: 'change', entries: [
+        { version: '0.17.0', icon: { texture: 'ui_final_siege_trophy' }, title: 'Siege trophies and Overdrive Power online',
+          text: 'Village profiles and the village leaderboard show which villages survived the Final Siege, and their Overdrive Power: all their Overdrive levels added up. Rank still goes by the furthest wave survived.' },
+        { version: '0.17.0', icon: { texture: 'guide_portrait' }, title: 'Close any guide',
+          text: 'Every tutorial, guide and tip message now has a red X in its corner: press it to close the whole guide at once instead of clicking through it (the guide notes inside the RV Lab and Fuel Station windows too). Closing the tutorial gives you the starter village.' },
+        { version: '0.17.0', icon: { texture: 'ui_spawn_marker' }, title: 'Waves from one to three sides come in faster',
+          text: 'From wave 5, a wave that comes in from only one to three entrances no longer trickles in: it sends enemies faster, and from a single entrance three at a time. Waves from four or more entrances are unchanged.' },
+        { version: '0.17.0', icon: { enemy: 'babycar' }, title: 'Bosses face the way they came in',
+          text: 'Da Baby Car and Tropy now face your village from the side they came in, the whole way, instead of turning with every bend of the path.' },
+        { version: '0.17.0', icon: { texture: 'enemy_babycar_death' }, title: 'Da Baby Car leaves a wreck',
+          text: 'A destroyed Da Baby Car now leaves its wreck where it falls, like other enemies. Its troops still burst out.' },
+        { version: '0.17.0', icon: { enemy: 'slinger' }, title: 'How to Play: no Ranged tab',
+          text: 'Cappuccino Assasino and Big Yahu walk in like the rest, so they now sit in the Ground tab; their cards still say they shoot from range.' }
+      ] },
+      { type: 'balance', entries: [
+        { version: '0.17.0', icon: { enemy: 'babycar' }, title: 'Boss waves bring Tropy',
+          text: 'Once you have met Tropy, Boss Waves (every 10th) add one to their three Da Baby Cars, and on other boss waves from wave 62 the second Da Baby Car is a Tropy instead.' }
+      ] },
+      { type: 'fix', entries: [
+        { version: '0.17.0', icon: { building: 'house', level: 20 }, title: 'Waves that never ended',
+          text: 'A wave could go on forever when an enemy no defense could reach kept hitting a building that Brave Gnomes kept repairing. Brave Gnomes now stop repairing under fire once the enemies enrage.' }
+      ] }
+    ],
+    get entries() { return allEntries(this); }
+  },
   {
     release: '0.16',
     version: '0.16.1',

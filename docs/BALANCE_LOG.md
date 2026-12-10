@@ -11,6 +11,100 @@ defenses, buildings, decor), write every changed number as old -> new with its r
 differently from its design under "Deviations".
 
 
+## 0.18.0
+
+Capacity, selling and the fourth hero. Design: docs/design/v0.18.0-design-capacity.md (weights, capacities and prices,
+simulated there) and docs/design/astronaut-hero-draft.md (Captain Case-O). Simulations: `scripts/sim-maxed-base.mjs
+--mode=live --waves=150`, seeds 7 / 14 / 4 = 1 / 4 / 8 entrances.
+
+### Buildings: capacity replaces per-type limits
+
+| Village Hall | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Defense Capacity | 2 | 4 | 11 | 16 | 22 | 31 | 37 | 43 | 49 | 54 | 67 | 79 | 90 | 101 | 111 | 121 | 129 | 136 | 142 | 147 |
+| Economy Capacity | 3 | 4 | 8 | 9 | 11 | 12 | 15 | 16 | 18 | 19 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 32 |
+| Trap Capacity | 0 | 0 | 0 | 0 | 0 | 3 | 4 | 4 | 5 | 5 | 5 | 5 | 6 | 6 | 6 | 6 | 6 | 6 | 7 | 7 |
+
+Weights: Cannon, Locklair Tower, Litman Mortar, Gandolf Tower, Spear Thrower, MultiTurret 1; Firework Launcher, KSI
+Tower, F.L.O.C.K Tower 2; Tower of Rah 3; the Diddypult 4; Mousetrap 1; Bitcoin Mine, Shake Collector 1; Villager House
+2. A merged defense counts twice. Why: every hall's capacity is at least v0.17's maximum village counted in these
+weights (tests/townHalls.test.js), and Hall 20's 147 Defense / 32 Economy points are exactly v0.17's maximum, so the
+waves stay fair for a village built the old way; the weights make each point worth about the same.
+
+### Buildings: unlock halls
+
+| Type | v0.17 | v0.18 |
+| --- | --- | --- |
+| Locklair Tower | 2 | 1 |
+| Firework Launcher | 3 | 5 |
+| Mousetrap (Trap Capacity) | 2 | 6 |
+| DJ Babyface | 5 | 6 |
+| Gandolf Tower | 3 | 7 |
+| Spear Thrower | 3 | 9 |
+| MultiTurret | 4 | 11 |
+| KSI Tower | 5 | 12 |
+| Tower of Rah | 6 | 13 |
+| The Diddypult | 10 | 14 |
+
+Why (design doc section 4): counters first, power late, something new on every hall up to VH14 and VH15 kept for the
+fourth hero; buildings already owned stay.
+
+### Defenses: prices by capacity point
+
+Top level = 115,200 Bitcoin per point; each level below is half the one above. Merge fee (Bitcoin) = the top level.
+
+| Type (points) | v0.17 Level 1 -> top | v0.18 Level 1 -> top | v0.17 merge | v0.18 merge |
+| --- | --- | --- | --- | --- |
+| Cannon (1) | 150 -> 76,800 | 225 -> 115,200 | 76,800 | 115,200 |
+| Locklair Tower (1) | 250 -> 128,000 | 225 -> 115,200 | 128,000 | 115,200 |
+| Litman Mortar (1) | 400 -> 204,800 | 225 -> 115,200 | 204,800 | 115,200 |
+| Gandolf Tower (1) | 600 -> 307,200 | 225 -> 115,200 | 307,200 | 115,200 |
+| Spear Thrower (1) | 900 -> 280,000 | 225 -> 115,200 | 280,000 | 115,200 |
+| MultiTurret (1) | 1,000 -> 240,000 | 225 -> 115,200 | 240,000 | 115,200 |
+| Firework Launcher (2) | 500 -> 256,000 | 450 -> 230,400 | 256,000 | 230,400 |
+| KSI Tower (2) | 3,000 -> 120,000 | 450 -> 230,400 | 120,000 | 230,400 |
+| F.L.O.C.K Tower (2) | 600 -> 150,000 | 450 -> 230,400 | 150,000 | 230,400 |
+| Tower of Rah (3, 8 levels) | 5,000 -> 50,000 | 2,700 -> 345,600 | 50,000 | 345,600 |
+| The Diddypult (4, 5 levels) | 30,000 -> 170,000 | 28,800 -> 460,800 | 170,000 | 460,800 |
+
+Unchanged: Mousetrap, Bitcoin Mine, Shake Collector, Villager House. Selling refunds 50% of what was really paid
+(`paid`; older buildings from the v0.17 column).
+
+### Heroes: Captain Case-O (new)
+
+| Level | Health | Damage / bullet | DPS cold (2/s) | DPS full spin (10/s) | Queen DPS | Full / Queen | Zero-G |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 4,000 | 32 | 64 | 320 | 200 | 1.60 | 3 s |
+| 5 | 5,012 | 41 | 82 | 410 | 260 | 1.58 | 3.25 s |
+| 10 | 6,644 | 57 | 114 | 570 | 360 | 1.58 | 3.5 s |
+| 15 | 8,808 | 79 | 158 | 790 | 498 | 1.59 | 3.75 s |
+| 20 | 11,676 | 110 | 220 | 1,100 | 688 | 1.60 | 4 s |
+
+Pad: 300,000 Bitcoin, then 4,000 -> 15,000 Shakes (Levels 2-15 at VH15; 16-20 15,000 each at VH16-20); pad health =
+the Queen's altar x 1.3. Minigun: spin-up 2.5 s, wind-down 0.5/s, 1 heat a bullet, overheat at 100 for 3 s, cools 20/s
+after 0.5 s. Zero-G: radius 3, +25% damage taken, bosses slowed 40%. Why: full spin out-damages the Queen by 1.6x
+(the spec's target) but cold he does 0.32x, so he pays off only when he can keep firing, and the overheat after 100
+shots (10 s at full spin) forces breaks.
+
+### Waves: the Final Siege (wave 150) with capacity and Case-O
+
+| Village | Play | v0.18 without Case-O (buildings lost, seeds 7 / 14 / 4) | v0.18 with Case-O |
+| --- | --- | --- | --- |
+| legacy (v0.17's maximum) | played | cleared 7 / 5 / 0 | cleared 1 / 2 / 3 |
+| legacy | hands-off | cleared 1, lost (33), cleared 7 | cleared 2 / 33 (Hall 78%) / 6 |
+| value mix | played | cleared 9 / 15 / 7 | cleared 8 / 14 / 10 |
+| value mix | hands-off | lost all 3 | lost all 3 |
+
+(v0.17 for comparison: played 4 / 2 / 2 lost, hands-off 2 of 3 cleared.) The Siege needs no retuning for capacity.
+With Case-O the hands-off legacy village clears seed 14 too, barely (33 buildings lost, the Hall at 78%): flagged for
+Brady, not retuned.
+
+### Deviations
+
+- Mission Control (Case-O's path C) shipped as a self-support path (Target Lock mark, Thrusters, Heat Shield, Supply
+  Drop, Orbital Strike) instead of the draft's air-defense range aura and invisible-enemy spotting: always-on village
+  boosts swing the hands-off Siege, so his power stays in his gun and in Zero-G.
+
 ## 0.17.0
 
 The late game (Fixes and Features 8). Designs: docs/design/v0.17.0-design-bosses.md (bosses and schedule) and

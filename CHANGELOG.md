@@ -2,6 +2,72 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.18.0
+
+Defense, Economy and Trap Capacity replace the per-type building limits, selling returns, a fourth hero (Captain
+Case-O, from Village Hall 15) and a reworked RV Lab window. **Save version 13** (`migrateV12`, runs on load: stamps
+`paid: { gold, rp }` on every capacity building from v0.17's prices in `src/logic/legacyPrices.js`, and moves the
+tutorial step past the new step 8; all progress kept). No database migration.
+
+### New Features
+
+- **Captain Case-O** (`caseoAltar`, "Captain Case-O's Launch Pad"; [src/logic/caseo.js](src/logic/caseo.js), `CASEO_VIEW`
+  in HeroView.js, [src/objects/ZeroGFx.js](src/objects/ZeroGFx.js); spec docs/design/astronaut-hero-draft.md): 2x2, 1
+  from VH15 (`CONFIG.limits.caseoAltar`), 20 levels. Level 1 300,000 Bitcoin; Levels 2-15 4,000-15,000 Shakes at VH15,
+  16-20 15,000 at VH16-20. heroHp 4,000 -> 11,676, heroDamage 32 -> 110, pad hp = queenAltar hp x 1.3. Hovers (drawn
+  14 px up while awake), speed 1.6, attackRange 5, guardRange 8, keepAway 2, ground and air.
+  - **Minigun** (`hero.minigun`): spin 0 -> 1 over `spinUpSeconds` 2.5 with a target in range, rate `minRate` 2 ->
+    `maxRate` 10 shots/s, wind-down 0.5/s; +1 heat a bullet, overheat at `heatMax` 100 for `overheatSeconds` 3 (then
+    heat 0, spin 0), cooling 20/s after `coolDelay` 0.5 s. Frigo's chill slows the barrels. Events `caseoShot`
+    (tracers), `caseoOverheat`, `caseoCooled`. `MinigunLoop` plays `sfx_caseo_minigun` at rate 0.8 + 0.35 x spin.
+    `caseoStats().attackInterval` is the full-spin interval (generic hero rows).
+  - **Zero-G** (`zeroG`: 3 s + 0.25 s per 5 levels, radius 3, +25% damage taken, bosses slowed 40%): hotbar slot
+    `zerog` (hotbar.js), key **J**, `GameState.useZeroG()`. Non-boss enemies get `applyStun` + `applyVuln` and
+    `e.floatT`; Steve's `levelNext` and Rizzler's `dazzleNext` restart. Vents the gun. `state.zeroGFields` (not saved)
+    drawn by ZeroGFx as a violet column; new effect color `zeroG` 0x7a6bff (effectColors.js, priority after frozen;
+    `enemyEffects` shows it instead of stunned). EnemyView floats the enemy 26 px.
+  - **Perks** (`registerPerkTree('caseoAltar')`): Heavy Gunner (caseoDamagePct 20, spinUpFasterPct 40 /
+    spinDownSlowerPct 50, heatMaxAdd 50 / coolFasterPct 50, redHotPct 30 above 0.6, Meltdown 2 tiles x 25 bullets and
+    1.5 s overheat), Gravity Well (zeroGRadiusAdd 1, zeroGSecondsAdd 1.5, zeroGPull 0.6, zeroGCharges 2,
+    zeroGSlamBullets 40), Mission Control (caseoMarkPct 10 for 2 s, caseoSpeedPct 25 + caseoRangeAdd 1, caseoArmorPct
+    25, caseoSleepFasterPct 50 + zeroGHealPct 30, Orbital Strike every 8 s, 1.5 tiles, 30 bullets).
+  - Wired into heroes.js (`HERO_OF_ALTAR`, stats, ability progress `Zero-G duration`, fightable heroes, hits, steps),
+    the Mage's aura and Frigo's chill, UIScene (Hero tab `drawCaseoInfo` / `drawZeroGCard`, info lines, badge
+    `infoCaseoBadge`), HeroWindow, How to Play, RangeCircle, UpgradeWindow, tips (`caseo`), uiDraw `HERO_FACES.caseo`.
+    Art `hero_caseo` (+ `_attack`, `_select`, `_sleep`, `_wake`, `_defeated`), `bld_caseoAltar_lv1-5` (4 levels per
+    picture), `ui_zerog_ready`; sounds `sfx_caseo_minigun` (loop), `_overheat` (+15 dB in prepare-audio
+    `GAIN_DB`), `_zerog`, `_select`.
+- **Capacity** (`CONFIG.capacity`): `defense` 2 -> 147, `economy` 3 -> 32, `trap` 0 until VH6 then 3 -> 7, per hall;
+  `weights` cannon / archer / mortar / wizard / spear / multiTurret 1, firework / ksi / flock 2, ra 3, catapult 4,
+  mousetrap 1, mine / shakeCollector 1, house 2. Merged = 2x weight. buildings.js `capacityGroupOf`, `capacityWeight`,
+  `capacityFor` / `capacityUsed` / `capacityFree`; `limitFor` / `checkBuy` use free points (reason "Needs W · F
+  free"); `hallUnlocks` lists capacity gains. Storages, walls and one-of buildings keep `CONFIG.limits`. Shop
+  capacity meter, shield badges, hall window "+N capacity", How to Play pages and tips (`capacity`, `sell`).
+- **Selling** ([src/logic/sell.js](src/logic/sell.js), [src/objects/SellWindow.js](src/objects/SellWindow.js)):
+  capacity buildings sell for `SELL_SHARE` 0.5 of `b.paid` per currency (rounded down) whenever no enemies are out;
+  merged defenses sell whole; research stays with the type; refunds may pass the storage cap (the window warns).
+  `paid` is stamped on purchase, upgrades and merges.
+
+### Changes
+
+- **RV Lab window** ([src/objects/AbilityWindow.js](src/objects/AbilityWindow.js)): a strip of types along the top
+  (◀ ▶, paged), the type card on the left, Path A/B/C as rows of round nodes Tier 1 -> 5 (gold capstone, tier number,
+  ready / researched badge, name, price), a gold Mastery row, the details panel on the right. Overdrive tab always shown
+  (padlocked until `finaleBeaten`). Perk icons `ui_perk_<type>_<path><tier>` (Mastery `_m<tier>`), deferred
+  (assetPlan.js) and streamed in; prepare-art rule at 128 px. Lab guide text updated.
+- **Unlock halls** (`unlockTownHall`): archer 2 -> 1, firework 3 -> 5, mousetrap 2 -> 6, dj 5 -> 6, wizard 3 -> 7, spear 3 -> 9,
+  multiTurret 4 -> 11, ksi 5 -> 12, ra 6 -> 13, catapult 10 -> 14. Existing buildings stay.
+- **sim-maxed-base.mjs**: `--base=legacy|value` (legacy: v0.17's maximum village from
+  tests/fixtures/limits-v0.17.json, exactly 147 Defense / 32 Economy points); places Case-O and casts Zero-G when 4
+  enemies are within 3 tiles of him or he is under 65%.
+
+### Balance
+
+- **Defense prices**: every defense's top level costs 115,200 Bitcoin per capacity point, lower levels on one doubling
+  curve (cannon 150 -> 76,800 became 225 -> 115,200; firework 500 -> 256,000 became 450 -> 230,400; ra 5,000 -> 50,000
+  became 2,700 -> 345,600; catapult 30,000 -> 170,000 became 28,800 -> 460,800). Merge fees (`CONFIG.merges[*].gold`)
+  = the top level's price. Full tables in docs/BALANCE_LOG.md.
+
 ## 0.17.0
 
 The late game (Fixes and Features 8): the Final Siege at wave 150, Endless with checkpoints, village-wide Overdrive,
