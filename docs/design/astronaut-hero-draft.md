@@ -65,21 +65,24 @@ The same picture set as the King and the Queen (art-source/heroes/), all facing 
 
 ### Delivered (Brady, December 9; source files in the project folder, not installed until he's built)
 
+The poses were redrawn the same day without the NASA logo and lettering (Brady); the US flag patch stays.
+
 | File (as dropped) | Becomes |
 | --- | --- |
-| Captain Case O. Floating Idle.png | `hero_caseo.png` (faces right, ray gun in hand) |
-| Captain Case O. Attack Pose.png | `hero_caseo_attack.png` (floating, firing right) |
-| Captain Case O. Defeated Pose.png | `hero_caseo_defeated.png` (slumped on the ground) |
-| Captain Case O. Sleeping Pose.png | `hero_caseo_sleep.png` (sitting asleep on the ground) |
+| Captain Case. O floating idle pose.png | `hero_caseo.png` (floating, faces right, ray gun in hand) |
+| Captain Case. O Attack Pose.png | `hero_caseo_attack.png` (floating, firing right) |
+| Captain Case. O Interact-Ability Pose.png | `hero_caseo_select.png` (fist raised; also his Zero-G cast pose) |
+| Captain Case. O Sleeping Pose.png | `hero_caseo_sleep.png` (sitting asleep on the ground) |
+| Captain Case. O Wake Up Pose.png | `hero_caseo_wake.png` (sitting, stretching awake) |
+| Captain Case. O defeated pose.png | `hero_caseo_defeated.png` (slumped on the ground) |
 | Captain Case O. Alter level 1-5.png | `bld_caseoAltar_lv1` to `lv5` (a landing pad, growing per level) |
 | ui_zerog_ready.png | `ui_zerog_ready.png` (the helmet in the violet vortex) |
 | Captain Case O. attack sound.mp3 | `sfx_caseo_attack.mp3` |
 | Captain Case-O Ability sound effect.mp3 | `sfx_caseo_zerog.mp3` |
 | Captain Case-O Interact Sound Effect.mp3 | `sfx_caseo_select.mp3` |
 
-Still missing: the select pose (`_select`) and the wake pose (`_wake`); the King and Queen have both. Optional: a
-Zero-G cast pose. Note for Brady: his suit has the NASA logo and a US flag patch. NASA's insignia is protected, and
-the game is public, so a made-up mission patch would be safer before he ships.
+Every picture he needs is in: the full hero set (idle, attack, select, sleep, wake, defeated) plus the Zero-G cast
+(the select picture), his altar and his ability icon. Knocked out, snore and ready use the shared hero sounds.
 
 **Zero-G icon** (`ui_zerog_ready.png`, the hotbar and the ready icon over him). Add the shared hero icon style from
 docs/phase3/team/hero-ability-icon-prompts.md to the end:
