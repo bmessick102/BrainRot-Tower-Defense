@@ -92,7 +92,6 @@ The same picture set as the King and the Queen (art-source/heroes/), all facing 
 | Select (`_select`) | floating, a confident pose |
 | Sleep (`_sleep`) | landed: Brady's picture has him sitting asleep on the ground, so he's drawn at ground height between waves (a small code change: heroes have no lift today) |
 | Wake (`_wake`) | the same as his sleep pose, waking |
-| Zero-G cast (optional) | floating, one hand raised with violet energy |
 
 - His altar: 5 pictures, one per altar level (`bld_<key>Altar_lv1` to `lv5`), like the Queen's and the Mage's.
 - Sounds: the minigun firing loop, the overheat hiss, the Zero-G whoosh, a select (tap) sound; knocked out, snore and ready can use the shared hero sounds.
@@ -105,7 +104,7 @@ The poses were redrawn the same day without the NASA logo and lettering (Brady);
 | --- | --- |
 | Captain Case O. Floating idle v2.png (December 10) | `hero_caseo.png` (floating, faces right, minigun in hand) |
 | Captain Case O. Attack Pose v2.png (December 10) | `hero_caseo_attack.png` (floating, minigun firing right) |
-| Captain Case. O Interact-Ability Pose.png | `hero_caseo_select.png` (fist raised; also his Zero-G cast pose; **still holds the ray gun**, see below) |
+| Captain Case O. Interact Pose.png (December 10) | `hero_caseo_select.png` (fist raised, minigun in the other hand) |
 | Captain Case. O Sleeping Pose.png | `hero_caseo_sleep.png` (sitting asleep on the ground) |
 | Captain Case. O Wake Up Pose.png | `hero_caseo_wake.png` (sitting, stretching awake) |
 | Captain Case. O defeated pose.png | `hero_caseo_defeated.png` (slumped on the ground) |
@@ -116,14 +115,15 @@ The poses were redrawn the same day without the NASA logo and lettering (Brady);
 | Captain Case-O Ability sound effect.mp3 | `sfx_caseo_zerog.mp3` |
 | Captain Case-O Interact Sound Effect.mp3 | `sfx_caseo_select.mp3` |
 
-Replaced on December 10 and not used: `Captain Case. O floating idle pose.png`, `Captain Case. O Attack Pose.png`
-(ray gun) and `Captain Case O. attack sound.mp3` (ray gun shot); they go to unused-assets/root/ at install.
+Replaced on December 10 and not used: `Captain Case. O floating idle pose.png`, `Captain Case. O Attack Pose.png`,
+`Captain Case. O Interact-Ability Pose.png` (all ray gun) and `Captain Case O. attack sound.mp3` (ray gun shot); they
+go to unused-assets/root/ at install.
 
-**Still open:** the select / Zero-G cast pose holds the ray gun (with its "X RAY GUN" lettering). It needs a minigun
-version; until then the build uses it as is.
+**No cast pose (Brady, December 10):** like the other heroes, casting Zero-G doesn't change his picture; the select
+pose is only for being tapped.
 
-Every picture he needs is in: the full hero set (idle, attack, select, sleep, wake, defeated) plus the Zero-G cast
-(the select picture), his altar and his ability icon. Knocked out, snore and ready use the shared hero sounds.
+Every picture he needs is in: the full hero set (idle, attack, select, sleep, wake, defeated), his altar and his
+ability icon. Knocked out, snore and ready use the shared hero sounds.
 
 **Zero-G icon** (`ui_zerog_ready.png`, the hotbar and the ready icon over him). Add the shared hero icon style from
 docs/phase3/team/hero-ability-icon-prompts.md to the end:
