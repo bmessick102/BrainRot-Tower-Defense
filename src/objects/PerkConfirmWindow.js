@@ -18,7 +18,7 @@ import { SFX } from '../assetKeys.js';
 import { playSfxCapped } from '../audio.js';
 import { PATH_COLORS } from '../abilityConfig.js';
 import { MAX_TIER, tierInfo, pathName, labPicks, checkResearch, lockedPath, towerRange, towerFireInterval, towerDamageMult, abilityFx } from '../logic/abilities.js';
-import { masteryTier, masteryTierCount, masteryLevel, checkMastery } from '../logic/merge.js';
+import { masteryTier, masteryTierCount, masteryLevel, checkMastery, masteryPrice } from '../logic/merge.js';
 import { buildingName, isDefense, levelStats, maxHp, mergeConfig, HERO_TYPES } from '../logic/buildings.js';
 import { heroStatsFor } from '../logic/heroes.js';
 import { mineProduction, getCapacity } from '../logic/economy.js';
@@ -80,7 +80,7 @@ export function openPerkConfirm(scene, gs, type, pick, { onDone = null } = {}) {
 
   const check = () => (mastery ? checkMastery(gs, type, tier) : checkResearch(gs, type, path, tier));
   const costsOf = (c) => {
-    if (mastery) return [{ currency: 'gold', amount: info.goldCost }, ...(info.cost > 0 ? [{ currency: 'rp', amount: info.cost }] : [])];
+    if (mastery) { const p = masteryPrice(gs, type, tier); return [{ currency: 'gold', amount: p.goldCost }, ...(p.cost > 0 ? [{ currency: 'rp', amount: p.cost }] : [])]; }
     return c.cost > 0 ? [{ currency: 'rp', amount: c.cost }] : [];
   };
   // Done already (researched elsewhere, or by this window): nothing left to confirm.

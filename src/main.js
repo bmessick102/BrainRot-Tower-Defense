@@ -91,7 +91,7 @@ game.events.on('step', (time, delta) => {
   if (!fpsWatch.feed(delta)) return;
   setAutoLow(true);
   const ui = game.scene.isActive('UIScene') && game.scene.getScene('UIScene');
-  if (ui && ui.showBanner) ui.showBanner('Graphics set to Low for smoother play (Settings)');
+  if (ui && ui.showBanner) ui.showBanner('Graphics set to Low for smoother play. Change it in Settings.');
 });
 
 // Phones turned upright mid-game: pause, since the "turn your phone sideways" message (index.html) covers it.

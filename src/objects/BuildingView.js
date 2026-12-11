@@ -292,10 +292,13 @@ export function spriteScale(type) {
  * (spriteScale times the level's growth), and `ground`, the share of its height from its bottom that goes on the tile's
  * center. null for every other type (their pictures are fitted to the window).
  */
+// The hero who stands on each altar in the showcase pictures (v0.18, Brady); the Locklair Mage's statue is the hero.
+export const ALTAR_HERO = { altar: 'hero_brisket', queenAltar: 'hero_queen', caseoAltar: 'hero_caseo' };
+
 export function showcaseFooting(type, level) {
   const ground = GROUND_SHARE[type];
   if (ground === undefined) return null;
-  return { ground, width: spriteScale(type) * levelSizeFactor(level, topLevelOf(type), type) };
+  return { ground, width: spriteScale(type) * levelSizeFactor(level, topLevelOf(type), type), hero: ALTAR_HERO[type] || null };
 }
 
 /** How wide a building's picture is drawn, as a share of its footprint's width, at `level` (as placeBuildingSprite). */

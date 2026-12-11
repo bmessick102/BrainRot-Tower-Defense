@@ -1012,10 +1012,10 @@ export const CONFIG = {
         ...masteryPrices,
         tiers: [
           { name: 'Heavier Ball', desc: 'The cannonball rolls 2 tiles further.', fx: { rollAdd: 2 } },
-          { name: 'Shockwave', desc: 'The burst at the end of the roll stuns every ground enemy in it for 0.5 s (bosses are slowed instead).', fx: { burstStun: 0.5 } },
+          { name: 'Shockwave', desc: 'The burst at the end of the roll stuns every ground enemy in it for 0.5 s. Bosses are slowed instead.', fx: { burstStun: 0.5 } },
           { name: 'Scorched Path', desc: 'The ball leaves a burning trail: ground enemies on it burn for 15% of its damage every second for 3 s.', fx: { trailDps: 0.15, trailSeconds: 3, trailRadius: 0.5 } },
           { name: 'Long Ember', desc: 'The burning trail is 50% wider and burns for 5 s.', fx: { trailRadius: 0.75, trailSeconds: 5 } },
-          { name: 'Hot Coals', desc: "The trail burns for 30% of the ball's damage every second (was 15%).", fx: { trailDps: 0.3 } }
+          { name: 'Hot Coals', desc: "The trail burns for 30% of the ball's damage every second, up from 15%.", fx: { trailDps: 0.3 } }
         ]
       },
       // Four facings like the Cannon's own (turned toward its target; down-left is the plain picture for windows).
@@ -1032,7 +1032,7 @@ export const CONFIG = {
       ability: 'Ballista Bolt',
       abilityIcon: 'ui_ability_ballista_bolt',
       abilityShort: 'Every 5th shot is a 4x bolt that pins its target.',
-      abilityText: 'Every 5th shot is a big ballista bolt: 4x damage, and it pins its target for 1 s (flyers too; bosses are only slowed). A pinned Quandale Dingle\'s dash ends.',
+      abilityText: 'Every 5th shot is a big ballista bolt for 4x damage that pins its target for 1 s, flyers too. Bosses are only slowed.',
       cost: { gold: 115200, rp: 4500 },
       hpMult: 2, rangeAdd: 0.5, damageMult: 2, fireIntervalMult: 1,
       bolt: { every: 5, mult: 4, pinSeconds: 1, bossSlow: 0.5, skewerLength: 3 },
@@ -1043,7 +1043,7 @@ export const CONFIG = {
           { name: 'Barbed Bolt', desc: 'Bolts pin for 1.5 s, and pinned enemies take 20% more damage from everything.', fx: { pinSeconds: 1.5, pinVuln: 0.2 } },
           { name: 'Skewer', desc: 'The bolt passes through its target and pins one more enemy behind it.', fx: { skewer: 1 } },
           { name: 'Deep Barbs', desc: 'Bolts pin for 2.5 s.', fx: { pinSeconds: 2.5 } },
-          { name: 'Exposed Target', desc: 'Pinned enemies take 40% more damage from everything (was 20%).', fx: { pinVuln: 0.4 } }
+          { name: 'Exposed Target', desc: 'Pinned enemies take 40% more damage from everything, up from 20%.', fx: { pinVuln: 0.4 } }
         ]
       },
       art: { key: 'bld_archer_merged', scale: 1.15, standInScale: 1.15 }
@@ -1058,7 +1058,7 @@ export const CONFIG = {
       ability: 'Triple Strike',
       abilityIcon: 'ui_ability_triple_strike',
       abilityShort: 'Fires three shells at once, at three enemies.',
-      abilityText: 'Every volley fires three shells at once: one on its target, the others on the next enemies in range (or around the target), each at 67% damage with the full splash.',
+      abilityText: 'Every volley fires three shells at once, one on its target and two on the next enemies in range, each at 67% damage with the full splash.',
       cost: { gold: 115200, rp: 4500 },
       hpMult: 2, rangeAdd: 1, damageMult: 1, fireIntervalMult: 1,
       triple: { shells: 3, shellMult: 0.67, spread: 1.2, spreadApart: 1.1, sideShellDrops: ['cluster', 'bounce', 'crack', 'aftershock', 'craterSlow', 'fireRadius'] },
@@ -1069,7 +1069,7 @@ export const CONFIG = {
           { name: 'Concussion', desc: 'Each shell slows the enemies it hits by 30% for 2 s.', fx: { slowOnHit: 0.3, slowSeconds: 2 } },
           { name: 'Synchronized Impact', desc: 'When 2 or more shells of a volley land within 1.5 tiles of each other, a combined blast hits for 50% of a shell\'s damage and stuns for 0.5 s.', fx: { syncRadius: 1.5, syncDamage: 0.5, syncStun: 0.5 } },
           { name: 'Blast Pattern', desc: 'Shells within 2.25 tiles of each other set off the combined blast, and it stuns for 1 s.', fx: { syncRadius: 2.25, syncStun: 1 } },
-          { name: 'Heavy Payload', desc: "The combined blast hits for a full shell's damage (was 50%).", fx: { syncDamage: 1 } }
+          { name: 'Heavy Payload', desc: "The combined blast hits for a full shell's damage, up from 50%.", fx: { syncDamage: 1 } }
         ]
       },
       art: { key: 'bld_mortar_merged', scale: 1.24, standInScale: 1.15 }
@@ -1085,7 +1085,7 @@ export const CONFIG = {
       ability: 'Sky Net',
       abilityIcon: 'ui_ability_sky_net',
       abilityShort: 'Every 6 s a net rocket pulls a group of flyers together and slows them.',
-      abilityText: 'Every 6 s it also fires a net rocket at the biggest group of flyers in range: for 3 s the net pulls them together and slows them 50% (bosses are only slowed). With Ground Show it catches ground troops too.',
+      abilityText: 'Every 6 s it fires a net rocket at the biggest group of flyers in range. For 3 s the net pulls them together and slows them 50%.',
       cost: { gold: 230400, rp: 4500 },
       hpMult: 2, rangeAdd: 0.5, damageMult: 2, fireIntervalMult: 1,
       net: { every: 6, flightTime: 0.5, radius: 1.5, seconds: 3, pull: 1.5, slow: 0.5, linger: 0.25, coreRadius: 0.2 },
@@ -1110,7 +1110,7 @@ export const CONFIG = {
       ability: 'You Shall Not Pass',
       abilityIcon: 'ui_ability_shall_not_pass',
       abilityShort: 'Every 10 s a magic wall stops ground enemies in their tracks.',
-      abilityText: 'Every 10 s he slams his staff and raises a magic wall in front of the biggest group of ground enemies in range: for 3 s nothing on the ground gets through, so they pile up for his fireballs (bosses are only slowed; flyers go over).',
+      abilityText: 'Every 10 s he raises a magic wall in front of the biggest group of ground enemies in range. For 3 s nothing on the ground gets through, so they pile up for his fireballs.',
       cost: { gold: 115200, rp: 4500 },
       hpMult: 2, rangeAdd: 0.5, damageMult: 2, fireIntervalMult: 1,
       wall: { every: 10, seconds: 3, length: 3, thickness: 0.45, ahead: 1, minFromTower: 1.5, linger: 0.2, bossSlow: 0.5 },
@@ -1121,7 +1121,7 @@ export const CONFIG = {
           { name: 'Searing Ward', desc: 'Enemies held at the wall burn for 30% of his fireball damage every second.', fx: { wallBurn: 0.3 } },
           { name: 'Double Cast', desc: 'A second wall rises behind the crowd, trapping it between the two.', fx: { walls: 2 } },
           { name: 'Stone Seal', desc: 'The walls are another tile longer and stand another second.', fx: { wallLengthAdd: 2.5, wallSecondsAdd: 2 } },
-          { name: 'White Flame', desc: 'Enemies held at a wall burn for 60% of his fireball damage every second (was 30%).', fx: { wallBurn: 0.6 } }
+          { name: 'White Flame', desc: 'Enemies held at a wall burn for 60% of his fireball damage every second, up from 30%.', fx: { wallBurn: 0.6 } }
         ]
       },
       art: { key: 'bld_wizard_merged', scale: 1.2, standInScale: 1.15 }
@@ -1135,7 +1135,7 @@ export const CONFIG = {
       abilityIcon: 'ui_ability_triple_zap',
       abilityShort: 'Zaps the 3 closest enemies at once, every second.',
       description: 'The F.L.O.C.K fights back. It still marks every enemy in its range so your defenses hit them harder, and reveals invisible ones, but now it zaps them too.',
-      abilityText: 'The F.L.O.C.K fights back: every second it zaps the 3 closest enemies within 5.5 tiles at once (ground and air) for 60 damage each, and its own mark makes the zaps hit harder. It still marks enemies, a little stronger.',
+      abilityText: 'The F.L.O.C.K fights back: every second it zaps the 3 closest enemies within 5.5 tiles, ground or air, for 60 damage each. It still marks enemies, a little stronger.',
       cost: { gold: 230400, rp: 4500 },
       hpMult: 2, rangeAdd: 0.5, markAdd: 5,
       zap: { every: 1, range: 5.5, damage: 60, targets: 3, bossSlow: 0.5 },
@@ -1144,7 +1144,7 @@ export const CONFIG = {
         tiers: [
           { name: 'Fourth Bolt', desc: 'Zaps 4 enemies at once instead of 3.', fx: { zapTargets: 4 } },
           { name: 'Overcharge', desc: 'Zaps deal 50% more damage to enemies under half health.', fx: { zapLowMult: 1.5 } },
-          { name: 'EMP Pulse', desc: 'Every 12 s, a pulse stuns every enemy in zap range for 0.75 s (bosses are slowed).', fx: { empEvery: 12, empSeconds: 0.75 } },
+          { name: 'EMP Pulse', desc: 'Every 12 s, a pulse stuns every enemy in zap range for 0.75 s. Bosses are slowed.', fx: { empEvery: 12, empSeconds: 0.75 } },
           { name: 'Long Pulse', desc: 'The EMP Pulse stuns for 1.25 s.', fx: { empSeconds: 1.25 } },
           { name: 'Fifth Bolt', desc: 'Zaps 5 enemies at once.', fx: { zapTargets: 5 } }
         ]
@@ -1166,7 +1166,7 @@ export const CONFIG = {
       abilityIcon: 'ui_ability_reel_in',
       abilityShort: 'Every 3rd throw harpoons the toughest enemy and drags it 3 tiles back.',
       description: 'Two Spear Throwers bolted into one giant ballista. Its spears hit twice as hard, and every few throws it harpoons the toughest enemy in range and hauls it back.',
-      abilityText: 'Every 3rd throw is a harpoon aimed at the toughest enemy in range (ground or air): it drags it 3 tiles back the way it came, and walls stop the drag. Bosses are only slowed.',
+      abilityText: 'Every 3rd throw is a harpoon at the toughest enemy in range that drags it 3 tiles back the way it came. Bosses are only slowed.',
       cost: { gold: 115200, rp: 4500 },
       hpMult: 2, damageMult: 2, fireIntervalMult: 1, rangeAdd: 0.5,
       harpoon: { every: 3, pull: 3, pullSeconds: 0.4, bossSlow: 0.5, bossSlowSeconds: 2, dragRadius: 0.6 },
@@ -1197,7 +1197,7 @@ export const CONFIG = {
       abilityIcon: 'ui_ability_shatter',
       abilityShort: 'Enemies it chilled burst into ice shards when they die.',
       description: 'Two KSI Towers frozen into one fortress. Its bottles hit twice as hard, and anything it has chilled shatters into ice shards when it falls, hurting everything around it.',
-      abilityText: 'Every enemy its bottles chill shatters if it dies while still chilled, whatever finishes it: ice shards hit every enemy within 1.5 tiles (ground and air) for a full bottle\'s damage. A shard kill on another chilled enemy shatters that one too.',
+      abilityText: 'A chilled enemy that dies shatters, and its ice shards hit every enemy within 1.5 tiles for a full bottle\'s damage. Shards can set off more shatters.',
       cost: { gold: 230400, rp: 4500 },
       hpMult: 2, damageMult: 2, fireIntervalMult: 1, rangeAdd: 0.5,
       shatter: { radius: 1.5, mult: 1 },
@@ -1230,7 +1230,7 @@ export const CONFIG = {
       abilityIcon: 'ui_ability_barrel_burst',
       abilityShort: 'Its barrel bursts into oil jugs that splash all around.',
       description: 'Two Diddypults lashed into one siege engine. It hurls a giant barrel that hits twice as hard and bursts on impact, flinging oil jugs that cover the area in slick pools.',
-      abilityText: "Every shot is a giant barrel. Where it lands it bursts and throws 4 oil jugs 2 tiles out, one each way: they land a moment later for half the barrel's hit and each leaves its own 1-tile oil pool with the same damage and slow. An enemy in several pools only takes one pool's damage.",
+      abilityText: "Every shot is a giant barrel that bursts into 4 oil jugs. Each jug lands 2 tiles out for half the barrel's hit and leaves its own oil pool.",
       cost: { gold: 460800, rp: 5250 }, // gold: the Diddypult's own last upgrade, like every merge
       hpMult: 2, damageMult: 2, fireIntervalMult: 1, rangeAdd: 0.5,
       barrelBurst: { jugs: 4, distance: 2, delay: 0.4, mult: 0.5, poolRadius: 1 },
@@ -1263,7 +1263,7 @@ export const CONFIG = {
       abilityIcon: 'ui_ability_solar_lance',
       abilityShort: 'At full heat its beam becomes a lance that burns everything in its path.',
       description: 'Two Towers of Rah raised into one great pyramid. Its beam burns twice as hot, and once it reaches full heat it becomes a solar lance that pierces through every enemy in a line.',
-      abilityText: "Once its beam reaches top heat, it becomes a lance to the end of its range: every other enemy along it (ground and air) takes 50% of the beam's damage, and the target still takes full. A new target starts the beam cold, so the lance ends until it heats up again.",
+      abilityText: "At top heat its beam becomes a lance to the end of its range, and every other enemy along it takes 50% of the beam's damage. A new target starts the beam cold again.",
       cost: { gold: 345600, rp: 4500 }, // gold: the Tower of Rah's own last upgrade (Level 8), like every merge
       hpMult: 2, damageMult: 2, fireIntervalMult: 1, rangeAdd: 0.5,
       lance: { stage: 2, halfWidth: 0.5, mult: 0.5, bossShare: 0.5, slowLinger: 0.25 },
@@ -1273,9 +1273,9 @@ export const CONFIG = {
         tiers: [
           { name: 'Early Lance', desc: 'The lance starts at x3 heat instead of full heat.', fx: { lanceStage: 1 } },
           { name: 'Wide Lance', desc: "The lance is twice as wide and deals 75% of the beam's damage.", fx: { lanceHalfWidth: 1, lanceMult: 0.75 } },
-          { name: 'Blinding Light', desc: 'Enemies the lance touches are slowed 30% while it touches them (bosses 15%).', fx: { lanceSlow: 0.3 } },
-          { name: 'Prism Lens', desc: 'The lance is 1.5 tiles wide on each side (3 times its first width).', fx: { lanceHalfWidth: 1.5 } },
-          { name: 'Solar Focus', desc: "The lance deals the beam's full damage, and slows 45% (bosses half that).", fx: { lanceMult: 1, lanceSlow: 0.45 } }
+          { name: 'Blinding Light', desc: 'Enemies the lance touches are slowed 30%, bosses 15%.', fx: { lanceSlow: 0.3 } },
+          { name: 'Prism Lens', desc: 'The lance is 3 times as wide, 1.5 tiles on each side.', fx: { lanceHalfWidth: 1.5 } },
+          { name: 'Solar Focus', desc: "The lance deals the beam's full damage and slows 45%, bosses half that.", fx: { lanceMult: 1, lanceSlow: 0.45 } }
         ]
       },
       // The user's picture: a short tower on a wide round stone base. The base's ground ring is 97% of the picture's width
@@ -1297,7 +1297,7 @@ export const CONFIG = {
       abilityIcon: 'ui_ability_spin_up',
       abilityShort: 'Every volley spins it up: up to 60% faster after 4 volleys.',
       description: 'Two MultiTurrets bolted onto one spinning gun deck. Its cannonballs hit twice as hard, and the longer it keeps firing, the faster its barrels spin.',
-      abilityText: 'Every volley it fires while an enemy is in range spins its barrels up a step: 15% less time between volleys per step, up to 4 steps (60% faster). With nothing in range it loses a step every second. The barrels glow hotter with each step.',
+      abilityText: 'Every volley spins its barrels up a step, firing 15% faster each step, up to 60%. With nothing in range it slows down again.',
       cost: { gold: 115200, rp: 4500 }, // gold: the MultiTurret's own last upgrade, like every merge
       hpMult: 2, rangeAdd: 0.5, damageMult: 2, fireIntervalMult: 1,
       spinUp: { steps: 4, cut: 0.15, coolSeconds: 1 },

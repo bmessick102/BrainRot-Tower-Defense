@@ -70,7 +70,7 @@ export class PauseScene extends Phaser.Scene {
     if (!(session.loggedIn && session.activeBase)) { this.showBanner('Saved'); return; }
     // Logged in: upload now and say whether it reached the server.
     this.showBanner('Saving…');
-    session.flush().then((ok) => { if (this.sys.isActive()) this.showBanner(ok ? 'Saved' : 'Saved on this device (offline)'); });
+    session.flush().then((ok) => { if (this.sys.isActive()) this.showBanner(ok ? 'Saved' : 'Offline: saved on this device'); });
   }
 
   resume() {

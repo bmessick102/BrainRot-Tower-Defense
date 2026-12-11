@@ -80,7 +80,7 @@ export function openFuelStationWindow(scene, gs, { onClose = null } = {}) {
 function infoLine(scene, m, gs, x, width) {
   const hint = fuelGuideHint(gs, 'brew');
   if (!hint) {
-    m.add(scene.add.text(x, m.y + INFO_Y, 'Brew with Shakes. In a wave, click a spell on the hotbar (or press its number), then click the map.',
+    m.add(scene.add.text(x, m.y + INFO_Y, 'Brew with Shakes. In a wave, click a spell on the hotbar, then click the map.',
       bodyStyle(16, COLORS.ink, { wordWrap: { width } })).setOrigin(0, 0.5));
     return;
   }
@@ -116,7 +116,7 @@ function drawNode(scene, m, gs, kind, x, y, isSel, onSelect) {
   // (v0.18, Brady: the text stands out more: a size up, darker ink, the name in the game's outlined title type.)
   fitWidth(m.add(scene.add.text(x + 86, y + 7, cfg.name, textStyle(18, open ? COLORS.text : '#d9d2c4'))), CARD_W - 96 - 26);
   const cost = brewCost(gs, kind);
-  const line = !open ? `Locked · Fuel Station lv ${cfg.level}` : 'Brew · Free (first one)';
+  const line = !open ? `Locked · Fuel Station lv ${cfg.level}` : 'Brew · First one free';
   const short = open && /more Shakes?$/.test(c.reason || '');
   const ink = !open ? '#8a7f6e' : c.ok ? COLORS.inkGood : short ? COLORS.inkBad : COLORS.inkDim;
   const priceStyle = bodyStyle(14, ink, { fontStyle: 'bold' });

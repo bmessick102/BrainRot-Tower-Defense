@@ -61,7 +61,7 @@ import { hotbarGroups, isStored as isStoredIn } from '../logic/layout.js';
 import { abilityFx, hasAbilities, canResearchFor, labLevel, labMaxTier, towerRange, towerMinRange, towerFireInterval, towerDamageMult } from '../logic/abilities.js';
 import { openResearchWindow, abilitySummary } from '../objects/AbilityWindow.js';
 import { currentTip, tipEvent } from '../logic/tips.js';
-import { isLabGuideVisible, labGuideStep, labGuideText } from '../logic/labGuide.js';
+import { isLabGuideVisible, isLabGuideActive, labGuideStep, labGuideText } from '../logic/labGuide.js';
 import { isFuelGuideVisible, fuelGuideCurrent, fuelGuideText } from '../logic/fuelGuide.js';
 import { GUIDE_BUBBLE, TUTORIAL_SIZES, GUIDE_SIZES, layoutGuide } from '../logic/guideFit.js';
 import { getBell, checkRing, bellStats, isBellRinging, isBellGuideVisible, bellGuideCurrent, bellGuideText } from '../logic/bell.js';
@@ -127,7 +127,7 @@ const SHOP_INFO_W = 480;
 const INFO_BTN_H = 48; // keeps the tallest panel (Upgrade + abilities + Repair) clear of the Settings icon
 // The panel in the upgrade window's look (v0.15.4, PurchasePreview.js): the picture on its grass tile (a smaller tile,
 // INFO_TILE.hw half wide, its top face centered at INFO_TILE.y), the same stat bars and fact rows, sized for the panel.
-const INFO_TILE = { hw: 58, y: INFO_PIC_Y + PIC.h - 44 };
+const INFO_TILE = { hw: 62, y: INFO_PIC_Y + PIC.h - 44 };
 const INFO_BARS = { step: 38, font: 14 };                    // stat bars (drawStatBars)
 const INFO_FACTS = { size: 14, rowH: 22 };                   // label / value rows (drawFacts)
 const INFO_NOTES = { size: 15, rowH: 22, wrap: true };       // a line of text each (drawFacts, wrapped)
@@ -1563,10 +1563,11 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     this.refreshGuide();
   }
 
-  /** The RV Lab's research window. */
+  /** The RV Lab's research window, on the RV Lab's own tree (v0.18, Brady). */
   openResearch() {
     if (Modal.isOpen(this)) return;
-    openResearchWindow(this, this.gs, { onClose: () => this.refreshGuide() });
+    // (While the RV Lab guide walks through the first, free research it opens on a defense, as the guide says.)
+    openResearchWindow(this, this.gs, { startType: isLabGuideActive(this.gs) ? null : 'rvlab', onClose: () => this.refreshGuide() });
     this.refreshGuide();
     this.gs.emit('researchOpened', {}); // RV Lab guide
   }
@@ -1807,7 +1808,7 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     if (b.type === 'flock') {
       const fz = mergedConfigOf(b)?.zap;
       if (fz) return [`Zaps ${fz.targets} enemies within ${fz.range} tiles each second`, 'Marks and reveals enemies in range'];
-      return ['Never attacks: marks every enemy in range (ground & air)', 'Reveals invisible enemies in range',
+      return ['Never attacks: marks every enemy in range, ground and air', 'Reveals invisible enemies in range',
         "Towers don't stack: the strongest bonus applies"];
     }
     if (isDefense(b.type)) {
@@ -1832,7 +1833,7 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     const pct = (f) => `${Math.round(f * 1000) / 10}%`; // 0.025 -> 2.5%
     if (b.type === 'house') {
       const gs = gnomeStats(b.level);
-      return [`Gnome level ${gnomeTier(b.level)}. Between waves: each mines +${pct(gs.mine)} of a Mine's or Shake Collector's rate and carries it to storage (${V.maxPerMine} per building)`,
+      return [`Gnome level ${gnomeTier(b.level)}. Between waves each mines +${pct(gs.mine)} of a Mine's or Shake Collector's rate, up to ${V.maxPerMine} per building`,
         `In attacks: each repairs ${pct(gs.repair)} of a building's HP per second`];
     }
     if (b.type === 'mine' && preview) return [];
@@ -1840,16 +1841,16 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     const gnomeLine = () => {
       const crew = (this.gs._gnomes ? [...this.gs._gnomes.values()] : []).filter((g) => g.task === 'mine' && g.targetId === b.id);
       const extra = crew.reduce((sum, g) => sum + gnomeStats(g.level).mine, 0);
-      return `Gnome workers: ${crew.length} / ${V.maxPerMine} (+${pct(extra)} carried to storage)`;
+      return `Gnome workers: ${crew.length} / ${V.maxPerMine}, +${pct(extra)} to storage`;
     };
     if (b.type === 'mine') {
       return [`Bitcoin inside: ${formatGold(b.stock || 0)} / ${formatGold(Math.round(mineStockCap(b)))}`, gnomeLine()];
     }
     if (b.type === 'shakeCollector') {
       const per = (n) => `${Math.round(n * 600) / 10} Shakes a minute`;
-      if (preview) return [`Makes ${per(levelStats(b.type, 1).production)}`, 'Click it when the Shake shows (not in a wave)'];
+      if (preview) return [`Makes ${per(levelStats(b.type, 1).production)}`, 'Click it between waves when the Shake shows'];
       return [`Stock now ${formatGold(b.stock || 0)} / ${formatGold(collectorStockCap(b))} · ${per(collectorProduction(b, this.gs))}`,
-        'Click it when the Shake shows (not in a wave). It stops when full.', gnomeLine()];
+        'Click it between waves when the Shake shows. It stops when full.', gnomeLine()];
     }
     if (b.type === 'shakeStorage') {
       const cap = rpCap(this.gs), have = this.gs.researchPoints || 0;
@@ -1891,7 +1892,7 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     if (b.type === 'dj') {
       const s = djStats(b);
       return [`Gnomes in range work +${s.gnomeBoostPct}% faster · range ${s.range} tiles`,
-        `Hype ${Math.floor(b.hype || 0)} / ${hypeNeeded(b)}: full, use its hotbar slot in a wave to Drop the Beat (+${s.beatPct}% fire rate, ${s.beatSeconds} s)`];
+        `Hype ${Math.floor(b.hype || 0)} / ${hypeNeeded(b)}. When full, Drop the Beat on the hotbar: +${s.beatPct}% fire rate for ${s.beatSeconds} s`];
     }
     if (b.type === 'fuelStation') {
       const names = (lvl) => SPELL_KINDS.filter((k) => spellConfig(k).level === lvl).map((k) => spellFullName(k));
@@ -1964,7 +1965,7 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     const fmt = (n) => formatGold(Math.round(n));
     const left = h ? Math.ceil(h.sleepT) : 0;
     const status = !h ? '-' : h.status === 'down' ? 'Knocked out' : h.status === 'asleep' ? `Asleep · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`
-      : h.status === 'waking' ? 'Waking up' : h.resting ? 'Sleeping (night) · wakes for a raid' : h.cloakT > 0 ? `Hidden (Encore) · ${Math.ceil(h.cloakT)} s` : 'Ready';
+      : h.status === 'waking' ? 'Waking up' : h.resting ? 'Asleep for the night · wakes for a raid' : h.cloakT > 0 ? `Hidden (Encore) · ${Math.ceil(h.cloakT)} s` : 'Ready';
     const perSec = Math.round((1 / st.attackInterval) * 100) / 100;
     const rows = [
       ['Status', status, '', h && (h.status === 'asleep' || h.status === 'down') ? COLORS.inkBad : COLORS.inkGood],
@@ -2019,7 +2020,7 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     const used = h && isWaveActive(this.gs) ? h.feastsUsed : 0;
     const charges = this.add.text(x + w - 12, y + 12, isWaveActive(this.gs) ? `${Math.max(0, st.feastCharges - used)} / ${st.feastCharges} left` : `${st.feastCharges}x per wave`,
       textStyle(16, COLORS.textGold)).setOrigin(1, 0);
-    const text = this.add.text(tx, y + 40, `Heals him ${st.feastHealPct}%, then he rages for ${F.boostSeconds} s (+${F.damagePct}% damage, +${F.speedPct}% speed) and slams and stuns enemies around him. In a wave, use its hotbar slot or its number key.`,
+    const text = this.add.text(tx, y + 40, `Heals him ${st.feastHealPct}%, then he rages for ${F.boostSeconds} s with +${F.damagePct}% damage and +${F.speedPct}% speed, and stuns enemies around him. Use it from the hotbar in a wave.`,
       bodyStyle(13, COLORS.ink, { wordWrap: { width: tw }, lineSpacing: 2 }));
     const hgt = Math.max(slot + 16, text.height + 50);
     // Recessed tray, then the gold icon slot centered on its left.
@@ -2077,7 +2078,7 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     const left = h ? Math.ceil(h.sleepT) : 0;
     const down = b.destroyed || (h && h.status === 'down');
     const status = !h ? '-' : down ? 'Knocked out' : h.status === 'asleep' ? `Asleep · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`
-      : h.status === 'waking' ? 'Waking up' : h.resting ? 'Sleeping (night) · wakes for a raid' : h.aegisT > 0 ? `Arcane Aegis · ${Math.ceil(h.aegisT)} s` : 'Ready';
+      : h.status === 'waking' ? 'Waking up' : h.resting ? 'Asleep for the night · wakes for a raid' : h.aegisT > 0 ? `Arcane Aegis · ${Math.ceil(h.aegisT)} s` : 'Ready';
     const perSec = Math.round((1 / st.attackInterval) * 100) / 100;
     const rows = [
       ['Status', status, '', h && (down || h.status === 'asleep') ? COLORS.inkBad : COLORS.inkGood],
@@ -2114,7 +2115,7 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     const one = (n) => Math.round(n * 10) / 10;
     const left = h ? Math.ceil(h.sleepT) : 0;
     const status = !h ? '-' : h.status === 'down' ? 'Knocked out' : h.status === 'asleep' ? `Asleep · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`
-      : h.status === 'waking' ? 'Waking up' : h.resting ? 'Sleeping (night) · wakes for a raid' : h.overheatT > 0 ? `Overheated · ${Math.ceil(h.overheatT)} s` : 'Ready';
+      : h.status === 'waking' ? 'Waking up' : h.resting ? 'Asleep for the night · wakes for a raid' : h.overheatT > 0 ? `Overheated · ${Math.ceil(h.overheatT)} s` : 'Ready';
     const shots = Math.ceil(st.heatMax / st.heatPerShot);
     const rows = [
       ['Status', status, '', h && (h.status === 'asleep' || h.status === 'down' || h.overheatT > 0) ? COLORS.inkBad : COLORS.inkGood],
@@ -2173,7 +2174,7 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     const used = h && isWaveActive(this.gs) ? h.aegisUsed : 0;
     const charges = this.add.text(x + w - 12, y + 12, isWaveActive(this.gs) ? `${Math.max(0, st.aegisCharges - used)} / ${st.aegisCharges} left` : `${st.aegisCharges}x per wave`,
       textStyle(16, COLORS.textGold)).setOrigin(1, 0);
-    const text = this.add.text(tx, y + 40, `Every building inside his aura (${st.auraRadius} tiles), his own too, can't be damaged for ${st.aegisSeconds} s. In a wave, ${IS_TOUCH ? 'tap its hotbar slot' : 'use its hotbar slot or the H key'}.`,
+    const text = this.add.text(tx, y + 40, `Every building within ${st.auraRadius} tiles of him, his own too, can't be damaged for ${st.aegisSeconds} s. In a wave, ${IS_TOUCH ? 'tap its hotbar slot' : 'use its hotbar slot or the H key'}.`,
       bodyStyle(13, COLORS.ink, { wordWrap: { width: tw }, lineSpacing: 2 }));
     const hgt = Math.max(slot + 16, text.height + 50);
     const g = this.add.graphics();
@@ -3191,7 +3192,7 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
   /** Achievements unlocked during play: a toast with the achievement trophy (a gold medal without the art). */
   queueAchievementToast(id) {
     const a = achievementById(id);
-    if (a) this.queueToast({ title: 'Achievement unlocked!', name: a.name, sub: `+${formatGold(a.reward)} Bitcoin to claim  ·  Profile (top left)`, texture: TEX.achievementIcon });
+    if (a) this.queueToast({ title: 'Achievement unlocked!', name: a.name, sub: `+${formatGold(a.reward)} Bitcoin to claim in your Profile`, texture: TEX.achievementIcon });
   }
 
   /** Gold-trimmed toasts under the banner, top center, one at a time: { title, name, sub, texture? } (else a medal). */

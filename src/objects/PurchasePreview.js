@@ -23,7 +23,9 @@ const FACT_LABEL = '#2d5f9a';
 // (share of width / height), the top face's width (share of the picture's), and the flattening to the 2:1 ground.
 const TILE_TOP = { x: 0.497, y: 0.47 }, TILE_FACE_W = 0.968, TILE_FLATTEN = 0.82;
 const NAME_CLEAR = 112; // a picture's top stays below this (from the window's top): under the name
-const TILE_HW = 138;    // the window's grass tile: half its width (other sizes scale everything on it by hw / TILE_HW)
+const TILE_HW = 146;    // the window's grass tile: half its width (other sizes scale everything on it by hw / TILE_HW)
+const TILE_FILL = 0.9;  // a building's picture is at most this share of its tile's width (v0.18: none hangs off it)
+const HERO_ON_ALTAR = 0.9, PAD_TOP = 0.12; // a hero on its altar: height x the altar's width; feet this far up its pad
 const GREEN_LOST = 0x2f6a12; // a damaged building's lost health on its bar (the info panel, v0.15.4)
 
 const fmtNumber = (n) => Number(Number(n).toFixed(2)).toLocaleString('en-US');
@@ -58,19 +60,46 @@ export function drawShowcaseTile(scene, m, g, { cx, tileY, hw = TILE_HW, picture
     g.fillStyle(0x93d44c, 1).fillPoints([{ x: cx, y: tileY - hh + 8 * k }, { x: cx + hw - 16 * k, y: tileY }, { x: cx, y: tileY + hh - 8 * k }, { x: cx - hw + 16 * k, y: tileY }], true);
     g.lineStyle(2, 0x3d6f1a, 1).strokePoints(top, true);
   }
-  const image = m.add(scene.add.image(cx, tileY + 30 * k, picture.key).setOrigin(0.5, 1));
   if (picture.footing) {
     // A hero's altar (v0.15.4): its ground point on the tile's center and its width the village's share of the tile,
-    // never taller than the room under topY. (Fitted to the box and stood on its bottom edge, an altar, whose pad
-    // meets the ground 21-45% up its picture, was drawn too big and stood behind the tile's center.)
-    const { ground, width } = picture.footing, f = image.frame;
-    const s = Math.min((hw * 2 * width) / f.width, (tileY - topY) / (f.height * (1 - ground)));
-    image.setScale(s).setPosition(cx, tileY + f.height * s * ground);
-  } else {
-    fitIcon(image, box[0], box[1]);
-    if (image.y - image.displayHeight < topY) fitIcon(image, box[0], image.y - topY);
+    // never taller than the room under topY; its hero stands on it (v0.18).
+    return standAltar(scene, m, { key: picture.key, footing: picture.footing, hero: picture.hero, tint: picture.tint,
+      cx, groundY: tileY, maxW: hw * 2 * picture.footing.width, maxAbove: tileY - topY });
   }
+  // Stood like in the village (v0.18 fix): the picture's bottom edge is the front corner of a ground diamond as wide
+  // as the picture, its side corners on the tile's, so nothing hangs off the tile. At most TILE_FILL of the tile's
+  // width, `box` wide and tall, and its top under topY.
+  const image = m.add(scene.add.image(cx, tileY, picture.key).setOrigin(0.5, 1));
+  const f = image.frame, ratio = f.height / f.width;
+  let w = Math.min(hw * 2 * TILE_FILL, box[0], box[1] / ratio);
+  if (Number.isFinite(topY) && ratio > 0.25) w = Math.min(w, (tileY - topY) / (ratio - 0.25));
+  image.setDisplaySize(w, w * ratio).setPosition(cx, tileY + w / 4);
   if (picture.tint) image.setTint(picture.tint);
+  return image;
+}
+
+/**
+ * A hero's altar with its ground point (BuildingView.showcaseFooting: `ground` share up the picture) at (cx, groundY),
+ * and its hero (`hero`, else footing.hero; null for none) standing on its pad, HERO_ON_ALTAR x the altar's width tall
+ * (v0.18, Brady: heroes show on their altar). Scaled to at most `maxW` wide, `maxAbove` px above groundY and
+ * `maxBelow` below it. Adds both through `m.add`; returns the altar image (its hero as `.heroImage`).
+ */
+export function standAltar(scene, m, { key, footing, hero, tint, cx, groundY, maxW, maxAbove = Infinity, maxBelow = Infinity }) {
+  const image = m.add(scene.add.image(cx, groundY, key).setOrigin(0.5, 1));
+  const f = image.frame, { ground } = footing;
+  const heroKey = hero === undefined ? footing.hero : hero;
+  const heroFrame = heroKey && scene.textures.exists(heroKey) ? scene.textures.getFrame(heroKey) : null;
+  const above = f.height * (1 - ground) * (heroFrame ? 1 - PAD_TOP : 1) + (heroFrame ? f.width * HERO_ON_ALTAR : 0);
+  const s = Math.min(maxW / f.width, maxAbove / above, maxBelow / (f.height * ground));
+  image.setScale(s).setPosition(cx, groundY + f.height * s * ground);
+  if (tint) image.setTint(tint);
+  if (heroFrame) {
+    const feet = groundY - f.height * s * (1 - ground) * PAD_TOP;
+    const h = m.add(scene.add.image(cx, feet, heroKey).setOrigin(0.5, 1));
+    h.setScale((f.width * s * HERO_ON_ALTAR) / heroFrame.height);
+    if (tint) h.setTint(tint);
+    image.heroImage = h;
+  }
   return image;
 }
 

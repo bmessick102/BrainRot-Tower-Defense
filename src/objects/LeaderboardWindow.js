@@ -108,7 +108,7 @@ export class LeaderboardWindow {
     if (myLeague) parts.push(`Your league: ${myLeague.name}`);
     if (next) parts.push(`${next.name} at wave ${next.minWave}`);
     else if (myLeague) parts.push('the top league!');
-    const foot = me > 0 ? parts.join('  ·  ') : `Survive a wave to get on the board (${next.name} league)`;
+    const foot = me > 0 ? parts.join('  ·  ') : `Survive a wave to join the board in ${next.name} league`;
     const fy = m.y + H - 22;
     const ft = m.add(s.add.text(m.cx, fy, foot, bodyStyle(17, COLORS.inkDim)).setOrigin(0.5));
     if (myLeague && s.textures.exists(myLeague.texture)) {

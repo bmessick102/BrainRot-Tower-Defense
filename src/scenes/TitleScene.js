@@ -341,7 +341,7 @@ export class TitleScene extends Phaser.Scene {
     this.windowOpen = true;
     confirmDialog(this, {
       title: 'Your Village',
-      lines: ['Bring your village into this account?', `This browser has a Village Hall ${v.save.townHallLevel} village saved from before.`, 'It becomes one of your villages (the original stays here too).'],
+      lines: ['Bring your village into this account?', `This browser has a Village Hall ${v.save.townHallLevel} village saved from before.`, 'It becomes one of your villages, and a copy stays here too.'],
       confirmLabel: 'Import',
       confirmColor: COLORS.buttonGood,
       cancelLabel: 'Start Fresh',

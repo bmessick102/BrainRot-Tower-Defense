@@ -61,7 +61,7 @@ export function statIconFor(label, type) {
 /** "Single target" / "Splash (1.5 tiles)" and "Ground & Air" for a defense. */
 export function defenseKind(type) {
   const cfg = typeConfig(type);
-  const damage = type === 'ra' ? 'Beam (heats up on one enemy)'
+  const damage = type === 'ra' ? 'Beam that heats up on one enemy'
     : type === 'flock' ? 'None (marks enemies)'
       : type === 'mousetrap' ? 'Snaps every enemy nearby'
           : cfg.volley ? `Volleys of ${cfg.volley.balls} single shots` // the MultiTurret (v0.16)
@@ -124,7 +124,7 @@ function upgradeContent(scene, b, level, nextLevel, preview) {
   }
   let facts;
   if (b.type === 'wall') {
-    facts = [{ label: 'Walls upgraded', value: `${preview.count} (every wall goes up together)` },
+    facts = [{ label: 'Walls upgraded', value: `${preview.count}, all together` },
       { label: 'Price per wall', value: `${formatGold(preview.each)} Bitcoin` }];
   } else if (isDefense(b.type)) facts = defenseFacts(start, next);
   else if (HERO_TYPES.includes(b.type)) facts = heroFacts(next);

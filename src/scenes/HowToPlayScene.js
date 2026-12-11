@@ -30,7 +30,8 @@ import { Button } from '../objects/Button.js';
 import { addLeagueRow } from '../objects/LeagueRow.js';
 import { LEAGUES } from '../logic/leagues.js';
 import { session } from '../net/account.js';
-import { buildingTextureKey, artTier } from '../objects/BuildingView.js';
+import { buildingTextureKey, artTier, showcaseFooting } from '../objects/BuildingView.js';
+import { standAltar } from '../objects/PurchasePreview.js';
 import { TEX, enemyKey, buildingLevelKey, statIconKey } from '../assetKeys.js';
 import { ASSETS_ADDED } from '../assetLoader.js';
 import { drawWindow, drawShowcaseCard, drawCardStrip, drawStatBar, drawTag, drawGlossy, fitWidth, fitIcon, addHeroBadge, heroKindOf, CAPACITY_COLORS } from '../objects/uiDraw.js';
@@ -202,8 +203,8 @@ function buildingStats(type) {
       out.push({ label: CAPACITY_NAMES[group] + (first > 1 ? ` (from VH${first})` : ''), value: `${lo} → ${hi}`, frac: lo / hi, growth: true, color: CAPACITY_COLORS[group] });
     }
   } else if (type === 'mine') {
-    out.push(grow(type, 'Bitcoin production (per second)', 'production', 0xffc93c));
-    out.push(grow(type, 'Bitcoin capacity (before collecting)', 'stockCap', 0x3cb8ff));
+    out.push(grow(type, 'Bitcoin per second', 'production', 0xffc93c));
+    out.push(grow(type, 'Bitcoin held before collecting', 'stockCap', 0x3cb8ff));
   } else if (type === 'storage') {
     out.push(grow(type, 'Bitcoin capacity', 'capacity', 0xffc93c));
   } else if (type === 'house') {
@@ -519,7 +520,7 @@ export class HowToPlayScene extends Phaser.Scene {
     this.bullets(LEFT + 22, by - 6, w - 44, [
       'Your league comes from the furthest wave you have survived on your account.',
       `Your badge shows on your Profile and on the Leaderboard, which ranks players by furthest wave. There are ${LEAGUES.length} leagues, from Bronze to WarLord.`,
-      player ? 'Your Profile (top left of the game) shows how close you are to the next league.' : 'Log in to see your own league and how far you are from the next one.'
+      player ? 'Your Profile at the top left shows how close you are to the next league.' : 'Log in to see your own league and how far you are from the next one.'
     ], 14);
   }
 
@@ -566,6 +567,13 @@ export class HowToPlayScene extends Phaser.Scene {
     let size = IS_TOUCH ? 16 : 15;
     while (size > 11 && measure(size) > room) size--;
     return size;
+  }
+
+  /** A hero's altar with its hero on it, fitted between `top` and `bottom` around cx, `w` wide, added to container `c`. */
+  altarInBox(c, type, level, cx, top, bottom, w) {
+    const h = bottom - top, below = h * 0.16;
+    return standAltar(this, { add: (o) => { c.add(o); return o; } }, { key: buildingTextureKey(this, type, level),
+      footing: showcaseFooting(type, level), cx, groundY: bottom - below, maxW: w, maxAbove: h - below, maxBelow: below });
   }
 
   /** A tip's icon: the first loaded picture in `keys`, else a colored badge with a letter. */
@@ -624,7 +632,7 @@ export class HowToPlayScene extends Phaser.Scene {
       ]],
       ['Bitcoin & Shakes', [
         { icon: { keys: [pic('mine')], color: 0xd9a21b, letter: '₿' }, title: 'Bitcoin',
-          text: 'Mines make it. Tap one to collect from all of them. Defeated enemies pay it too.' },
+          text: 'Mines make it. Click one to collect from all of them. Defeated enemies pay it too.' },
         { icon: { keys: [statIconKey('gold_capacity'), pic('storage')], color: 0xd9a21b, letter: '₿' }, title: 'Storage',
           text: 'Your Village Hall and Bitcoin Storages set how much you can hold. Enemies steal from Storages.' },
         { icon: { keys: [TEX.researchPoint], color: RP_COLOR, letter: 'S' }, title: 'Shakes',
@@ -782,14 +790,17 @@ export class HowToPlayScene extends Phaser.Scene {
     const g = this.add.graphics();
     drawShowcaseCard(g, -w / 2, top, w, h, { tileY: picBottom - 6 * u, tileW: Math.min(64 * u, w * 0.3) });
     drawCardStrip(g, -w / 2 + 6 * u, stripY, w - 12 * u, stripH);
-    const img = this.add.image(0, picBottom, building ? buildingTextureKey(this, kind, 1) : enemyKey(kind)).setOrigin(0.5, 1);
-    fitIcon(img, w - 24 * u, picBottom - (top + pad + 22 * u));
+    c.add(g);
+    // (a hero's altar with the hero standing on it, v0.18)
+    const footing = building ? showcaseFooting(kind, 1) : null;
+    if (footing) this.altarInBox(c, kind, 1, 0, top + pad + 22 * u, picBottom, w - 24 * u);
+    else c.add(fitIcon(this.add.image(0, picBottom, building ? buildingTextureKey(this, kind, 1) : enemyKey(kind)).setOrigin(0.5, 1), w - 24 * u, picBottom - (top + pad + 22 * u)));
     const name = this.add.text(0, nameTop + nameH / 2, building ? buildingName(kind) : CONFIG.enemies[kind].name,
       textStyle(nameSize, COLORS.text, { align: 'center', wordWrap: { width: w - 14 * u } })).setOrigin(0.5);
     name.setScale(Math.min(1, nameH / name.height, (w - 10 * u) / name.width));
     const line = this.add.text(0, stripY + stripH / 2 - 1, building ? buildingCardLine(kind) : enemyCardLine(kind), textStyle(lineSize)).setOrigin(0.5);
     fitWidth(line, w - 22 * u);
-    c.add([g, img, name, line]);
+    c.add([name, line]);
     if (!building) c.add(this.spaceBadge(w / 2 - 6 * u, top + 6 * u, enemySpace(kind), Math.max(11, Math.round(13 * u)), true));
     if (HERO_TYPES.includes(kind)) c.add(addHeroBadge(this, -w / 2 + 22 * u, top + 22 * u, 34 * u, heroKindOf(kind)));
     // The keyboard's focus: a gold frame a little outside the card.
@@ -913,14 +924,17 @@ export class HowToPlayScene extends Phaser.Scene {
   }
 
   /** Picture card: the picture on the spotlight tile, "n / total", and a strip at the bottom. */
-  pictureCard(g, key, index, total, strip, coinStrip, animate) {
+  pictureCard(g, key, index, total, strip, coinStrip, animate, altar = null) {
     const p = this.detail, CARD = this.lay.card;
     const tileY = CARD.y + CARD.h - 66;
     drawShowcaseCard(g, CARD.x, CARD.y, CARD.w, CARD.h, { tileY, tileW: 64 });
-    const pic = this.add.image(CARD.x + CARD.w / 2, tileY + 18, key).setOrigin(0.5, 1);
-    const fit = Math.min((CARD.w - 50) / pic.frame.width, 150 / pic.frame.height);
-    pic.setScale(fit);
-    p.add(pic);
+    // A hero's altar shows its hero standing on it (v0.18, Brady).
+    const pic = altar ? this.altarInBox(p, altar.type, altar.level, CARD.x + CARD.w / 2, tileY + 18 - 150, tileY + 18, CARD.w - 50)
+      : this.add.image(CARD.x + CARD.w / 2, tileY + 18, key).setOrigin(0.5, 1);
+    if (!altar) {
+      pic.setScale(Math.min((CARD.w - 50) / pic.frame.width, 150 / pic.frame.height));
+      p.add(pic);
+    }
     p.add(this.add.text(CARD.x + 12, CARD.y + 8, `${index + 1} / ${total}`, textStyle(15)));
     drawCardStrip(g, CARD.x + 6, CARD.y + CARD.h - 36, CARD.w - 12);
     const label = this.add.text(0, CARD.y + CARD.h - 22, strip, textStyle(17)).setOrigin(0.5);
@@ -934,8 +948,12 @@ export class HowToPlayScene extends Phaser.Scene {
       p.add(coin);
     } else label.setX(CARD.x + CARD.w / 2);
     if (animate) {
-      pic.setScale(fit * 0.8);
-      this.tweens.add({ targets: pic, scale: fit, duration: 220, ease: 'Back.easeOut' });
+      // Pop in: each picture (an altar and its hero too) grows from 80% of its size.
+      for (const o of [pic, pic.heroImage].filter(Boolean)) {
+        const fit = o.scaleX;
+        o.setScale(fit * 0.8);
+        this.tweens.add({ targets: o, scale: fit, duration: 220, ease: 'Back.easeOut' });
+      }
     }
     return pic;
   }
@@ -974,7 +992,8 @@ export class HowToPlayScene extends Phaser.Scene {
     const level = b.artMax ? top : 1;
     this.wantedArt = buildingLevelKey(type, artTier(level, type));
     const strip = type === 'townHall' ? 'Your base' : formatGold(buildCost(type));
-    this.pictureCard(g, buildingTextureKey(this, type, level), index, b.count, strip, type !== 'townHall', animate);
+    this.pictureCard(g, buildingTextureKey(this, type, level), index, b.count, strip, type !== 'townHall', animate,
+      showcaseFooting(type, level) ? { type, level } : null);
     if (HERO_TYPES.includes(type)) this.detail.add(addHeroBadge(this, CARD.x + CARD.w - 30, CARD.y + 32, 42, heroKindOf(type))); // the hero's portrait
     // Level 1 / Max level picture toggle under the card.
     const p = this.detail;
@@ -995,7 +1014,7 @@ export class HowToPlayScene extends Phaser.Scene {
 
     // Defenses: their two RV Lab ability paths.
     if (ABILITIES[type]) {
-      const label = this.add.text(detailX, y + 5, 'Ability paths (RV Lab)', bodyStyle(14, COLORS.inkDim, { fontStyle: 'bold' }));
+      const label = this.add.text(detailX, y + 5, 'RV Lab ability paths', bodyStyle(14, COLORS.inkDim, { fontStyle: 'bold' }));
       p.add(label);
       let tx = detailX + label.width + 10;
       for (const path of PATH_KEYS) {
@@ -1025,7 +1044,7 @@ export class HowToPlayScene extends Phaser.Scene {
       });
       y += 42;
     } else if (type === 'rvlab') {
-      p.add(this.add.text(detailX, y, `Researches the ability paths of all ${Object.keys(ABILITIES).length} buildings that have them (see the Upgrades tab).`, bodyStyle(14, COLORS.inkDim, { fontStyle: 'bold' })));
+      p.add(this.add.text(detailX, y, `Researches perks for all ${Object.keys(ABILITIES).length} buildings that have them. See the Upgrades tab.`, bodyStyle(14, COLORS.inkDim, { fontStyle: 'bold' })));
       y += 26;
     }
     p.add(this.add.text(detailX, y, `Stats · Level 1 → Level ${top}`, bodyStyle(14, COLORS.inkDim)));
@@ -1090,7 +1109,7 @@ export class HowToPlayScene extends Phaser.Scene {
     if (cfg.call) tags.push([`Silences F.L.O.C.K Towers (${cfg.call.seconds} s)`, 0xd0583c]);
     if (cfg.summon) tags.push([`Summons ${cfg.summon.count} Skeletons every ${cfg.summon.cooldown} s`, 0xb03a2e]);
     if (cfg.bounce) tags.push(['Ranged', 0x9b59d0], [`Boulders bounce ${cfg.bounce.count}x`, 0xc98a12]);
-    if (cfg.missileStrike) tags.push(['Missile strikes (one building)', 0xb03a2e]);
+    if (cfg.missileStrike) tags.push(['Missiles hit one building', 0xb03a2e]);
     if (cfg.quake) tags.push(['Earthquakes', 0x8f673d], [`${cfg.quake.wallMult}x quake damage to walls`, 0xc98a12]);
     // v0.7.
     if (cfg.spawn) tags.push([`Drops a ${CONFIG.enemies[cfg.spawn.kind].name} every ${cfg.spawn.every} s`, 0xd0583c]);

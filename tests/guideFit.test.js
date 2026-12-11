@@ -98,11 +98,11 @@ describe('every guide text fits its bubble', () => {
     for (const [label, text] of TIP_TEXTS) check(label, text, GUIDE_SIZES, false);
   });
 
-  it('the long ones grow the bubble instead of running into the buttons (tutorial step 9, the RV Lab "done" step)', () => {
+  it('the long ones grow the bubble instead of running into the buttons (tutorial step 9); the RV Lab "done" step fits', () => {
     const last = TUTORIAL[TUTORIAL.length - 1][1];
     expect(check('tutorial last', last, TUTORIAL_SIZES, false).bubbleH).toBeGreaterThan(B.minH);
     const done = GUIDES.filter(([l]) => l === 'lab done').map(([, t]) => t);
-    for (const t of done) expect(check('lab done', t, GUIDE_SIZES, false).bubbleH).toBeGreaterThan(B.minH);
+    for (const t of done) expect(check('lab done', t, GUIDE_SIZES, false).bubbleH).toBeGreaterThanOrEqual(B.minH); // (v0.18: shorter)
   });
 
   it('the in-window "Guide:" notes fit their three lines', () => {

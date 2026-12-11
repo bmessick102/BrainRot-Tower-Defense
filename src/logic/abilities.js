@@ -105,6 +105,23 @@ export function researchCost(tier) {
 }
 
 /**
+ * The RV Lab's own tree (v0.18, Brady): what its research does ({} with none). Read from the research itself, not the
+ * building, so a destroyed lab keeps its discounts.
+ */
+export function labFx(state) {
+  const picks = labPicks(state, 'rvlab');
+  return picks.length ? mergeFx(picks.map((p, i) => tierInfo('rvlab', p, i + 1).fx)) : EMPTY;
+}
+
+/** A share off a price (`pct` percent), rounded to a whole Shake or Bitcoin. */
+export const discounted = (amount, pct) => Math.round(amount * (1 - (pct || 0) / 100));
+
+/** A perk tier's price in Shakes after the RV Lab's Grant Money path. */
+export function perkPrice(state, tier) {
+  return discounted(researchCost(tier), labFx(state).researchDiscountPct);
+}
+
+/**
  * Give every building with ability paths its type's RV Lab picks (b.picks; its level plays no part). Health
  * tiers keep the same share of health. Returns the ids of the buildings whose tiers changed.
  */
@@ -222,7 +239,7 @@ export function checkResearch(state, type, path, tier = nextResearchTier(state, 
     const took = labPicks(state, type)[tier - 1];
     return { ok: false, reason: took === path ? 'Already researched' : `Took Path ${took.toUpperCase()}`, cost: null, tier };
   }
-  const cost = isResearchFree(state) ? 0 : researchCost(tier);
+  const cost = isResearchFree(state) ? 0 : perkPrice(state, tier);
   if (tier > count + 1) return { ok: false, reason: `Research tier ${count + 1} first`, cost, tier };
   const locked = lockedPath(state, type);
   if (locked && locked !== path) return { ok: false, reason: `Locked to Path ${locked.toUpperCase()}`, cost, tier };

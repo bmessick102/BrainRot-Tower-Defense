@@ -8,7 +8,8 @@ import { Modal } from './Modal.js';
 import { Button } from './Button.js';
 import { drawShowcaseCard, drawGlossy, drawStatBar, fitIcon } from './uiDraw.js';
 import { currencyCost } from './CurrencyCost.js';
-import { buildingTextureKey } from './BuildingView.js';
+import { buildingTextureKey, showcaseFooting } from './BuildingView.js';
+import { standAltar } from './PurchasePreview.js';
 import { ensureEncoreTextures, ENCORE_COLOR } from './EncoreIcon.js';
 import { ensureAegisTexture, AEGIS_COLOR } from './AegisIcon.js';
 import { TEX } from '../assetKeys.js';
@@ -47,8 +48,10 @@ export function openHeroWindow(scene, gs, type) {
     // Picture card on the left.
     const px = md.x + 28, py = md.y + 76;
     drawShowcaseCard(g, px, py, PIC.w, PIC.h, { tileY: py + PIC.h - 40, tileW: 120 });
-    const key = HERO_INFO[type].pic(scene, level);
-    if (scene.textures.exists(key)) md.add(fitIcon(scene.add.image(px + PIC.w / 2, py + PIC.h - 26, key).setOrigin(0.5, 1), PIC.w - 30, PIC.h - 40));
+    // The hero's altar at this level with the hero standing on it (v0.18, Brady; the Locklair Mage's statue is both).
+    const top0 = py + 14, bottom0 = py + PIC.h - 26, below = (bottom0 - top0) * 0.16;
+    standAltar(scene, md, { key: buildingTextureKey(scene, type, level), footing: showcaseFooting(type, level),
+      cx: px + PIC.w / 2, groundY: bottom0 - below, maxW: PIC.w - 30, maxAbove: bottom0 - below - top0, maxBelow: below });
     // Level picker under it.
     const ly = py + PIC.h + 30;
     md.add(scene.add.text(px + PIC.w / 2, ly, `Level ${level} / ${top}`, textStyle(20)).setOrigin(0.5));
@@ -139,14 +142,14 @@ function abilityOf(scene, type, st) {
   }
   if (type === 'mageAltar') {
     return { name: 'Arcane Aegis', icon: ensureAegisTexture(scene), color: AEGIS_COLOR, charges: st.aegisCharges,
-      text: `Every building inside his aura (${st.auraRadius} tiles), his own too, can't be damaged for ${st.aegisSeconds} s.` };
+      text: `Every building within ${st.auraRadius} tiles of him, his own too, can't be damaged for ${st.aegisSeconds} s.` };
   }
   if (type === 'caseoAltar') {
     const Z = CONFIG.caseoAltar.hero.zeroG;
     return { name: 'Zero-G', icon: TEX.zeroGReady, color: EFFECT_COLORS.zeroG, charges: st.zeroGCharges,
-      text: `Enemies within ${st.zeroGRadius} tiles float for ${Math.round(st.zeroGSeconds * 100) / 100} s, held and taking +${Z.vulnPct}% damage (bosses are slowed ${Z.bossSlowPct}%). It cools his minigun.` };
+      text: `Enemies within ${st.zeroGRadius} tiles float for ${Math.round(st.zeroGSeconds * 100) / 100} s, held and taking +${Z.vulnPct}% damage. Bosses are slowed ${Z.bossSlowPct}% instead.` };
   }
   const F = CONFIG.altar.hero.feast;
   return { name: 'Brisket Feast', icon: TEX.feastReady, color: COLORS.button, charges: st.feastCharges,
-    text: `Heals him ${st.feastHealPct}%, then he rages for ${F.boostSeconds} s (+${F.damagePct}% damage, +${F.speedPct}% speed) and slams and stuns enemies around him.` };
+    text: `Heals him ${st.feastHealPct}%, then he rages for ${F.boostSeconds} s with +${F.damagePct}% damage and +${F.speedPct}% speed, and stuns enemies around him.` };
 }

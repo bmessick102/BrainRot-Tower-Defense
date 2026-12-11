@@ -27,7 +27,7 @@ function memoryStorage() {
 describe('ability trees', () => {
   it('every defense and economy building has three paths (A, B, C) of five tiers, each with a name, text and effects', () => {
     expect([...DEFENSE_ABILITY_TYPES].sort()).toEqual([...DEFENSE_TYPES, 'altar', 'queenAltar', 'mageAltar', 'caseoAltar'].sort()); // (+ the heroes' altars)
-    expect([...ECONOMY_ABILITY_TYPES].sort()).toEqual(['bell', 'dj', 'fuelStation', 'house', 'mine', 'shakeCollector', 'shakeStorage', 'storage', 'townHall']);
+    expect([...ECONOMY_ABILITY_TYPES].sort()).toEqual(['bell', 'dj', 'fuelStation', 'house', 'mine', 'rvlab', 'shakeCollector', 'shakeStorage', 'storage', 'townHall']); // (v0.18: the RV Lab's own tree)
     expect([...ABILITY_TYPES].sort()).toEqual([...DEFENSE_ABILITY_TYPES, ...ECONOMY_ABILITY_TYPES].sort());
     // Every tier name is unique across the whole game (no repeats).
     const names = ABILITY_TYPES.flatMap((t) => ['a', 'b', 'c'].flatMap((p) => ABILITIES[t][p].tiers.map((x) => x.name)));
@@ -299,7 +299,7 @@ describe('RV Lab', () => {
     gs2.loadFromSave(parsed.data);
     expect(gs2.research).toEqual({ cannon: ['c', 'c', 'c'] });
     expect(gs2.getBuilding(c.id).picks).toEqual(['c', 'c', 'c']);
-    for (const bad of [{ cannon: 'abd' }, { cannon: 'aaaaaa' }, { cannon: '' }, { rvlab: 'a' }, { cannon: ['a'] }]) {
+    for (const bad of [{ cannon: 'abd' }, { cannon: 'aaaaaa' }, { cannon: '' }, { wall: 'a' }, { cannon: ['a'] }]) {
       expect(validateSave({ ...saved, research: bad })).toBe(false);
     }
   });

@@ -16,7 +16,7 @@ export function lockMessage(lock) {
   }
   if (lock && lock.reason === 'device') {
     return { title: 'Your village was opened on another device', button: 'Reload',
-      text: 'Your account was just opened on another device, so this one has stopped saving. Only one device can play an account at a time. Reload to play here again (the other device then stops).' };
+      text: 'Your account was just opened on another device, so this one has stopped saving. Only one device can play an account at a time. Reload to play here instead.' };
   }
   return { title: 'This village was saved somewhere else', button: 'Reload',
     text: `${name} was saved from another tab or device after this tab loaded it. To keep that newer progress, this tab has stopped saving it. What you played here since then is kept on this device as a backup: Villages → Import from this device.` };

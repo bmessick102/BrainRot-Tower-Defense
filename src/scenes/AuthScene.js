@@ -308,7 +308,7 @@ export class AuthScene extends Phaser.Scene {
     try {
       await session.backend.resendConfirmation(email, this.captchaToken);
       guard.resent();
-      this.showMessage(`Sent! Check ${email} for the link (and your spam folder).`, true);
+      this.showMessage(`Sent! Check ${email} for the link, and your spam folder.`, true);
     } catch (e) {
       this.showMessage(e.message || String(e));
     } finally {
@@ -326,7 +326,7 @@ export class AuthScene extends Phaser.Scene {
     const password = f.password.value;
     if (this.tab === 'signup') {
       const username = f.username.value.trim();
-      if (!USERNAME_RE.test(username)) return this.showMessage('Username: 3-16 letters, numbers or _ (no spaces).');
+      if (!USERNAME_RE.test(username)) return this.showMessage('Username: 3-16 letters, numbers or _, no spaces.');
       if (!EMAIL_RE.test(email)) return this.showMessage('That email address doesn’t look right.');
       const weak = passwordProblem(password);
       if (weak) return this.showMessage(weak);
@@ -341,7 +341,7 @@ export class AuthScene extends Phaser.Scene {
         if (r.needsConfirm) {
           this.setBusy(false);
           this.tab = 'login';
-          this.message = `Almost done! Open the link we sent to ${email} to finish signing up (check spam too).`;
+          this.message = `Almost done! Open the link we sent to ${email} to finish signing up. Check spam too.`;
           this.showForm();
           return;
         }

@@ -159,8 +159,8 @@ export function spellSummary(state, kind) {
   switch (kind) {
     case 'rage': return `Defenses in a ${r} fire ${s.fireRatePct}% faster and deal ${s.damagePct}% more damage for ${s.duration} s.`;
     case 'heal': return `Buildings in a ${r} heal ${s.healPctPerSec}% of their health every second for ${s.duration} s.`;
-    case 'freeze': return `Enemies in a ${r} are frozen in place for ${s.duration} s${s.vuln ? ` and take ${Math.round(s.vuln * 100)}% more damage` : ''} (bosses are slowed instead).`;
-    case 'invisibility': return `Buildings in a ${r} (not walls) can't be targeted or hurt by enemies for ${s.duration} s.`;
+    case 'freeze': return `Enemies in a ${r} are frozen in place for ${s.duration} s${s.vuln ? ` and take ${Math.round(s.vuln * 100)}% more damage` : ''}. Bosses are slowed instead.`;
+    case 'invisibility': return `Buildings in a ${r} can't be targeted or hurt by enemies for ${s.duration} s. Walls aren't hidden.`;
     case 'heat': return `Enemies in a ${r} take ${s.dps} damage per second for ${s.duration} s${s.slow ? ` and are slowed ${Math.round(s.slow * 100)}%` : ''}. Hits harder in tougher waves.`;
     case 'lightning': return `Strikes the ${s.targets} enemies with the most health in a ${r} for ${s.damage} damage each. Hits harder in tougher waves.`;
     default: return '';

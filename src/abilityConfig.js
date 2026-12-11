@@ -77,9 +77,9 @@ export const ABILITIES = {
       t('Wrecking Ball', 'Smashes through every enemy in a 5-tile line, knocking each back and stunning it for 0.5 s.', { pierce: 99, pierceLength: 5, knockback: 1, stun: 0.5 })
     ] },
     b: { name: 'Rapid Fire', tiers: [
-      t('Hot Barrel', 'Each shot in a row at the same enemy fires 10% faster (up to 50%); a new target cools it down.', { rampPct: 10, rampMax: 50 }),
+      t('Hot Barrel', 'Each shot in a row at the same enemy fires 10% faster, up to 50%. A new target cools it down.', { rampPct: 10, rampMax: 50 }),
       t('Flak Burst', 'Every 2 s, bursts a flyer within 2.5 tiles for full damage, though cannons can\'t normally hit flyers.', { flakRange: 2.5, flakEvery: 2 }),
-      t('Grapeshot', 'Every 3rd shot also sprays 2 pellets at other enemies in range (50% damage).', { grapeEvery: 3, grapePellets: 2, grapeDamage: 0.5 }),
+      t('Grapeshot', 'Every 3rd shot also sprays 2 pellets at other enemies in range for 50% damage.', { grapeEvery: 3, grapePellets: 2, grapeDamage: 0.5 }),
       t('Autoloader', 'After a kill, the next cannonball fires instantly.', { autoload: 1 }),
       t('Broadside', 'Every 8 s, fires a fan of 5 cannonballs toward its target; each one punches through 2 enemies.', { broadsideEvery: 8, broadsideCount: 5 })
     ] }
@@ -88,13 +88,13 @@ export const ABILITIES = {
     a: { name: 'Volley', tiers: [
       t('Ricochet', 'An arrow that kills its target bounces to the nearest enemy within 3 tiles for full damage.', { ricochet: 3 }),
       t('Double Arrow', 'Shoots 2 arrows at once, at 2 different enemies when it can.', { multiShot: 2 }),
-      t('Tank Buster', 'Arrows also deal 4% of the target\'s current health (up to 60 extra), so even Tanks wear down.', { hpShred: 0.04, hpShredCap: 60 }),
+      t('Tank Buster', 'Arrows also deal 4% of the target\'s current health, up to 60 extra, so even Tanks wear down.', { hpShred: 0.04, hpShredCap: 60 }),
       t('Triple Arrow', 'Shoots 3 arrows at once.', { multiShot: 3 }),
       t('Volley Lock', 'Every 8 s, fires an arrow at every enemy in range at once.', { volleyEvery: 8 })
     ] },
     b: { name: 'Sharpshooter', tiers: [
       t('Bullseye', '+40% damage to enemies in the outer third of its range.', { farPct: 40 }),
-      t('Keen Sight', 'Can see and shoot invisible enemies (Mr. Least).', { seeInvisible: 1 }),
+      t('Keen Sight', 'Can see and shoot invisible enemies like Mr. Least.', { seeInvisible: 1 }),
       t('Critical Hits', '20% of arrows deal 3x damage.', { critChance: 0.2, critMult: 3 }),
       t('Ambush', '+1.5 tile range, and the first arrow at each new target deals double.', { rangeAdd: 1.5, firstShotMult: 2 }),
       t('Headshot', 'Every 5th arrow goes to the toughest enemy in range for 8x damage.', { headshotEvery: 5, headshotMult: 8 })
@@ -103,14 +103,14 @@ export const ABILITIES = {
   mortar: {
     a: { name: 'Big Bertha', tiers: [
       t('Ranging Shot', 'Shells aim where the target is heading, so they land on moving enemies.', { leadShot: 1 }),
-      t('Dead Center', 'Enemies at the center of the blast (within half a tile) take 60% more damage.', { centerPct: 60 }),
+      t('Dead Center', 'Enemies within half a tile of the blast\'s center take 60% more damage.', { centerPct: 60 }),
       t('Heavy Ordnance', '+75% damage to Tanks and Wall Breakers.', { bigBonus: 0.75 }),
       t('Close Support', 'The blind spot shrinks from 3 tiles to 1.5.', { minRangeAdd: -1.5 }),
-      t('Cluster Shell', 'Each shell scatters 4 bomblets around the blast (40% damage each).', { cluster: 4, clusterDamage: 0.4 })
+      t('Cluster Shell', 'Each shell scatters 4 bomblets around the blast for 40% damage each.', { cluster: 4, clusterDamage: 0.4 })
     ] },
     b: { name: 'Shell Shock', tiers: [
       t('Ready Rack', 'While nothing is in range it loads up to 2 extra shells, then fires them back to back when an enemy arrives.', { rackMax: 2 }),
-      t('Spillover', 'Every enemy that dies in a pool makes that pool 0.25 tile bigger (up to +1).', { poolGrow: 0.25 }),
+      t('Spillover', 'Every enemy that dies in a pool makes that pool 0.25 tile bigger, up to +1.', { poolGrow: 0.25 }),
       t('Shell Shock', 'Enemies hit are stunned for 0.5 s.', { stunOnHit: 0.5 }),
       t('Spotter Link', 'Can shell enemies up to 4 tiles beyond its range if a F.L.O.C.K Tower has marked them.', { markRangeAdd: 4 }),
       t('Barrage', 'Fires 2 shells in quick succession.', { burst: 2 }) // v0.5: was 3 (with Path C, the strongest tier-5 path in the balance runs)
@@ -121,31 +121,31 @@ export const ABILITIES = {
       t('Kindling', 'Fireballs deal 50% more damage to burning enemies.', { burningBonus: 0.5 }),
       t('Scorched Earth', 'Fireballs leave burning ground for 3 s that burns ground enemies for 30% of the damage every second.', { burnRadius: 0.8, burnDuration: 3, burnDps: 0.3 }),
       t('Wildfire', 'The burning ground is bigger, lasts 5 s and burns for 40% every second.', { burnRadius: 1.2, burnDuration: 5, burnDps: 0.4 }),
-      t('Phoenix Ash', 'Leaves burning ground (30%/s, 3 s), and an enemy that dies in burning ground leaves a new patch where it fell.', { burnRadius: 0.8, burnDuration: 3, burnDps: 0.3, ashPatch: 1 }),
+      t('Phoenix Ash', 'Leaves burning ground for 3 s at 30% damage a second, and an enemy that dies in burning ground leaves a new patch where it fell.', { burnRadius: 0.8, burnDuration: 3, burnDps: 0.3, ashPatch: 1 }),
       t('Meteor', 'Every 10 s, calls a meteor on the biggest crowd in range: 5x damage within 2 tiles, and a big fire field.', { meteorEvery: 10, meteorMult: 5, meteorRadius: 2 })
     ] },
     b: { name: 'Stormcaller', tiers: [
       t('Storm Front', '+1.5 tile range while 4 or more enemies are within its normal range.', { crowdRangeAdd: 1.5, crowdCount: 4 }),
-      t('Chain Lightning', 'Each hit arcs to 2 more enemies within 2 tiles (60% damage).', { chainCount: 2, chainRange: 2, chainDamage: 0.6 }),
-      t('Forked Lightning', 'Each hit arcs to 4 more enemies within 2 tiles (60% damage).', { chainCount: 4, chainRange: 2, chainDamage: 0.6 }),
+      t('Chain Lightning', 'Each hit arcs to 2 more enemies within 2 tiles for 60% damage.', { chainCount: 2, chainRange: 2, chainDamage: 0.6 }),
+      t('Forked Lightning', 'Each hit arcs to 4 more enemies within 2 tiles for 60% damage.', { chainCount: 4, chainRange: 2, chainDamage: 0.6 }),
       t('Overcharge', 'Hits arc to 2 more enemies, and each jump hits 25% harder than the one before.', { chainCount: 2, chainRange: 2, chainDamage: 0.6, chainGrow: 0.25 }),
-      t('Storm', 'Each hit arcs to 8 more enemies (60% damage), and every enemy an arc kills sends out a new arc.', { chainCount: 8, chainRange: 2, chainDamage: 0.6, chainOnKill: 1 })
+      t('Storm', 'Each hit arcs to 8 more enemies for 60% damage, and every enemy an arc kills sends out a new arc.', { chainCount: 8, chainRange: 2, chainDamage: 0.6, chainOnKill: 1 })
     ] }
   },
   firework: {
     a: { name: 'Grand Finale', tiers: [
       t('Peony', 'Bursts are 0.5 tile bigger, and another 0.5 tile bigger when 3 or more flyers are bunched up.', { splashAdd: 0.5, crowdSplash: 0.5 }),
       t('Skyrocket', 'Rockets fly twice as fast and hit 20% harder.', { projSpeedPct: 100, damagePct: 20 }),
-      t('Sparklers', 'Each burst throws 3 sparklers that burst again nearby (35% damage).', { sparklers: 3, sparklerDamage: 0.35 }),
+      t('Sparklers', 'Each burst throws 3 sparklers that burst again nearby for 35% damage.', { sparklers: 3, sparklerDamage: 0.35 }),
       t('Grounding Burst', 'Flyers hit crash to the ground for 1.5 s: stunned, and in reach of ground-only defenses.', { groundFlyers: 1.5 }),
       t('Finale', 'Every 12 s, launches a salvo of 6 rockets.', { salvoEvery: 12, salvoCount: 6 })
     ] },
     b: { name: 'Ground Show', tiers: [
       t('Ground Show', 'Can hit ground enemies too, for 50% damage.', { groundDamage: 0.5 }),
-      t('Fountain', 'Hits ground enemies (50%), and rockets that hit one spray sparks 1 tile past it (40% damage).', { groundDamage: 0.5, fountain: 0.4 }),
+      t('Fountain', 'Hits ground enemies for 50% damage, and rockets that hit one spray sparks 1 tile past it for 40%.', { groundDamage: 0.5, fountain: 0.4 }),
       t('Rapid Display', 'Fires 50% faster while there are no flyers in range.', { groundFireRatePct: 50 }),
       t('Full Show', 'Full damage to ground enemies.', { groundDamage: 1 }),
-      t('Showstopper', 'Enemies hit are too dazzled to attack for 2 s (they keep walking).', { disarm: 2 })
+      t('Showstopper', 'Enemies hit are too dazzled to attack for 2 s, though they keep walking.', { disarm: 2 })
     ] }
   },
   mousetrap: {
@@ -159,7 +159,7 @@ export const ABILITIES = {
     b: { name: 'Sticky Trap', tiers: [
       t('Glue Pot', 'Leaves a glue patch that slows ground enemies 40% for 4 s.', { glueSlow: 0.4, glueDuration: 4 }),
       t('Gum Up', 'Wall Breakers caught in it are defused: they fall apart without exploding.', { defuse: 1 }),
-      t('Super Glue', 'Snapping leaves a big glue patch (+0.5 tile) that slows 40% for 7 s.', { glueSlow: 0.4, glueRadiusAdd: 0.5, glueDuration: 7 }),
+      t('Super Glue', 'Snapping leaves a glue patch 0.5 tile bigger that slows 40% for 7 s.', { glueSlow: 0.4, glueRadiusAdd: 0.5, glueDuration: 7 }),
       t('Fly Paper', 'Snapping leaves glue that slows 55%, and Neegies that land in it are stuck for 2 s.', { glueSlow: 0.55, glueDuration: 4, glueStick: 2 }),
       t('Cheese Bait', 'Pulls ground enemies within 3 tiles onto the trap before it snaps.', { lureRadius: 3 })
     ] }
@@ -176,7 +176,7 @@ export const ABILITIES = {
       t('Drill Sergeant', 'Defenses in range fire 10% faster.', { auraFireRatePct: 10 }),
       t('Overwatch', 'Defenses in range can see and shoot invisible enemies.', { auraSeeInvisible: 1 }),
       t('Spotter', 'Defenses in range get +1 tile range.', { auraRangeAdd: 1 }),
-      t('Double Time', 'Defenses in range fire 20% faster (10% more).', { auraFireRatePct: 10 }),
+      t('Double Time', 'Defenses in range fire 20% faster, 10% more than before.', { auraFireRatePct: 10 }),
       t('Rally', 'Defenses in range deal 25% more damage.', { auraDamagePct: 25 })
     ] }
   },
@@ -192,8 +192,8 @@ export const ABILITIES = {
       t('Splash Zone', 'Impacts deal double damage to enemies already standing in a pool.', { poolBonus: 1 }),
       t('Oil Moat', 'A lasting oil slick 2.5 tiles around the catapult slows ground enemies 40%, covering its blind spot.', { moatRadius: 2.5, moatSlow: 0.4 }),
       t('Big Jug', 'Every 3rd shot is a big jug: 2x impact damage and a pool twice as wide.', { jugEvery: 3, jugMult: 2 }),
-      t('Pressure Cap', 'Impacts suck ground enemies within 2 tiles 1 tile toward the splash (into the pool).', { pull: 1, pullRadius: 2 }),
-      t('Boulder', 'Every 4th shot is a boulder that rolls through every ground enemy in its path (3x damage, knockback).', { boulderEvery: 4, boulderMult: 3 })
+      t('Pressure Cap', 'Impacts suck ground enemies within 2 tiles 1 tile toward the splash, into the pool.', { pull: 1, pullRadius: 2 }),
+      t('Boulder', 'Every 4th shot is a boulder that rolls through every ground enemy in its path for 3x damage and knocks them back.', { boulderEvery: 4, boulderMult: 3 })
     ] }
   },
   ra: {
@@ -201,15 +201,15 @@ export const ABILITIES = {
       t('Quick Heat', 'The beam heats up 25% faster.', { heatPct: 25 }),
       t('Fire Ring', 'A 2-tile ring of fire around the tower burns every enemy inside for 50% of beam damage per second.', { ringRadius: 2, ringDps: 0.5 }),
       t('Inferno Ring', 'The ring grows to 3 tiles and burns for 80%.', { ringRadius: 3, ringDps: 0.8 }),
-      t('Ring of Fire', 'A Fire Ring (2 tiles, if it has none yet) that burns 10% hotter for every second an enemy stays in it (up to x3).', { ringRadius: 2, ringDps: 0.5, ringRamp: 0.1, ringRampMax: 3 }),
-      t('Solar Flare', 'Every 6 s, its Fire Ring (2 tiles if it has none yet) flares for 6x beam damage to all inside.', { ringRadius: 2, ringDps: 0.5, flareEvery: 6, flareMult: 6 })
+      t('Ring of Fire', 'A 2-tile Fire Ring that burns 10% hotter for every second an enemy stays in it, up to x3.', { ringRadius: 2, ringDps: 0.5, ringRamp: 0.1, ringRampMax: 3 }),
+      t('Solar Flare', 'Every 6 s, its Fire Ring flares for 6x beam damage to all inside.', { ringRadius: 2, ringDps: 0.5, flareEvery: 6, flareMult: 6 })
     ] },
     b: { name: 'Prism', tiers: [
       t('Heat Memory', 'Switching to a new target within 1 s keeps the heat the beam had.', { heatCarry: 1 }),
       // (chainPct ends in Pct, so it adds up over the path's tiers: 0.4 + 0.1 = 50%. It used to add up to 130%.)
       t('Split Beam', 'The beam chains to 1 more enemy nearby for 40% damage.', { chains: 1, chainPct: 0.4 }),
       t('Refraction', 'Chains to 2 more enemies, for 50% damage.', { chains: 2, chainPct: 0.1 }),
-      t('Spreading Heat', 'The beam chains to 1 more enemy (3 in all), and chained enemies take its heat bonus (x3, x8).', { chains: 3, chainHeat: 1 }),
+      t('Spreading Heat', 'The beam chains to 1 more enemy, 3 in all, and chained enemies take its heat bonus.', { chains: 3, chainHeat: 1 }),
       t('Prism', '3 separate beams, each locked onto its own enemy and heating up on its own.', { beams: 3 })
     ] }
   }
@@ -223,41 +223,41 @@ const PATH_C = {
     t('Armor Plating', 'Takes 20% less damage.', { armor: 0.2 }),
     t('Spiked Plating', 'Melee attackers take 50% of each hit they deal back.', { thorns: 0.5 }),
     t('Self-Repair', 'Heals 2% of its health every second during attacks.', { regen: 0.02 }),
-    t('Last Stand', 'Below 30% health it fires twice as fast and can\'t fall for 5 s (once per night).', { lastStand: 1 })
+    t('Last Stand', 'Below 30% health it fires twice as fast and can\'t fall for 5 s, once per night.', { lastStand: 1 })
   ] },
   archer: { name: 'Venom', tiers: [
     t('Poison Tips', 'Arrows poison: 20% of the damage every second for 3 s.', { poisonDps: 0.2, poisonSeconds: 3 }),
     t('Lingering Venom', 'Poison deals 30% every second and lasts 5 s.', { poisonDps: 0.3, poisonSeconds: 5 }),
-    t('Festering', 'Arrows poison (20%/s, 3 s), and the poison burns 25% hotter for every second it lasts.', { poisonDps: 0.2, poisonSeconds: 3, poisonRamp: 0.25 }),
-    t('Spreading Plague', 'Arrows poison (20%/s, 3 s); a poisoned enemy that dies poisons enemies within 1.5 tiles.', { poisonDps: 0.2, poisonSeconds: 3, poisonSpread: 1.5 }),
-    t('Toxic Cloud', 'Every 10 s, poisons every enemy in range (20% of the damage every second for 3 s).', { cloudEvery: 10, poisonDps: 0.2, poisonSeconds: 3 })
+    t('Festering', 'Arrows poison for 20% damage a second over 3 s, and the poison burns 25% hotter for every second it lasts.', { poisonDps: 0.2, poisonSeconds: 3, poisonRamp: 0.25 }),
+    t('Spreading Plague', 'Arrows poison for 20% damage a second over 3 s. A poisoned enemy that dies poisons enemies within 1.5 tiles.', { poisonDps: 0.2, poisonSeconds: 3, poisonSpread: 1.5 }),
+    t('Toxic Cloud', 'Every 10 s, poisons every enemy in range for 20% damage a second over 3 s.', { cloudEvery: 10, poisonDps: 0.2, poisonSeconds: 3 })
   ] },
   mortar: { name: 'Earthshaker', tiers: [
-    t('Seismic Charge', 'Shells bounce once: a second blast lands 2 tiles further on (50% damage).', { bounce: 0.5, bounceDist: 2 }),
+    t('Seismic Charge', 'Shells bounce once: a second blast lands 2 tiles further on for 50% damage.', { bounce: 0.5, bounceDist: 2 }),
     t('Fault Line', 'Blasts crack the ground back toward the mortar: enemies on the crack take 20% of the damage per second for 4 s.', { crack: 0.2, crackSeconds: 4 }),
-    t('Aftershock', 'A second blast hits the same spot 0.5 s later (40% damage).', { aftershock: 0.4 }),
+    t('Aftershock', 'A second blast hits the same spot 0.5 s later for 40% damage.', { aftershock: 0.4 }),
     t('Ground Zero', 'Enemies killed by a blast burst too, hitting everything within 1 tile for 30% of the damage.', { deathBurst: 0.3 }),
     t('Earthquake', 'Every 20 s, stuns every ground enemy in range for 1.5 s and hits it for 1.5x damage.', { quakeEvery: 20, quakeStun: 1.5, quakeMult: 1.5 }) // v0.5: was every 15 s, 2x
   ] },
   wizard: { name: 'Arcane', tiers: [
     t('Mana Surge', 'After 4 s without casting, the next fireball deals 3x damage.', { surgeIdle: 4, surgeMult: 3 }),
-    t('Blink', 'Enemies that reach the tower are teleported 3 tiles back the way they came (once each).', { blinkRange: 1, blinkDist: 3 }),
+    t('Blink', 'Enemies that reach the tower are teleported 3 tiles back the way they came, once each.', { blinkRange: 1, blinkDist: 3 }),
     t('Mana Bomb', 'A fireball that hits 3 or more enemies lets it cast again at once.', { multiHitReset: 3 }),
-    t('Spellsteal', 'Each kill gives +5% damage for the rest of the night (up to +50%).', { stealPct: 5, stealMax: 50 }),
+    t('Spellsteal', 'Each kill gives +5% damage for the rest of the night, up to +50%.', { stealPct: 5, stealMax: 50 }),
     t('Time Warp', 'Every 12 s, slows every enemy in range 50% for 3 s.', { warpEvery: 12, warpSlow: 0.5, warpSeconds: 3 })
   ] },
   firework: { name: 'Signal Flares', tiers: [
     t('Decoy Flare', 'Every 10 s, launches a decoy: flyers in range chase it for 3 s instead of attacking.', { decoyEvery: 10, decoySeconds: 3 }),
-    t('Counter-Flare', 'When it\'s hit, it fires a free rocket back at the attacker (at most every 2 s).', { counterFire: 2 }),
-    t('Star Shells', 'Every 5th rocket leaves a star hanging in the sky for 3 s that burns flyers passing through it (50%/s).', { starEvery: 5, starDps: 0.5, starSeconds: 3 }),
+    t('Counter-Flare', 'When it\'s hit, it fires a free rocket back at the attacker, at most every 2 s.', { counterFire: 2 }),
+    t('Star Shells', 'Every 5th rocket leaves a star hanging in the sky for 3 s that burns flyers passing through it for 50% damage a second.', { starEvery: 5, starDps: 0.5, starSeconds: 3 }),
     t('Celebration', 'Each flyer it destroys makes defenses within 3 tiles fire 25% faster for 4 s.', { celebrateRange: 3, celebratePct: 25, celebrateSeconds: 4 }),
     t('Grand Display', 'Every 15 s, a show lights up the whole sky: every flyer on the map takes 1x damage.', { showEvery: 15, showMult: 1 })
   ] },
   mousetrap: { name: 'Spike Trap', tiers: [
-    t('Spikes', 'Snapping leaves spikes that hurt ground enemies (50% of the damage every second) for 3 s.', { spikeDps: 0.5, spikeSeconds: 3 }),
+    t('Spikes', 'Snapping leaves spikes that hurt ground enemies for 50% damage a second over 3 s.', { spikeDps: 0.5, spikeSeconds: 3 }),
     t('Snare', 'The enemy that sets it off is held 3 s longer than the rest.', { triggerHoldAdd: 3 }),
-    t('Shrapnel Spring', 'Snapping fires 6 spikes outward; each hits the first enemy in its way (60% damage, 4 tiles).', { spikeShots: 6, spikeShotDamage: 0.6, spikeShotRange: 4 }),
-    t('Bed of Nails', 'Snapping leaves spikes (50%/s) that last 6 s and spread 0.5 tile wider.', { spikeDps: 0.5, spikeSeconds: 6, spikeRadiusAdd: 0.5 }),
+    t('Shrapnel Spring', 'Snapping fires 6 spikes outward; each hits the first enemy within 4 tiles for 60% damage.', { spikeShots: 6, spikeShotDamage: 0.6, spikeShotRange: 4 }),
+    t('Bed of Nails', 'Snapping leaves spikes that last 6 s and spread 0.5 tile wider.', { spikeDps: 0.5, spikeSeconds: 6, spikeRadiusAdd: 0.5 }),
     t('Booby Trap', 'Snapping also explodes for 2x damage on every enemy within 2.5 tiles, flyers too.', { boobyMult: 2, boobyRadius: 2.5 })
   ] },
   flock: { name: 'Hacker', tiers: [
@@ -298,7 +298,7 @@ ABILITIES.altar = {
     t('Lifesteal Platter', 'He heals 15% of the damage he deals.', { heroLifesteal: 0.15 }),
     t('Royal Taunt', 'Ground enemies within 2 tiles stop to fight him instead.', { heroTaunt: 2 }),
     t('Iron Stomach', 'He takes 25% less damage.', { heroArmor: 0.25 }),
-    t('Second Wind', "When he's knocked out in a raid, he gets back up after 20 s with 40% health (instead of staying down until the raid ends).", { heroReviveSeconds: 20, heroReviveHpPct: 0.4 })
+    t('Second Wind', "When he's knocked out in a raid, he gets back up after 20 s with 40% health.", { heroReviveSeconds: 20, heroReviveHpPct: 0.4 })
   ] },
   c: { name: 'Kingdom', tiers: [
     t('Long Reach', 'He guards 2 tiles farther from his altar.', { guardRangeAdd: 2 }),
@@ -325,10 +325,10 @@ export const ECONOMY_ABILITIES = {
     ] },
     b: { name: 'Automation', tiers: [
       t('Gnome Rail', 'Gnomes carry its Bitcoin to storage 40% faster.', { tripFasterPct: 40 }),
-      t('Auto-Collect', 'Sends its Bitcoin to storage by itself every 40 s (between waves).', { autoCollectPerMin: 1.5 }),
-      t('Tip Jar', 'Collecting it (by hand or automatically) pays 15% extra.', { collectBonusPct: 15 }),
+      t('Auto-Collect', 'Sends its Bitcoin to storage by itself every 40 s between waves.', { autoCollectPerMin: 1.5 }),
+      t('Tip Jar', 'Every collection pays 15% extra.', { collectBonusPct: 15 }),
       t('Smart Contract', 'Sends its Bitcoin to storage by itself every 20 s, even during waves.', { autoCollectPerMin: 3, autoInWaves: 1 }),
-      t('Compound Mining', 'Every collection makes it mine 2% more (up to +30%) until it\'s destroyed.', { compoundPct: 2, compoundMax: 30 })
+      t('Compound Mining', 'Every collection makes it mine 2% more, up to +30%, until it\'s destroyed.', { compoundPct: 2, compoundMax: 30 })
     ] },
     c: { name: 'Security', tiers: [
       t('Steel Casing', '+35% health.', { hpPct: 35 }),
@@ -379,8 +379,8 @@ export const ECONOMY_ABILITIES = {
     c: { name: 'Village Life', tiers: [
       t('Cozy Home', '+40% health.', { hpPct: 40 }),
       t('Vegetable Garden', 'Makes 1 Bitcoin per second on its own.', { houseIncome: 1 }),
-      t('Gnome Militia', 'Its gnomes pelt enemies within 2.5 tiles with pebbles (6 damage/s).', { militiaDps: 6, militiaRadius: 2.5 }),
-      t('Night Watch', 'Pebbles at enemies within 2.5 tiles (6 damage/s), double in the dark.', { militiaDps: 6, militiaRadius: 2.5, militiaNightMult: 2 }),
+      t('Gnome Militia', 'Its gnomes pelt enemies within 2.5 tiles with pebbles for 6 damage a second.', { militiaDps: 6, militiaRadius: 2.5 }),
+      t('Night Watch', 'Pebbles hit enemies within 2.5 tiles for 6 damage a second, double at night.', { militiaDps: 6, militiaRadius: 2.5, militiaNightMult: 2 }),
       t('Town Pride', 'Every Bitcoin Mine mines 5% more.', { pridePct: 5 })
     ] }
   },
@@ -436,25 +436,25 @@ function economyPath(name, effect, line, tiers) {
 }
 
 registerPerkTree('shakeCollector', {
-  a: economyPath('Shake Production', 'productionPct', (n, all) => `Makes ${n}% more Shakes (${all}% in all).`, [
+  a: economyPath('Shake Production', 'productionPct', (n, all) => `Makes ${n}% more Shakes, ${all}% in all.`, [
     ['Fast Mixer', 12], ['Dual Spout', 12], ['Blender Motor', 16], ['High Flow', 20], ['Triple Blend', 25]
   ]),
-  b: economyPath('Stock Capacity', 'stockCapPct', (n, all) => `Holds ${n}% more before it's full (${all}% in all).`, [
+  b: economyPath('Stock Capacity', 'stockCapPct', (n, all) => `Holds ${n}% more before it's full, ${all}% in all.`, [
     ['Tall Cups', 15], ['Cup Rack', 15], ['Cold Tank', 20], ['Cold Room', 25], ['Reserve Vat', 30]
   ]),
-  c: economyPath('Health', 'hpPct', (n, all) => `+${n}% health (${all}% in all).`, [
+  c: economyPath('Health', 'hpPct', (n, all) => `+${n}% health, ${all}% in all.`, [
     ['Reinforced Cart', 10], ['Shock Mounts', 12], ['Steel Counter', 14], ['Guard Rails', 16], ['Mixer Bunker', 20]
   ])
 }, 'economy');
 
 registerPerkTree('shakeStorage', {
-  a: economyPath('Capacity', 'capacityPct', (n, all) => `Holds ${n}% more Shakes (${all}% in all).`, [
+  a: economyPath('Capacity', 'capacityPct', (n, all) => `Holds ${n}% more Shakes, ${all}% in all.`, [
     ['Stacked Cups', 8], ['Deep Shelves', 10], ['Second Cooler', 12], ['Bulk Chiller', 14], ['Mega Cooler', 16]
   ]),
-  b: economyPath('Spill Guard', 'drainResistPct', (n, all) => `Spills ${n}% fewer Shakes when it's hit (${all}% in all).`, [
+  b: economyPath('Spill Guard', 'drainResistPct', (n, all) => `Spills ${n}% fewer Shakes when it's hit, ${all}% in all.`, [
     ['Snap Lids', 8], ['Sealed Racks', 10], ['Spill Tray', 12], ['Double Seal', 14], ['Armored Chiller', 16]
   ]),
-  c: economyPath('Health', 'hpPct', (n, all) => `+${n}% health (${all}% in all).`, [
+  c: economyPath('Health', 'hpPct', (n, all) => `+${n}% health, ${all}% in all.`, [
     ['Cooler Panels', 10], ['Braced Door', 12], ['Steel Shelves', 14], ['Rebar Shell', 16], ['Shake Fortress', 20]
   ])
 }, 'economy');
@@ -470,13 +470,13 @@ registerPerkTree('bell', {
     t('Deep Toll', 'Pulses push enemies 1.25 tiles.', { bellPush: 1.25 }),
     t('Great Bell', 'Pulses reach 0.5 tiles further again.', { bellRadiusAdd: 0.5 }),
     t('Shock Toll', 'Pulses also slow enemies 30% for 2 s.', { bellSlow: 0.3, bellSlowSeconds: 2 }),
-    t('Thunder Bell', 'Pulses reach 1 tile further, and big enemies are pushed half as far as others (not a quarter).', { bellRadiusAdd: 1, bellBigShare: 0.5 })
+    t('Thunder Bell', 'Pulses reach 1 tile further, and big enemies are pushed half as far as others.', { bellRadiusAdd: 1, bellBigShare: 0.5 })
   ] },
   b: { name: 'Faster', tiers: [
     t('Oiled Yoke', 'Pulses come 1 s sooner.', { bellEveryAdd: -1 }),
     t('Quick Ears', 'The pulse timer starts when an enemy is 1 tile outside the radius.', { bellSenseAdd: 1 }),
     t('Light Clapper', 'Pulses come 1 s sooner again.', { bellEveryAdd: -1 }),
-    t('Echo Toll', 'A second, weaker ring follows each pulse 0.6 s later (a 0.5-tile push).', { bellEchoPush: 0.5, bellEchoDelay: 0.6 }),
+    t('Echo Toll', 'A second, weaker ring follows each pulse 0.6 s later and pushes 0.5 tile.', { bellEchoPush: 0.5, bellEchoDelay: 0.6 }),
     t('Clockwork Toll', 'Pulses come 1 s sooner again.', { bellEveryAdd: -1 })
   ] },
   c: { name: 'Richer', tiers: [
@@ -495,7 +495,7 @@ registerPerkTree('spear', {
   a: { name: 'Impaler', tiers: [
     t('Long Haft', 'The spear pierces 1 more enemy.', { spearPierceAdd: 1 }),
     t('Deep Reach', 'The spear flies 2 tiles further past its target.', { spearLengthAdd: 2 }),
-    t('Honed Point', 'Each enemy pierced takes 10% less damage loss (falloff 25% becomes 15%).', { spearFalloffAdd: -0.1 }),
+    t('Honed Point', 'Each enemy pierced loses less damage: 15% instead of 25%.', { spearFalloffAdd: -0.1 }),
     t('Skewer', 'The spear pierces 2 more enemies.', { spearPierceAdd: 2 }),
     t('Impale All', 'No damage is lost along the line, and it flies 3 tiles further.', { spearFalloffAdd: -0.25, spearLengthAdd: 3 })
   ] },
@@ -525,14 +525,14 @@ registerPerkTree('fuelStation', {
     t('High Octane', 'Spells are 15% stronger.', { spellPowerPct: 15 }),
     t('Slow Burn', 'Spell zones last 25% longer.', { spellDurationPct: 25 }),
     t('Supercharged', 'Spells are 25% stronger.', { spellPowerPct: 25 }),
-    t('Forked Bolt', 'Energy Drink (Lightning Strike) hits 2 more enemies.', { lightningTargetsAdd: 2 }),
+    t('Forked Bolt', 'Energy Drink lightning hits 2 more enemies.', { lightningTargetsAdd: 2 }),
     t('Nitro Blend', 'Spells are 40% stronger and their zones last 25% longer.', { spellPowerPct: 40, spellDurationPct: 25 })
   ] },
   b: { name: 'Spread', tiers: [
     t('Wide Nozzle', 'Spells cover a 15% bigger radius.', { spellRadiusPct: 15 }),
-    t('Hot Exhaust', 'Spicy Tornado (Heat Field) also slows enemies in it by 30%.', { heatSlow: 0.3 }),
+    t('Hot Exhaust', 'Spicy Tornado also slows enemies in it by 30%.', { heatSlow: 0.3 }),
     t('Wide Spray', 'Spells cover a 25% bigger radius.', { spellRadiusPct: 25 }),
-    t('Deep Freeze', 'Enemies frozen by an Ice Bag (Freeze) take 25% more damage from everything.', { freezeVuln: 0.25 }),
+    t('Deep Freeze', 'Enemies frozen by an Ice Bag take 25% more damage from everything.', { freezeVuln: 0.25 }),
     t('Blanket Coverage', 'Spells cover a 40% bigger radius.', { spellRadiusPct: 40 })
   ] },
   c: { name: 'Refinery', tiers: [
@@ -554,7 +554,7 @@ registerPerkTree('fuelStation', {
 registerPerkTree('ksi', {
   a: { name: 'Blizzard', tiers: [
     t('Cold Snap', 'Bottles splash 0.35 tile wider.', { splashAdd: 0.35 }),
-    t('Frost Patch', 'Each burst leaves an icy patch (1 tile) that slows ground enemies 40% for 3 s.', { iceRadius: 1, iceSeconds: 3, iceSlow: 0.4 }),
+    t('Frost Patch', 'Each burst leaves a 1-tile icy patch that slows ground enemies 40% for 3 s.', { iceRadius: 1, iceSeconds: 3, iceSlow: 0.4 }),
     t('Wind Chill', 'Splashes 0.5 tile wider and the chill lasts 1 s longer.', { splashAdd: 0.5, chillSecondsAdd: 1 }),
     t('Permafrost', 'Icy patches grow to 1.4 tiles, last 5 s and slow 50%.', { iceRadius: 1.4, iceSeconds: 5, iceSlow: 0.5 }),
     t('Polar Vortex', 'Every 10 s, a blizzard hits every enemy in range for 150% damage and slows it 60% for 3 s.', { blizzardEvery: 10, blizzardSlow: 0.6, blizzardSeconds: 3, blizzardMult: 1.5 })
@@ -587,7 +587,7 @@ registerPerkTree('multiTurret', {
     t('Extra Drum', 'Volleys fire 5 balls.', { volleyBalls: 5 }),
     t('Quick Loader', 'Balls fire 30% closer together, and it reloads 10% faster.', { volleyGapMult: 0.7, cooldownCutPct: 10 }),
     t('Double Drum', 'Volleys fire 6 balls.', { volleyBalls: 6 }),
-    t('Chain Feed', 'Each kill during a volley adds 1 ball to it (up to +3).', { chainFeed: 3 }),
+    t('Chain Feed', 'Each kill during a volley adds 1 ball to it, up to +3.', { chainFeed: 3 }),
     t('Bullet Storm', 'Every 4th volley fires 12 balls.', { stormEvery: 4, stormBalls: 12 })
   ] },
   b: { name: 'Caliber', tiers: [
@@ -635,7 +635,7 @@ registerPerkTree('queenAltar', {
     t('Quick Step', 'She moves 30% faster.', { queenSpeedPct: 30 }),
     t('Dodge Roll', 'She dodges 25% of the hits from enemies right next to her.', { queenDodge: 0.25 }),
     t('Understudy', 'She sleeps 40% shorter after a wave.', { queenSleepFasterPct: 40 }),
-    t('Curtain Call', 'Knocked out in a raid, she gets back up after 20 s with 40% health (once per wave).', { queenReviveSeconds: 20, queenReviveHpPct: 0.4 })
+    t('Curtain Call', 'Knocked out in a raid, she gets back up after 20 s with 40% health, once per wave.', { queenReviveSeconds: 20, queenReviveHpPct: 0.4 })
   ] }
 });
 
@@ -650,14 +650,14 @@ registerPerkTree('queenAltar', {
 registerPerkTree('mageAltar', {
   a: { name: 'Archmage', tiers: [
     t('Arcane Focus', "The Locklair Mage's zaps deal 25% more damage.", { mageDamagePct: 25 }),
-    t('Long Staff', 'His range (zap, aura and Arcane Aegis) grows 1.5 tiles.', { mageRangeAdd: 1.5 }),
+    t('Long Staff', 'His zap, aura and Arcane Aegis reach 1.5 tiles further.', { mageRangeAdd: 1.5 }),
     t('Chain Spark', 'Each zap jumps on to 1 more enemy nearby for 50% damage.', { mageChain: 1, mageChainPct: 0.5 }),
     t('Quickened Staff', 'He zaps 25% faster.', { mageFasterPct: 25 }),
     t('Arcane Overload', 'Every 4th zap deals triple damage.', { mageOverchargeEvery: 4, mageOverchargeMult: 3 })
   ] },
   b: { name: 'Sanctuary', tiers: [
     t('Soothing Light', 'Sanctuary Aura heals 30% more.', { mageHealPct: 30 }),
-    t('Wider Sanctuary', 'His range (zap, aura and Arcane Aegis) grows 1 tile.', { auraRadiusAdd: 1 }),
+    t('Wider Sanctuary', 'His zap, aura and Arcane Aegis reach 1 tile further.', { auraRadiusAdd: 1 }),
     t('Warding Light', "While he's awake, buildings in his aura take 15% less damage.", { mageWard: 0.15 }),
     t('Restoration', 'Sanctuary Aura heals 80% more in all.', { mageHealPct: 50 }), // (Pct keys add up: 30 + 50)
     t('Twin Aegis', 'Arcane Aegis can be cast twice per wave.', { aegisCharges: 2 })
@@ -667,7 +667,7 @@ registerPerkTree('mageAltar', {
     t('Lasting Aegis', 'Arcane Aegis lasts 2 s longer.', { aegisSecondsAdd: 2 }),
     t('Deep Meditation', 'He sleeps 40% shorter after a raid.', { mageSleepFasterPct: 40 }),
     t('Aegis Surge', 'Arcane Aegis also heals every building it covers 25% of its health.', { aegisHealPct: 0.25 }),
-    t('Undying', 'Knocked out in a raid, he rises again after 20 s with 40% health (once per raid).', { mageReviveSeconds: 20, mageReviveHpPct: 0.4 })
+    t('Undying', 'Knocked out in a raid, he rises again after 20 s with 40% health, once per raid.', { mageReviveSeconds: 20, mageReviveHpPct: 0.4 })
   ] }
 });
 
@@ -708,13 +708,27 @@ registerPerkTree('caseoAltar', {
 // v0.17: the Village Hall (no Overdrive: its health only matters when the village is losing). Command rallies the
 // defenses around it for a while after each spell cast, Treasury its own income and the village's stores, Bulwark holds the line when it's low
 // (src/logic/hallPerks.js; the numbers for the shockwave are ABILITY_RULES.hallShock).
+// The RV Lab's own tree (v0.18, Brady: its Research button opens on it): cheaper perks, cheaper Mastery or health.
+// The discounts are read from the research (abilities.js labFx / perkPrice, merge.js masteryPrice).
+registerPerkTree('rvlab', {
+  a: economyPath('Grant Money', 'researchDiscountPct', (n, all) => `Perks cost ${n}% fewer Shakes, ${all}% off in all.`, [
+    ['Bake Sale', 5], ['Lab Grant', 5], ['Bulk Beakers', 5], ['Sponsor Deal', 5], ['Endowment', 10]
+  ]),
+  b: economyPath('Master Class', 'masteryDiscountPct', (n, all) => `Mastery costs ${n}% less Shakes and Bitcoin, ${all}% off in all.`, [
+    ['Study Group', 5], ['Lab Notes', 5], ['Guest Lecture', 5], ['Thesis', 5], ['Tenure', 10]
+  ]),
+  c: economyPath('Health', 'hpPct', (n, all) => `+${n}% health, ${all}% in all.`, [
+    ['Roll Cage', 10], ['Steel Siding', 12], ['Armored Hull', 14], ['Blast Doors', 16], ['Bunker Mode', 20]
+  ])
+}, 'economy');
+
 registerPerkTree('townHall', {
   a: { name: 'Command', tiers: [
     t('Rallying Cry', 'For 10 s after you cast a spell, defenses within 7 tiles of the hall fire 10% faster.', { hallAuraPct: 10, hallAuraRadius: 7 }),
-    t('War Drums', 'The rally makes them fire 10% faster more (20% in all).', { hallAuraPct: 10 }),
+    t('War Drums', 'The rally makes them fire 10% faster again, 20% in all.', { hallAuraPct: 10 }),
     t('Signal Towers', 'The rally reaches 9 tiles from the hall.', { hallAuraRadius: 9 }),
-    t('Hall Armory', 'Carry 1 more spell into a raid (with a Fuel Station).', { spellSlotsAdd: 1 }),
-    t('High Command', 'The rally adds 10% more fire rate (30% in all) and 15% more damage.', { hallAuraPct: 10, hallAuraDmgPct: 15 })
+    t('Hall Armory', 'Carry 1 more spell into a raid.', { spellSlotsAdd: 1 }),
+    t('High Command', 'The rally adds 10% more fire rate, 30% in all, and 15% more damage.', { hallAuraPct: 10, hallAuraDmgPct: 15 })
   ] },
   b: { name: 'Treasury', tiers: [
     t('Royal Mint', 'The hall makes 50% more Bitcoin.', { hallIncomePct: 50 }),
@@ -733,3 +747,5 @@ registerPerkTree('townHall', {
 }, 'economy');
 // The hall leads the Economy tab (the research window lists types in this order).
 ECONOMY_ABILITY_TYPES.unshift(...ECONOMY_ABILITY_TYPES.splice(ECONOMY_ABILITY_TYPES.indexOf('townHall'), 1));
+// The RV Lab comes right after it (v0.18).
+ECONOMY_ABILITY_TYPES.splice(1, 0, ...ECONOMY_ABILITY_TYPES.splice(ECONOMY_ABILITY_TYPES.indexOf('rvlab'), 1));

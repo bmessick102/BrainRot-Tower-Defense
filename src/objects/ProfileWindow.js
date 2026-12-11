@@ -122,7 +122,7 @@ export class ProfileWindow {
     if (frac > 0) g.fillStyle(0xffc83a, 1).fillRoundedRect(barX + 2, barY + 2, Math.max(barH - 4, (barW - 4) * frac), barH - 4, (barH - 4) / 2);
     const label = next
       ? `${next.minWave - best} more wave${next.minWave - best === 1 ? '' : 's'} to ${next.name} (wave ${next.minWave})`
-      : `Top league reached! (${LEAGUES.length} of ${LEAGUES.length})`;
+      : `Top league reached! ${LEAGUES.length} of ${LEAGUES.length}`;
     m.add(s.add.text(barX + barW, y + 84, label, bodyStyle(14, COLORS.inkAccent, { fontStyle: 'bold' })).setOrigin(1, 0));
 
     // ---- rank + achievements ----
@@ -149,13 +149,13 @@ export class ProfileWindow {
     }
 
     // ---- every league, lined out ----
-    card(s, m, left, m.y + LEAGUES_TOP, inner, LEAGUES_H, 'Leagues (by furthest wave survived)');
+    card(s, m, left, m.y + LEAGUES_TOP, inner, LEAGUES_H, 'Leagues by furthest wave');
     addLeagueRow(s, (o) => m.add(o), { x: left + 14, y: m.y + LEAGUES_TOP + 38, w: inner - 28, h: LEAGUES_H - 50, best });
 
     // ---- lifetime stats ----
     y = m.y + STATS_TOP;
     const rows = Math.ceil(STATS.length / STAT_COLS), statH = STAT_ROW;
-    card(s, m, left, y, inner, STATS_HEAD + rows * statH, 'Lifetime stats (all your villages)');
+    card(s, m, left, y, inner, STATS_HEAD + rows * statH, 'Lifetime stats, all villages');
     STATS.forEach(([name, get], i) => {
       const col = i % STAT_COLS, row = Math.floor(i / STAT_COLS);
       const sx = left + 16 + col * (inner / STAT_COLS), sy = y + 40 + row * statH, sw = inner / STAT_COLS - 32;

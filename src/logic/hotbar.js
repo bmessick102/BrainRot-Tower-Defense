@@ -59,7 +59,7 @@ export function hotbarSlots(state) {
     slots.push({
       id: 'aegis', type: 'aegis', name: 'Arcane Aegis', ready: c.ok, reason: heroAbilityReason(state.mage, c),
       meter: st.aegisCharges ? left / st.aegisCharges : 0, count: st.aegisCharges > 1 ? left : null,
-      desc: `Every building inside the Locklair Mage's aura (${st.auraRadius} tiles) can't be damaged for ${st.aegisSeconds} s. ${st.aegisCharges} per wave.`
+      desc: `Every building within ${st.auraRadius} tiles of the Locklair Mage can't be damaged for ${st.aegisSeconds} s. ${st.aegisCharges} per wave.`
     });
   }
   const cAltar = getCaseoAltar(state);
@@ -72,7 +72,7 @@ export function hotbarSlots(state) {
     slots.push({
       id: 'zerog', type: 'zerog', name: 'Zero-G', ready: c.ok, reason: heroAbilityReason(state.caseo, c),
       meter: st.zeroGCharges ? left / st.zeroGCharges : 0, count: st.zeroGCharges > 1 ? left : null,
-      desc: `Every enemy within ${st.zeroGRadius} tiles of Captain Case-O floats for ${st.zeroGSeconds} s: it can't move or attack and takes +${Z.vulnPct}% damage (bosses are slowed). It also cools his minigun. ${st.zeroGCharges} per wave.`
+      desc: `Every enemy within ${st.zeroGRadius} tiles of Captain Case-O floats for ${st.zeroGSeconds} s, unable to move or attack, and takes +${Z.vulnPct}% damage. It also cools his minigun. ${st.zeroGCharges} per wave.`
     });
   }
   for (const b of state.buildings) {
@@ -82,7 +82,7 @@ export function hotbarSlots(state) {
     slots.push({
       id: `beat:${b.id}`, type: 'beat', name: 'Drop the Beat', buildingId: b.id, ready: c.ok,
       reason: b.destroyed ? 'Booth destroyed' : c.reason, meter: b.destroyed ? 0 : hypeFill(b), count: null,
-      desc: `Defenses near DJ Babyface fire ${s.beatPct}% faster for ${s.beatSeconds} s. Defeating enemies fills the hype meter (${hypeNeeded(b)}).`
+      desc: `Defenses near DJ Babyface fire ${s.beatPct}% faster for ${s.beatSeconds} s. Defeating enemies fills the hype meter.`
     });
   }
   for (const kind of SPELL_KINDS) {

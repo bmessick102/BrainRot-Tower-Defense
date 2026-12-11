@@ -12,7 +12,7 @@ export const LOADING_TIPS = [
   'Upgrading your Village Hall unlocks new buildings and more of each. The waves grow with every wave you survive, and new enemy types join at set waves.',
   'If your Village Hall falls, the night is lost. Build your defenses around it.',
   'Edit mode can clear your whole village into the hotbar with Remove All, so you can lay it out from scratch between waves.',
-  'Press R (or the Rotate button) while placing a wall to rotate it.',
+  'Press R or the Rotate button while placing a wall to rotate it.',
   'Walls upgrade all together: click any wall and press Upgrade Walls. New walls are built at your current wall level.',
   "Destroyed buildings stay in ruins after the night. Click one to rebuild it for 30% of its level's cost, even mid-wave.",
   'Villager Houses add gnome workers: between waves they work your Mines and Shake Collectors, and they patch up buildings during attacks.',

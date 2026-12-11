@@ -16,14 +16,14 @@ const hallLevel = (state) => { const th = (state.buildings || []).find((b) => b.
 /** Every tip: key (saved) and text. The event that brings each one up is in tipsForEvent. */
 export const TIPS = {
   // v0.18: the First and Second Sieges (waves 50 and 100), the wave before each.
-  siege1: () => `The First Siege is next (wave ${CONFIG.rules.sieges[0].wave}): Da Baby Car and every giant come at once, with a bigger army. Ready your heroes and brew spells. Win it for a bonus of twice its Bitcoin bounty; lose, and you can try it again.`,
-  siege2: () => `The Second Siege is next (wave ${CONFIG.rules.sieges[1].wave}): Tropy, two Da Baby Cars and every giant, with an army twice the usual size. Win it for a bonus of twice its Bitcoin bounty; lose, and you can try it again.`,
+  siege1: () => `The First Siege is next, wave ${CONFIG.rules.sieges[0].wave}: Da Baby Car and every giant come at once with a bigger army. Ready your heroes and spells. A win pays double its bounty, and a loss can be retried.`,
+  siege2: () => `The Second Siege is next, wave ${CONFIG.rules.sieges[1].wave}: Tropy, two Da Baby Cars and every giant, with twice the usual army. A win pays double its bounty, and a loss can be retried.`,
   finalSiege: () => 'The Final Siege is near. Ready your heroes, brew spells and protect your Village Hall. Victory opens Endless and Overdrive.',
-  rp: () => 'Shakes! The purple bar next to your Bitcoin. You get them for every enemy you defeat and every wave you beat, up to a cap set by your Village Hall and Shake Storages (extra is lost). Spend them in the RV Lab (from Village Hall 4) on perks, on hero levels and on spells.',
+  rp: () => 'Shakes! The purple bar next to your Bitcoin. Defeated enemies and beaten waves give them, up to your cap, and extra is lost. Spend them on perks in the RV Lab, hero levels and spells.',
   // v0.14: the first time a Shake Collector can be built (Village Hall 3).
-  shakeCollector: () => `Village Hall ${CONFIG.shakeCollector.unlockTownHall} unlocked the Shake Collector and the Shake Storage (Shop, Economy tab)! A Shake Collector makes Shakes over time: click it when its Shake shows, like a mine. A Shake Storage raises how many Shakes you can hold.`,
-  stars: () => `Wave stars: each wave is rated by how much of your village is still standing at the end (walls don't count). 3 stars pays +${pct(CONFIG.rules.waveStars.bonus[2])} Bitcoin and Shakes, 2 stars +${pct(CONFIG.rules.waveStars.bonus[1])}. The stars at the top show how you're doing.`,
-  themes: () => `Every wave has a theme now, named in the top bar (Air Raid is flyers only, for example). Swarm, Heist, Siege and the other all-in themes pay bonus Bitcoin, and every ${CONFIG.waveThemes.boss.every}th wave is a Boss Wave.`,
+  shakeCollector: () => `Village Hall ${CONFIG.shakeCollector.unlockTownHall} unlocked the Shake Collector and Shake Storage in the Shop! A Collector makes Shakes over time, so click it when its Shake shows. A Storage lets you hold more.`,
+  stars: () => `Wave stars rate how much of your village is still standing when a wave ends. 3 stars pays +${pct(CONFIG.rules.waveStars.bonus[2])} Bitcoin and Shakes, 2 stars +${pct(CONFIG.rules.waveStars.bonus[1])}.`,
+  themes: () => `Every wave now has a theme, named in the top bar. Air Raid is flyers only, all-in themes like Swarm and Heist pay bonus Bitcoin, and every ${CONFIG.waveThemes.boss.every}th wave is a Boss Wave.`,
   restless: () => `Night attack! In the dark, enemies are restless: they hit harder and move faster, but pay +${pct(CONFIG.rules.night.lootBonus)} Bitcoin and Shakes. Start waves by day for an easier fight, or at night for more loot.`,
   boss: () => `${CONFIG.enemies.babycar.name} comes next wave! This raid boss drives straight at your Village Hall and smashes through walls. Keep strong defenses near your hall, and be ready for the troops it bursts into.`,
   toilet: () => `${CONFIG.enemies.toilet.name}s come next wave! They tunnel under your walls to the nearest building and pop up to attack. Underground, only a F.L.O.C.K Tower's sight lets your defenses hit them.`,
@@ -33,23 +33,23 @@ export const TIPS = {
   yahu: () => `${CONFIG.enemies.yahu.name} comes next wave! Missiles get called down from long range: a red target shows which building each will hit. Long-range defenses stop it fastest.`,
   patapimJungle: () => `${CONFIG.enemies.patapim.name} comes next wave! As he walks in he drops a ${CONFIG.enemies.chimp.name} every ${CONFIG.enemies.patapim.spawn.every} s: they leap your walls and dive into the nearest building. Take him down early.`,
   lirili: () => `${CONFIG.enemies.lirili.name} comes next wave! Its earthquakes hit every building and wall around it, and walls take extra damage. Slow it down and hit it hard before it reaches your walls.`,
-  bicus: () => `${CONFIG.enemies.bicus.name} comes next wave! While its armor holds (the steel bar over its health) it takes 30% less damage, and the armor has to be broken before it takes any real damage. Heavy hitters like Cannons and Mortars crack it fastest.`,
-  frigo: () => `${CONFIG.enemies.frigo.name} comes next wave! Its cold aura makes every defense (and the Brisket King) within ${CONFIG.enemies.frigo.chillAura.radius} tiles attack ${CONFIG.enemies.frigo.chillAura.slowPct}% slower. Take it out from range.`,
+  bicus: () => `${CONFIG.enemies.bicus.name} comes next wave! The steel bar over his health is armor: it cuts damage by 30% until it breaks. Heavy hitters like Cannons and Mortars crack it fastest.`,
+  frigo: () => `${CONFIG.enemies.frigo.name} comes next wave! Its cold aura makes defenses and the Brisket King within ${CONFIG.enemies.frigo.chillAura.radius} tiles attack ${CONFIG.enemies.frigo.chillAura.slowPct}% slower. Take it out from range.`,
   quandale: () => `${CONFIG.enemies.quandale.name} comes next wave! He dashes at a building and lands a ${CONFIG.enemies.quandale.dash.impactMult}x hit that stuns it for ${CONFIG.enemies.quandale.dash.stunSeconds} s. Walls in his way stop the dash.`,
   grimace: () => `${CONFIG.enemies.grimace.name} comes next wave! He leaves purple goo as he walks: enemies in it get ${Math.round((CONFIG.enemies.grimace.goo.speedMult - 1) * 100)}% faster and stronger. Kill them before they leave the goo, and watch the big puddle where he falls.`,
   bombo: () => `${CONFIG.enemies.bombo.name} comes next wave! This flyer breathes fire on a building, and the flames also hurt the buildings right next to it. Only defenses that hit air can stop it.`,
   // v0.17 boss: its first Boss Wave.
-  tropy: () => `A new boss leads the next Boss Wave: ${CONFIG.enemies.tropy.name}, a flying cat lobster! It flies straight at your Village Hall over everything, and only defenses that hit air can reach it. Shot down, it crashes and drops an army where it falls, so bring it down outside your walls.`,
-  hero: () => 'The Brisket King guards his altar, clubbing ground enemies nearby. In a wave, use Brisket Feast on the hotbar at the bottom (or press its number key) to heal, boost and slam. He naps after waves to heal.',
-  queen: () => 'The Hatsune Queen guards her altar, shooting ground and flying enemies from range with her crossbow. In a wave, use Encore Cloak on the hotbar at the bottom (or press G): she vanishes, hits harder with piercing bolts and heals. She naps after waves to heal.',
-  caseo: () => 'Captain Case-O guards his launch pad, hovering out to shoot ground and flying enemies with his minigun. It fires faster the longer it spins, but overheats if it never stops. In a wave, use Zero-G on the hotbar at the bottom (or press J): enemies around him float, helpless, and take extra damage.',
-  dj: () => 'DJ Babyface\'s hype is full! In a wave, use Drop the Beat on the hotbar at the bottom (or press its number key): every defense in its range fires much faster for a few seconds. Defeating enemies fills it again.',
-  fuel: () => 'The Fuel Station (Shop, Economy tab) brews spells with Shakes: click it and press Brew. During waves, brewed spells sit on the hotbar at the bottom: click one (or press its number), then click the map to cast it. Each is used up when cast, and your Village Hall level sets how many you can carry.',
+  tropy: () => `A new boss leads the next Boss Wave: ${CONFIG.enemies.tropy.name}, a flying cat lobster! It flies over everything to your Village Hall, so only defenses that hit air can reach it. Bring it down outside your walls, because it drops an army where it crashes.`,
+  hero: () => 'The Brisket King guards his altar and clubs ground enemies nearby. In a wave, use Brisket Feast on the hotbar to heal, boost and slam. He naps after waves to heal.',
+  queen: () => 'The Hatsune Queen shoots ground and flying enemies from range with her crossbow. In a wave, use Encore Cloak on the hotbar: she vanishes, heals and hits harder. She naps after waves to heal.',
+  caseo: () => 'Captain Case-O hovers out to shoot ground and flying enemies with his minigun. It spins faster the longer it fires but can overheat. In a wave, use Zero-G on the hotbar to float the enemies around him.',
+  dj: () => 'DJ Babyface\'s hype is full! In a wave, use Drop the Beat on the hotbar to make every defense in its range fire much faster for a few seconds.',
+  fuel: () => 'The Fuel Station brews spells with Shakes: click it and press Brew. In a wave, click a brewed spell on the hotbar, then click the map to cast it. Your Village Hall level sets how many you can carry.',
   layout: () => 'Edit mode: pick buildings up into the hotbar and place them again to rearrange your village. Nothing changes until you press Save.',
   // v0.18: the first time Defense Capacity is full, and the first time a Sell button shows.
-  capacity: () => 'Your Defense Capacity is full! Every defense takes some (the number on the shield on its shop card). Sell a defense to make room, or upgrade your Village Hall for more.',
+  capacity: () => 'Your Defense Capacity is full! Each defense uses the points on its shield. Sell a defense to make room, or upgrade your Village Hall for more.',
   sell: () => 'Sell: between waves, any defense, trap, Bitcoin Mine, Shake Collector or Villager House can be sold for half of what it cost. Its research stays with its type.',
-  walls: () => 'Walls all share one level. Click any wall and press Upgrade Walls to raise every wall at once (each wall costs the new level\'s price). New walls are built at your current wall level.'
+  walls: () => 'Walls all share one level. Click any wall and press Upgrade Walls to raise every wall at once. New walls are built at that level.'
 };
 export const TIP_KEYS = Object.keys(TIPS);
 // Enemies with a "comes next wave" tip, the first time a wave brings them.

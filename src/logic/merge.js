@@ -18,7 +18,7 @@ import { CONFIG } from '../config.js';
 import {
   mergeConfig, mergedConfigOf, maxLevel, maxHp, typeConfig, levelStats, buildingName, displayName, needGoldReason, masteryFxOf
 } from './buildings.js';
-import { towerRange, towerFireInterval, towerDamageMult, labLevel } from './abilities.js';
+import { towerRange, towerFireInterval, towerDamageMult, labLevel, labFx, discounted } from './abilities.js';
 import { researchPoints, needRpReason } from './researchPoints.js';
 import { isWaveActive, emit } from './util.js';
 import { shortText } from './upgradePreview.js';
@@ -196,6 +196,12 @@ export function masteryTier(type, tier) {
   return { ...m.tiers[tier - 1], cost: m.costs[tier - 1], goldCost: m.goldCosts[tier - 1], labLevel: m.labLevel[tier - 1] };
 }
 
+/** A Mastery tier's price { cost (Shakes), goldCost } after the RV Lab's Master Class path (v0.18). */
+export function masteryPrice(state, type, tier) {
+  const t = masteryTier(type, tier), pct = labFx(state).masteryDiscountPct;
+  return { cost: discounted(t.cost, pct), goldCost: discounted(t.goldCost, pct) };
+}
+
 /** How many Mastery tiers a type has. */
 export function masteryTierCount(type) {
   const m = mergeConfig(type);
@@ -221,7 +227,7 @@ export function checkMastery(state, type, tier = masteryLevel(state, type) + 1) 
   const have = masteryLevel(state, type);
   if (tier > m.mastery.tiers.length || have >= m.mastery.tiers.length) return { ok: false, reason: 'Fully mastered', cost: null, tier: null };
   if (!Number.isInteger(tier) || tier <= have) return { ok: false, reason: 'Already researched', cost: null, tier };
-  const t = masteryTier(type, tier);
+  const t = { ...masteryTier(type, tier), ...masteryPrice(state, type, tier) };
   const price = { cost: t.cost, goldCost: t.goldCost, tier };
   if (tier > have + 1) return { ok: false, reason: `Research Mastery ${have + 1} first`, cost: t.cost, tier };
   if (!hasMergedOf(state, type)) return { ok: false, reason: needsMergeReason(type), cost: t.cost, tier };

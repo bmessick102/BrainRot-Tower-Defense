@@ -44,7 +44,7 @@ export function friendlyError(error) {
     [/captcha/i, 'The \u201cI\u2019m human\u201d check failed or expired. Try it again.'],
     [/email rate limit|over_email_send_rate_limit/i, 'Too many emails were sent. Wait a few minutes and try again.'],
     [/database error saving new user|profiles_username|username_format/i, 'That username is taken or not allowed.'],
-    [/email not confirmed/i, 'Confirm your email first (check your inbox), then log in.'],
+    [/email not confirmed/i, 'Confirm your email first, then log in.'],
     [/unable to validate email|invalid format|email address .* is invalid/i, 'That email address doesn’t look right.'],
     [/base limit/i, 'You already have the most villages allowed.'],
     // A server function the game calls isn't installed yet, or reads something that isn't (a migration hasn't been

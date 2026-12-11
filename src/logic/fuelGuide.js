@@ -28,7 +28,7 @@ export const FUEL_GUIDE_STEPS = {
   },
   [FUEL_GUIDE.brew]: {
     key: 'brew',
-    text: 'Pick the Karuba Coffee (Rage) and press Brew. Your first one is free!',
+    text: 'Pick the Karuba Coffee and press Brew. Your first one is free!',
     inWindow: 'brew',
     advanceOn: 'spellBrewed'
   },
@@ -40,7 +40,7 @@ export const FUEL_GUIDE_STEPS = {
   },
   [FUEL_GUIDE.cast]: {
     key: 'cast',
-    text: 'Now start a wave. When it begins, click the pulsing Karuba Coffee on the hotbar at the bottom (or press its number), then click the map near your defenses.',
+    text: 'Now start a wave. When it begins, click the glowing Karuba Coffee on the hotbar, then click the map near your defenses.',
     advanceOn: 'spellCast'
   },
   [FUEL_GUIDE.cast2]: {

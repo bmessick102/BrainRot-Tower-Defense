@@ -71,8 +71,31 @@ tutorial step past the new step 8; `migrateV13` (14) moves RV Lab Level L to 2L 
   storage), and a red "Sell" button with the refund; blocked reasons go in the "Note!" band. No Cancel button (the X
   closes it, as in the Upgrade window).
 
+- **RV Lab perks** (Brady: opening the RV Lab should land on its own tree): `registerPerkTree('rvlab', ...)` in
+  src/abilityConfig.js, an economy tree listed second in the Economy tab (after the Village Hall). *Grant Money*
+  `researchDiscountPct` 5 / 5 / 5 / 5 / 10 (perks cost up to 30% fewer Shakes), *Master Class* `masteryDiscountPct`
+  5 / 5 / 5 / 5 / 10 (Mastery Shakes and Bitcoin up to 30% off), *Health* `hpPct` 10 / 12 / 14 / 16 / 20 (+72%).
+  `labFx(state)` in src/logic/abilities.js reads the lab's picks from `state.research.rvlab`, so a destroyed lab keeps
+  its discounts; `perkPrice` (research) and `masteryPrice` in src/logic/merge.js (checkMastery, the RV Lab and
+  PerkConfirmWindow) apply them, rounded. UIScene `openResearch` starts on `rvlab` unless the lab guide is running.
+  Icon prompts 87-89 in docs/design/v0.18.0-perk-icon-prompts.md (`ui_perk_rvlab_<a|b|c><1-5>`). Older saves have no
+  `research.rvlab` and start with none.
+
 ### Changes
 
+- **Grass tiles fit every building, heroes stand on their altars** (Brady): the showcase tile is bigger
+  (PurchasePreview `TILE_HW` 138 -> 146, the Info panel's `INFO_TILE.hw` 58 -> 62, RV Lab card 74 -> 84) and
+  `drawShowcaseTile` fits the picture to it: bottom at the tile's front corner (`tileY + w/4`, the village's rule),
+  width at most `TILE_FILL` 0.9 of the tile, and short enough for the space above. Village Halls and Bitcoin Mines no
+  longer hang off it (every type checked at Level 1 and top level in the Info panel and RV Lab). New `standAltar` in
+  PurchasePreview.js stands the hero on the altar (`ALTAR_HERO` in BuildingView.js: altar / queenAltar / caseoAltar;
+  the Mage's statue is the hero), used by the Info and Upgrade windows, the RV Lab card, strip and Overdrive cards
+  (`boxPicture`), the Hero window and How to Play (`altarInBox`).
+- **Shorter player text** (Brady: nothing over-explained, few parentheses): descriptions (buildingText.js,
+  enemyText.js), perk lines (abilityConfig.js, the merged and Mastery text in config.js), tips, guides, hotbar and
+  window lines, and every What's New tab from v0.6 on (same entries, versions and icons; 46,655 -> about 31,900
+  characters, no parentheses). Rules now in README.md "Writing player text"; tests/v018-writingRules.test.js
+  checks them.
 - **RV Lab: 10 levels** (was 5; `CONFIG.rvlab.levels`, VH4 -> VH13, one per hall, 4,000 Bitcoin then 500 / 900 /
   1,400 / 2,500 / 4,000 / 6,000 / 8,000 / 10,000 / 12,000 Shakes, HP x1.25 a level, a picture per 2 levels): odd
   levels open path tiers (`labLevelForTier` 2T - 1, `labMaxTier` in abilities.js; `checkResearch` "Needs RV Lab level
@@ -151,8 +174,9 @@ tutorial step past the new step 8; `migrateV13` (14) moves RV Lab Level L to 2L 
 - **Capacity shield art**: Brady's `ui_capacity_defense` / `_economy` / `_trap` (art-source/ui, prepare-art rule,
   128 px) replace the drawn shields wherever they show: the hall window's Unlocks cards (now 60 px), shop cards, the
   shop's capacity meter and the Sell window (uiDraw.js `capacityIconKey` / `placeShield`, `addCapacityBadge`,
-  `addCapacityMeter`; PurchasePreview stat icon `capacity_<group>`). The number sits on the picture's plain panel
-  (8% below center) and shrinks to 74% of the shield's width. `drawShield` stays as the stand-in. `CAPACITY_COLORS`
+  `addCapacityMeter`; PurchasePreview stat icon `capacity_<group>`). The number sits on each picture's plain panel,
+  measured per shield (`SHIELD_PANEL_Y`: defense -1%, economy -4%, trap -2% of the size from center), at 60% of the
+  size and shrunk to fit 56% of its width. `drawShield` stays as the stand-in. `CAPACITY_COLORS`
   toned toward the art: defense 0x2a56c8, economy 0x2e8a36, trap 0xa0521c (were 0x3d7fd0, 0x3f9e4a, 0xa8742a).
   Prompts: docs/design/v0.18.0-capacity-icon-prompts.md.
 - **Starter village clear of trees**: the starter Locklair Tower (hall anchor + 4, -4) sat just inside the trees'

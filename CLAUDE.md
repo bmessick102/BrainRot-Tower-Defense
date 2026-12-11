@@ -3,6 +3,11 @@
 The README is the full reference (every system, file and number). This file holds the rules for things agents add
 over and over, starting with the release notes.
 
+## Player text
+
+Every description, perk line, tip, guide and What's New entry follows the rules in README.md, "Writing player text":
+short, not over-explained, no parentheses, Bitcoin and Shakes. tests/v018-writingRules.test.js checks them.
+
 ## Patch notes (the in-game "What's New") and CHANGELOG.md
 
 Every release that players will notice updates **both**:
@@ -52,19 +57,18 @@ Don't edit an older tab's entries afterwards except to fix a mistake.
 ### Each entry
 
 ```js
-{ version: '0.7.0', icon: { enemy: 'bicus' }, title: 'New enemy: Bri Bri Bicus Dicus (from Village Hall 5)',
-  text: 'An armored legionary. Its armor bar has to be broken before it takes any health damage...' }
+{ version: '0.7.0', icon: { enemy: 'bicus' }, title: 'New enemy: Bri Bri Bicus Dicus, from Village Hall 5',
+  text: 'An armored legionary. Its armor bar must break before it takes health damage. Heavy hitters crack it fastest.' }
 ```
 
 - `version`: the release the change shipped in (shown as a small tag after the title).
 - `icon`: `{ building: type, level }` (that level's picture), `{ enemy: kind }`, `{ spell: kind }`, `{ hero: true }`
   (the Brisket King) or `{ texture: key }`. Pick the thing the entry is about. A building icon above Level 1 is loaded
   up front automatically (src/assetPlan.js).
-- `title`: short, says what changed; name the unlock hall for new things ("(from Village Hall 6)"). No "Fixed:" or
-  "New:" prefix needed: the section says it.
+- `title`: short, says what changed; name the unlock with a comma: "New defense: MultiTurret, from Village Hall 4",
+  "New enemy: Steve, wave 42". No parentheses, and no "Fixed:" or "New:" prefix: the section says it.
 - `text`: one to three short sentences in plain words for players: what it is or does, and what to do about it. No
-  file names, config keys or code terms. It must fit the row (the window shrinks long text, but keep it under ~300
-  characters).
+  file names, config keys or code terms, and no parentheses. Keep it under 230 characters.
 
 ### CHANGELOG.md
 

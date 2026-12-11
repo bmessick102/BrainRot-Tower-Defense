@@ -277,11 +277,14 @@ export const capacityIconKey = (group) => `ui_capacity_${CAPACITY_COLORS[group] 
  * The group's shield at (cx, cy), `size` px tall: its picture when there is one (added to `c`), else drawn into `g`.
  * Returns where a number sits on it (y offset from cy): the picture's crest takes its top, so its plain panel is lower.
  */
+// Where each picture's plain panel is centered, as a share of its height from the middle (measured on the art: its
+// biggest box clear of the rim; v0.18 fix, the number sat 8% low and too small).
+const SHIELD_PANEL_Y = { defense: -0.01, economy: -0.04, trap: -0.02 };
 function placeShield(scene, c, g, cx, cy, size, group) {
   const key = capacityIconKey(group);
   if (scene.textures.exists(key)) {
     c.add(fitIcon(scene.add.image(cx, cy, key), size, size));
-    return size * 0.08;
+    return size * (SHIELD_PANEL_Y[group] ?? 0);
   }
   drawShield(g, cx, cy, size, CAPACITY_COLORS[group] ?? CAPACITY_COLORS.defense);
   return -size * 0.06;
@@ -310,10 +313,10 @@ export function addCapacityBadge(scene, x, y, size, group, n) {
   c.add(g);
   const numberY = placeShield(scene, c, g, 0, 0, size, group);
   const t = scene.add.text(0, numberY, String(n), {
-    fontFamily: 'Arial Black, Arial, sans-serif', fontSize: `${Math.round(size * 0.5)}px`, color: '#ffffff',
+    fontFamily: 'Arial Black, Arial, sans-serif', fontSize: `${Math.round(size * 0.6)}px`, color: '#ffffff',
     stroke: '#1a2230', strokeThickness: Math.max(2, Math.round(size * 0.1))
   }).setOrigin(0.5);
-  if (t.width > size * 0.74) t.setScale((size * 0.74) / t.width); // ("+10" stays on the panel)
+  t.setScale(Math.min(1, (size * 0.56) / t.width)); // (a wide number like "+10" shrinks to stay on the panel)
   c.add(t);
   return c;
 }

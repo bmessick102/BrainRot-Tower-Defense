@@ -16,7 +16,7 @@ import { Button } from './Button.js';
 import { currencyCost, markShort } from './CurrencyCost.js';
 import { buildingTextureKey, buildingPictureKey, isMergedStandIn, showcaseFooting } from './BuildingView.js';
 import { drawBadge, fitWidth, fitIcon } from './uiDraw.js';
-import { drawShowcaseTile, drawFacts, drawYellowTag } from './PurchasePreview.js';
+import { drawShowcaseTile, drawFacts, drawYellowTag, standAltar } from './PurchasePreview.js';
 import { openPerkConfirm } from './PerkConfirmWindow.js';
 import { COLORS, bodyStyle, textStyle, mix, shade, RP_TEXT_COLOR, BODY_OUTLINE } from '../theme.js';
 import { rpText } from '../logic/researchPoints.js';
@@ -32,7 +32,7 @@ import { labGuideHint } from '../logic/labGuide.js';
 import { LAB_NOTE, pickFontSize } from '../logic/guideFit.js';
 import { notifyGuideMessage } from '../audio.js';
 import { TEX } from '../assetKeys.js';
-import { isMergeable, hasMergedOf, masteryLevel, masteryTier, masteryTierCount, checkMastery, needsMergeReason, masteryLabLevels } from '../logic/merge.js';
+import { isMergeable, hasMergedOf, masteryLevel, masteryTier, masteryTierCount, checkMastery, needsMergeReason, masteryLabLevels, masteryPrice } from '../logic/merge.js';
 import { mergeConfig, maxLevel } from '../logic/buildings.js';
 import { MERGE_GEAR } from './BuildingView.js';
 import { IS_TOUCH } from '../device.js';
@@ -92,10 +92,24 @@ export function perkIconKeys(type) {
   return keys;
 }
 
-/** A type's picture for the strip and the card: the hero for a hero's altar, else the building at `level`. */
+/** A type's picture for the perk placeholders: the hero for a hero's altar, else the building at `level`. */
 function typePicture(scene, type, level = 1) {
   const hero = HERO_PIC[type];
   return hero && scene.textures.exists(hero) ? hero : buildingTextureKey(scene, type, level);
+}
+
+/**
+ * A type's picture fitted in a w x h box whose top-left is (x, y): a hero's altar with the hero standing on it (v0.18,
+ * Brady), else the building at `level`. Returns the images (to dim them).
+ */
+function boxPicture(scene, m, type, level, x, y, w, h) {
+  const footing = showcaseFooting(type, level), key = buildingTextureKey(scene, type, level);
+  if (footing) {
+    const below = h * 0.16;
+    const altar = standAltar(scene, m, { key, footing, cx: x + w / 2, groundY: y + h - below, maxW: w, maxAbove: h - below, maxBelow: below });
+    return [altar, altar.heroImage].filter(Boolean);
+  }
+  return [fitIcon(m.add(scene.add.image(x + w / 2, y + h, key).setOrigin(0.5, 1)), w, h)];
 }
 
 /** A small padlock centered at (x, y), s px tall (the locked Overdrive tab and cards). */
@@ -488,6 +502,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
   /** Does this type show its Mastery row? (Every mergeable type; greyed out until it has a merged building.) */
   const masteryShown = (t) => isMergeable(t);
   const masteryOpen = (t) => isMergeable(t) && hasMergedOf(gs, t);
+  const masteryGoldCosts = (t) => mergeConfig(t).mastery.goldCosts.map((_, i) => masteryPrice(gs, t, i + 1).goldCost);
   // A merged building's Mastery button opens on the Mastery row (its next tier), when the type has one.
   const nextMastery = (t) => ({ mastery: true, tier: masteryOpen(t) ? Math.min(masteryTierCount(t), masteryLevel(gs, t) + 1) : 1 });
   if (focusMastery && type && masteryShown(type)) { view = 'merged'; selected = nextMastery(type); }
@@ -580,8 +595,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
       g.fillStyle(COLORS.frame, sel ? 1 : 0.25).fillRoundedRect(tx, ty, TILE_W, th, 10);
       g.fillStyle(sel ? 0x6cbf2c : 0xf3ecdd, 1).fillRoundedRect(tx + 2, ty + 2, TILE_W - 4, th - 5, 9);
       g.fillStyle(0xffffff, sel ? 0.22 : 0.4).fillRoundedRect(tx + 5, ty + 4, TILE_W - 10, 8, 4);
-      const pic = m.add(scene.add.image(tx + TILE_W / 2, ty + th - 13, typePicture(scene, t)).setOrigin(0.5, 1));
-      fitIcon(pic, TILE_W - 12, th - 20);
+      boxPicture(scene, m, t, 1, tx + 6, ty + 7, TILE_W - 12, th - 20);
       // Five bars for its picks, along the tile's bottom.
       const picks = labPicks(gs, t), bw = (TILE_W - 16 - 4 * 2) / MAX_TIER;
       for (let d = 0; d < MAX_TIER; d++) {
@@ -622,10 +636,9 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
     const mergeable = masteryShown(type), mergedView = mergeable && view === 'merged';
     const M = mergeable ? mergeConfig(type) : null;
     if (mergeable) drawViewSwitch(x + 12, y + 52, w - 24);
-    const hero = !!HERO_PIC[type] && scene.textures.exists(HERO_PIC[type]);
-    drawShowcaseTile(scene, m, g, { cx: x + w / 2, tileY, hw: 74, topY: y + (mergeable ? 96 : 54), box: [w - 40, mergeable ? 118 : 150],
+    drawShowcaseTile(scene, m, g, { cx: x + w / 2, tileY, hw: 84, topY: y + (mergeable ? 96 : 54), box: [w - 40, mergeable ? 118 : 150],
       picture: mergedView ? { key: mergedPicture(type), footing: null }
-        : { key: typePicture(scene, type, level), footing: hero ? null : showcaseFooting(type, level) } });
+        : { key: buildingTextureKey(scene, type, level), footing: showcaseFooting(type, level) } });
     const name = m.add(scene.add.text(x + w / 2, y + 28, mergedView ? M.name : buildingName(type), textStyle(21, COLORS.text, { align: 'center', wordWrap: { width: w - 20 } })).setOrigin(0.5));
     name.setScale(Math.min(1, (w - 16) / name.width, 46 / name.height));
     const merged = own.filter((b) => b.merged).length;
@@ -670,7 +683,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
         confirmDialog(scene, {
           title: 'Reset path?',
           lines: [`Reset the ${buildingName(type)} path?`,
-            `Its ${count} researched tier${count > 1 ? 's' : ''} are lost (no refund) and you pick a path again.`],
+            `Its ${count} researched tier${count > 1 ? 's are' : ' is'} lost with no refund, and you pick a path again.`],
           confirmLabel: 'Reset', costs: shakeCost(rc.cost), onConfirm: () => { if (gs.respecPath(type).ok) { selected = null; refresh(); } }
         });
       }, { color: 0x8e5bd6, fontSize: 18, radius: 12, invalidFeedback: true });
@@ -758,7 +771,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
 
     if (!masteryShown(type)) view = 'tower';
     const mastery = view === 'merged';
-    goldThresholds = mastery ? mergeConfig(type).mastery.goldCosts.map((cost) => gs.gold >= cost) : [];
+    goldThresholds = mastery ? masteryGoldCosts(type).map((cost) => gs.gold >= cost) : [];
     if (selected && !!selected.mastery !== mastery) selected = mastery ? nextMastery(type) : null;
     const st = stateOf(lab);
     if (!selected) selected = firstPick(st);
@@ -779,11 +792,11 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
     const masteryLocked = mastery && !masteryOpen(type);
     if (mastery) {
       const have = masteryLevel(gs, type);
-      const masteryCosts = (info) => [{ currency: 'gold', amount: info.goldCost }, ...shakeCost(info.cost)];
+      const masteryCosts = (info) => [{ currency: 'gold', amount: info.goldCost }, ...shakeCost(info.cost)]; // (info: after Master Class)
       const mState = (t) => {
         if (masteryLocked) return { state: 'future', line: t === 1 ? 'Merge to unlock' : `After Mastery ${t - 1}`, nodeLine: t === 1 ? 'Merge to unlock' : '' };
         if (t <= have) return { state: 'owned', line: '✔ Mastered', nodeLine: 'Mastered' };
-        const info = masteryTier(type, t), labLock = lab < info.labLevel;
+        const info = { ...masteryTier(type, t), ...masteryPrice(gs, type, t) }, labLock = lab < info.labLevel;
         if (t > have + 1) return { state: 'future', line: `After Mastery ${t - 1}`, nodeLine: labLock ? `RV Lab lv ${info.labLevel}` : undefined, labLock };
         if (labLock) return { state: 'locked', line: `Locked · RV Lab lv ${info.labLevel}`, nodeLine: `RV Lab lv ${info.labLevel}`, labLock };
         return { state: 'available', costs: masteryCosts(info), short: (gs.researchPoints || 0) < info.cost || gs.gold < info.goldCost };
@@ -797,7 +810,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
       });
       if (selected.mastery) {
         // The Mastery tier's details: what it does, what it needs, and its Research button (gold).
-        const t = selected.tier, info = masteryTier(type, t), mc = checkMastery(gs, type, t), s = mState(t), M = mergeConfig(type);
+        const t = selected.tier, info = { ...masteryTier(type, t), ...masteryPrice(gs, type, t) }, mc = checkMastery(gs, type, t), s = mState(t), M = mergeConfig(type);
         const n = gs.buildings.filter((b) => b.type === type && b.merged).length;
         const facts = [{ label: 'Tier', value: `${t} of ${masteryTierCount(type)}` },
           { label: 'Goes onto', value: n ? `${n} ${M.name}${n > 1 ? 's' : ''}` : `Every ${M.name}` }];
@@ -846,7 +859,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
       }
       const detail = { type, path, tier, facts, hidden: !!s.hidden, rp: true, button: null,
         icon: s.hidden ? null : perkIconKey(type, path, tier) };
-      if (s.hidden) detail.button = { label: 'Research', costs: shakeCost(researchCost(tier)), ok: false, sub: c.reason };
+      if (s.hidden) detail.button = { label: 'Research', costs: shakeCost(c.cost ?? researchCost(tier)), ok: false, sub: c.reason };
       else if (s.state === 'owned') { detail.note = count === MAX_TIER ? '✔ Fully researched' : '✔ Researched'; detail.noteGood = true; }
       else if (s.state === 'taken') detail.note = `Your ${buildingName(type)}s are locked to Path ${locked.toUpperCase()}. Reset the path to switch.`;
       else {
@@ -912,10 +925,8 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
     const tile = h - 10;
     g.fillStyle(focus ? 0xc7dcf7 : 0xe3dac6, 1).fillRoundedRect(x + 6, y + 4, tile, tile, 6);
     const own = o ? o.building : null;
-    const heroPic = HERO_PIC[t] && scene.textures.exists(HERO_PIC[t]) ? HERO_PIC[t] : null;
-    const pic = m.add(scene.add.image(x + 6 + tile / 2, y + 4 + tile / 2, heroPic || buildingTextureKey(scene, t, own ? own.level : 1)));
-    fitIcon(pic, tile - 4, tile - 4);
-    if (!own) pic.setAlpha(0.45);
+    const pics = boxPicture(scene, m, t, own ? own.level : 1, x + 8, y + 6, tile - 4, tile - 4);
+    if (!own) pics.forEach((p) => p.setAlpha(0.45));
     // Name, then the level line (or why it can't be bought).
     const bw = Math.min(200, w * 0.42), nx = x + tile + 14, textW = w - tile - 14 - (o ? bw + 14 : 40);
     const name = m.add(scene.add.text(nx, y + h / 2 - 1, overdriveName(t), bodyStyle(IS_TOUCH ? 18 : 16, o ? COLORS.ink : '#8c8170', { fontStyle: 'bold' })).setOrigin(0, 1));
@@ -953,7 +964,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
   const stopFollowing = follow(scene, gs, refresh);
   const onGoldChanged = () => {
     if (tab === 'overdrive') { refresh(); return; }
-    if (goldThresholds.some((met, index) => met !== (gs.gold >= mergeConfig(type).mastery.goldCosts[index]))) refresh();
+    if (goldThresholds.some((met, index) => met !== (gs.gold >= masteryGoldCosts(type)[index]))) refresh();
   };
   gs.on('goldChanged', onGoldChanged, m);
   unfollow = () => {
