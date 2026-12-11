@@ -161,6 +161,9 @@ export function openUpgradeWindow(scene, gs, b) {
 
   const drawUnlocks = (g, top) => {
     const unlocks = hallUpgradeUnlocks(nextLevel);
+    // The cards keep the slots of a full row, filled from the left (v0.18, Brady: a short row isn't centered); the
+    // heading stays centered over the whole row (clear of the yellow Level tag).
+    const step = 116, cw = 106, ch = 112, rowX = m.cx - ((UNLOCK_PAGE - 1) / 2) * step;
     m.add(scene.add.text(m.cx, m.y + top, 'Unlocks:', bodyStyle(19, COLORS.ink, { fontStyle: 'bold' })).setOrigin(0.5));
     if (!unlocks.length) {
       m.add(scene.add.text(m.cx, m.y + top + 70, 'No new buildings at this level', bodyStyle(18, COLORS.inkDim)).setOrigin(0.5));
@@ -169,12 +172,12 @@ export function openUpgradeWindow(scene, gs, b) {
     const pages = Math.ceil(unlocks.length / UNLOCK_PAGE);
     unlockPage = Math.min(unlockPage, pages - 1);
     const items = unlocks.slice(unlockPage * UNLOCK_PAGE, (unlockPage + 1) * UNLOCK_PAGE);
-    const step = 116, cw = 106, ch = 112, cy = m.y + top + 20;
+    const cy = m.y + top + 20;
     items.forEach((item, i) => {
-      const cx = m.cx + (i - (items.length - 1) / 2) * step, x = cx - cw / 2;
+      const cx = rowX + i * step, x = cx - cw / 2;
       drawShowcaseCard(g, x, cy, cw, ch, { tileY: cy + 66, tileW: 34 });
       // v0.18: a capacity that grows is its shield with the points it adds; everything else, the building's picture.
-      if (item.capacity) m.add(addCapacityBadge(scene, cx, cy + 50, 50, item.capacity, `+${item.add}`));
+      if (item.capacity) m.add(addCapacityBadge(scene, cx, cy + 50, 60, item.capacity, `+${item.add}`));
       else m.add(fitIcon(scene.add.image(cx, cy + 74, buildingTextureKey(scene, item.type, 1)).setOrigin(0.5, 1), 84, 62));
       const tag = item.capacity ? '' : item.slots ? `+${item.add}` : item.isNew ? (item.add > 1 ? `New ×${item.add}` : 'New') : `+${item.add}`;
       if (tag) m.add(scene.add.text(x + 8, cy + 6, tag, textStyle(17)));

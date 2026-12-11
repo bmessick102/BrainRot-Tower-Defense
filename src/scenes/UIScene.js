@@ -960,7 +960,7 @@ export class UIScene extends Phaser.Scene {
     this.hotbarNext.setVisible(pages > 1).setEnabled(this.hotbarPage < pages - 1);
     const shown = groups.slice(this.hotbarPage * perPage, (this.hotbarPage + 1) * perPage);
     const held = world.placement && world.placement.fromHotbar ? world.placement : null;
-    const startX = x0 + (x1 - x0 - (shown.length * (cw + gap) - gap)) / 2;
+    const startX = x0 + (x1 - x0 - (perPage * (cw + gap) - gap)) / 2; // (a full page's slots, filled from the left: v0.18)
     shown.forEach((grp, i) => this.hotbarCards.add(this.makeHotbarCard(grp, startX + i * (cw + gap), (H.h - HOTBAR_CARD.h) / 2, held)));
   }
 
@@ -2737,7 +2737,8 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     this.guideProgress = this.add.text(GUIDE_BUBBLE.textX, 92, '', bodyStyle(16, COLORS.inkAccent));
     this.guideArea = 160; // the guide area's height (bubble + margin): sized to the text in refreshGuide (v0.16.0)
     // (The same bubble shows the RV Lab guide once the first tutorial is over.)
-    // (It also shows first-time tips (tips.js) when neither guide has anything to say: "Got it" / "No more tips".)
+    // (It also shows first-time tips (tips.js) when neither guide has anything to say: "Got it" shows the next tip of
+    // the set, the X closes the set. v0.18: "No more tips" became the pause menu's Tips switch.)
     this.guideNext = new Button(this, 540, 124, 110, 40, 'Next', () => {
       if (this.tipShown) this.gs.dismissTip();
       else if (this.sideGuide() === 'lab') this.gs.labGuideNext();
@@ -2745,24 +2746,22 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
       else if (this.sideGuide() === 'bell') this.gs.bellGuideNext();
       else this.gs.tutorialEvent('next');
     }, { fontSize: 19, color: COLORS.buttonGood });
-    // A first-time tip's second button: no more tips at all.
-    this.guideSkip = new Button(this, 400, 124, 150, 40, 'No more tips', () => this.gs.hideAllTips(), { fontSize: 16, color: COLORS.buttonDark });
     // v0.17 (Brady): every message has a close button at the bubble's top right corner, so nobody has to click through:
     // it ends the guide it belongs to (closeGuide).
     this.guideClose = new Button(this, GUIDE_BUBBLE.x + GUIDE_BUBBLE.w - 4, GUIDE_BUBBLE.y + 4, 34, 32, '', () => this.closeGuide(), { color: COLORS.buttonDanger, icon: 'x', radius: 8 });
-    c.add([this.guideBlocker, this.guideBubble, portrait, this.guideText, this.guideProgress, this.guideNext, this.guideSkip, this.guideClose]);
+    c.add([this.guideBlocker, this.guideBubble, portrait, this.guideText, this.guideProgress, this.guideNext, this.guideClose]);
     this.guide = c;
   }
 
   /**
-   * The bubble's close button (v0.17): a tip is dismissed (the next one waits for its moment); the RV Lab, Fuel Station
+   * The bubble's close button (v0.17): a tip closes with the rest of its set (v0.18; later tips still come); the RV Lab, Fuel Station
    * or Village Bell guide ends (as its Skip did: its freebie goes with it); the first tutorial ends with the starter
    * base (GameState.skipTutorial). During the tutorial's wave it can't end yet, so the message just closes until the
    * tutorial moves on.
    */
   closeGuide() {
     const gs = this.gs;
-    if (this.tipShown) gs.dismissTip();
+    if (this.tipShown) gs.closeTipSet();
     else if (this.sideGuide() === 'lab') gs.skipLabGuide();
     else if (this.sideGuide() === 'fuel') gs.skipFuelGuide();
     else if (this.sideGuide() === 'bell') gs.skipBellGuide();
@@ -2808,8 +2807,8 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     const closed = !lab && !tip && this.guideClosedStep === gs.tutorialStep;
     const shown = (isGuideVisible(gs) && !closed) || lab || !!tip;
     // What the bubble says: its text, the progress line (the tutorial's "Collect Bitcoin..."), which buttons show.
-    let text = '', progress = '', next = false, skip = false, sizes = GUIDE_SIZES, step = null;
-    if (tip) { text = tip.text; next = true; skip = true; }
+    let text = '', progress = '', next = false, sizes = GUIDE_SIZES, step = null;
+    if (tip) { text = tip.text; next = true; progress = tip.total > 1 ? `Tip ${tip.index} of ${tip.total}` : ''; }
     else if (shown) {
       step = lab ? side.step : currentStep(gs);
       text = lab ? side.text : step.text;
@@ -2820,7 +2819,7 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     }
     // v0.16.0: the bubble grows to fit the text (min 152, max 300 px), the buttons go under the text, and the font
     // only steps down if it still doesn't fit (src/logic/guideFit.js). Its bottom stays put; it grows upward.
-    const fit = this.fitGuide(text, sizes, !!progress, next || skip);
+    const fit = this.fitGuide(text, sizes, !!progress, next);
     const resized = fit.areaH !== this.guideArea;
     this.guideArea = fit.areaH;
     const bottom = this.shopOpen ? SHOP_OPEN_Y - 16 : 720 - 10;
@@ -2839,7 +2838,6 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     notifyGuideMessage(this, gs, tip ? `tip-${tip.key}` : lab ? side.msg : `tutorial-${gs.tutorialStep}`);
     this.guideProgress.setText(progress).setY(fit.progressY);
     this.guideNext.setLabel(tip ? 'Got it' : 'Next').setVisible(next).setY(next ? fit.buttonY : -1000);
-    this.guideSkip.setVisible(skip).setY(skip ? fit.buttonY : -1000); // (tips only: every message closes with its X)
     this.drawGuideBubble(fit.bubbleH);
   }
 

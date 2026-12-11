@@ -46,7 +46,13 @@ tutorial step past the new step 8; all progress kept). No database migration.
 - **Selling** ([src/logic/sell.js](src/logic/sell.js), [src/objects/SellWindow.js](src/objects/SellWindow.js)):
   capacity buildings sell for `SELL_SHARE` 0.5 of `b.paid` per currency (rounded down) whenever no enemies are out;
   merged defenses sell whole; research stays with the type; refunds may pass the storage cap (the window warns).
-  `paid` is stamped on purchase, upgrades and merges.
+  `paid` is stamped on purchase, upgrades and merges. The window is the Upgrade window's layout (PurchasePreview.js
+  `drawShowcase` / `drawStatBars` / `drawFacts` / `drawPurchaseFooter`, 980 x 650): bars for Bitcoin, Shakes (when
+  refunded) and "<group> used" going down by its weight (new stat icon kind `capacity_<group>`; new bar option
+  `lowerIsBetter` shows the drop in green), number rows (Amount returned `SELL_SHARE` 50%, "112 Bitcoin of 225 Bitcoin
+  paid" from `paidFor`, capacity freed, perks / Mastery / Overdrive the type keeps, and in red what lands past the
+  storage), and a red "Sell" button with the refund; blocked reasons go in the "Note!" band. No Cancel button (the X
+  closes it, as in the Upgrade window).
 
 ### Changes
 
@@ -54,7 +60,30 @@ tutorial step past the new step 8; all progress kept). No database migration.
   (◀ ▶, paged), the type card on the left, Path A/B/C as rows of round nodes Tier 1 -> 5 (gold capstone, tier number,
   ready / researched badge, name, price), a gold Mastery row, the details panel on the right. Overdrive tab always shown
   (padlocked until `finaleBeaten`). Perk icons `ui_perk_<type>_<path><tier>` (Mastery `_m<tier>`), deferred
-  (assetPlan.js) and streamed in; prepare-art rule at 128 px. Lab guide text updated.
+  (assetPlan.js) and streamed in; prepare-art rule at 128 px. Lab guide text updated. The selected node's gold ring is
+  drawn before the tier number and the ready / researched badge (their own graphics layer), so it sits under them.
+  Prompts for all 430 icons, one per path (86): docs/design/v0.18.0-perk-icon-prompts.md.
+- **Tip sets** ([src/logic/tips.js](src/logic/tips.js)): tips that come up together show "Tip N of M" (`currentTip`
+  `index` / `total`, `state.tipSetDone`, not saved). "Got it" (`dismissTip`) shows the next; the bubble's X now calls
+  `closeTipSet` (the whole set marked seen) instead of dismissing one tip; later tips still come. The bubble's "No more
+  tips" button is gone: the pause menu has a **Tips** On / Off row ([src/objects/TipsToggle.js](src/objects/TipsToggle.js),
+  `GameState.setTipsOn`, key `ibtd.tips` = '0' when off, `loadTipsSetting` / `saveTipsSetting` in save.js; off drops the
+  queue without marking it seen). The pause menu is 60 px taller (ph 600).
+- **Lists fill from the left**: a page with fewer items keeps a full page's slots from the left instead of centering
+  them: the RV Lab type strip, the Village Hall window's Unlocks row (`UNLOCK_PAGE` 7 slots; the "Unlocks:" heading
+  stays centered) and the edit-mode hotbar (UIScene `refreshHotbar`).
+- **Capacity shield art**: Brady's `ui_capacity_defense` / `_economy` / `_trap` (art-source/ui, prepare-art rule,
+  128 px) replace the drawn shields wherever they show: the hall window's Unlocks cards (now 60 px), shop cards, the
+  shop's capacity meter and the Sell window (uiDraw.js `capacityIconKey` / `placeShield`, `addCapacityBadge`,
+  `addCapacityMeter`; PurchasePreview stat icon `capacity_<group>`). The number sits on the picture's plain panel
+  (8% below center) and shrinks to 74% of the shield's width. `drawShield` stays as the stand-in. `CAPACITY_COLORS`
+  toned toward the art: defense 0x2a56c8, economy 0x2e8a36, trap 0xa0521c (were 0x3d7fd0, 0x3f9e4a, 0xa8742a).
+  Prompts: docs/design/v0.18.0-capacity-icon-prompts.md.
+- **Starter village clear of trees**: the starter Locklair Tower (hall anchor + 4, -4) sat just inside the trees'
+  keep-clear ring (`decor.hallGap` 6 from the hall's center), so about 1 new village in 125 had a tree or grove under
+  it after skipping the tutorial (tests/decorTrees.test.js failed now and then). `GameState.startNew` now passes the
+  `STARTER_BASE` footprints to `generateDecor`, and `applyStarterBase` runs `cleanDecor` over the village (older
+  villages). 0 of 20,000 new villages need a tree cleared (tests/v018-starterDecor.test.js).
 - **Unlock halls** (`unlockTownHall`): archer 2 -> 1, firework 3 -> 5, mousetrap 2 -> 6, dj 5 -> 6, wizard 3 -> 7, spear 3 -> 9,
   multiTurret 4 -> 11, ksi 5 -> 12, ra 6 -> 13, catapult 10 -> 14. Existing buildings stay.
 - **sim-maxed-base.mjs**: `--base=legacy|value` (legacy: v0.17's maximum village from

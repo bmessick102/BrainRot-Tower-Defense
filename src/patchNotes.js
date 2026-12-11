@@ -34,7 +34,9 @@ export const PATCH_NOTES = {
       { version: '0.18.0', icon: { building: 'rvlab', level: 5 }, title: 'A new look for the RV Lab',
         text: 'Perks now run left to right in rows, one row per path, from Tier 1 to a gold-ringed Tier 5. Pick a building in the strip along the top; its card shows how many you have and which path it is on. The Overdrive tab shows, locked, until the Final Siege.' },
       { version: '0.18.0', icon: { building: 'catapult', level: 5 }, title: 'New unlock order for defenses',
-        text: 'The Locklair Tower now opens at Village Hall 1. Later: Firework Launcher 5, the Mousetrap and DJ Babyface 6, Gandolf Tower 7, Spear Thrower 9, MultiTurret 11, KSI Tower 12, Tower of Rah 13, the Diddypult 14. Buildings you already have stay.' }
+        text: 'The Locklair Tower now opens at Village Hall 1. Later: Firework Launcher 5, the Mousetrap and DJ Babyface 6, Gandolf Tower 7, Spear Thrower 9, MultiTurret 11, KSI Tower 12, Tower of Rah 13, the Diddypult 14. Buildings you already have stay.' },
+      { version: '0.18.0', icon: { texture: 'guide_portrait' }, title: 'Close a set of tips at once',
+        text: 'Tips that come up together now show "Tip 1 of 3". Got it shows the next one, and the red X closes the rest of the set; new tips still come later. To turn tips off, use the new Tips switch in the pause menu.' }
     ] },
     { type: 'balance', entries: [
       { version: '0.18.0', icon: { building: 'ra', level: 8 }, title: 'Defense prices follow their capacity',

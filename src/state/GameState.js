@@ -14,19 +14,19 @@ import {
 } from '../logic/buildings.js';
 import { getCapacity, spendGold, addGold, setGold, collectMine, mineCollectionAmount, mineShowsCoin, repairBuilding } from '../logic/economy.js';
 import { createIdleWave, skipCountdown, cancelCountdown, legacyDebuted } from '../logic/waves.js';
-import { advanceTutorial, applyStarterBase, canSkipTutorial, tutorialAllows, TUTORIAL_DONE_STEP, TUTORIAL_NIGHT_STEP } from '../logic/tutorial.js';
+import { advanceTutorial, applyStarterBase, canSkipTutorial, tutorialAllows, TUTORIAL_DONE_STEP, TUTORIAL_NIGHT_STEP, STARTER_BASE } from '../logic/tutorial.js';
 import { createClock, startTutorialWave, resumeClockOnLoad, startGrace, startNextWave } from '../logic/dayNight.js';
 import { simulate } from '../logic/simulate.js';
 import { emptyEndless } from '../logic/endless.js';
 import { purchaseOverdrive } from '../logic/overdrive.js';
-import { deserializeGame, serializeGame, matchingEndlessBase, rewindEndless, writeKey, writeGame, SAVE_KEYS } from '../logic/save.js';
+import { deserializeGame, serializeGame, matchingEndlessBase, rewindEndless, writeKey, writeGame, SAVE_KEYS, loadTipsSetting, saveTipsSetting } from '../logic/save.js';
 import { newDecorSeed, generateDecor, withDecor, checkRemoveDecor, decorKind, decorId } from '../logic/decor.js';
 import { newBellState, getBell, bellRuinSpot, ringBell, bellGuideEvent, skipBellGuide, startBellGuideIfDue } from '../logic/bell.js';
 import { addResearchPoints } from '../logic/researchPoints.js';
 import { isWaveActive } from '../logic/util.js';
 import { applyLayout } from '../logic/layout.js';
 import { dropTheBeat } from '../logic/dj.js';
-import { tipEvent, dismissTip, hideAllTips } from '../logic/tips.js';
+import { tipEvent, dismissTip, hideAllTips, closeTipSet, setTipsOn } from '../logic/tips.js';
 import { checkResearch, checkRespec, labPicks, syncAbilityPicks } from '../logic/abilities.js';
 import { rpCap, rpRoom, spendResearchPoints } from '../logic/researchPoints.js';
 import { collectShakes, collectorShowsIcon } from '../logic/shakes.js';
@@ -61,6 +61,7 @@ export class GameState {
     this.storage = storage;
     this.rng = rng;
     this.reset();
+    this.tipsOff = !loadTipsSetting(storage); // the pause menu's Tips switch (v0.18), saved on the device
   }
 
   // ---------- events ----------
@@ -166,7 +167,10 @@ export class GameState {
     const [c, r] = MAP.townHallAnchor;
     this.buildings.push(createBuilding(this, 'townHall', c, r, 0));
     this.ensureBell(); // v0.16: the Village Bell's ruin, 2 tiles in front of the hall
-    this.decor = generateDecor(this.decorSeed, this.buildings, { nearHall: true }); // ...and the village's trees (decor.js)
+    // ...and the village's trees (decor.js), clear of the starter village's spots (the tutorial builds there, and
+    // skipping it places them: v0.18).
+    const starter = STARTER_BASE.map((s) => ({ type: s.type, col: s.col, row: s.row, ...footprintDims(s.type) }));
+    this.decor = generateDecor(this.decorSeed, [...this.buildings, ...starter], { nearHall: true });
     this.gold = Math.min(CONFIG.startingGold, getCapacity(this));
   }
 
@@ -269,10 +273,21 @@ export class GameState {
     if (dismissTip(this)) this.save();
   }
 
-  /** The tip bubble's "No more tips". */
+  /** Every tip counts as seen (tips.js hideAllTips). */
   hideAllTips() {
     hideAllTips(this);
     this.save();
+  }
+
+  /** The tip bubble's X (v0.18): the rest of the tips on show are seen; later ones still come. */
+  closeTipSet() {
+    if (closeTipSet(this)) this.save();
+  }
+
+  /** The pause menu's Tips switch (v0.18): on or off on this device. */
+  setTipsOn(on) {
+    setTipsOn(this, on);
+    saveTipsSetting(this.storage, on);
   }
 
   /** The RV Lab guide's Next button (its last step). */

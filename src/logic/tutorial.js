@@ -4,6 +4,7 @@
 import { MAP } from '../mapTiles.js';
 import { createBuilding, buildCost, upgradeCost, capacityGroupOf } from './buildings.js';
 import { emit, isWaveActive } from './util.js';
+import { cleanDecor } from './decor.js';
 
 export const TUTORIAL_DONE_STEP = 11;
 
@@ -161,6 +162,9 @@ export function applyStarterBase(state) {
     state.buildings.push(b);
   }
   if (bell) state.buildings.push(bell);
+  // A tree or grove under a starter building goes (v0.18: the Locklair Tower's spot was outside the trees' keep-clear
+  // ring around the hall, so about 1 new village in 125 had one there; new villages now keep these spots clear too).
+  if (Array.isArray(state.decor)) state.decor = cleanDecor(state.decor, state.buildings);
   state.wallLevel = 1; // any starter walls are Level 1, the village's wall level
   if (!rebuilt) state.gold = upgradeCost('townHall', 0);
   state.tutorialStep = TUTORIAL_DONE_STEP;

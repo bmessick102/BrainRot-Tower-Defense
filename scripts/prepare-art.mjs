@@ -125,6 +125,9 @@ const TARGETS = [
   // across; optional (until one exists the type's picture stands in), and loaded when the RV Lab shows that type.
   { match: /^ui_perk_[A-Za-z]+_[abcm][1-5]$/, width: 128, fit: 'box', trim: true, needsAlpha: true },
   { match: /^ui_enemy_ability_[a-z]+$/, width: 192, fit: 'box', trim: true, needsAlpha: true }, // v0.15.8: special enemies' ability icons (How to Play; optional: until one exists the enemy's picture stands in)
+  // v0.18: the capacity shields (Defense / Economy / Trap), with the number drawn over their plain middle (uiDraw.js
+  // addCapacityBadge); optional: until one exists the game draws the shield. Shown 24-50 px tall.
+  { match: /^ui_capacity_(defense|economy|trap)$/, width: 128, fit: 'box', trim: true, needsAlpha: true },
   { match: /^ui_armor_shield$/, width: 64, fit: 'box', trim: true, needsAlpha: true },     // v0.8.5: the shield by an armored enemy's health bar
   { match: /^ui_stat_[a-z_]+$/, width: 96, fit: 'box', trim: true, needsAlpha: true },     // v0.15: icons beside the upgrade / merge windows' stat bars (shown about 38 px)
   { match: /^ui_showcase_tile$/, width: 512, trim: true, needsAlpha: true },  // v0.15: the grass block under the picture in the upgrade / merge windows (shown 276 px wide)

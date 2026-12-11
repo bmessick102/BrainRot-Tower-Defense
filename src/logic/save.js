@@ -69,7 +69,9 @@ export const SAVE_KEYS = {
   backup: 'ibtd.save.backup', checkpointBackup: 'ibtd.checkpoint.backup',
   // The last release whose patch notes this device has seen (PatchNotesWindow.js): its own key, since saveSettings
   // rewrites the settings object.
-  patchNotes: 'ibtd.patchNotes'
+  patchNotes: 'ibtd.patchNotes',
+  // The pause menu's Tips switch (v0.18): '0' when off. Its own key, like patchNotes.
+  tips: 'ibtd.tips'
 };
 export const DEFAULT_SETTINGS = { music: 0.7, sfx: 0.7 };
 const CLOCK_PHASES = ['day', 'dusk', 'night', 'dawn'];
@@ -599,6 +601,15 @@ export function saveFastSetting(storage, fast) {
   const speed = fast === true ? 2 : fast === 4 || fast === 2 ? fast : 1;
   const { music, sfx } = loadSettings(storage);
   return writeKey(storage, SAVE_KEYS.settings, JSON.stringify(withFast({ music, sfx, graphics: loadGraphicsSetting(storage) }, speed)));
+}
+
+/** The pause menu's Tips switch (v0.18): true (the default) unless it was turned off on this device. */
+export function loadTipsSetting(storage) {
+  return readKey(storage, SAVE_KEYS.tips) !== '0';
+}
+
+export function saveTipsSetting(storage, on) {
+  return writeKey(storage, SAVE_KEYS.tips, on ? '1' : '0');
 }
 
 /** Graphics quality saved with the settings (src/quality.js): 'auto' (the default), 'high' or 'low'. */

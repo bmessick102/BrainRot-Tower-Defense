@@ -7,7 +7,7 @@
 // info panel (UIScene, v0.15.4) draws with the same functions into its own container, through an { x, y, add } stand-in
 // for the Modal, so the two look the same: drawShowcaseTile, drawStatBars and drawFacts take its sizes as options.
 import { Button } from './Button.js';
-import { fitIcon, fitWidth, fillGradientRounded } from './uiDraw.js';
+import { fitIcon, fitWidth, fillGradientRounded, drawShield, capacityIconKey, CAPACITY_COLORS } from './uiDraw.js';
 import { COLORS, bodyStyle, textStyle, mix } from '../theme.js';
 import { TEX, statIconKey } from '../assetKeys.js';
 
@@ -102,6 +102,14 @@ export function drawShowcase(scene, m, g, { name, picture, tag }) {
  * kind gets a drawn star.
  */
 function statIcon(scene, m, g, icon, x, y) {
+  // v0.18: capacity_<group> (the sell window): the group's shield picture, or the drawn shield.
+  const cap = /^capacity_(defense|economy|trap)$/.exec(icon);
+  if (cap) {
+    const key = capacityIconKey(cap[1]);
+    if (scene.textures.exists(key)) m.add(fitIcon(scene.add.image(x, y, key), 34, 38));
+    else drawShield(g, x, y, 36, CAPACITY_COLORS[cap[1]]);
+    return;
+  }
   const textures = { coin: TEX.coin, shake: TEX.researchPoint };
   const key = [textures[icon], statIconKey(icon), icon].find((k) => k && scene.textures.exists(k));
   if (key) { m.add(fitIcon(scene.add.image(x, y, key), 38)); return; }
@@ -138,6 +146,7 @@ function statIcon(scene, m, g, icon, x, y) {
  * Stat bars in the right column, from the top. rows: [{ label, icon, value, next, max, unit, fmt, current }]: the bar is
  * filled to `value` with the gain to `next` lighter, out of `max`; a row with next == null shows the value alone. A row
  * with `current` (a damaged building's health, the info panel) reads "current / value" and shows what's lost darker.
+ * `lowerIsBetter` (the sell window's capacity used) shows a drop in green and a rise in red.
  * `width` overrides the column's width, `step` the distance between bars and `font` the text size on them (text too
  * long for its bar is shrunk to fit). Returns the y under the last bar.
  */
@@ -169,7 +178,7 @@ export function drawStatBars(scene, m, g, rows, { y = 92, x = RIGHT_X, width = P
     if (Math.abs(delta) > 1e-9) {
       const sign = delta > 0 ? '+' : '-';
       gain = m.add(scene.add.text(text.x + text.width + 4, top + BAR_H / 2, `${sign}${fmt(Math.abs(delta))}${unit}`,
-        textStyle(font, delta > 0 ? COLORS.textGood : COLORS.textBad)).setOrigin(0, 0.5));
+        textStyle(font, (delta > 0) !== !!row.lowerIsBetter ? COLORS.textGood : COLORS.textBad)).setOrigin(0, 0.5)); // (lowerIsBetter: a drop is good, v0.18)
     }
     // Too long for its bar (the narrower info panel): the text and its gain shrink together.
     const room = bw - 20, need = text.width + (gain ? 4 + gain.width : 0);

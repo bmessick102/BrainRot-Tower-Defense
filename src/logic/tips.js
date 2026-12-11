@@ -1,7 +1,9 @@
 // First-time tips: a short note from the guide the first time each system shows up, so a new player meets
 // them one at a time instead of all at once. Each tip shows once per village (saved as `tips`), only after
-// the first tutorial, in the guide bubble (UIScene), with "Got it" and "No more tips". Tips that come up
-// together wait in a queue. The RV Lab and the Fuel Station have their own longer guides (labGuide.js, fuelGuide.js).
+// the first tutorial, in the guide bubble (UIScene). Tips that come up together wait in a queue and show as a set
+// ("Tip 1 of 3"): "Got it" shows the next one, the bubble's X closes the rest of the set (v0.18, Brady: closing a
+// set doesn't stop later tips). The pause menu's Tips switch turns them all off (`tipsOff`, saved on the device).
+// The RV Lab and the Fuel Station have their own longer guides (labGuide.js, fuelGuide.js).
 import { CONFIG } from '../config.js';
 import { emit } from './util.js';
 import { nextWaveInfo, nextWaveComposition } from './waves.js';
@@ -107,11 +109,14 @@ export function tipEvent(state, name, data = {}) {
   return added;
 }
 
-/** The tip on show right now: { key, text }, or null. */
+/**
+ * The tip on show right now: { key, text, index, total }, or null. `index` / `total`: its place in the set of tips
+ * that came up together (the ones already closed with "Got it" plus the ones still waiting), "Tip 2 of 3".
+ */
 export function currentTip(state) {
   if (!tipsActive(state) || !state.tipQueue || !state.tipQueue.length) return null;
-  const key = state.tipQueue[0];
-  return { key, text: TIPS[key]() };
+  const key = state.tipQueue[0], done = state.tipSetDone || 0;
+  return { key, text: TIPS[key](), index: done + 1, total: done + state.tipQueue.length };
 }
 
 /** "Got it": the current tip is seen; the next one in the queue (if any) shows. */
@@ -119,11 +124,34 @@ export function dismissTip(state) {
   const key = state.tipQueue && state.tipQueue.shift();
   if (!key) return false;
   if (!(state.tipsSeen || (state.tipsSeen = [])).includes(key)) state.tipsSeen.push(key);
+  state.tipSetDone = state.tipQueue.length ? (state.tipSetDone || 0) + 1 : 0; // (a new set starts counting at 1)
   emit(state, 'tipsChanged', { tip: state.tipQueue[0] || null });
   return true;
 }
 
-/** "No more tips": every tip counts as seen. */
+/** The bubble's X (v0.18): every tip of the set on show is seen; tips that come up later still show. */
+export function closeTipSet(state) {
+  const queue = state.tipQueue || [];
+  if (!queue.length) return false;
+  const seen = state.tipsSeen || (state.tipsSeen = []);
+  for (const key of queue) if (!seen.includes(key)) seen.push(key);
+  state.tipQueue = [];
+  state.tipSetDone = 0;
+  emit(state, 'tipsChanged', { tip: null });
+  return true;
+}
+
+/** The pause menu's Tips switch (v0.18): off drops the tips waiting to show (they aren't marked seen). */
+export function setTipsOn(state, on) {
+  state.tipsOff = !on;
+  if (!on && state.tipQueue && state.tipQueue.length) {
+    state.tipQueue = [];
+    state.tipSetDone = 0;
+    emit(state, 'tipsChanged', { tip: null });
+  }
+}
+
+/** Every tip counts as seen (the bubble's "No more tips" button until v0.18; now the pause menu's Tips switch). */
 export function hideAllTips(state) {
   state.tipsSeen = [...TIP_KEYS];
   state.tipQueue = [];

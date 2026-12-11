@@ -222,21 +222,7 @@ function drawPerkNode(scene, m, row, t, cx, cy, r, slot, onSelect) {
     else if (!owned && !avail) img.setAlpha(0.7);
     if (!has && (dim || !owned)) img.setTint(dim ? 0x9a958c : 0xd8d2c4);
   }
-  // The tier number (top left) and the ready / researched badge (top right).
-  const bx = cx - r * 0.74, by = cy - r * 0.74, br = IS_TOUCH ? 11 : 10;
-  g.fillStyle(COLORS.frame, 1).fillCircle(bx, by, br + 2);
-  g.fillStyle(dim ? 0x8f887a : cap && !row.grey ? 0xd99a00 : shade(color, 0.85), 1).fillCircle(bx, by, br);
-  m.add(scene.add.text(bx, by, String(t), textStyle(IS_TOUCH ? 14 : 13)).setOrigin(0.5));
-  const rx = cx + r * 0.74;
-  if (owned) {
-    g.fillStyle(COLORS.frame, 1).fillCircle(rx, by, br + 2);
-    g.fillStyle(0x4caf50, 1).fillCircle(rx, by, br);
-    m.add(scene.add.text(rx, by, '✔', textStyle(IS_TOUCH ? 13 : 12)).setOrigin(0.5));
-  } else if (avail && !st.short) {
-    drawBadge(g, rx, by, br - 1);
-    m.add(scene.add.text(rx, by - 1, '!', textStyle(IS_TOUCH ? 15 : 14)).setOrigin(0.5));
-  }
-  // Selected: a gold ring; hover: a light wash.
+  // Selected: a gold ring; hover: a light wash. Both go under the badges (v0.18, Brady: the ring sat over them).
   if (row.isSel(t)) {
     const sel = m.add(scene.add.graphics());
     sel.lineStyle(4, 0xffc83a, 1).strokeCircle(cx, cy, r + (cap ? 9 : 6));
@@ -244,6 +230,21 @@ function drawPerkNode(scene, m, row, t, cx, cy, r, slot, onSelect) {
   }
   const hover = m.add(scene.add.graphics().setVisible(false));
   hover.fillStyle(0xffffff, 0.25).fillCircle(cx, cy, r - 1);
+  // The tier number (top left) and the ready / researched badge (top right), on top of everything.
+  const bg = m.add(scene.add.graphics());
+  const bx = cx - r * 0.74, by = cy - r * 0.74, br = IS_TOUCH ? 11 : 10;
+  bg.fillStyle(COLORS.frame, 1).fillCircle(bx, by, br + 2);
+  bg.fillStyle(dim ? 0x8f887a : cap && !row.grey ? 0xd99a00 : shade(color, 0.85), 1).fillCircle(bx, by, br);
+  m.add(scene.add.text(bx, by, String(t), textStyle(IS_TOUCH ? 14 : 13)).setOrigin(0.5));
+  const rx = cx + r * 0.74;
+  if (owned) {
+    bg.fillStyle(COLORS.frame, 1).fillCircle(rx, by, br + 2);
+    bg.fillStyle(0x4caf50, 1).fillCircle(rx, by, br);
+    m.add(scene.add.text(rx, by, '✔', textStyle(IS_TOUCH ? 13 : 12)).setOrigin(0.5));
+  } else if (avail && !st.short) {
+    drawBadge(bg, rx, by, br - 1);
+    m.add(scene.add.text(rx, by - 1, '!', textStyle(IS_TOUCH ? 15 : 14)).setOrigin(0.5));
+  }
   // The name, then the price (or the state) under the node.
   const nameInk = gold ? (dim ? MASTERY_INK.dim : MASTERY_INK.name) : dim || st.hidden ? '#a89c88' : owned ? row.ink : COLORS.ink;
   const nameY = cy + CAP_R + 3;
@@ -499,7 +500,9 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
     const shown = types.slice(page * per, page * per + per);
     const g = m.add(scene.add.graphics());
     g.fillStyle(COLORS.frame, 0.12).fillRoundedRect(in0 - 4, y, inW + 8, STRIP_H, 12);
-    const total = shown.length * TILE_W + (shown.length - 1) * TILE_GAP;
+    // A page's tiles keep the slots of a full page, from the left (v0.18, Brady): a last page with fewer types
+    // doesn't center them.
+    const total = per * TILE_W + (per - 1) * TILE_GAP;
     const th = STRIP_H - 8, ty = y + 4;
     shown.forEach((t, i) => {
       const tx = in0 + (inW - total) / 2 + i * (TILE_W + TILE_GAP), sel = t === type;

@@ -268,7 +268,24 @@ export function addHeroBadge(scene, x, y, size = 40, kind = 'brisket') {
 
 // ---------- v0.18: Defense, Economy and Trap Capacity ----------
 /** Each capacity's color: its shield badge and meter. */
-export const CAPACITY_COLORS = { defense: 0x3d7fd0, economy: 0x3f9e4a, trap: 0xa8742a };
+// (v0.18: toned toward Brady's shield pictures, a little lighter so white text on the bars and tags still reads)
+export const CAPACITY_COLORS = { defense: 0x2a56c8, economy: 0x2e8a36, trap: 0xa0521c };
+/** A capacity group's shield picture (v0.18, Brady's art: art-source/ui/ui_capacity_<group>.png), when it exists. */
+export const capacityIconKey = (group) => `ui_capacity_${CAPACITY_COLORS[group] !== undefined ? group : 'defense'}`;
+
+/**
+ * The group's shield at (cx, cy), `size` px tall: its picture when there is one (added to `c`), else drawn into `g`.
+ * Returns where a number sits on it (y offset from cy): the picture's crest takes its top, so its plain panel is lower.
+ */
+function placeShield(scene, c, g, cx, cy, size, group) {
+  const key = capacityIconKey(group);
+  if (scene.textures.exists(key)) {
+    c.add(fitIcon(scene.add.image(cx, cy, key), size, size));
+    return size * 0.08;
+  }
+  drawShield(g, cx, cy, size, CAPACITY_COLORS[group] ?? CAPACITY_COLORS.defense);
+  return -size * 0.06;
+}
 
 /** A small heraldic shield centered on (cx, cy), `size` px tall, in `color` with a white rim and a glossy top. */
 export function drawShield(g, cx, cy, size, color) {
@@ -290,12 +307,14 @@ export function drawShield(g, cx, cy, size, color) {
 export function addCapacityBadge(scene, x, y, size, group, n) {
   const c = scene.add.container(x, y);
   const g = scene.add.graphics();
-  drawShield(g, 0, 0, size, CAPACITY_COLORS[group] ?? CAPACITY_COLORS.defense);
-  const t = scene.add.text(0, -size * 0.06, String(n), {
+  c.add(g);
+  const numberY = placeShield(scene, c, g, 0, 0, size, group);
+  const t = scene.add.text(0, numberY, String(n), {
     fontFamily: 'Arial Black, Arial, sans-serif', fontSize: `${Math.round(size * 0.5)}px`, color: '#ffffff',
     stroke: '#1a2230', strokeThickness: Math.max(2, Math.round(size * 0.1))
   }).setOrigin(0.5);
-  c.add([g, t]);
+  if (t.width > size * 0.74) t.setScale((size * 0.74) / t.width); // ("+10" stays on the panel)
+  c.add(t);
   return c;
 }
 
@@ -306,13 +325,14 @@ export function addCapacityBadge(scene, x, y, size, group, n) {
 export function addCapacityMeter(scene, x, y, w, group, name, used, cap, textStyle) {
   const c = scene.add.container(x, y);
   const g = scene.add.graphics();
-  drawShield(g, 12, 0, 24, CAPACITY_COLORS[group]);
+  c.add(g);
+  placeShield(scene, c, g, 12, 0, 24, group);
   const label = scene.add.text(30, -1, name, textStyle(15)).setOrigin(0, 0.5);
   const count = scene.add.text(w, -1, `${used} / ${cap}`, textStyle(15, used > cap ? COLORS.textGold : COLORS.text)).setOrigin(1, 0.5);
   const bx = 30 + label.width + 10, bw = Math.max(30, w - count.width - 10 - bx), frac = cap > 0 ? Math.min(1, used / cap) : 1;
   g.fillStyle(0x000000, 0.45).fillRoundedRect(bx, -6, bw, 12, 6);
   if (frac > 0) g.fillStyle(used >= cap ? 0xffc83a : CAPACITY_COLORS[group], 1).fillRoundedRect(bx + 1, -5, Math.max(10, (bw - 2) * frac), 10, 5);
   g.fillStyle(0xffffff, 0.25).fillRoundedRect(bx + 3, -4, Math.max(6, (bw - 6) * frac), 3, 2);
-  c.add([g, label, count]);
+  c.add([label, count]);
   return c;
 }
