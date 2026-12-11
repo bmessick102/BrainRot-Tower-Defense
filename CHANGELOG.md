@@ -154,9 +154,8 @@ tutorial step past the new step 8; `migrateV13` (14) moves RV Lab Level L to 2L 
   researched. **Research asks first** in [src/objects/PerkConfirmWindow.js](src/objects/PerkConfirmWindow.js)
   (`openPerkConfirm`, replaces the small "Research perk?" box): the building on its tile with the perk's medallion
   (icon, or the path letter), tag "tiers 1 -> 2", the perk's text, bars for what it changes on the type's highest
-  building (`perkStatRows`: Hit points, Damage, Attack range, Attack speed, Damage taken for armor, production;
-  measured with the picks now / with the tier / with the whole path), the path's tiers and the Shakes (and Bitcoin) left,
-  then Path / Tier / Goes onto / Path lock rows and the price button. Rows always take four slots: a type with no
+  building (src/logic/perkStats.js, see **Research stat bars** below), then Path / Tier / Goes onto / Path lock rows and
+  the price button. Rows always take four slots: a type with no
   Mastery row (traps, heroes, economy) leaves the fourth blank instead of stretching its three paths. **Bigger perk
   circles that never overlap** (Brady): the tabs, type strip and Shakes pill share the top row (`ROW1_Y`), the yellow
   guide note gets its own row only while the guide shows a step there (`guideNote`; the old grey info line is gone), and
@@ -201,6 +200,29 @@ tutorial step past the new step 8; `migrateV13` (14) moves RV Lab Level L to 2L 
 - **sim-maxed-base.mjs**: `--base=legacy|value` (legacy: v0.17's maximum village from
   tests/fixtures/limits-v0.17.json, exactly 147 Defense / 32 Economy points); places Case-O and casts Zero-G when 4
   enemies are within 3 tiles of him or he is under 65%.
+- **Research stat bars** (Brady): the Research window's bars come from new src/logic/perkStats.js (`perkBars`,
+  `masteryBars`, `statCategory`, `standardStats`, `OWN_STATS`; replaces PerkConfirmWindow `perkStatRows`). Every type
+  shows its category's standard stats whether the perk changes them or not: defense Hit points, Damage, Attack speed,
+  Range (Mousetrap Hold time and Trap radius, F.L.O.C.K Marked damage bonus, Tower of Rah Beam damage per second); hero
+  the same four from `heroStatsFor`; economy Hit points plus Mine production / capacity, Storage capacity, House gnomes and
+  gnome speeds, DJ range / drop boost / gnome boost / defeats to fill the meter, Shake Collector and Shake Storage;
+  village Hall income, RV Lab price cuts, Fuel Station strength / radius / time / slots, Bell pulses and ring. Damage
+  taken joins when armor changes. Then the tier's own number: the first fx key with an `OWN_STATS` label that the tier
+  changes (277 labelled keys; 'cut' keys like `brewCostPct` read as a positive cut). Bars scale to the top level with the
+  whole path; Mastery is measured on the highest merged building (or a top-level stand-in) with `mastery` before / after.
+  The tiers, Shakes and Bitcoin bars are gone; the price stays on the button. Spacing shrinks from 54 to 38 px so six
+  fit; an unchanged stat drops first if not (`trimBars`). tests/v018-perkStats.test.js. Reference:
+  docs/design/building-stats.md.
+- **Upgrade window uses the same stats** (Brady): `upgradeContent` draws `upgradeBars(gs, b, level, nextLevel)` (now and
+  at the next level, out of the top level, at most 5 via `trimBars`) instead of `UIScene.upgradeStatRows`, which is
+  removed. The standard sets gained the numbers that grow with level: the hero's ability (`heroAbilityProgress`) and
+  the Mage's Sanctuary healing, Diddypult Pool damage, KSI Chill, DJ Drop the Beat time, the hall's Bitcoin and Shake
+  capacity (first, as before), RV Lab Perk / Mastery tiers unlocked, Fuel Station Spells unlocked. Moved to `OWN_STATS`
+  (shown in Research when a perk changes them): RV Lab price cuts, Fuel Station spell radius and time, DJ Smaller
+  meter. Heroes show the hero's Hit points, not the altar's. Facts that repeated a bar are gone: Range and Fires every
+  (a mortar or Diddypult keeps a Blind spot row), Attacks every, the DJ's gnome line.
+- **Human check above the button** (Brady): AuthScene stacks the Turnstile widget (300 x 65) centered above a
+  full-width Log In / Create Account button instead of beside a narrow one; `CAPTCHA_ROW` 18 -> 80.
 - **Every button clicks** (Brady): `playClick` / `playInvalid` in src/audio.js. The custom tap zones that were silent
   now click: RV Lab perk nodes, tabs, type strip, Tower | Merged switch and Overdrive cards (AbilityWindow), Fuel
   Station spell cards and brewed-spell slots (a buzz during a wave), leaderboard and player-search rows, How to Play

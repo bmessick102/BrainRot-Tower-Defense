@@ -31,7 +31,8 @@ const ROW0 = 140;           // first field row, from the window top
 const ROW_GAP = 54;
 const LABEL_W = 150;
 const LAST_EMAIL = 'ibtd.lastEmail';
-const CAPTCHA_ROW = 18;     // extra window height when the human check sits beside the button
+const CAPTCHA_ROW = 80;     // extra window height for the human check, centered above the button (v0.18, Brady)
+const CAPTCHA_H = 65;       // Cloudflare Turnstile's normal widget: 300 x 65
 const OFFLINE_ROW = 66;     // room under the window for Retry / Play Offline
 
 // Spam guard (src/net/spamGuard.js): a growing wait after repeated failed log ins / sign ups, and at most one
@@ -130,10 +131,11 @@ export class AuthScene extends Phaser.Scene {
   get captchaOn() { return !!TURNSTILE_SITE_KEY && session.backend.kind === 'supabase'; }
 
   /** The Turnstile box (300 x 65) with its left edge at x, centered on y. */
+  /** The human check, centered on (x, y). */
   addCaptcha(x, y) {
     const box = document.createElement('div');
-    Object.assign(box.style, { width: '300px', height: '65px' });
-    this.keep(this.add.dom(x, y, box).setOrigin(0, 0.5));
+    Object.assign(box.style, { width: '300px', height: `${CAPTCHA_H}px` });
+    this.keep(this.add.dom(x, y, box).setOrigin(0.5, 0.5));
     this.captchaToken = null;
     loadTurnstile().then((ts) => {
       if (!box.isConnected || !this.sys.isActive()) return;
@@ -223,14 +225,10 @@ export class AuthScene extends Phaser.Scene {
     this.msg.on('pointerdown', () => { if (this.canResend) { playClick(this); this.resend(); } });
     this.setResend(this.canResend);
     const label = signup ? 'Create Account' : 'Log In';
-    if (this.captchaOn) {
-      // Human check on the left, a narrower button on the right.
-      const by = top + h - 50;
-      this.addCaptcha(px + 22, by);
-      this.submitBtn = this.keep(new Button(this, px + W - 22 - 86, by, 172, 56, label, () => this.submit(), { color: COLORS.buttonGood, fontSize: 21 }));
-    } else {
-      this.submitBtn = this.keep(new Button(this, cx, top + h - 46, 280, 56, label, () => this.submit(), { color: COLORS.buttonGood, fontSize: 23 }));
-    }
+    // The button along the bottom; the human check, when it's on, centered just above it (v0.18, Brady).
+    const by = top + h - 46;
+    if (this.captchaOn) this.addCaptcha(cx, by - 28 - 10 - CAPTCHA_H / 2);
+    this.submitBtn = this.keep(new Button(this, cx, by, 280, 56, label, () => this.submit(), { color: COLORS.buttonGood, fontSize: 23 }));
 
     if (this.unreachable) this.showOfflineRow(cx, top + h + OFFLINE_ROW / 2 + 2);
 

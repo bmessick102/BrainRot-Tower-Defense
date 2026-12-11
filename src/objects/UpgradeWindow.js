@@ -18,11 +18,12 @@ import { requestImages } from '../assetLoader.js';
 import { levelArtKey } from '../assetPlan.js';
 import { COLORS, bodyStyle, textStyle } from '../theme.js';
 import { buildingName, isDefense, typeConfig, HERO_TYPES } from '../logic/buildings.js';
-import { towerRange, towerMinRange, towerFireInterval } from '../logic/abilities.js';
+import { towerMinRange } from '../logic/abilities.js';
+import { upgradeBars, trimBars } from '../logic/perkStats.js';
 import { previewUpgrade, hallUpgradeUnlocks } from '../logic/upgradePreview.js';
 import { heroStatsFor } from '../logic/heroes.js';
 import { formatGold } from '../logic/economy.js';
-import { djStats, hypeNeeded } from '../logic/dj.js';
+import { hypeNeeded } from '../logic/dj.js';
 
 const MAX_BARS = 5, UNLOCK_PAGE = 7;
 const fmt = (n) => Number(Number(n).toFixed(2)).toLocaleString('en-US');
@@ -72,16 +73,10 @@ export function defenseKind(type) {
 
 /** A defense's facts at the next level: Range (and what it gains), how often it fires, damage type, targets. */
 function defenseFacts(b, next) {
+  // (Range and attack speed are bars now, v0.18: perkStats.js standard stats.)
   const facts = [];
-  const r2 = (v) => Math.round(v * 100) / 100;
-  if (b.type !== 'flock') {
-    const from = r2(towerRange(b)), to = r2(towerRange(next)), min = r2(towerMinRange(next));
-    facts.push({ label: 'Range', value: `${fmt(to)} tiles${min ? ` (not within ${fmt(min)})` : ''}`, gain: to > from ? `+${fmt(to - from)}` : '' });
-  }
-  if (b.type !== 'flock' && b.type !== 'mousetrap' && b.type !== 'ra') {
-    const from = r2(towerFireInterval(b)), to = r2(towerFireInterval(next));
-    facts.push({ label: 'Fires every', value: `${fmt(to)} s`, gain: to < from ? `${fmt(to - from)} s` : '' });
-  }
+  const min = Math.round(towerMinRange(next) * 100) / 100;
+  if (b.type !== 'flock' && min) facts.push({ label: 'Blind spot', value: `${fmt(min)} tiles` });
   const kind = defenseKind(b.type);
   facts.push({ label: 'Damage type', value: kind.damage }, { label: 'Targets', value: kind.targets });
   return facts;
@@ -94,9 +89,8 @@ function heroFacts(next) {
     : next.type === 'queenAltar' || next.type === 'caseoAltar' ? `Shoots ${fmt(st.attackRange)} tiles · guards ${fmt(st.guardRange)}`
       : `Guards ${fmt(st.guardRange)} tiles`;
   const charges = st.feastCharges || st.encoreCharges || st.aegisCharges || st.zeroGCharges || 1;
-  return [
-    { label: 'Attacks every', value: `${fmt(st.attackInterval)} s` },
-    { label: 'Range', value: reach },
+  return [ // (attack speed is a bar, v0.18)
+    { label: 'Reach', value: reach },
     { label: 'Targets', value: next.type === 'altar' ? 'Ground' : 'Ground & Air' },
     { label: 'Ability', value: `${charges}× per wave` }
   ];
@@ -104,24 +98,16 @@ function heroFacts(next) {
 
 /** DJ Babyface's facts at the next level (its Info notes include the live hype meter, which means nothing here). */
 function djFacts(b, next) {
-  const from = djStats(b).gnomeBoostPct, to = djStats(next).gnomeBoostPct;
-  return [
-    { label: 'Gnomes in range', value: `work +${fmt(to)}% faster`, gain: to > from ? `+${fmt(to - from)}%` : '' },
-    { label: 'Drop the Beat', value: `ready after ${hypeNeeded(next)} enemies defeated` }
-  ];
+  const from = hypeNeeded(b), to = hypeNeeded(next); // (the gnome boost is a bar, v0.18)
+  return [{ label: 'Drop the Beat', value: `ready after ${to} enemies defeated`, gain: to < from ? `${to - from}` : '' }];
 }
 
 /** Bars and facts for the next level: { bars, facts }. */
 function upgradeContent(scene, b, level, nextLevel, preview) {
   const start = { ...b, level }, next = { ...b, level: nextLevel };
-  const rows = scene.upgradeStatRows(start, nextLevel)
-    .filter((r) => r.label !== 'Attack range' && r.label !== 'Attack speed')
-    .map((r) => ({ ...r, label: r.label === 'HP' ? 'Hit points' : r.label, icon: statIconFor(r.label, b.type) }));
-  if (b.type === 'townHall') rows.splice(0, 0, ...rows.splice(1, 2)); // the capacities first, then hit points
-  // The Village Bell's ruin has no ring yet: its rows show what Level 1 gives (not "0x" with a gain).
-  if (b.type === 'bell' && level === 0) {
-    for (const r of rows) if (['Ring boost', 'Ring time', 'Pulses per minute', 'Pulse radius', 'Push distance'].includes(r.label)) r.value = r.next;
-  }
+  // The category's standard stats (v0.18, Brady: the same bars as the Research window; perkStats.js). The Village
+  // Bell's ruin has no ring yet: its bars show what Level 1 gives, with no gain.
+  const rows = trimBars(upgradeBars(scene.gs, b, level, nextLevel), MAX_BARS).map((r) => ({ ...r, icon: statIconFor(r.label, b.type) }));
   let facts;
   if (b.type === 'wall') {
     facts = [{ label: 'Walls upgraded', value: `${preview.count}, all together` },
@@ -130,7 +116,7 @@ function upgradeContent(scene, b, level, nextLevel, preview) {
   else if (HERO_TYPES.includes(b.type)) facts = heroFacts(next);
   else if (b.type === 'dj') facts = djFacts(start, next);
   else facts = scene.statNotes(next).slice(0, 4).map((text) => ({ text }));
-  return { bars: rows.slice(0, MAX_BARS), facts };
+  return { bars: rows, facts };
 }
 
 export function openUpgradeWindow(scene, gs, b) {

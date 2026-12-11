@@ -2,10 +2,9 @@
 // button opens it for a path tier or a Mastery tier. Laid out from the Upgrade window's parts (PurchasePreview.js): the
 // building on its grass tile with its name, the perk's medallion at the tile's top right (its icon, or the path's letter
 // until Brady's icon exists), and the yellow tag (tiers researched, "1 -> 2"). On the right: what the perk does, then
-// bars for the numbers it changes on the building (hit points, damage, range, attack speed, production), worked out
-// with the game's own stat functions before and after the perk, out of the whole path, then the tiers along the path
-// and your Shakes (and Bitcoin) after paying. Under them, number rows (the path, the tier, which buildings get it, the
-// path lock), and the Research button with its price. When it
+// the building's stat bars (src/logic/perkStats.js: its category's standard stats, now and with the perk, out of the
+// whole path, and the perk's own number; Mastery on the merged building). Under them, number rows (the path, the
+// tier, which buildings get it, the path lock), and the Research button with its price. When it
 // can't be researched the button is grey and the red "Note!" band says why. The X closes it.
 import { Modal } from './Modal.js';
 import { buildingPictureKey, buildingTextureKey, showcaseFooting } from './BuildingView.js';
@@ -17,56 +16,24 @@ import { COLORS, bodyStyle, textStyle } from '../theme.js';
 import { SFX } from '../assetKeys.js';
 import { playSfxCapped } from '../audio.js';
 import { PATH_COLORS } from '../abilityConfig.js';
-import { MAX_TIER, tierInfo, pathName, labPicks, checkResearch, lockedPath, towerRange, towerFireInterval, towerDamageMult, abilityFx } from '../logic/abilities.js';
+import { MAX_TIER, tierInfo, pathName, labPicks, checkResearch, lockedPath } from '../logic/abilities.js';
 import { masteryTier, masteryTierCount, masteryLevel, checkMastery, masteryPrice } from '../logic/merge.js';
-import { buildingName, isDefense, levelStats, maxHp, mergeConfig, HERO_TYPES } from '../logic/buildings.js';
-import { heroStatsFor } from '../logic/heroes.js';
-import { mineProduction, getCapacity } from '../logic/economy.js';
-import { rpCap } from '../logic/researchPoints.js';
-import { collectorProduction } from '../logic/shakes.js';
+import { buildingName, mergeConfig } from '../logic/buildings.js';
+import { perkBars, masteryBars, trimBars } from '../logic/perkStats.js';
 
 const MASTERY_GOLD = 0xd9a21b;
 const BARS_BOTTOM = 404; // the bars stay above the number rows (drawFacts at 410)
-const BAR_STEP = 54;
+const BAR_STEP = 54, BAR_STEP_MIN = 38; // closer together when there are many (a Fuel Station has 6)
 const REDRAW_ON = ['researchPointsChanged', 'goldChanged', 'waveStarted', 'waveCleared', 'gameOver', 'abilityResearched',
   'masteryResearched', 'abilityRespecced', 'buildingPlaced', 'buildingSold', 'buildingsMerged', 'buildingUpgraded', 'buildingDestroyed'];
-const whole = (v) => Math.round(v).toLocaleString('en-US');
-
-/** The type's building the numbers are shown for: its highest level one (a stand-in at Level 1 when none is built). */
-function sampleOf(gs, type) {
-  const own = gs.buildings.filter((b) => b.type === type && !b.destroyed);
-  return own.reduce((top, b) => (!top || b.level > top.level ? b : top), null);
-}
-
 /**
- * Bars for the building numbers a path tier changes: each measured on `sample` with the type's picks now, with this
- * tier added, and with the whole path (the bar's full length). Only the rows the tier changes ("Damage taken" for an
- * armor perk shows the drop in green).
+ * The type's building the numbers are shown for: its highest level one (a stand-in at Level 1 when none is built);
+ * for Mastery its highest merged one first.
  */
-export function perkStatRows(gs, sample, path) {
-  const type = sample.type, hero = HERO_TYPES.includes(type), defense = isDefense(type);
-  const picks = labPicks(gs, type);
-  const at = (p) => ({ ...sample, picks: p });
-  const before = at([...picks]), after = at([...picks, path]), full = at(Array(MAX_TIER).fill(path));
-  const measures = [
-    ['Hit points', (t) => (hero ? heroStatsFor(t).maxHp : maxHp(t)), '', whole],
-    ['Damage', (t) => (hero ? heroStatsFor(t).damage : defense ? levelStats(type, t.level).damage * towerDamageMult(t) : NaN), '', whole],
-    ['Attack range', (t) => (hero ? heroStatsFor(t).attackRange : defense ? towerRange(t) : NaN), ' tiles'],
-    ['Attack speed', (t) => 1 / (hero ? heroStatsFor(t).attackInterval : defense ? towerFireInterval(t) : NaN), ' / s'],
-    ['Damage taken', (t) => (hero ? 1 - (heroStatsFor(t).armor || 0) : 1 - (abilityFx(t).armor || 0)) * 100, '%', null, true],
-    ['Bitcoin production', (t) => (type === 'mine' ? mineProduction(gs, t) : NaN)],
-    ['Production', (t) => (type === 'shakeCollector' ? collectorProduction(t, gs) : NaN)]
-  ];
-  const rows = [];
-  for (const [label, measure, unit = '', fmt, lowerIsBetter = false] of measures) {
-    let value, next, max;
-    try { value = measure(before); next = measure(after); max = measure(full); } catch { continue; }
-    if (![value, next].every(Number.isFinite) || Math.abs(next - value) < 1e-6) continue;
-    const r2 = (v) => Math.round(v * 100) / 100;
-    rows.push({ label, icon: label === 'Damage taken' ? 'hp' : statIconFor(label, type), value: r2(value), next: r2(next),
-      max: Number.isFinite(max) ? r2(max) : r2(next), unit, fmt: fmt || undefined, lowerIsBetter });
-  }
-  return rows;
+function sampleOf(gs, type, merged = false) {
+  const own = gs.buildings.filter((b) => b.type === type && !b.destroyed && (!merged || b.merged));
+  const top = own.reduce((best, b) => (!best || b.level > best.level ? b : best), null);
+  return top || (merged ? sampleOf(gs, type) : null);
 }
 
 /**
@@ -122,20 +89,15 @@ export function openPerkConfirm(scene, gs, type, pick, { onDone = null } = {}) {
     // Right: what it does, then the numbers it changes.
     const desc = m.add(scene.add.text(m.x + 370, m.y + 92, info.desc, bodyStyle(20, COLORS.ink, { fontStyle: 'bold', wordWrap: { width: PREVIEW_W - 370 - 34 }, lineSpacing: 4 })));
     if (desc.height > 120) desc.setFontSize(17);
-    // The bars: what it changes on the building (Mastery: what it does says it), the tiers along the path, then what
-    // paying leaves you (Bitcoin for Mastery, Shakes).
+    // The bars (v0.18, Brady): the building's standard stats for its category with the perk's gain in green, then the
+    // perk's own number (perkStats.js). Mastery: measured on the merged building.
     const c = check(), costs = costsOf(c);
-    const bars = mastery ? [] : perkStatRows(gs, sample || { type, level: 1, picks: [] }, path);
-    bars.push(mastery ? { label: 'Mastery tiers', icon: 'star', value: have, next: tier, max: masteryTierCount(type) }
-      : { label: `Path ${path.toUpperCase()} tiers`, icon: 'star', value: count, next: count + 1, max: MAX_TIER });
-    for (const cost of costs) {
-      const rp = cost.currency === 'rp', have$ = Math.floor(rp ? gs.researchPoints || 0 : gs.gold);
-      bars.push({ label: rp ? 'Shakes' : 'Bitcoin', icon: rp ? 'shake' : 'coin', value: have$, next: Math.max(0, have$ - cost.amount), max: rp ? rpCap(gs) : getCapacity(gs) });
-    }
-    const top = 92 + desc.height + 24, room = Math.max(1, Math.floor((BARS_BOTTOM - top) / BAR_STEP));
-    // (Too many for the room: the costs stay, the stat rows go first from the end.)
-    while (bars.length > room) bars.splice(Math.max(0, bars.length - costs.length - 2), 1);
-    drawStatBars(scene, m, g, bars, { y: top });
+    const stand = { type, level: 1, picks: [] };
+    const top = 92 + desc.height + 24, avail = BARS_BOTTOM - top;
+    // Too many for the room: a stat this perk doesn't change goes first, from the end (never the first).
+    const bars = trimBars(mastery ? masteryBars(gs, sampleOf(gs, type, true) || stand, tier) : perkBars(gs, sample || stand, path),
+      Math.floor(avail / BAR_STEP_MIN)).map((r) => ({ ...r, icon: r.label === 'Damage taken' ? 'hp' : statIconFor(r.label, type) }));
+    drawStatBars(scene, m, g, bars, { y: top, step: Math.max(BAR_STEP_MIN, Math.min(BAR_STEP, Math.floor(avail / Math.max(1, bars.length)))) });
 
     // Under them: the numbers.
     const name = buildingName(type);

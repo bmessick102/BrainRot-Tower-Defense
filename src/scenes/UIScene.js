@@ -15,7 +15,7 @@ import { checkMerge, plainName } from '../logic/merge.js';
 import { abilityIcon } from '../objects/MergeIcons.js';
 import { masteryLevel, masteryTierCount, masteryTier, masteryLabLevels } from '../logic/merge.js';
 import { volleyStats } from '../logic/multiTurret.js';
-import { checkRepair, formatGold, repairCost, hallIncomeRate, mineStockCap, mineProduction, storageCapacity } from '../logic/economy.js';
+import { checkRepair, formatGold, repairCost, hallIncomeRate, mineStockCap } from '../logic/economy.js';
 import { enemiesLeft, nightWaveNumber, nextWaveInfo, wavePlanCounts, themeInfo } from '../logic/waves.js';
 import { isSiegeKey } from '../logic/finale.js';
 import { liveStars, starText } from '../logic/waveStars.js';
@@ -47,18 +47,18 @@ import { LEAGUES } from '../logic/leagues.js';
 import { RESEARCH_TYPES, UTILITY_TYPES, HERO_TYPES, SPELL_TYPES } from '../logic/buildings.js';
 import { AbilityHotbar } from '../objects/AbilityHotbar.js';
 import { openFuelStationWindow } from '../objects/FuelStationWindow.js';
-import { SPELL_KINDS, spellConfig, spellFullName, spellSlots, brewedSpells, levelPower } from '../logic/spells.js';
+import { SPELL_KINDS, spellConfig, spellFullName, spellSlots, brewedSpells } from '../logic/spells.js';
 import { rpCap, rpText, RP_NAME, hallShakeCapacity, shakeStorageCapacity } from '../logic/researchPoints.js';
 import { collectorProduction, collectorStockCap, hallShakeRate } from '../logic/shakes.js';
 import { heroStats } from '../logic/hero.js';
 import { openHeroWindow, drawHeroAbilityProgress } from '../objects/HeroWindow.js';
 import { ensureAegisTexture, AEGIS_COLOR } from '../objects/AegisIcon.js';
-import { heroStatsFor, heroOfAltar, heroAbilityProgress } from '../logic/heroes.js';
+import { heroStatsFor, heroOfAltar } from '../logic/heroes.js';
 import { ensureEncoreTextures, ENCORE_COLOR } from '../objects/EncoreIcon.js';
 import { EFFECT_COLORS } from '../effectColors.js';
 import { djStats, hypeNeeded } from '../logic/dj.js';
 import { hotbarGroups, isStored as isStoredIn } from '../logic/layout.js';
-import { abilityFx, hasAbilities, canResearchFor, labLevel, labMaxTier, towerRange, towerMinRange, towerFireInterval, towerDamageMult } from '../logic/abilities.js';
+import { abilityFx, hasAbilities, canResearchFor, labLevel, labMaxTier, towerRange, towerMinRange, towerFireInterval } from '../logic/abilities.js';
 import { openResearchWindow, abilitySummary } from '../objects/AbilityWindow.js';
 import { currentTip, tipEvent } from '../logic/tips.js';
 import { isLabGuideVisible, isLabGuideActive, labGuideStep, labGuideText } from '../logic/labGuide.js';
@@ -72,9 +72,6 @@ import { openSellWindow } from '../objects/SellWindow.js';
 import { checkSell } from '../logic/sell.js';
 import { openUpgradeWindow, statIconFor } from '../objects/UpgradeWindow.js';
 import { openMergeWindow } from '../objects/MergeWindow.js';
-import { beamDamagePerSecond } from '../logic/beams.js';
-import { flockMarkBonus } from '../logic/flock.js';
-import { trapStatsFor } from '../logic/traps.js';
 import { ProfileWindow } from '../objects/ProfileWindow.js';
 import { profileNews, markProfileSeen } from '../net/profileNews.js';
 import { session } from '../net/account.js';
@@ -1649,71 +1646,6 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     const b = this.gs.getBuilding(this.selectedId);
     if (!b || Modal.isOpen(this)) return;
     openUpgradeWindow(this, this.gs, b);
-  }
-
-  upgradeStatRows(b, nextLevel) {
-    const start = { ...b, level: nextLevel - 1 };
-    const next = { ...b, level: nextLevel };
-    const top = { ...b, level: maxLevel(b.type) };
-    const values = this.statRows(start);
-    const stats = [];
-    const add = (label, color, measure, unit = '', fmt) => stats.push({
-      label, color, value: measure(start), next: measure(next), max: measure(top), unit, fmt
-    });
-    add('HP', values[0].color, maxHp);
-    const metric = {
-      'Bitcoin capacity': b.type === 'storage' ? (target) => storageCapacity(target, this.gs) : b.type === 'mine' ? mineStockCap : null, // (the hall's comes from its config row)
-      'Shake capacity': b.type === 'shakeStorage' ? (target) => shakeStorageCapacity(target.level, target, this.gs) : null,
-      'Stock capacity': collectorStockCap,
-      'Bitcoin production': (target) => mineProduction(this.gs, target),
-      'Production': collectorProduction,
-      'Damage': b.type === 'mousetrap' ? (target) => trapStatsFor(target).damage : (target) => levelStats(target.type, target.level).damage * towerDamageMult(target),
-      'Damage per ball': (target) => levelStats(target.type, target.level).damage * towerDamageMult(target), // the MultiTurret (v0.16)
-      'Beam damage': beamDamagePerSecond,
-      'Hold time': (target) => trapStatsFor(target).hold,
-      'Marked damage bonus': (target) => flockMarkBonus(target) * 100,
-      'Range': b.type === 'flock' ? towerRange : null,
-      'Impact damage': (target) => levelStats(target.type, target.level).damage * towerDamageMult(target)
-    };
-    for (const r of values.slice(1)) {
-      const measure = metric[r.label];
-      if (measure) add(r.label, r.color, measure, r.unit, r.fmt);
-      else if (Number.isFinite(r.value) && Number.isFinite(r.next)) stats.push(r);
-    }
-    if (b.type === 'townHall') {
-      add('Bitcoin income', 0xffc93c, (t) => hallIncomeRate(t.level, t), ' / s');
-      add('Shake income', RP_COLOR, (t) => hallShakeRate(t.level, t) * 60, ' / min');
-    }
-    // v0.18: the RV Lab's odd levels open perk tiers, its even levels Mastery tiers; the Fuel Station's odd levels add a
-    // spell, its even levels make every spell stronger (Brady: bars like every other building's upgrade).
-    if (b.type === 'rvlab') {
-      add('Perk tiers unlocked', RP_COLOR, (t) => labMaxTier(t.level));
-      add('Mastery tiers unlocked', 0xffc83a, (t) => masteryLabLevels().filter((l) => l <= t.level).length);
-    }
-    if (b.type === 'fuelStation') {
-      add('Spells unlocked', RP_COLOR, (t) => SPELL_KINDS.filter((kind) => spellConfig(kind).level <= t.level).length);
-      add('Spell strength', 0xff6b3d, (t) => Math.round(levelPower(t.level) * 100), '%');
-    }
-    if (b.type === 'mousetrap') add('Trap radius', 0x4cd6ff, (t) => trapStatsFor(t).radius, ' tiles');
-    if (isDefense(b.type) && b.type !== 'flock' && b.type !== 'mousetrap' && b.type !== 'ra') {
-      add('Attack range', 0x4cd6ff, towerRange, ' tiles');
-      add('Attack speed', 0xffc93c, (t) => 1 / towerFireInterval(t), ' / s');
-    }
-    if (b.type === 'dj') {
-      add('Range', 0x4cd6ff, (t) => djStats(t).range, ' tiles');
-      add('Firing speed boost', RP_COLOR, (t) => djStats(t).beatPct, '%');
-      add('Boost duration', 0xffc93c, (t) => djStats(t).beatSeconds, ' s');
-    }
-    // (The Village Bell's ring and pulse rows come from statRows, v0.16.1.)
-    if (HERO_TYPES.includes(b.type)) {
-      if (b.type !== 'mageAltar') add('Hero health', values[0].color, (t) => heroStatsFor(t).maxHp);
-      add('Hero damage', 0xff6b3d, (t) => heroStatsFor(t).damage);
-      add('Attack speed', 0xffc93c, (t) => 1 / heroStatsFor(t).attackInterval, ' / s');
-      const effect = heroAbilityProgress(b);
-      add(effect.label, RP_COLOR, (t) => heroAbilityProgress(t).value, effect.unit);
-      if (b.type === 'mageAltar') add('Sanctuary healing', 0x4cd137, (t) => heroStatsFor(t).heal, ' HP/s');
-    }
-    return stats;
   }
 
   /**

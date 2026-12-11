@@ -8,6 +8,11 @@ over and over, starting with the release notes.
 Every description, perk line, tip, guide and What's New entry follows the rules in README.md, "Writing player text":
 short, not over-explained, no parentheses, Bitcoin and Shakes. tests/v018-writingRules.test.js checks them.
 
+## Building stats
+
+A new building, perk tree or stat screen uses the shared stats per category (defense, hero, economy, village) listed in
+docs/design/building-stats.md: which stats each category shows, where each number comes from, and a checklist.
+
 ## Patch notes (the in-game "What's New") and CHANGELOG.md
 
 Every release that players will notice updates **both**:
