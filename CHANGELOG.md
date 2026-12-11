@@ -76,7 +76,12 @@ tutorial step past the new step 8; all progress kept). No database migration.
   (icon, or the path letter), tag "tiers 1 -> 2", the perk's text, bars for what it changes on the type's highest
   building (`perkStatRows`: Hit points, Damage, Attack range, Attack speed, Damage taken for armor, production;
   measured with the picks now / with the tier / with the whole path), the path's tiers and the Shakes (and Bitcoin) left,
-  then Path / Tier / Goes onto / Path lock rows and the price button.
+  then Path / Tier / Goes onto / Path lock rows and the price button. Rows always take four slots: a type with no
+  Mastery row (traps, heroes, economy) leaves the fourth blank instead of stretching its three paths. Row layout from
+  named parts (`NODE_TOP`, `SEL_OUT`, `NAME_H`, `LINE_H` -> `ROW_H` 123, `NODE_R` 26, strip 62 / 68 px, window 698 /
+  704 px tall): the selected capstone's ring now covers its gold frame instead of circling outside it, so it no longer
+  runs into the name under it. Perk names 15 px with a light outline and darker ink (`NAME_DIM`), price line 14 px.
+  Fuel Station cards: names in the outlined title type (18 px), effect / size / price lines 14 px in darker ink.
 - **Fuel Station window** ([src/objects/FuelStationWindow.js](src/objects/FuelStationWindow.js)): the Perks tab is
   gone (Brady); its perk tree opens from a new **Abilities** button beside Brew in the quick bar and the Info panel
   (UIScene `perkButtonState`, `openAbilities`), like every other building's. Its details panel uses `drawInfoPanel`

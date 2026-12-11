@@ -48,14 +48,20 @@ import { imagePath } from '../assetPlan.js';
 // right. Phones get bigger tiles and nodes (the 1280 x 720 view is shown at about half size there).
 const INFO_Y = 84;                                    // the info line / tabs / balance row: clear of the title bar (ends at 60)
 const TOP = 112;
-const STRIP_H = IS_TOUCH ? 72 : 66;
-const BODY_Y = TOP + STRIP_H + (IS_TOUCH ? 6 : 10);
-const NODE_R = IS_TOUCH ? 30 : 28;                    // a perk node's radius
+const STRIP_H = IS_TOUCH ? 68 : 62;
+const BODY_Y = TOP + STRIP_H + 6;
+const NODE_R = 26;                                    // a perk node's radius
 const CAP_R = Math.round(NODE_R * 1.22);              // Tier 5's capstone (and Mastery's last tier)
-const ROW_H = IS_TOUCH ? 120 : 114;                   // the room one row's node, name and price need
-const ROW_GAP = 6;
-const BODY_H = ROW_H * 4 + ROW_GAP * 3;               // three paths and the Mastery row; three rows spread over it
-const WIN_H = BODY_Y + BODY_H + (IS_TOUCH ? 14 : 18);
+// A row, top to bottom (v0.18: the selected capstone's ring ran into its name): NODE_TOP, the capstone's frame
+// (CAP_R + 5 above its center), its center, the selection ring (it ends SEL_OUT past the capstone's radius), NAME_GAP,
+// the name (NAME_H tall with its outline), the price or state line (LINE_H). ROW_H is what that needs.
+const NODE_TOP = 2, NAME_GAP = 2, SEL_OUT = 9;
+const NAME_SIZE = 15, LINE_SIZE = 14;
+const NAME_H = NAME_SIZE + 6, LINE_H = LINE_SIZE + 6;
+const ROW_H = NODE_TOP + 5 + 2 * CAP_R + SEL_OUT + NAME_GAP + NAME_H + LINE_H;
+const ROW_GAP = 4;
+const BODY_H = ROW_H * 4 + ROW_GAP * 3;               // three paths and the Mastery row (blank for a type with none)
+const WIN_H = BODY_Y + BODY_H + 14;
 const W = IS_TOUCH ? 1264 : 1244;
 const CARD_W = IS_TOUCH ? 204 : 196, PANEL_W = 296, PATH_W = IS_TOUCH ? 96 : 92;
 const TILE_W = IS_TOUCH ? 84 : 66, TILE_GAP = 6;
@@ -64,7 +70,8 @@ const TABS_W = 354;                                   // the three tabs over the
 // (v0.9.3); greyed out, with no glow, until the village has a merged one.
 const GOLD = 0xffc83a, GOLD_INK = '#8a5a00';
 // The Mastery row's text: tier names, their status line, and not-yet tiers (all gold tones).
-const MASTERY_INK = { name: '#6b4500', line: '#a06a00', dim: '#c9a862' };
+const MASTERY_INK = { name: '#6b4500', line: '#a06a00', dim: '#a8874a' };
+const NAME_DIM = '#857a68'; // a perk's name before it can be taken (v0.18: darker, it was too faint to read)
 const MASTERY_GREY = 0xb3aa9a; // the row before the type has a merged building
 const INK = { a: '#b8640a', b: '#2a6fb0', c: '#2f8a2f' }; // path colors that read on the light body
 // Events that can change what the windows show.
@@ -156,7 +163,9 @@ function infoLine(scene, m, gs, kind, text, width, x = m.x + 24) {
  * 'future', line, costs, short, hidden }.
  */
 function drawPerkRows(scene, m, x, y, w, h, rows, onSelect) {
-  const rh = (h - ROW_GAP * (rows.length - 1)) / rows.length;
+  // Always four rows' room: a type with no Mastery row (traps, heroes, economy) leaves the fourth blank, so its paths
+  // are the same size as every other type's (v0.18, Brady; Mastery may come to them later).
+  const rh = (h - ROW_GAP * 3) / 4;
   rows.forEach((row, i) => drawPerkRow(scene, m, x, y + i * (rh + ROW_GAP), w, rh, row, onSelect));
 }
 
@@ -181,7 +190,7 @@ function drawPerkRow(scene, m, x, ry, w, rh, row, onSelect) {
   label.setScale(Math.min(1, (lw - 8) / label.width, (lh * 0.5) / label.height));
   // The nodes: evenly spaced over the rest of the row, their block centered in it.
   const nx = x + PATH_W + 6, nw = w - PATH_W - 14, slot = nw / row.n;
-  const cy = ry + (rh - ROW_H) / 2 + 6 + CAP_R;
+  const cy = ry + (rh - ROW_H) / 2 + NODE_TOP + CAP_R + 5;
   const cxOf = (t) => nx + slot * (t - 0.5);
   const radius = (t) => (t === row.n && row.n > 1 ? CAP_R : NODE_R);
   for (let t = 1; t < row.n; t++) {
@@ -226,9 +235,11 @@ function drawPerkNode(scene, m, row, t, cx, cy, r, slot, onSelect) {
   }
   // Selected: a gold ring; hover: a light wash. Both go under the badges (v0.18, Brady: the ring sat over them).
   if (row.isSel(t)) {
+    // Just outside the node's frame; on the capstone it covers its gold frame (r + 5 to r + 8.5) instead of going
+    // round it, so it ends SEL_OUT past the capstone's radius and stays clear of the name under it.
     const sel = m.add(scene.add.graphics());
-    sel.lineStyle(4, 0xffc83a, 1).strokeCircle(cx, cy, r + (cap ? 9 : 6));
-    sel.lineStyle(1.5, COLORS.frame, 0.9).strokeCircle(cx, cy, r + (cap ? 11.5 : 8.5));
+    if (cap) sel.lineStyle(3.5, 0xffe27a, 1).strokeCircle(cx, cy, r + 6.75).lineStyle(1.5, COLORS.frame, 0.9).strokeCircle(cx, cy, r + 8.25);
+    else sel.lineStyle(3.5, 0xffc83a, 1).strokeCircle(cx, cy, r + 2.75).lineStyle(1.5, COLORS.frame, 0.9).strokeCircle(cx, cy, r + 5.5);
   }
   const hover = m.add(scene.add.graphics().setVisible(false));
   hover.fillStyle(0xffffff, 0.25).fillCircle(cx, cy, r - 1);
@@ -248,16 +259,17 @@ function drawPerkNode(scene, m, row, t, cx, cy, r, slot, onSelect) {
     m.add(scene.add.text(rx, by - 1, '!', textStyle(IS_TOUCH ? 15 : 14)).setOrigin(0.5));
   }
   // The name, then the price (or the state) under the node.
-  const nameInk = gold ? (dim ? MASTERY_INK.dim : MASTERY_INK.name) : dim || st.hidden ? '#a89c88' : owned ? row.ink : COLORS.ink;
-  const nameY = cy + CAP_R + 3;
-  const name = m.add(scene.add.text(cx, nameY, row.title(t, st), bodyStyle(IS_TOUCH ? 15 : 14, nameInk, { fontStyle: 'bold' })).setOrigin(0.5, 0));
-  fitWidth(name, slot - 6);
-  const lineY = nameY + (IS_TOUCH ? 19 : 18) + 9;
+  // The name (v0.18, Brady: stand out more): darker ink, a size up and a light outline over the row's color.
+  const nameInk = gold ? (dim ? MASTERY_INK.dim : MASTERY_INK.name) : dim || st.hidden ? NAME_DIM : owned ? row.ink : COLORS.ink;
+  const nameY = cy + CAP_R + SEL_OUT + NAME_GAP;
+  const name = m.add(scene.add.text(cx, nameY, row.title(t, st), bodyStyle(NAME_SIZE, nameInk, { fontStyle: 'bold', stroke: '#fffaf0', strokeThickness: 3 })).setOrigin(0.5, 0));
+  fitWidth(name, slot - 4);
+  const lineY = nameY + NAME_H + LINE_H / 2;
   const lineInk = gold ? (owned ? row.ink : dim ? MASTERY_INK.dim : MASTERY_INK.line)
     : owned ? row.ink : avail ? (st.short ? COLORS.inkBad : COLORS.inkGood) : COLORS.inkDim;
-  const style = bodyStyle(IS_TOUCH ? 14 : 13, lineInk, { fontStyle: 'bold' });
+  const style = bodyStyle(LINE_SIZE, lineInk, { fontStyle: 'bold', stroke: '#fffaf0', strokeThickness: 3 });
   if (st.costs && !dim) {
-    const price = m.add(currencyCost(scene, st.costs, style, '', IS_TOUCH ? 17 : 16));
+    const price = m.add(currencyCost(scene, st.costs, style, '', LINE_SIZE + 3));
     const s = Math.min(1, (slot - 6) / price.width);
     price.setScale(s).setPosition(cx - (price.width * s) / 2, lineY);
   } else if (st.nodeLine) {

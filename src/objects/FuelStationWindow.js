@@ -81,7 +81,7 @@ function infoLine(scene, m, gs, x, width) {
   const hint = fuelGuideHint(gs, 'brew');
   if (!hint) {
     m.add(scene.add.text(x, m.y + INFO_Y, 'Brew with Shakes. In a wave, click a spell on the hotbar (or press its number), then click the map.',
-      bodyStyle(15, COLORS.inkDim, { wordWrap: { width } })).setOrigin(0, 0.5));
+      bodyStyle(16, COLORS.ink, { wordWrap: { width } })).setOrigin(0, 0.5));
     return;
   }
   notifyGuideMessage(scene, gs, `fuel-${gs.fuelGuide}`);
@@ -113,19 +113,20 @@ function drawNode(scene, m, gs, kind, x, y, isSel, onSelect) {
   g.fillStyle(SPELL_COLORS[kind], open ? 1 : 0.35).fillRoundedRect(x + 2, y + 2, 6, CARD_H - 5, 3);
   const icon = m.add(addSpellIcon(scene, x + 46, y + CARD_H / 2 - 1, kind, 70));
   if (!open) { icon.setTint(0x9a9a9a); icon.setAlpha(0.6); }
-  m.add(scene.add.text(x + 86, y + 10, cfg.name, bodyStyle(16, open ? COLORS.ink : '#a89c88', { fontStyle: 'bold' })));
+  // (v0.18, Brady: the text stands out more: a size up, darker ink, the name in the game's outlined title type.)
+  fitWidth(m.add(scene.add.text(x + 86, y + 7, cfg.name, textStyle(18, open ? COLORS.text : '#d9d2c4'))), CARD_W - 96 - 26);
   const cost = brewCost(gs, kind);
   const line = !open ? `Locked · Fuel Station lv ${cfg.level}` : 'Brew · Free (first one)';
   const short = open && /more Shakes?$/.test(c.reason || '');
-  const ink = !open ? '#b3a892' : c.ok ? COLORS.inkGood : short ? COLORS.inkBad : COLORS.inkDim;
-  const priceStyle = bodyStyle(12.5, ink, { fontStyle: 'bold' });
-  if (open && cost > 0) m.add(currencyCost(scene, [{ currency: 'rp', amount: cost }], priceStyle, 'Brew', 16).setPosition(x + 86, y + 41));
+  const ink = !open ? '#8a7f6e' : c.ok ? COLORS.inkGood : short ? COLORS.inkBad : COLORS.inkDim;
+  const priceStyle = bodyStyle(14, ink, { fontStyle: 'bold' });
+  if (open && cost > 0) m.add(currencyCost(scene, [{ currency: 'rp', amount: cost }], priceStyle, 'Brew', 17).setPosition(x + 86, y + 42));
   else fitWidth(m.add(scene.add.text(x + 86, y + 33, line, priceStyle)), CARD_W - 96);
   const s = spellStats(gs, kind);
-  const ink2 = open ? COLORS.inkDim : '#b3a892';
+  const ink2 = open ? COLORS.ink : '#8a7f6e';
   // Two short lines (what it does, then its size and length) so nothing has to shrink to fit the card.
-  m.add(scene.add.text(x + 86, y + 52, cfg.effect, bodyStyle(13, ink2, { fontStyle: 'bold' })));
-  m.add(scene.add.text(x + 86, y + 70, `${s.radius} tiles${s.duration ? ` · ${s.duration} s` : ' · instant'}`, bodyStyle(13, ink2)));
+  m.add(scene.add.text(x + 86, y + 53, cfg.effect, bodyStyle(14, open ? COLORS.inkAccent : ink2, { fontStyle: 'bold' })));
+  m.add(scene.add.text(x + 86, y + 72, `${s.radius} tiles${s.duration ? ` · ${s.duration} s` : ' · instant'}`, bodyStyle(14, ink2, { fontStyle: 'bold' })));
   const n = spellCount(gs, kind);
   if (n) {
     drawBadge(g, x + CARD_W - 16, y + 16, 11);
@@ -177,9 +178,9 @@ function drawSlotTray(scene, m, gs, x, y, w, h) {
   g.fillStyle(COLORS.frame, 0.25).fillRoundedRect(x, y, w, h, 12);
   g.fillStyle(COLORS.tray, 1).fillRoundedRect(x + 2, y + 3, w - 4, h - 5, 11);
   const slots = spellSlots(gs), list = brewedSpells(gs);
-  const label = m.add(scene.add.text(x + 18, y + h / 2 - 12, `Next raid: ${list.length} / ${slots} spells`, bodyStyle(16, COLORS.ink, { fontStyle: 'bold' })).setOrigin(0, 0.5));
+  const label = m.add(scene.add.text(x + 18, y + h / 2 - 12, `Next raid: ${list.length} / ${slots} spells`, bodyStyle(17, COLORS.ink, { fontStyle: 'bold' })).setOrigin(0, 0.5));
   const note = m.add(scene.add.text(x + 18, y + h / 2 + 12, slots ? 'More slots with Village Hall levels' : 'Build a Fuel Station for slots',
-    bodyStyle(13, COLORS.inkDim)).setOrigin(0, 0.5));
+    bodyStyle(14, COLORS.inkDim, { fontStyle: 'bold' })).setOrigin(0, 0.5));
   let sx = x + 18 + Math.max(label.width, note.width) + 24 + SLOT_R;
   const sy = y + h / 2;
   for (let k = 0; k < Math.max(slots, list.length); k++) {
