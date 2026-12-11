@@ -4,6 +4,7 @@
 import Phaser from 'phaser';
 import { drawGlossy } from './uiDraw.js';
 import { COLORS, textStyle } from '../theme.js';
+import { playClick } from '../audio.js';
 
 /**
  * @param {Phaser.Scene} scene
@@ -43,7 +44,9 @@ export function addVolumeSlider(scene, { x, y, width = 200, label, get, set, dep
     draw(v);
   };
   knob.on('drag', (p, dragX) => apply((dragX - x) / width));
-  hit.on('pointerdown', (p) => apply((p.x - x) / width));
+  // A click at the new level when the slider is let go or tapped, so the Effects volume can be heard (v0.18).
+  knob.on('dragend', () => playClick(scene));
+  hit.on('pointerdown', (p) => { apply((p.x - x) / width); playClick(scene); });
   draw(get());
 
   const objs = [name, track, fill, hit, knob, pct];

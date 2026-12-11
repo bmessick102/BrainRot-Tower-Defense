@@ -132,6 +132,16 @@ export function playQueenEncore(scene) {
   return key;
 }
 
+/** The tap sound of every button, tab, card and node (v0.18, Brady: every button clicks). */
+export function playClick(scene) {
+  playSfx(scene, SFX.uiClick);
+}
+
+/** The "can't do that" buzz: a greyed-out button or card that was tapped. */
+export function playInvalid(scene) {
+  playSfxCapped(scene, SFX.invalid, 1);
+}
+
 export function playBuildingSelect(scene, type) {
   playSfx(scene, HERO_TYPES.includes(type) && scene.cache.audio.exists(SFX.altarSelect) ? SFX.altarSelect : SFX.buildingSelect);
 }

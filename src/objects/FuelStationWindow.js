@@ -18,7 +18,7 @@ import { COLORS, bodyStyle, textStyle } from '../theme.js';
 import { isWaveActive } from '../logic/util.js';
 import { fuelGuideHint } from '../logic/fuelGuide.js';
 import { FUEL_NOTE, pickFontSize } from '../logic/guideFit.js';
-import { notifyGuideMessage } from '../audio.js';
+import { notifyGuideMessage, playClick, playInvalid } from '../audio.js';
 import {
   SPELL_KINDS, spellConfig, spellStats, spellSummary, spellFullName, checkBrew, brewCost, brewedSpells, spellCount, spellSlots, fuelLevel, fuelStation, spellUnlocked
 } from '../logic/spells.js';
@@ -144,7 +144,7 @@ function drawNode(scene, m, gs, kind, x, y, isSel, onSelect) {
   const zone = m.add(scene.add.zone(x, y, CARD_W, CARD_H).setOrigin(0).setInteractive({ useHandCursor: true }));
   zone.on('pointerover', () => hover.setVisible(true));
   zone.on('pointerout', () => hover.setVisible(false));
-  zone.on('pointerdown', onSelect);
+  zone.on('pointerdown', () => { playClick(scene); onSelect(); });
 }
 
 /**
@@ -191,7 +191,8 @@ function drawSlotTray(scene, m, gs, x, y, w, h) {
       m.add(addSpellIcon(scene, sx, sy - 1, kind, SLOT_R * 2 - 4));
       const zone = m.add(scene.add.zone(sx - SLOT_R, sy - SLOT_R, SLOT_R * 2, SLOT_R * 2).setOrigin(0).setInteractive({ useHandCursor: !isWaveActive(gs) }));
       zone.on('pointerdown', () => {
-        if (isWaveActive(gs)) return;
+        if (isWaveActive(gs)) { playInvalid(scene); return; }
+        playClick(scene);
         confirmDialog(scene, {
           title: 'Pour it out?', lines: [`Pour out a ${spellFullName(kind)}?`, 'Its slot frees up. The Shakes it cost are not refunded.'],
           confirmLabel: 'Pour out', onConfirm: () => gs.discardSpell(kind)

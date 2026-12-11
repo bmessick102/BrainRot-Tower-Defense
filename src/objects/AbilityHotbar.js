@@ -8,8 +8,8 @@ import { drawWindow, drawGlossy, drawBadge, drawStatBar, fitIcon } from './uiDra
 import { spellIconTexture, SPELL_COLORS } from './SpellIcons.js';
 import { Modal } from './Modal.js';
 import { COLORS, bodyStyle, textStyle } from '../theme.js';
-import { TEX, SFX } from '../assetKeys.js';
-import { playSfx } from '../audio.js';
+import { TEX } from '../assetKeys.js';
+import { playClick, playInvalid } from '../audio.js';
 import { hotbarSlots, slotForKey } from '../logic/hotbar.js';
 import { ensureEncoreTextures, ENCORE_COLOR } from './EncoreIcon.js';
 import { ensureAegisTexture, AEGIS_COLOR } from './AegisIcon.js';
@@ -67,14 +67,14 @@ export class AbilityHotbar {
   /** Use a slot: Feast and Drop the Beat go off at once; a spell starts (or stops) aiming. */
   activate(slot) {
     const aiming = this.world.spellAim && this.world.spellAim.kind;
-    if (slot.type === 'spell' && aiming === slot.kind) { this.world.cancelSpellAim(); return; }
-    if (!slot.ready) { playSfx(this.scene, SFX.invalid); return; }
+    if (slot.type === 'spell' && aiming === slot.kind) { playClick(this.scene); this.world.cancelSpellAim(); return; }
+    if (!slot.ready) { playInvalid(this.scene); return; }
     if (slot.type === 'feast') this.gs.useFeast(); // its sound and effects play from the heroFeast event
     else if (slot.type === 'encore') this.gs.useEncore(); // ...and Encore Cloak's from queenEncore
     else if (slot.type === 'aegis') this.gs.useAegis(); // ...and Arcane Aegis's from mageAegis
     else if (slot.type === 'zerog') this.gs.useZeroG(); // ...and Zero-G's from caseoZeroG
     else if (slot.type === 'beat') this.gs.dropTheBeat(slot.buildingId);
-    else if (slot.type === 'spell') { playSfx(this.scene, SFX.uiClick); this.world.beginSpellAim(slot.kind); }
+    else if (slot.type === 'spell') { playClick(this.scene); this.world.beginSpellAim(slot.kind); }
   }
 
   /**

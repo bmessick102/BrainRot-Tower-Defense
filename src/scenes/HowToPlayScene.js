@@ -33,6 +33,7 @@ import { session } from '../net/account.js';
 import { buildingTextureKey, artTier, showcaseFooting } from '../objects/BuildingView.js';
 import { standAltar } from '../objects/PurchasePreview.js';
 import { TEX, enemyKey, buildingLevelKey, statIconKey } from '../assetKeys.js';
+import { playClick } from '../audio.js';
 import { ASSETS_ADDED } from '../assetLoader.js';
 import { drawWindow, drawShowcaseCard, drawCardStrip, drawStatBar, drawTag, drawGlossy, fitWidth, fitIcon, addHeroBadge, heroKindOf, CAPACITY_COLORS } from '../objects/uiDraw.js';
 import { ENEMY_DESCRIPTIONS, enemyAbility } from '../enemyText.js';
@@ -767,7 +768,7 @@ export class HowToPlayScene extends Phaser.Scene {
       g.fillStyle(COLORS.frame, 1).fillCircle(x, P.y, on ? 9 : 7);
       g.fillStyle(on ? 0xffd04a : 0xf6f1e6, 1).fillCircle(x, P.y, on ? 7 : 5);
       const z = this.add.zone(x, P.y, gap, 30).setInteractive({ useHandCursor: true });
-      z.on('pointerup', () => { b.page = i; this.refreshBrowser(); });
+      z.on('pointerup', () => { playClick(this); b.page = i; this.refreshBrowser(); });
       this.page.add(z);
     }
     this.page.add(this.add.text(P.x, P.y + 24, `Page ${b.page + 1} / ${pages}`, bodyStyle(13, COLORS.text)).setOrigin(0.5, 0));
@@ -815,6 +816,7 @@ export class HowToPlayScene extends Phaser.Scene {
     c.on('pointerup', (p) => {
       const s = renderScale();
       if (Math.hypot(p.upX - p.downX, p.upY - p.downY) / s > 14) return; // a swipe, not a tap
+      playClick(this);
       this.openItem(key, kind);
     });
     this.page.add(c);

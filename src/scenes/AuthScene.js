@@ -20,7 +20,7 @@ import { drawWindow, drawHudPill } from '../objects/uiDraw.js';
 import { animateDots, waitingWord } from '../objects/waitingDots.js';
 import { MUSIC } from '../assetKeys.js';
 import { showTitleBackdrop } from './TitleBackdropScene.js';
-import { playMusic, whenJingleDone } from '../audio.js';
+import { playMusic, whenJingleDone, playClick } from '../audio.js';
 import { COLORS, bodyStyle, textStyle } from '../theme.js';
 import { VIEW } from '../renderScale.js';
 
@@ -220,7 +220,7 @@ export class AuthScene extends Phaser.Scene {
     const good = /check your email|sent|almost done/i.test(this.message);
     this.msg = this.keep(this.add.text(cx, top + msgY, this.message, bodyStyle(16, good ? COLORS.inkGood : COLORS.inkBad, { align: 'center', wordWrap: { width: W - 50 } })).setOrigin(0.5));
     // "Confirm your email first": the message becomes a link that sends the email again.
-    this.msg.on('pointerdown', () => { if (this.canResend) this.resend(); });
+    this.msg.on('pointerdown', () => { if (this.canResend) { playClick(this); this.resend(); } });
     this.setResend(this.canResend);
     const label = signup ? 'Create Account' : 'Log In';
     if (this.captchaOn) {

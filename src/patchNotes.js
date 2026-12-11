@@ -55,7 +55,9 @@ export const PATCH_NOTES = {
       { version: '0.18.0', icon: { texture: 'guide_portrait' }, title: 'Close a set of tips at once',
         text: 'Tips that come together show "Tip 1 of 3". Got it shows the next one and the red X closes the rest. Turn tips off with the new Tips switch in the pause menu.' },
       { version: '0.18.0', icon: { texture: 'ui_achievement' }, title: 'Shorter, easier to read text',
-        text: 'Descriptions, tips and these notes were rewritten to be short and plain. Dark text on light windows has a white outline, like the perk names in the RV Lab.' }
+        text: 'Descriptions, tips and these notes were rewritten to be short and plain. Dark text on light windows has a white outline, like the perk names in the RV Lab.' },
+      { version: '0.18.0', icon: { texture: 'ui_settings_button' }, title: 'Every button clicks',
+        text: 'Tabs, cards, perks, spells and player rows click when tapped, like the buttons. A greyed-out button buzzes instead.' }
     ] },
     { type: 'balance', entries: [
       { version: '0.18.0', icon: { enemy: 'tank' }, title: 'Tougher enemies',

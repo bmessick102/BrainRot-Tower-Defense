@@ -201,6 +201,13 @@ tutorial step past the new step 8; `migrateV13` (14) moves RV Lab Level L to 2L 
 - **sim-maxed-base.mjs**: `--base=legacy|value` (legacy: v0.17's maximum village from
   tests/fixtures/limits-v0.17.json, exactly 147 Defense / 32 Economy points); places Case-O and casts Zero-G when 4
   enemies are within 3 tiles of him or he is under 65%.
+- **Every button clicks** (Brady): `playClick` / `playInvalid` in src/audio.js. The custom tap zones that were silent
+  now click: RV Lab perk nodes, tabs, type strip, Tower | Merged switch and Overdrive cards (AbilityWindow), Fuel
+  Station spell cards and brewed-spell slots (a buzz during a wave), leaderboard and player-search rows, How to Play
+  cards and page dots, the sign-in "send again" link, the spell slot being aimed, and the volume sliders on release.
+  A greyed-out `Button` now buzzes by default (`invalidFeedback` defaults to true; pass `false` to mute it).
+  tests/v018-clickSounds.test.js fails on any `pointerdown` / `pointerup` handler outside Button.js that plays no
+  sound. The crash, other-tab and no-WebP notices are HTML buttons and stay silent.
 
 ### Balance
 

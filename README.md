@@ -226,13 +226,13 @@ Sounds are kept in `art-source/audio/`, named by key; `npm run prepare-audio` wr
 | `music_attack.mp3` | Fights; cuts in when a wave starts and fades out when it's beaten (the ambience comes back) |
 | `sfx_wave_clear.mp3` | A night's wave is beaten |
 | `sfx_game_over.mp3` | The Town Hall is destroyed |
-| `sfx_ui_click.mp3` | Any button or shop card |
+| `sfx_ui_click.mp3` | Any button, tab, card, perk node, list row or page dot; a volume slider when let go (v0.18: `playClick`, tests/v018-clickSounds.test.js) |
 | `sfx_building_select.mp3` | Clicking a building (or picking one up in edit mode) |
 | `sfx_altar_select.mp3` | Clicking the Brisket King's altar (instead of the building click) |
 | `sfx_hero_select.mp3` | Clicking the Brisket King himself (never talks over itself) |
 | `sfx_hero_feast.mp3` | Brisket Feast goes off |
 | `sfx_hero_snore.mp3` | Looping softly while the Brisket King is asleep |
-| `sfx_invalid.mp3` | Trying to place or drop a building on a red spot |
+| `sfx_invalid.mp3` | Trying to place or drop a building on a red spot; tapping a greyed-out button (v0.18: `playInvalid`, every `Button` unless `invalidFeedback: false`) |
 | `sfx_coin_collect.mp3` | Collecting from a Bitcoin Mine |
 | `sfx_shake_collect.mp3` | Collecting from a Shake Collector (v0.14; the coin sound stands in if missing) |
 | `sfx_achievement.mp3` | An achievement unlocks (with its toast; the wave-clear sound stands in if missing) |

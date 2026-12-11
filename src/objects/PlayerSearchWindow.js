@@ -6,6 +6,7 @@
 import { Modal } from './Modal.js';
 import { Button } from './Button.js';
 import { addTextField } from './TextField.js';
+import { playClick } from '../audio.js';
 import { COLORS, bodyStyle, textStyle } from '../theme.js';
 import { LEAGUES, leagueFor, leagueBadgeSize } from '../logic/leagues.js';
 import { CONFIG } from '../config.js';
@@ -193,7 +194,7 @@ export class PlayerSearchWindow {
       const zone = this.addBody(s.add.zone(left, ry, w - VISIT_W - 12, ROW_H).setOrigin(0).setInteractive({ useHandCursor: true }));
       zone.on('pointerover', () => paint(true));
       zone.on('pointerout', () => paint(false));
-      zone.on('pointerup', () => this.onOpenPlayer(r.username));
+      zone.on('pointerup', () => { playClick(s); this.onOpenPlayer(r.username); });
       this.addBody(profileButton(s, left + w - 6, cy, 30, () => this.onOpenPlayer(r.username)));
     });
     // Pages: Back / Next (greyed out at either end), "Page n" between them.

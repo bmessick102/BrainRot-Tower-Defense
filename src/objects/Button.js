@@ -6,8 +6,7 @@
 import Phaser from 'phaser';
 import { COLORS, shade, textStyle } from '../theme.js';
 import { drawGlossy, drawCross, drawArrow, drawFullscreenIcon, drawEye } from './uiDraw.js';
-import { playSfx, playSfxCapped } from '../audio.js';
-import { SFX } from '../assetKeys.js';
+import { playClick, playInvalid } from '../audio.js';
 import { IS_TOUCH } from '../device.js';
 import { currencyCost } from './CurrencyCost.js';
 
@@ -39,7 +38,8 @@ export class Button extends Phaser.GameObjects.Container {
     this.onClick = onClick;
     // Called when a disabled button is tapped (a greyed button that explains itself), instead of nothing.
     this.onDisabledClick = opts.onDisabledClick ?? null;
-    this.invalidFeedback = !!opts.invalidFeedback;
+    // A greyed-out button buzzes when tapped (v0.18, Brady: every button answers a tap); `invalidFeedback: false` mutes it.
+    this.invalidFeedback = opts.invalidFeedback ?? true;
     this.enabled = true;
     this.hover = false;
 
@@ -54,12 +54,12 @@ export class Button extends Phaser.GameObjects.Container {
     this.on(opts.onRelease ? 'pointerup' : 'pointerdown', (pointer, lx, ly, event) => {
       if (event) event.stopPropagation();
       if (!this.enabled) {
-        if (this.invalidFeedback) playSfxCapped(scene, SFX.invalid, 1);
+        if (this.invalidFeedback) playInvalid(scene);
         if (this.onDisabledClick) this.onDisabledClick();
         return;
       }
       if (!this.onClick) return;
-      playSfx(scene, SFX.uiClick);
+      playClick(scene);
       this.squash();
       this.onClick();
     });

@@ -8,6 +8,7 @@
 // subtitle step through the pages, and your own best village shows under the list when it isn't on the page.
 import { Modal } from './Modal.js';
 import { Button } from './Button.js';
+import { playClick } from '../audio.js';
 import { COLORS, bodyStyle, textStyle } from '../theme.js';
 import { leagueFor, nextLeague, leagueBadgeSize } from '../logic/leagues.js';
 import { fitIcon, fitWidth } from './uiDraw.js';
@@ -160,7 +161,7 @@ export class LeaderboardWindow {
     // The row opens the player's card, and so does its Profile button.
     if (this.onOpenPlayer) {
       const zone = m.add(s.add.zone(x, y, w - VISIT_W - 12, ROW_H).setOrigin(0).setInteractive({ useHandCursor: true }));
-      zone.on('pointerup', () => this.onOpenPlayer(r.username, r.baseId)); // (on that village: its rank and numbers)
+      zone.on('pointerup', () => { playClick(s); this.onOpenPlayer(r.username, r.baseId); }); // (on that village: its rank and numbers)
     }
     if (this.onOpenPlayer) m.add(profileButton(s, x + w - 6, cy, 30, () => this.onOpenPlayer(r.username, r.baseId)));
   }

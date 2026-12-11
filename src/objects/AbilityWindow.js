@@ -30,7 +30,7 @@ import { formatGold } from '../logic/economy.js';
 import { isWaveActive } from '../logic/util.js';
 import { labGuideHint } from '../logic/labGuide.js';
 import { LAB_NOTE, pickFontSize } from '../logic/guideFit.js';
-import { notifyGuideMessage } from '../audio.js';
+import { notifyGuideMessage, playClick } from '../audio.js';
 import { TEX } from '../assetKeys.js';
 import { isMergeable, hasMergedOf, masteryLevel, masteryTier, masteryTierCount, checkMastery, needsMergeReason, masteryLabLevels, masteryPrice } from '../logic/merge.js';
 import { mergeConfig, maxLevel } from '../logic/buildings.js';
@@ -328,7 +328,7 @@ function drawPerkNode(scene, m, row, t, cx, cy, r, slot, onSelect, L) {
   const zone = m.add(scene.add.zone(cx - r - 4, cy - r - 4, r * 2 + 8, r * 2 + 8).setOrigin(0).setInteractive({ useHandCursor: true }));
   zone.on('pointerover', () => hover.setVisible(true));
   zone.on('pointerout', () => hover.setVisible(false));
-  zone.on('pointerdown', () => onSelect(row.pick(t)));
+  zone.on('pointerdown', () => { playClick(scene); onSelect(row.pick(t)); });
 }
 
 /**
@@ -556,6 +556,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
       } else if (odLocked) drawLock(g, tx + tw - 14, cy, 16, 0xe9e1cf);
       const zone = m.add(scene.add.zone(tx, ty, tw, th).setOrigin(0).setInteractive({ useHandCursor: true }));
       zone.on('pointerdown', () => {
+        playClick(scene);
         if (tab === tb.key) return;
         tab = tb.key;
         if (tab === 'overdrive') { refresh(); return; } // (keeps `type` for coming back to research)
@@ -611,7 +612,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
       const zone = m.add(scene.add.zone(tx, ty, TILE_W, th).setOrigin(0).setInteractive({ useHandCursor: true }));
       zone.on('pointerover', () => hover.setVisible(!sel));
       zone.on('pointerout', () => hover.setVisible(false));
-      zone.on('pointerdown', () => selectType(t));
+      zone.on('pointerdown', () => { playClick(scene); selectType(t); });
       zone.on('wheel', (p, dx, dy) => step(Math.sign(dy)));
     });
     if (pages > 1) {
@@ -738,6 +739,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
       }
       const zone = m.add(scene.add.zone(sx, y, half, h).setOrigin(0).setInteractive({ useHandCursor: true }));
       zone.on('pointerdown', () => {
+        playClick(scene);
         if (view === key) return;
         view = key;
         selected = key === 'merged' ? nextMastery(type) : null;
@@ -947,7 +949,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
     fitWidth(sub, textW);
     // Select the card (outlined), then the Upgrade button with the next level's price.
     const zone = m.add(scene.add.zone(x, y, w, h).setOrigin(0).setInteractive({ useHandCursor: true }));
-    zone.on('pointerdown', () => { if (odFocus !== t) { odFocus = t; refresh(); } });
+    zone.on('pointerdown', () => { playClick(scene); if (odFocus !== t) { odFocus = t; refresh(); } });
     const costs = overdriveCosts(o.cost);
     const btn = new Button(scene, x + w - bw / 2 - 7, y + h / 2 - 1, bw, h - 14, '', () => {
       if (!own || o.reason) return;
