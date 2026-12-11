@@ -87,6 +87,23 @@ tutorial step past the new step 8; `migrateV13` (14) moves RV Lab Level L to 2L 
   invisibility 9, lightning 11; were 2 / 3 / 4 / 5 / 7) and even levels add `powerPerStep` 0.12 (`levelPower` in
   spells.js; +72% at 12, was `powerPerLevel` 0.08 a level, +56% at 8). Upgrade window bars "Spells unlocked" and
   "Spell strength" (100% -> 172%; Brady). Old saves keep every spell and at least their strength (`FUEL_V14`).
+- **RV Lab Tower | Merged switch** (Brady: Mastery read as the unmerged tower's research): a mergeable type's card has
+  a switch under its name (`view` in `openResearchWindow`, `drawViewSwitch`). Tower shows Paths A-C only; Merged shows
+  the merged name (`mergeConfig(type).name`), its picture (`buildingPictureKey` on a max-level merged stand-in, the
+  art streamed in when missing), a "Mastered N / 5" tag, the ability pill, the Mastery row alone and a short note under
+  it (`drawMasteryNote`). The other side gets a red "!" when it has research ready. `focusMastery` (a merged building's
+  Mastery button) opens on Merged; changing type or tab goes back to Tower. The card's grass tile moved down 22 px.
+- **White outline on body text** (Brady: every dark text in the RV Lab perk names' look): `bodyStyle` in
+  [src/theme.js](src/theme.js) gives dark ink (luminance < 0.6) a `BODY_OUTLINE` #ffffff stroke, 3 px from 12 px up and
+  2 px below; light text keeps none and `extra` can still set its own. The perk names use `BODY_OUTLINE` too (was
+  #fffaf0). Checked on desktop and 844x390: What's New, How to Play, shop, info panel, sell, settings, upgrade and RV
+  Lab windows, tips.
+- **How to Play: Basics and Upgrades redone** ([src/scenes/HowToPlayScene.js](src/scenes/HowToPlayScene.js)): three
+  cards of five icon tips each (`tipColumns` / `tips` / `tipSize` / `tipIcon`: picture or a lettered badge, an accent
+  heading, one or two short lines), one text size for the page (the smallest any card needs, 15 px down to 11, 16 on
+  touch). Basics: Controls / Waves / Bitcoin & Shakes; Upgrades: Leveling up / RV Lab perks / Merging and Mastery.
+  Updated for v0.18: Capacity, selling, Sieges at 50 / 100 / 150, odd / even lab levels, the Merged switch, Overdrive.
+  The old Upgrades page ran past its card under the Back button and its example showed a Cannon on two paths.
 - **RV Lab Heroes tab** (Brady): the heroes' altars moved from Defenses to their own tab (Defenses / Economy / Heroes /
   Overdrive; `TABS_W` 354 -> 456, 470 on touch; the type strip shows 5 tiles on desktop, 4 on phones).
 - **RV Lab window** ([src/objects/AbilityWindow.js](src/objects/AbilityWindow.js)): a strip of types along the top

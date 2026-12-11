@@ -14,11 +14,11 @@
 import { Modal, confirmDialog } from './Modal.js';
 import { Button } from './Button.js';
 import { currencyCost, markShort } from './CurrencyCost.js';
-import { buildingTextureKey, showcaseFooting } from './BuildingView.js';
+import { buildingTextureKey, buildingPictureKey, isMergedStandIn, showcaseFooting } from './BuildingView.js';
 import { drawBadge, fitWidth, fitIcon } from './uiDraw.js';
 import { drawShowcaseTile, drawFacts, drawYellowTag } from './PurchasePreview.js';
 import { openPerkConfirm } from './PerkConfirmWindow.js';
-import { COLORS, bodyStyle, textStyle, mix, shade, RP_TEXT_COLOR } from '../theme.js';
+import { COLORS, bodyStyle, textStyle, mix, shade, RP_TEXT_COLOR, BODY_OUTLINE } from '../theme.js';
 import { rpText } from '../logic/researchPoints.js';
 import { PATH_COLORS, PATH_TEXT_COLORS } from '../abilityConfig.js';
 import {
@@ -33,7 +33,7 @@ import { LAB_NOTE, pickFontSize } from '../logic/guideFit.js';
 import { notifyGuideMessage } from '../audio.js';
 import { TEX } from '../assetKeys.js';
 import { isMergeable, hasMergedOf, masteryLevel, masteryTier, masteryTierCount, checkMastery, needsMergeReason, masteryLabLevels } from '../logic/merge.js';
-import { mergeConfig } from '../logic/buildings.js';
+import { mergeConfig, maxLevel } from '../logic/buildings.js';
 import { MERGE_GEAR } from './BuildingView.js';
 import { IS_TOUCH } from '../device.js';
 import { overdriveTracks, overdriveTrack, isTrack } from '../logic/overdrive.js';
@@ -157,8 +157,8 @@ function guideNote(scene, m, gs, kind, x, y, width) {
 }
 
 /** A perk node's name and its price / state line: their styles (the same ones measure the room they need). */
-const nameStyle = (ink) => bodyStyle(NAME_SIZE, ink, { fontStyle: 'bold', stroke: '#fffaf0', strokeThickness: 3 });
-const lineStyle = (ink) => bodyStyle(LINE_SIZE, ink, { fontStyle: 'bold', stroke: '#fffaf0', strokeThickness: 3 });
+const nameStyle = (ink) => bodyStyle(NAME_SIZE, ink, { fontStyle: 'bold', stroke: BODY_OUTLINE, strokeThickness: 3 });
+const lineStyle = (ink) => bodyStyle(LINE_SIZE, ink, { fontStyle: 'bold', stroke: BODY_OUTLINE, strokeThickness: 3 });
 /** How tall a text in `style` is drawn (measured once per style). */
 const measured = new Map();
 function textHeight(scene, key, style) {
@@ -429,6 +429,9 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
   let type = startType && ABILITY_TYPES.includes(startType) ? startType : null;
   let unfollow = () => {};
   let selected = null;
+  // A mergeable type's card switches between its towers (Paths A-C) and its merged building (the Mastery row), so
+  // Mastery reads as the merged building's research (v0.18, Brady: it showed under the unmerged building).
+  let view = 'tower';
   let goldThresholds = [];
   const asked = new Set(); // perk icons already asked for (streamed in when the window shows their type)
   const m = new Modal(scene, { width: W, height: WIN_H, title: 'RV Lab · Research', header: 56, depth: 1000,
@@ -486,7 +489,17 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
   const masteryShown = (t) => isMergeable(t);
   const masteryOpen = (t) => isMergeable(t) && hasMergedOf(gs, t);
   // A merged building's Mastery button opens on the Mastery row (its next tier), when the type has one.
-  if (focusMastery && type && masteryOpen(type)) selected = { mastery: true, tier: Math.min(masteryTierCount(type), masteryLevel(gs, type) + 1) };
+  const nextMastery = (t) => ({ mastery: true, tier: masteryOpen(t) ? Math.min(masteryTierCount(t), masteryLevel(gs, t) + 1) : 1 });
+  if (focusMastery && type && masteryShown(type)) { view = 'merged'; selected = nextMastery(type); }
+  /** The merged building's picture (the max-level one, bigger in the village, until its own art streams in). */
+  const mergedPicture = (t) => {
+    const b = { type: t, level: maxLevel(t), merged: true }, art = mergeConfig(t).art;
+    if (isMergedStandIn(scene, b) && art && !asked.has(art.key) && imagePath(art.key)) {
+      asked.add(art.key);
+      requestImages([art.key], { front: true }).then(() => { if (m.frame && type === t && view === 'merged') refresh(); });
+    }
+    return buildingPictureKey(scene, b);
+  };
 
   /** Stream in the type's perk icons that exist and aren't loaded yet, then redraw with them. */
   const wantIcons = (t) => {
@@ -500,6 +513,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
     if (t === type) return;
     type = t;
     selected = null;
+    view = 'tower';
     refresh();
   };
 
@@ -532,6 +546,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
         if (tab === 'overdrive') { refresh(); return; } // (keeps `type` for coming back to research)
         type = tb.types.find((t) => canResearchFor(gs, t)) || tb.types[0];
         selected = null;
+        view = 'tower';
         refresh();
       });
     });
@@ -603,16 +618,35 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
     g.fillStyle(0xf6f1e6, 1).fillRoundedRect(x + 2, y + 2, w - 4, h - 4, 13);
     const own = gs.buildings.filter((b) => b.type === type);
     const level = own.reduce((top, b) => Math.max(top, b.level || 1), 1);
-    const tileY = y + (IS_TOUCH ? 188 : 184);
+    const tileY = y + (IS_TOUCH ? 210 : 206);
+    const mergeable = masteryShown(type), mergedView = mergeable && view === 'merged';
+    const M = mergeable ? mergeConfig(type) : null;
+    if (mergeable) drawViewSwitch(x + 12, y + 52, w - 24);
     const hero = !!HERO_PIC[type] && scene.textures.exists(HERO_PIC[type]);
-    drawShowcaseTile(scene, m, g, { cx: x + w / 2, tileY, hw: 74, topY: y + 54, box: [w - 40, 118],
-      picture: { key: typePicture(scene, type, level), footing: hero ? null : showcaseFooting(type, level) } });
-    const name = m.add(scene.add.text(x + w / 2, y + 28, buildingName(type), textStyle(21, COLORS.text, { align: 'center', wordWrap: { width: w - 20 } })).setOrigin(0.5));
+    drawShowcaseTile(scene, m, g, { cx: x + w / 2, tileY, hw: 74, topY: y + (mergeable ? 96 : 54), box: [w - 40, mergeable ? 118 : 150],
+      picture: mergedView ? { key: mergedPicture(type), footing: null }
+        : { key: typePicture(scene, type, level), footing: hero ? null : showcaseFooting(type, level) } });
+    const name = m.add(scene.add.text(x + w / 2, y + 28, mergedView ? M.name : buildingName(type), textStyle(21, COLORS.text, { align: 'center', wordWrap: { width: w - 20 } })).setOrigin(0.5));
     name.setScale(Math.min(1, (w - 16) / name.width, 46 / name.height));
+    const merged = own.filter((b) => b.merged).length;
+    let cy = tileY + 96;
+    if (mergedView) {
+      // The merged building: its Mastery count, how many the village has, and its ability.
+      drawYellowTag(scene, m, x + 16, tileY + 26, { small: 'Mastered', big: `${masteryLevel(gs, type)} / ${masteryTierCount(type)}` }, { w: w - 32, h: 52 });
+      fitWidth(m.add(scene.add.text(x + w / 2, cy, merged ? `${merged} merged` : 'None merged yet', bodyStyle(16)).setOrigin(0.5)), w - 30);
+      cy += 22;
+      const pill = m.add(scene.add.graphics());
+      pill.fillStyle(COLORS.frame, 1).fillRoundedRect(x + 12, cy, w - 24, 30, 15);
+      pill.fillStyle(merged ? 0xd9a21b : MASTERY_GREY, 1).fillRoundedRect(x + 14, cy + 2, w - 28, 25, 13);
+      fitWidth(m.add(scene.add.text(x + w / 2, cy + 14, `★ ${M.ability}`, textStyle(14)).setOrigin(0.5)), w - 40);
+      const note = m.add(scene.add.text(x + w / 2, y + h - 36, merged ? `Mastery goes onto every ${M.name} at once.`
+        : `Merge two Level ${maxLevel(type)} ${buildingName(type)}s to make one.`,
+      bodyStyle(IS_TOUCH ? 15 : 14, COLORS.inkDim, { align: 'center', wordWrap: { width: w - 28 } })).setOrigin(0.5));
+      note.setScale(Math.min(1, 60 / note.height));
+      return;
+    }
     const count0 = labTierCount(gs, type);
     drawYellowTag(scene, m, x + 16, tileY + 26, { small: 'Researched', big: `${count0} / ${MAX_TIER}` }, { w: w - 32, h: 52 });
-    let cy = tileY + 96;
-    const merged = own.filter((b) => b.merged).length;
     const built = own.length ? `${own.length} built${merged ? ` · ${merged} merged` : ''}` : 'None built yet';
     fitWidth(m.add(scene.add.text(x + w / 2, cy, built, bodyStyle(16, COLORS.ink, { fontStyle: 'bold' })).setOrigin(0.5)), w - 30);
     cy += 28;
@@ -650,6 +684,53 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
     }
   };
 
+  /** Under the Mastery row (the card's Merged side): what Mastery is for, in a few short lines. */
+  const drawMasteryNote = (x, y, w, h, notMerged) => {
+    const M = mergeConfig(type), g = m.add(scene.add.graphics());
+    const lines = [
+      `Mastery is research for your merged ${M.name} only. Your other ${buildingName(type)}s don't get it.`,
+      `Each tier powers up its ability, ${M.ability}. Your path perks stay on it too.`,
+      `Tiers open at RV Lab level ${masteryLabLevels().join(', ')} and cost Shakes and Bitcoin.`
+    ];
+    if (notMerged) lines.unshift(`Merge two Level ${maxLevel(type)} ${buildingName(type)}s to make a ${M.name} and open Mastery.`);
+    const size = IS_TOUCH ? 18 : 17;
+    const text = m.add(scene.add.text(x + 24, y + 20, lines.map((l) => `★  ${l}`).join('\n\n'),
+      bodyStyle(size, COLORS.ink, { wordWrap: { width: w - 48 }, lineSpacing: 2 })));
+    text.setScale(Math.min(1, (h - 36) / text.height));
+    g.fillStyle(COLORS.frame, 0.1).fillRoundedRect(x, y, w, text.height * text.scaleY + 40, 14);
+  };
+
+  /**
+   * The card's "Tower | Merged" switch (a mergeable type only): Tower shows Paths A-C, Merged the merged building and
+   * its Mastery row. The side not shown gets a red "!" when it has research ready.
+   */
+  const drawViewSwitch = (x, y, w) => {
+    const h = IS_TOUCH ? 40 : 34, half = (w - 4) / 2;
+    const g = m.add(scene.add.graphics());
+    g.fillStyle(COLORS.frame, 1).fillRoundedRect(x, y, w, h, h / 2);
+    const have = masteryLevel(gs, type);
+    const masteryReady = masteryOpen(type) && have < masteryTierCount(type) && checkMastery(gs, type, have + 1).ok;
+    const pathsReady = labPicks(gs, type).length < MAX_TIER && PATH_KEYS.some((p) => checkResearch(gs, type, p, labPicks(gs, type).length + 1).ok);
+    [['tower', 'Tower', 0x6cbf2c, pathsReady], ['merged', '★ Merged', 0xd9a21b, masteryReady]].forEach(([key, label, color, ready], i) => {
+      const sx = x + 2 + i * half, on = view === key;
+      g.fillStyle(on ? color : 0x4a4f5a, 1).fillRoundedRect(sx, y + 2, half, h - 4, (h - 4) / 2);
+      if (on) g.fillStyle(0xffffff, 0.2).fillRoundedRect(sx + 6, y + 4, half - 12, 6, 3);
+      const t = m.add(scene.add.text(sx + half / 2 - (ready && !on ? 6 : 0), y + h / 2 - 1, label, textStyle(IS_TOUCH ? 15 : 14, on ? COLORS.text : '#c9cdd4')).setOrigin(0.5));
+      fitWidth(t, half - (ready && !on ? 24 : 10));
+      if (ready && !on) {
+        drawBadge(g, sx + half - 10, y + h / 2, 6);
+        m.add(scene.add.text(sx + half - 10, y + h / 2, '!', textStyle(10)).setOrigin(0.5));
+      }
+      const zone = m.add(scene.add.zone(sx, y, half, h).setOrigin(0).setInteractive({ useHandCursor: true }));
+      zone.on('pointerdown', () => {
+        if (view === key) return;
+        view = key;
+        selected = key === 'merged' ? nextMastery(type) : null;
+        refresh();
+      });
+    });
+  };
+
   const refresh = () => {
     if (!m.frame) return;
     m.clear();
@@ -675,9 +756,10 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
     balance(scene, m, gs, true, m.x + W - 22, rowMid, PILL_W);
     drawStrip();
 
-    const mastery = masteryShown(type);
+    if (!masteryShown(type)) view = 'tower';
+    const mastery = view === 'merged';
     goldThresholds = mastery ? mergeConfig(type).mastery.goldCosts.map((cost) => gs.gold >= cost) : [];
-    if (selected && selected.mastery && !mastery) selected = null;
+    if (selected && !!selected.mastery !== mastery) selected = mastery ? nextMastery(type) : null;
     const st = stateOf(lab);
     if (!selected) selected = firstPick(st);
     const cardX = m.x + 22, by = m.y + bodyY;
@@ -688,7 +770,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
     // The rows: the three paths, then the gold Mastery row for a type that can merge.
     const locked = lockedPath(gs, type);
     const placeholder = typePicture(scene, type, 1);
-    const rows = PATH_KEYS.map((p) => ({
+    const rows = mastery ? [] : PATH_KEYS.map((p) => ({
       color: PATH_COLORS[p], ink: INK[p], letter: p.toUpperCase(), name: pathName(type, p), n: MAX_TIER, placeholder,
       state: (t) => st(p, t), title: (t, s) => (s.hidden ? '? ? ?' : tierInfo(type, p, t).name), icon: (t) => perkIconKey(type, p, t),
       isSel: (t) => !selected.mastery && selected.path === p && selected.tier === t, pick: (t) => ({ path: p, tier: t }),
@@ -745,6 +827,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
       }
     }
     drawPerkRows(scene, m, rowsX, by, rowsW, bodyH, rows, (sel) => { selected = sel; refresh(); });
+    if (mastery) drawMasteryNote(rowsX, by + (bodyH - ROW_GAP * 3) / 4 + ROW_GAP + 8, rowsW, (bodyH - ROW_GAP * 3) * 3 / 4 + ROW_GAP * 2 - 8, masteryLocked);
 
     if (!selected.mastery) {
       const { path, tier } = selected;

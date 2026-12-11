@@ -34,17 +34,23 @@ export const PATCH_NOTES = {
     ] },
     { type: 'change', entries: [
       { version: '0.18.0', icon: { building: 'rvlab', level: 5 }, title: 'A new look for the RV Lab',
-        text: 'Perks now run left to right in rows, one row per path, from Tier 1 to a gold-ringed Tier 5. Pick a building in the strip along the top (heroes have their own tab); its card shows how many you have and which path it is on. Overdrive shows, locked, until the Final Siege.' },
+        text: 'Perks run left to right in rows, one per path, from Tier 1 to a gold-ringed Tier 5. Pick a building in the strip along the top. Heroes have their own tab, and Overdrive shows locked until the Final Siege.' },
       { version: '0.18.0', icon: { building: 'rvlab', level: 9 }, title: 'The RV Lab goes to Level 10',
         text: 'Its odd levels open the next perk tier (a Level 1-2 lab researches Tier 1 only; Tier 5 at Level 9) and its even levels the next Mastery tier. Tiers past your lab show a padlock. A lab you already have moves up and keeps every tier.' },
       { version: '0.18.0', icon: { building: 'fuelStation', level: 12 }, title: 'The Fuel Station goes to Level 12',
         text: 'Its odd levels add a spell (Heal at 3, Freeze 5, Heat Field 7, Invisibility 9, Lightning 11) and its even levels make every spell 12% stronger, shown as bars when you upgrade. A station you already have moves up and keeps every spell.' },
+      { version: '0.18.0', icon: { texture: 'bld_wizard_merged' }, title: 'Mastery has its own Merged side',
+        text: 'In the RV Lab, a defense that can merge has a Tower and Merged switch on its card. Tower shows Paths A to C. Merged shows the merged building and its Mastery perks, which only merged buildings get.' },
       { version: '0.18.0', icon: { building: 'fuelStation', level: 6 }, title: 'Research and brewing ask first',
         text: 'Researching a perk or brewing a spell opens a window like the Upgrade one: what it does, the numbers it changes and what you have left after paying. The Fuel Station\'s perks now open from its own Abilities button, like every other building\'s.' },
       { version: '0.18.0', icon: { building: 'catapult', level: 5 }, title: 'New unlock order for defenses',
         text: 'The Locklair Tower now opens at Village Hall 1. Later: Firework Launcher 5, the Mousetrap and DJ Babyface 6, Gandolf Tower 7, Spear Thrower 9, MultiTurret 11, KSI Tower 12, Tower of Rah 13, the Diddypult 14. Buildings you already have stay.' },
+      { version: '0.18.0', icon: { texture: 'ui_stat_research' }, title: 'How to Play: new Basics and Upgrades',
+        text: 'Both tabs are now short tips with pictures, and they cover how the game plays today: Capacity, selling, Sieges, RV Lab tiers, Mastery and Overdrive.' },
       { version: '0.18.0', icon: { texture: 'guide_portrait' }, title: 'Close a set of tips at once',
-        text: 'Tips that come up together now show "Tip 1 of 3". Got it shows the next one, and the red X closes the rest of the set; new tips still come later. To turn tips off, use the new Tips switch in the pause menu.' }
+        text: 'Tips that come up together now show "Tip 1 of 3". Got it shows the next one, and the red X closes the rest of the set; new tips still come later. To turn tips off, use the new Tips switch in the pause menu.' },
+      { version: '0.18.0', icon: { texture: 'ui_achievement' }, title: 'Easier to read text',
+        text: 'Dark text on the light windows now has a white outline, like the perk names in the RV Lab.' }
     ] },
     { type: 'balance', entries: [
       { version: '0.18.0', icon: { building: 'ra', level: 8 }, title: 'Defense prices follow their capacity',

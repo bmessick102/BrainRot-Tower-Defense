@@ -79,9 +79,27 @@ export function textStyle(size = 18, color = COLORS.text, extra = {}) {
   };
 }
 
-/** Plain dark text for paragraphs and stat labels on the light window body. */
+/** The light outline on dark body text (v0.18, Brady: every dark text gets the RV Lab perk names' look). */
+export const BODY_OUTLINE = '#ffffff';
+
+/** Is a '#rrggbb' / '#rgb' color dark (it gets the light outline)? Anything else counts as light. */
+function isDarkInk(color) {
+  if (typeof color !== 'string' || color[0] !== '#') return false;
+  const hex = color.length === 4 ? color.slice(1).split('').map((c) => c + c).join('') : color.slice(1, 7);
+  const n = parseInt(hex, 16);
+  if (!Number.isFinite(n)) return false;
+  const lum = (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+  return lum < 0.6;
+}
+
+/**
+ * Text for paragraphs and stat labels on the light window body: bold, and (v0.18) dark ink gets a white outline, 3 px
+ * from 12 px up and 2 px below, like the RV Lab's perk names. Light text (white on dark) keeps no outline; `extra` can
+ * set its own `stroke` / `strokeThickness`.
+ */
 export function bodyStyle(size = 15, color = COLORS.ink, extra = {}) {
-  return { fontFamily: BODY_FONT, fontSize: `${size}px`, fontStyle: 'bold', color, ...extra };
+  const outline = isDarkInk(color) ? { stroke: BODY_OUTLINE, strokeThickness: size >= 12 ? 3 : 2 } : {};
+  return { fontFamily: BODY_FONT, fontSize: `${size}px`, fontStyle: 'bold', color, ...outline, ...extra };
 }
 
 /** Multiply a 0xRRGGBB color's channels by f (f < 1 darkens, f > 1 lightens, clamped). */

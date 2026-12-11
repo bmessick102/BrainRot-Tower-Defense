@@ -31,7 +31,7 @@ import { addLeagueRow } from '../objects/LeagueRow.js';
 import { LEAGUES } from '../logic/leagues.js';
 import { session } from '../net/account.js';
 import { buildingTextureKey, artTier } from '../objects/BuildingView.js';
-import { TEX, enemyKey, buildingLevelKey } from '../assetKeys.js';
+import { TEX, enemyKey, buildingLevelKey, statIconKey } from '../assetKeys.js';
 import { ASSETS_ADDED } from '../assetLoader.js';
 import { drawWindow, drawShowcaseCard, drawCardStrip, drawStatBar, drawTag, drawGlossy, fitWidth, fitIcon, addHeroBadge, heroKindOf, CAPACITY_COLORS } from '../objects/uiDraw.js';
 import { ENEMY_DESCRIPTIONS, enemyAbility } from '../enemyText.js';
@@ -523,112 +523,164 @@ export class HowToPlayScene extends Phaser.Scene {
     ], 14);
   }
 
-  // ---------- Basics ----------
-  buildBasics() {
+  /**
+   * Short tips under a card's title: an icon on the left, a bold heading and a line or two of text beside it. The
+   * text shrinks together until every tip fits the card (v0.18 redesign: short tips instead of long bullets).
+   */
+  tips(x, y, w, bottom, items, fixedSize = 0) {
+    const iconW = 44, tx = x + iconW + 12, tw = w - iconW - 12;
+    const measure = (size) => {
+      let h = 0;
+      for (const it of items) {
+        const head = this.add.text(0, 0, it.title, bodyStyle(size + 2));
+        const body = this.add.text(0, 0, it.text, bodyStyle(size, COLORS.ink, { wordWrap: { width: tw }, lineSpacing: 1 }));
+        h += Math.max(iconW, head.height + body.height) + 10;
+        head.destroy(); body.destroy();
+      }
+      return h - 10;
+    };
+    let size = fixedSize || this.tipSize(w, bottom - y, items);
+    // Spread the tips over the card when there's room to spare.
+    const spare = Math.max(0, bottom - y - measure(size)), gap = 10 + Math.min(18, spare / Math.max(1, items.length - 1));
+    for (const it of items) {
+      const head = this.add.text(tx, y, it.title, bodyStyle(size + 2, COLORS.inkAccent));
+      const body = this.add.text(tx, y + head.height, it.text, bodyStyle(size, COLORS.ink, { wordWrap: { width: tw }, lineSpacing: 1 }));
+      const h = Math.max(iconW, head.height + body.height);
+      this.page.add([head, body]);
+      this.tipIcon(x + iconW / 2, y + Math.min(h, iconW + 6) / 2, iconW, it.icon);
+      y += h + gap;
+    }
+    return y;
+  }
+
+  /** The biggest text size (from 16 on phones, 15 else, down to 11) at which the tips fit `room` px. */
+  tipSize(w, room, items) {
+    const tw = w - 44 - 12;
+    const measure = (size) => items.reduce((h, it) => {
+      const head = this.add.text(0, 0, it.title, bodyStyle(size + 2));
+      const body = this.add.text(0, 0, it.text, bodyStyle(size, COLORS.ink, { wordWrap: { width: tw }, lineSpacing: 1 }));
+      const out = h + Math.max(44, head.height + body.height) + 10;
+      head.destroy(); body.destroy();
+      return out;
+    }, -10);
+    let size = IS_TOUCH ? 16 : 15;
+    while (size > 11 && measure(size) > room) size--;
+    return size;
+  }
+
+  /** A tip's icon: the first loaded picture in `keys`, else a colored badge with a letter. */
+  tipIcon(cx, cy, size, { keys = [], color = COLORS.button, letter = '?' }) {
+    const key = keys.find((k) => k && this.textures.exists(k) && k !== '__MISSING');
+    if (key) { this.page.add(fitIcon(this.add.image(cx, cy, key), size, size)); return; }
+    const g = this.add.graphics();
+    g.fillStyle(COLORS.frame, 1).fillCircle(cx, cy + 1, size / 2 - 2);
+    g.fillStyle(color, 1).fillCircle(cx, cy, size / 2 - 4);
+    this.page.add(g);
+    this.page.add(this.add.text(cx, cy, letter, textStyle(18)).setOrigin(0.5));
+  }
+
+  /** Three cards side by side, each a title over its tips. */
+  tipColumns(cols) {
     const gap = 20, w = (RIGHT - LEFT - gap * 2) / 3, h = CONTENT_BOTTOM - CONTENT_TOP;
-    const cols = [
-      ['Controls', IS_TOUCH ? [
-        'Tap to select, collect, and press buttons.',
-        'Drag the map to move it. Pinch with two fingers to zoom.',
-        'To build: pick a building in the Shop, drag it where you want it, then tap Place.',
-        'Walls: each Place starts the next wall. Walls that touch join up.',
-        'Edit button (bottom right): move your buildings around, then press Save.',
-        'Profile (top left): your league, achievements and stats.'
-      ] : [
-        'Left-click to select, collect, build, and press buttons.',
-        'Drag the map to move it. Scroll to zoom.',
-        'Esc: cancel building, close a window, or pause.',
-        'In a wave, the hotbar (bottom middle) holds your heroes\' abilities (Brisket Feast: F, Encore Cloak: G), Drop the Beat and your spells: click a slot or press 1-9. A spell then needs a click on the map.',
-        'Walls: keep clicking to make a line. Walls that touch join up.',
-        'Edit button (bottom right): move your buildings around, then press Save.',
-        'Profile (top left): your league, achievements and stats.'
-      ]],
-      ['Waves, day & night', [
-        'Build as long as you like. Press Start Wave to get 30 seconds to get ready. A "!" shows where enemies will come from.',
-        'You can start a raid while heroes recover. Each hero joins after their timer ends and they wake up, even at 2x or 4x speed.',
-        `Day turns to night about every 8 minutes. At night, enemies hit ${Math.round((CONFIG.rules.night.damage - 1) * 100)}% harder and move faster, but you earn +${Math.round(CONFIG.rules.night.lootBonus * 100)}% Bitcoin and Shakes.`,
-        `Each wave is harder than the last and new enemies join at set waves; your Village Hall doesn't change that. Every ${CONFIG.waveThemes.boss.every}th wave is a Boss Wave, and special waves pay bonus Bitcoin.`,
-        `The round "1x" button beside Start Wave${IS_TOUCH ? '' : ' (or press T)'} shows the wave's speed: press it for 2x, again for 4x, and again for 1x. It stays until you change it.`,
-        `You get 1 to 3 stars for how much of your village survives. 3 stars pays +${Math.round(CONFIG.rules.waveStars.bonus[2] * 100)}% Bitcoin and Shakes. After a wave, everything destroyed is rebuilt free.`,
-        'If your Village Hall falls, you can Retry the wave.'
-      ]],
-      ['Bitcoin & Shakes', [
-        'Tap a Bitcoin Mine or Shake Collector when its icon shows to collect from every one of that type (Collect All in its Info does the same).',
-        'Your Village Hall and Bitcoin Storages decide how much Bitcoin you can hold. Enemies that hit a Bitcoin Storage steal some.',
-        'Gnomes mine extra Bitcoin and repair buildings. Defeated enemies and achievements pay Bitcoin.',
-        `Shakes pay for perks, hero levels, spells and merges. Defeated enemies and beaten waves (${CONFIG.rules.researchPointsPerWave} x the wave number) give Shakes, and so do Shake Collectors and your Village Hall.`,
-        'Your Village Hall and Shake Storages set how many Shakes you can hold; extra is lost, so spend them.'
-      ]]
-    ];
-    cols.forEach(([title, lines], i) => {
+    // One text size for all three cards (the smallest any of them needs), so the page reads evenly.
+    const top = CONTENT_TOP + 48, bottom = CONTENT_TOP + h - 14;
+    const size = Math.min(...cols.map(([, items]) => this.tipSize(w - 32, bottom - top, items)));
+    cols.forEach(([title, items], i) => {
       const x = LEFT + i * (w + gap);
       const y = this.card(x, CONTENT_TOP, w, h, title);
-      this.bullets(x + 18, y, w - 36, lines);
+      this.tips(x + 16, y - 2, w - 32, bottom, items, size);
     });
+  }
+
+  // ---------- Basics ----------
+  buildBasics() {
+    const night = CONFIG.rules.night, pct = (v) => `${Math.round(v * 100)}%`;
+    const pic = (type, level = 1) => buildingTextureKey(this, type, level);
+    const sieges = [...Object.values(CONFIG.rules.sieges || {}).map((s) => s.wave), CONFIG.rules.finale.wave].sort((a, b) => a - b);
+    this.tipColumns([
+      ['Controls', [
+        { icon: { keys: [TEX.shopButton], letter: '+' }, title: 'Build',
+          text: IS_TOUCH ? 'Pick a building in the Shop, drag it into place and tap Place.' : 'Pick a building in the Shop, drag it into place and click Place.' },
+        { icon: { keys: [statIconKey('range')], color: COLORS.buttonBlue, letter: '✥' }, title: 'Look around',
+          text: IS_TOUCH ? 'Drag to move the map. Pinch to zoom.' : 'Drag to move the map. Scroll to zoom.' },
+        { icon: { keys: [TEX.editButton], letter: 'E' }, title: 'Edit Mode',
+          text: 'The Edit button lets you move buildings. Press Save when you are done.' },
+        { icon: { keys: [TEX.feastReady], color: 0xd9a21b, letter: '1' }, title: 'Hotbar',
+          text: IS_TOUCH ? 'In a wave, tap a slot at the bottom to use a hero ability or a spell.' : 'In a wave, click a slot at the bottom or press 1-9 to use a hero ability or a spell.' },
+        { icon: { keys: [IS_TOUCH ? TEX.achievementIcon : TEX.settingsButton], color: 0x6c7a89, letter: IS_TOUCH ? '★' : '⚙' }, title: IS_TOUCH ? 'Profile' : 'Esc',
+          text: IS_TOUCH ? 'Tap your Profile at the top left for your league, achievements and stats.' : 'Cancels building, closes a window or pauses the game.' }
+      ]],
+      ['Waves', [
+        { icon: { keys: [TEX.startButton, TEX.spawnMarker], color: COLORS.buttonGood, letter: '!' }, title: 'Start Wave',
+          text: `You get ${CONFIG.rules.waveCountdown} seconds to get ready. Red ! marks show where enemies will come from.` },
+        { icon: { keys: [statIconKey('speed')], color: COLORS.buttonBlue, letter: '»' }, title: 'Speed',
+          text: `The 1x button switches between 1x, 2x and 4x speed.${IS_TOUCH ? '' : ' T does the same.'}` },
+        { icon: { keys: [TEX.siegeTrophy], color: 0xb03a2e, letter: '☠' }, title: 'Bosses and Sieges',
+          text: `Every ${CONFIG.waveThemes.boss.every}th wave is a Boss Wave. Sieges hit at waves ${sieges.slice(0, -1).join(', ')} and ${sieges[sieges.length - 1]}.` },
+        { icon: { keys: [statIconKey('time')], color: 0x34495e, letter: '☾' }, title: 'Night',
+          text: `About every 8 minutes. Enemies hit ${pct(night.damage - 1)} harder, but you earn ${pct(night.lootBonus)} more.` },
+        { icon: { keys: [statIconKey('star')], color: 0xd9a21b, letter: '★' }, title: 'Stars',
+          text: `Up to 3 stars for what survives. 3 stars pays ${pct(CONFIG.rules.waveStars.bonus[2])} more. Everything is rebuilt free after a wave.` }
+      ]],
+      ['Bitcoin & Shakes', [
+        { icon: { keys: [pic('mine')], color: 0xd9a21b, letter: '₿' }, title: 'Bitcoin',
+          text: 'Mines make it. Tap one to collect from all of them. Defeated enemies pay it too.' },
+        { icon: { keys: [statIconKey('gold_capacity'), pic('storage')], color: 0xd9a21b, letter: '₿' }, title: 'Storage',
+          text: 'Your Village Hall and Bitcoin Storages set how much you can hold. Enemies steal from Storages.' },
+        { icon: { keys: [TEX.researchPoint], color: RP_COLOR, letter: 'S' }, title: 'Shakes',
+          text: 'Collectors, defeated enemies and every wave you beat give Shakes.' },
+        { icon: { keys: [statIconKey('shake_capacity'), pic('shakeStorage')], color: RP_COLOR, letter: 'S' }, title: 'Spend them',
+          text: 'Shakes pay for perks, heroes, spells and merges. Extra past your cap is lost.' },
+        { icon: { keys: [statIconKey('gnomes')], color: COLORS.buttonGood, letter: 'G' }, title: 'Gnomes',
+          text: 'They mine extra Bitcoin and repair your buildings.' }
+      ]]
+    ]);
   }
 
   // ---------- Upgrades ----------
   buildUpgrades() {
-    const gap = 20, lw = 500, rw = RIGHT - LEFT - lw - gap, h = CONTENT_BOTTOM - CONTENT_TOP;
-    // Left: leveling buildings.
-    let y = this.card(LEFT, CONTENT_TOP, lw, h, 'Upgrading buildings');
-    this.bullets(LEFT + 18, y, lw - 36, [
-      'Select a building and press Upgrade. The window shows the next level, what it adds and its price; a red note says what\'s missing. Upgrades are instant, between raids only.',
-      'A building can\'t be a higher level than your Village Hall. Each level adds health and power, and buildings get bigger with new art every few levels.',
-      'Upgrading the Village Hall unlocks buildings and raises your Defense, Economy and Trap Capacity. It never makes waves harder: they grow with the wave number.',
-      'Each defense, trap and economy building takes capacity points (the shield on its Shop card): build any mix that fits.',
-      'Walls share one level: "Upgrade Walls" raises every wall at once, and new walls start at that level.',
-      `Destroyed buildings are rebuilt free after you beat a wave, or early with Rebuild for ${Math.round(CONFIG.rules.rebuildCostShare * 100)}% of their cost.`,
-      `Sell a building when no enemies are out for ${Math.round(SELL_SHARE * 100)}% of what it cost; its perks stay with its type. Or move it in Edit Mode.`,
-      `Merging: two ${MERGE_AT} copies of a defense with a Merge button (greyed out below the top level) become one stronger building with its own ability. Confirm in the Merge window, then tap the second copy. It takes its capacity twice.`
-    ]);
-
-    // Right: the RV Lab and abilities, in three numbered steps plus an example.
-    const rx = LEFT + lw + gap;
-    y = this.card(rx, CONTENT_TOP, rw, h, 'Abilities (RV Lab)');
-    const steps = [
-      ['Build the RV Lab', `You need Village Hall ${CONFIG.rvlab.unlockTownHall}. Find it in the Shop under Economy. Its odd levels open the next perk tier, its even levels the next Mastery tier, and upgrading it costs Shakes, not Bitcoin.`],
-      ['Pick a path, then climb it (costs Shakes)', 'Your first pick for a building type locks all of that type to Path A, B or C, and its next tiers are that path\'s. To switch, pay Shakes to reset the path (the old picks are not refunded).'],
-      ['Every building gets it', 'Each perk applies to every building of that type at once, whatever its level. Perks cost only Shakes and need only RV Lab level: Tier 1 needs Level 1, Tier 2 Level 3, up to Tier 5 at Level 9.']
-    ];
-    steps.forEach(([title, text], i) => {
-      const g = this.add.graphics();
-      const cx = rx + 36, cy = y + 16;
-      g.fillStyle(COLORS.frame, 1).fillCircle(cx, cy + 1, 17);
-      g.fillStyle(COLORS.button, 1).fillCircle(cx, cy, 15);
-      this.page.add(g);
-      this.page.add(this.add.text(cx, cy, String(i + 1), textStyle(18)).setOrigin(0.5));
-      this.page.add(this.add.text(rx + 64, y, title, bodyStyle(16, COLORS.ink, { fontStyle: 'bold' })));
-      const t = this.add.text(rx + 64, y + 21, text, bodyStyle(14, COLORS.ink, { wordWrap: { width: rw - 84 }, lineSpacing: 2 }));
-      this.page.add(t);
-      y += Math.max(44, 21 + t.height) + 12;
-    });
-
-    // Example: a Cannon that picked A1, B2, A3, with its pips as they show on the map.
-    const ex = this.add.graphics();
-    const exH = 92;
-    ex.fillStyle(0xe9e1cf, 1).fillRoundedRect(rx + 18, y, rw - 36, exH, 12);
-    this.page.add(ex);
-    this.wantedArt = buildingLevelKey('cannon', artTier(5, 'cannon'));
-    const pic = this.add.image(rx + 64, y + exH - 10, buildingTextureKey(this, 'cannon', 5)).setOrigin(0.5, 1);
-    fitIcon(pic, 64, 70);
-    this.page.add(pic);
-    const picks = ['a', 'b', 'a'];
-    const px = rx + 120, py = y + 24, R = 8, GAP = 20;
-    ex.fillStyle(0x000000, 0.5).fillRoundedRect(px - 6, py - R - 4, GAP * 5 + 2, R * 2 + 8, R + 4);
-    for (let k = 0; k < 5; k++) {
-      const cx = px + R + k * GAP;
-      const pts = [{ x: cx, y: py - R }, { x: cx + R, y: py }, { x: cx, y: py + R }, { x: cx - R, y: py }];
-      if (picks[k]) ex.fillStyle(PATH_COLORS[picks[k]], 1).fillPoints(pts, true);
-      ex.lineStyle(1.5, picks[k] ? 0xffffff : 0x8a8a8a, 1).strokePoints(pts, true);
-    }
-    const name = (p, t) => ABILITIES.cannon[p].tiers[t - 1].name;
-    this.page.add(this.add.text(px + GAP * 5 + 14, py, 'Example: a Cannon\'s picks over its level badge', bodyStyle(14, COLORS.inkDim)).setOrigin(0, 0.5));
-    this.page.add(this.add.text(px - 6, py + 22, `A1 ${name('a', 1)}  →  B2 ${name('b', 2)}  →  A3 ${name('a', 3)}`, bodyStyle(14, COLORS.ink, { fontStyle: 'bold' })));
-    this.page.add(this.add.text(px - 6, py + 46, 'Orange = Path A, blue = Path B, green = Path C, empty = not researched.', bodyStyle(13, COLORS.inkDim)));
-    y += exH + 12;
+    const pic = (type, level = 1) => buildingTextureKey(this, type, level);
     const c = (list) => list.map(formatGold).join(' / ');
-    this.page.add(this.add.text(rx + 20, y, `Research costs ${c(ABILITY_COSTS.research)} Shakes per tier.\nA book floats over the RV Lab when you can research.`, bodyStyle(13, COLORS.inkDim, { lineSpacing: 3 })));
+    const lab = CONFIG.rvlab, labTop = lab.levels.length;
+    this.wantedArt = buildingLevelKey('cannon', artTier(5, 'cannon')); // (redrawn when it streams in)
+    this.tipColumns([
+      ['Leveling up', [
+        { icon: { keys: [statIconKey('hp')], letter: '↑' }, title: 'Upgrade',
+          text: 'Select a building and press Upgrade, between waves. Each level adds health and power.' },
+        { icon: { keys: [pic('townHall')], letter: 'V' }, title: 'Village Hall',
+          text: 'Unlocks buildings, levels and more Capacity. It never makes waves harder.' },
+        { icon: { keys: ['ui_capacity_defense'], color: CAPACITY_COLORS.defense, letter: 'C' }, title: 'Capacity',
+          text: 'Each building costs the points on its shield. Build any mix that fits.' },
+        { icon: { keys: ['bld_wall_lv3', 'bld_wall_lv1'], color: 0x8e8e8e, letter: 'W' }, title: 'Walls',
+          text: 'Upgrade Walls raises every wall at once.' },
+        { icon: { keys: [TEX.coin], color: 0xd9a21b, letter: '₿' }, title: 'Sell and rebuild',
+          text: `Sell between waves for ${Math.round(SELL_SHARE * 100)}% back. Rebuild early for ${Math.round(CONFIG.rules.rebuildCostShare * 100)}% of the cost, or wait for the free rebuild.` }
+      ]],
+      ['RV Lab perks', [
+        { icon: { keys: [pic('rvlab', 3), pic('rvlab')], color: 0x8e5bd6, letter: 'L' }, title: 'The RV Lab',
+          text: `Opens at Village Hall ${lab.unlockTownHall}. It goes to Level ${labTop} and upgrades with Shakes.` },
+        { icon: { keys: [statIconKey('research')], color: PATH_COLORS.a, letter: 'A' }, title: 'Pick a path',
+          text: 'Your first perk picks Path A, B or C for that building type. A reset costs Shakes.' },
+        { icon: { keys: [pic('cannon', 5)], letter: '✔' }, title: 'All at once',
+          text: 'A perk goes onto every building of its type, at any level.' },
+        { icon: { keys: [TEX.researchReady], color: 0x8e5bd6, letter: '5' }, title: 'Five tiers',
+          text: `Odd RV Lab levels open them: tier 2 at level ${labLevelForTier(2)}, up to tier 5 at level ${labLevelForTier(5)}.` },
+        { icon: { keys: [TEX.researchPoint], color: RP_COLOR, letter: 'S' }, title: 'Prices',
+          text: `${c(ABILITY_COSTS.research)} Shakes per tier.` }
+      ]],
+      ['Merging and Mastery', [
+        { icon: { keys: [MERGE_GEAR], color: 0xd9a21b, letter: '+' }, title: 'Merge',
+          text: 'Two top-level copies of a defense become one stronger building with its own ability.' },
+        { icon: { keys: ['ui_capacity_defense'], color: COLORS.button, letter: '2' }, title: 'Counts twice',
+          text: 'A merged building uses the capacity of both copies.' },
+        { icon: { keys: [statIconKey('star')], color: 0xd9a21b, letter: '★' }, title: 'Mastery',
+          text: 'Research just for merged buildings. In the RV Lab, switch the card to Merged.' },
+        { icon: { keys: [TEX.researchReady], color: 0xd9a21b, letter: '★' }, title: 'Mastery tiers',
+          text: `Even RV Lab levels open them, ${masteryLabLevels().join(', ')}. They cost Shakes and Bitcoin.` },
+        { icon: { keys: [TEX.overdrive], color: 0x2f7fd1, letter: 'O' }, title: 'Overdrive',
+          text: 'Beat the Final Siege to power buildings past their top level in the RV Lab.' }
+      ]]
+    ]);
   }
 
   // ---------- browsers (Buildings / Enemies) ----------
