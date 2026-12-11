@@ -414,13 +414,22 @@ export function drawInfoPanel(scene, m, x, y, w, h, p) {
   }
 
   // What it does, then the number rows: the largest type that fits above the bottom.
-  const facts = p.facts || [];
+  let facts = p.facts || [];
   const desc = m.add(scene.add.text(x + 18, cy, p.desc, bodyStyle(17, COLORS.ink, { wordWrap: { width: w - 36 }, lineSpacing: 3 })));
   let rowH = 27, size = 15;
-  for (const [ds, rh, fs] of [[17, 27, 15], [16, 25, 14], [15, 23, 14], [14, 21, 13], [13, 20, 12]]) {
-    desc.setFontSize(ds);
-    rowH = rh; size = fs;
-    if (cy + desc.height + 12 + facts.length * rowH <= footTop) break;
+  const fit = (n) => {
+    for (const [ds, rh, fs] of [[17, 27, 15], [16, 25, 14], [15, 23, 14], [14, 21, 13], [13, 20, 12]]) {
+      desc.setFontSize(ds);
+      rowH = rh; size = fs;
+      if (cy + desc.height + 12 + n * rowH <= footTop) return true;
+    }
+    return false;
+  };
+  // Still too many at the smallest size: the last rows go rather than land on the bottom band (v0.18), and the
+  // rest take the largest type that fits.
+  if (!fit(facts.length)) {
+    facts = facts.slice(0, Math.max(0, Math.floor((footTop - cy - desc.height - 12) / rowH)));
+    fit(facts.length);
   }
   if (facts.length) drawFacts(scene, m, g, facts, cy + desc.height + 12 - m.y, { x: x + 18 - m.x, width: w - 36, size, rowH });
 }

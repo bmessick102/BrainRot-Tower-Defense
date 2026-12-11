@@ -70,6 +70,10 @@ export const PATCH_NOTES = {
         text: 'Every enemy has 25% more health, in every wave, Siege and Endless. Rewards stay the same.' },
       { version: '0.18.0', icon: { building: 'ra', level: 8 }, title: 'Defense prices follow their capacity',
         text: 'A defense\'s top level costs 115,200 Bitcoin per point: a Cannon 115,200, a Tower of Rah 345,600, the Diddypult 460,800. Lower levels follow one curve, and merging costs the top level price.' }
+    ] },
+    { type: 'fix', entries: [
+      { version: '0.18.0', icon: { building: 'fuelStation', level: 12 }, title: 'Spell stats over the Brew button',
+        text: 'With every spell slot full, the last spell stat was drawn over the red note above the Brew button. Each stat now stays above it.' }
     ] }
   ],
   get entries() { return allEntries(this); }

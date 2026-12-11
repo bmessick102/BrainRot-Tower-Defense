@@ -158,10 +158,12 @@ function drawDetails(scene, m, gs, kind, x, y, w, h) {
   const st = fuelStation(gs);
   const slots = spellSlots(gs), used = brewedSpells(gs).length;
   const facts = spellFacts(gs, kind);
-  facts.push({ label: 'Spell slots', value: `${used} / ${slots} used`, ink: used < slots ? undefined : COLORS.inkBad });
-  if (!open) facts.unshift({ label: 'Needs Fuel Station', value: `Level ${cfg.level}${st ? ` (yours ${st.level})` : ''}`, ink: COLORS.inkBad });
-  if (isWaveActive(gs)) facts.push({ label: 'When', value: 'Not during a wave', ink: COLORS.inkBad });
   const c = checkBrew(gs, kind);
+  // A row the red "Note!" band already says is left out (v0.18: full slots pushed the last row onto the band).
+  const full = used >= slots, waveNote = c.reason === 'Not during a wave';
+  if (!(full && /^Spell slots full/.test(c.reason))) facts.push({ label: 'Spell slots', value: `${used} / ${slots} used`, ink: full ? COLORS.inkBad : undefined });
+  if (!open) facts.unshift({ label: 'Needs Fuel Station', value: `Level ${cfg.level}${st ? ` (yours ${st.level})` : ''}`, ink: COLORS.inkBad });
+  if (isWaveActive(gs) && !waveNote) facts.push({ label: 'When', value: 'Not during a wave', ink: COLORS.inkBad });
   const price = c.cost ?? brewCost(gs, kind);
   drawInfoPanel(scene, m, x, y, w, h, {
     color: SPELL_COLORS[kind], icon: spellIconTexture(scene, kind), iconPlain: true, iconAlpha: open ? 1 : 0.6,

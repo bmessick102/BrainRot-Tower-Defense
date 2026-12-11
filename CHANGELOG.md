@@ -249,6 +249,13 @@ tutorial step past the new step 8; `migrateV13` (14) moves RV Lab Level L to 2L 
   became 2,700 -> 345,600; catapult 30,000 -> 170,000 became 28,800 -> 460,800). Merge fees (`CONFIG.merges[*].gold`)
   = the top level's price. Full tables in docs/BALANCE_LOG.md.
 
+### Bug Fixes
+
+- **Spell stats over the Brew button** (Brady): with every slot full, Energy Drink's five rows didn't fit above the red
+  "Note!" band even at the smallest size, and `drawInfoPanel` (AbilityWindow.js) drew them over it. The Fuel Station
+  leaves out the Spell slots row when the note says the slots are full and the When row when it says "Not during a
+  wave"; `drawInfoPanel` drops the last rows that still don't fit and sizes the rest again (RV Lab panels too).
+
 ## 0.17.0
 
 The late game (Fixes and Features 8): the Final Siege at wave 150, Endless with checkpoints, village-wide Overdrive,
