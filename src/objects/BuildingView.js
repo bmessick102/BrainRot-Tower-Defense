@@ -81,11 +81,11 @@ export const WALL_RUBBLE = [
 
 // Each picture covers this many building levels: levels 1-2 use bld_<type>_lv1, 3-4 use _lv2 ... 9-10 use _lv5.
 export const LEVELS_PER_ART = 2;
-// Types with a picture for every level (the RV Lab: 5 levels, 5 pictures; walls: 10 levels, 10 pictures since v0.11; DJ
-// Babyface: a picture per level, and a level without one yet shows the closest lower picture).
-// Catapult: 5 levels, a picture each. (The Spear Thrower, 10 levels / 5 pictures, and the Fuel Station, 8 levels /
-// 4 pictures, use the usual picture per 2 levels and grow on the levels in between, like the Cannon.)
-const LEVELS_PER_ART_BY_TYPE = { rvlab: 1, wall: 1, dj: 1, catapult: 1, altar: 4, queenAltar: 4, mageAltar: 4, caseoAltar: 4, bell: 2 }; // (the Village Bell: 10 levels, 5 pictures, v0.16.1) // (the heroes' altars: 20 levels, a picture every 4: v0.11; every 3 for 15 levels in v0.10.1)
+// Types with a picture for every level (walls: 10 levels, 10 pictures since v0.11; DJ Babyface: a picture per level, and
+// a level without one yet shows the closest lower picture). Catapult: 5 levels, a picture each. (The Spear Thrower,
+// 10 levels / 5 pictures, uses the usual picture per 2 levels and grows on the levels in between, like the Cannon.)
+// v0.18: the RV Lab has 10 levels / 5 pictures (a picture per 2) and the Fuel Station 12 levels / 4 pictures (per 3).
+const LEVELS_PER_ART_BY_TYPE = { rvlab: 2, fuelStation: 3, wall: 1, dj: 1, catapult: 1, altar: 4, queenAltar: 4, mageAltar: 4, caseoAltar: 4, bell: 2 }; // (the Village Bell: 10 levels, 5 pictures, v0.16.1) // (the heroes' altars: 20 levels, a picture every 4: v0.11; every 3 for 15 levels in v0.10.1)
 
 /** Which picture (1-based) a building level shows. */
 export function artTier(level, type = null) {

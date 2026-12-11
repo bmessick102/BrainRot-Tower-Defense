@@ -13,7 +13,7 @@
 //       Invisibility: buildings in it (not walls) can't be targeted or hurt by enemies (enemies.js / combat.js).
 //       Heat Field:   enemies in it take dps damage per second (ground and air).
 //       Lightning:    the `targets` enemies with the most health in its radius take `damage` each.
-//   - Strength: every Fuel Station level above 1 makes spells powerPerLevel stronger; its perk tree (RV Lab,
+//   - Strength: every even Fuel Station level makes spells powerPerStep stronger (levelPower; v0.18, was every level); its perk tree (RV Lab,
 //     abilityConfig.js) adds power, duration, radius, cheaper brewing, refunds and extra slots. Heat Field and
 //     Lightning damage also grows with the wave's enemy health multiplier (waveToughness), like the enemies do.
 // Names: each spell is an item (CONFIG name, e.g. Karuba Coffee) with an effect (e.g. Rage); the ids (rage, ...)
@@ -113,6 +113,11 @@ export function brewCost(state, kind) {
   return Math.max(1, Math.round(spellConfig(kind).brewCost * (1 + pct / 100)));
 }
 
+/** The Fuel Station level's spell strength (v0.18: every even level adds powerPerStep; 1 at Levels 1, 1.12 at 2 and 3). */
+export function levelPower(level) {
+  return 1 + FS().powerPerStep * Math.floor(Math.max(1, level) / 2);
+}
+
 /**
  * A spell's numbers as it would be cast now: radius (tiles), duration (s, 0 for Lightning) and its effect, with the
  * Fuel Station's level and perks applied. Works without a station too (base numbers), for the help pages.
@@ -121,7 +126,7 @@ export function spellStats(state, kind) {
   const c = spellConfig(kind);
   const fx = state ? spellFx(state) : {};
   const lvl = state ? Math.max(1, fuelLevel(state)) : 1;
-  const power = (1 + FS().powerPerLevel * (lvl - 1)) * (1 + (fx.spellPowerPct || 0) / 100);
+  const power = levelPower(lvl) * (1 + (fx.spellPowerPct || 0) / 100);
   const r2 = (v) => Math.round(v * 100) / 100;
   const out = {
     kind,

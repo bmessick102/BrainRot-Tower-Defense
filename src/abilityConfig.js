@@ -2,7 +2,8 @@
 //
 // How a tier is earned: research it in the RV Lab with RP. The FIRST pick for a building type commits the type to
 // that path (A, B or C) for good; the later tiers can only be that path's. (A paid respec in the RV Lab resets a
-// type's path: see respecCost in logic/abilities.js.) The RV Lab's level caps the tier (tier N needs lab level N).
+// type's path: see respecCost in logic/abilities.js.) The RV Lab's level caps the tier (v0.18: tier N needs lab level
+// 2N - 1, labLevelForTier).
 // A pick applies to EVERY building of the type at once, whatever its level. Nothing is bought per building.
 // Tiers of a path are bought in order, so a tier can lean on the earlier ones of its path, but every tier's fx
 // still lists what it needs on its own (older mixed saves were converted).

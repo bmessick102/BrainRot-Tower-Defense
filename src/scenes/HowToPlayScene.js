@@ -42,7 +42,8 @@ import { SELL_SHARE } from '../logic/sell.js';
 import { SPELL_KINDS, spellConfig, spellName, spellEffect } from '../logic/spells.js';
 import { addSpellIcon } from '../objects/SpellIcons.js';
 import { showTitleBackdrop } from './TitleBackdropScene.js';
-import { MERGE_TYPES } from '../logic/merge.js';
+import { MERGE_TYPES, masteryLabLevels } from '../logic/merge.js';
+import { labMaxTier, labLevelForTier } from '../logic/abilities.js';
 import { MERGE_GEAR } from '../objects/BuildingView.js';
 import { abilityIcon } from '../objects/MergeIcons.js';
 import { VIEW, VIEW_W, renderScale } from '../renderScale.js';
@@ -262,9 +263,12 @@ function buildingStats(type) {
     const slots = cfg.spellSlots.filter((n) => n > 0);
     out.push(fixed('Spells per raid', `${slots[0]} → ${slots[slots.length - 1]} (Village Hall)`, 1, 0x3cb8ff));
     out.push(fixed('Upgrades cost', `${levelStats(type, 2).cost} → ${rpText(levelStats(type, top).cost)}`, 0.5, RP_COLOR));
-    out.push(fixed('Stronger per level', `+${Math.round(cfg.powerPerLevel * 100)}%`, cfg.powerPerLevel * 3, 0xff6b3d));
+    const evens = Math.floor(top / 2); // (v0.18: every even level makes spells stronger)
+    out.push(fixed('Stronger every even level', `+${Math.round(cfg.powerPerStep * 100)}% (+${Math.round(cfg.powerPerStep * evens * 100)}% at ${top})`, cfg.powerPerStep * 3, 0xff6b3d));
   } else if (type === 'rvlab') {
-    out.push(fixed('Tiers it researches', `1 → ${top}`, 1, 0xff9a3c));
+    // v0.18: odd levels open the path tiers, even levels the Mastery tiers.
+    out.push(fixed('Perk tiers (odd levels)', `Tier 1 at Lv 1 → Tier ${labMaxTier(top)} at Lv ${labLevelForTier(labMaxTier(top))}`, 1, 0xff9a3c));
+    out.push(fixed('Mastery tiers (even levels)', `Lv ${masteryLabLevels().join(' / ')}`, 1, 0xd9a21b));
     out.push(fixed('Village Hall needed', `${levelStats('rvlab', 1).townHall} → ${levelStats('rvlab', top).townHall}`, 1, 0x3cb8ff));
   } else if (type === 'wall') {
     const prices = typeConfig('wall').levels.map((l) => l.cost);
@@ -583,9 +587,9 @@ export class HowToPlayScene extends Phaser.Scene {
     const rx = LEFT + lw + gap;
     y = this.card(rx, CONTENT_TOP, rw, h, 'Abilities (RV Lab)');
     const steps = [
-      ['Build the RV Lab', `You need Village Hall ${CONFIG.rvlab.unlockTownHall}. Find it in the Shop under Economy. Each RV Lab level opens the next tier, and upgrading it costs Shakes, not Bitcoin.`],
+      ['Build the RV Lab', `You need Village Hall ${CONFIG.rvlab.unlockTownHall}. Find it in the Shop under Economy. Its odd levels open the next perk tier, its even levels the next Mastery tier, and upgrading it costs Shakes, not Bitcoin.`],
       ['Pick a path, then climb it (costs Shakes)', 'Your first pick for a building type locks all of that type to Path A, B or C, and its next tiers are that path\'s. To switch, pay Shakes to reset the path (the old picks are not refunded).'],
-      ['Every building gets it', 'Each perk applies to every building of that type at once, whatever its level. Perks cost only Shakes and need only RV Lab level: tier N needs RV Lab level N.']
+      ['Every building gets it', 'Each perk applies to every building of that type at once, whatever its level. Perks cost only Shakes and need only RV Lab level: Tier 1 needs Level 1, Tier 2 Level 3, up to Tier 5 at Level 9.']
     ];
     steps.forEach(([title, text], i) => {
       const g = this.add.graphics();

@@ -17,14 +17,14 @@ const play = (extra = {}, th = 5) => makeStateWithTownHall({ tutorialDone: true,
 const rpCosts = (type) => CONFIG[type].levels.slice(1).map((l) => l.cost);
 
 describe('v0.16 Shake prices (1.5x the v0.15 prices, trimmed to fit each hall\'s cap)', () => {
-  it('RV Lab research tiers and Levels 2-5', () => {
+  it('RV Lab research tiers and Levels 2-10 (v0.18: 10 levels, were 450 / 1,200 / 1,800 / 5,000 for Levels 2-5)', () => {
     expect(ABILITY_COSTS.research).toEqual([120, 360, 900, 1800, 4500]);
-    expect(rpCosts('rvlab')).toEqual([450, 1200, 1800, 5000]);
+    expect(rpCosts('rvlab')).toEqual([500, 900, 1400, 2500, 4000, 6000, 8000, 10000, 12000]);
     expect(CONFIG.rvlab.levels.slice(1).every((l) => l.costCurrency === 'rp')).toBe(true);
   });
 
-  it('Fuel Station Levels 2-8 and brewing', () => {
-    expect(rpCosts('fuelStation')).toEqual([150, 300, 500, 900, 1500, 2700, 4500]);
+  it('Fuel Station Levels 2-12 and brewing (v0.18: 12 levels, were 150 ... 4,500 for Levels 2-8)', () => {
+    expect(rpCosts('fuelStation')).toEqual([150, 300, 500, 800, 1200, 1800, 2700, 3600, 4500, 6000, 7500]);
     const brew = Object.fromEntries(Object.entries(CONFIG.fuelStation.spells).map(([k, s]) => [k, s.brewCost]));
     expect(brew).toMatchObject({ rage: 60, heal: 75, freeze: 120, heat: 150, invisibility: 180, lightning: 270 });
   });
@@ -53,7 +53,7 @@ describe('v0.16 Shake prices (1.5x the v0.15 prices, trimmed to fit each hall\'s
   it('rebuilding a Shake-priced level counts each Shake as 10 Bitcoin', () => {
     const s = makeStateWithTownHall({}, 8);
     const lab = addBuilding(s, 'rvlab', 5, 5, 5);
-    expect(repairCost(lab)).toBe(Math.round(5000 * 10 * CONFIG.rules.rebuildCostShare)); // 15,000
+    expect(repairCost(lab)).toBe(Math.round(2500 * 10 * CONFIG.rules.rebuildCostShare)); // 7,500 (v0.18: Level 5 costs 2,500 Shakes)
     const fuel = addBuilding(s, 'fuelStation', 9, 5, 2);
     expect(repairCost(fuel)).toBe(Math.round(Math.max(levelStats('fuelStation', 1).cost, 150 * 10) * CONFIG.rules.rebuildCostShare));
   });

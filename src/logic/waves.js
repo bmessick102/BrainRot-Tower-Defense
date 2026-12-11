@@ -3,7 +3,7 @@
 // wave (scripted for stages 1-5, the endless formula above that), every wave survived ramps it up (waveRamp), and each
 // later enemy kind joins at its own wave (fromWave).
 // v0.17 late game
-import { finaleDue, finaleTheme, siegeInfo, siegeComposition } from './finale.js';
+import { finaleDue, siegeInfo, siegeComposition, siegeAt, isSiegeKey, siegeTheme } from './finale.js';
 import { endlessHealth, rewardRate, recordLateClear } from './endless.js';
 import { CONFIG } from '../config.js';
 import { ENEMY_KINDS, spawnEnemy, hallWaveGrowth, waveStage } from './enemies.js';
@@ -328,7 +328,7 @@ export function waveThemeKey(stage, n, debutKind = null) {
 
 /** A theme's { name, hint, pure, bonus } (bonus: share of the bounty paid on top when the wave is cleared). */
 export function themeInfo(key) {
-  if (key === 'finale') return finaleTheme(); // v0.17 late game
+  if (isSiegeKey(key)) return siegeTheme(key); // v0.17 late game (the Final Siege), v0.18 the First and Second Sieges
   if (!key) return null;
   if (key === 'boss') { const B = WT().boss; return { name: B.name, hint: B.hint, pure: false, bonus: B.bonusBounty }; }
   if (key.startsWith('debut:')) {
@@ -400,6 +400,8 @@ export function themedComposition(normal, key) {
 export function nextWaveInfo(state) {
   const n = nightWaveNumber(state), stage = waveStage(n);
   if (finaleDue(state, n)) return siegeInfo(n, stage); // v0.17 late game
+  const mini = siegeAt(state, n); // v0.18: The First Siege (wave 50), The Second Siege (wave 100)
+  if (mini) return siegeInfo(n, stage, mini.key);
   const theme = waveThemeKey(stage, n, n >= WT().fromWave ? nextDebut(state) : null);
   const info = themeInfo(theme);
   // v0.17 bosses: every boss the wave brings (bossSchedule.js); babyCars is Da Baby Car's share of it.
@@ -454,7 +456,7 @@ export function nextWaveComposition(state) {
   const none = Object.fromEntries(bossKinds().map((k) => [k, 0]));
   // v0.17 late game: Endless health past the village's Siege; the Final Siege builds its own composition (finale.js).
   const normal = { ...scaledWaveComposition(stage, number, state.endless?.start), ...none };
-  if (theme === 'finale') return siegeComposition(normal, number);
+  if (isSiegeKey(theme)) return siegeComposition(normal, number, theme);
   const comp = theme ? themedComposition(normal, theme) : normal;
   return withPacks(applyCrowdCap({ ...comp, ...none, ...bosses }), number);
 }

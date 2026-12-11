@@ -222,7 +222,7 @@ describe('saves from every old version load', () => {
     for (let i = 0; i < 3; i++) place(gs, 'wall', i === 0 ? 2 : 3);
     const back = loads(bare(gs, 6));
     expect(back.buildings.find((b) => b.type === 'spear').level).toBe(7);
-    expect(back.buildings.find((b) => b.type === 'fuelStation').level).toBe(5);
+    expect(back.buildings.find((b) => b.type === 'fuelStation').level).toBe(9); // 3 -> 5 (v7: 4 -> 8 levels) -> 9 (save 14: 8 -> 12 levels)
     expect(back.wallLevel).toBe(3); // the most common wall level
     expect(back.buildings.filter((b) => b.type === 'wall').every((b) => b.level === 3)).toBe(true);
     expect(back.fuelGuide).toBe(0);

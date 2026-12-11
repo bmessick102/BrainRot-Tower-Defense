@@ -15,6 +15,9 @@ const hallLevel = (state) => { const th = (state.buildings || []).find((b) => b.
 
 /** Every tip: key (saved) and text. The event that brings each one up is in tipsForEvent. */
 export const TIPS = {
+  // v0.18: the First and Second Sieges (waves 50 and 100), the wave before each.
+  siege1: () => `The First Siege is next (wave ${CONFIG.rules.sieges[0].wave}): Da Baby Car and every giant come at once, with a bigger army. Ready your heroes and brew spells. Win it for a bonus of twice its Bitcoin bounty; lose, and you can try it again.`,
+  siege2: () => `The Second Siege is next (wave ${CONFIG.rules.sieges[1].wave}): Tropy, two Da Baby Cars and every giant, with an army twice the usual size. Win it for a bonus of twice its Bitcoin bounty; lose, and you can try it again.`,
   finalSiege: () => 'The Final Siege is near. Ready your heroes, brew spells and protect your Village Hall. Victory opens Endless and Overdrive.',
   rp: () => 'Shakes! The purple bar next to your Bitcoin. You get them for every enemy you defeat and every wave you beat, up to a cap set by your Village Hall and Shake Storages (extra is lost). Spend them in the RV Lab (from Village Hall 4) on perks, on hero levels and on spells.',
   // v0.14: the first time a Shake Collector can be built (Village Hall 3).
@@ -81,6 +84,7 @@ function tipsForEvent(state, name, data) {
   if (['waveCleared', 'townHallUpgraded', 'baseReset', 'tipsChecked'].includes(name)) {
     const info = nextWaveInfo(state);
     if (!state.finaleBeaten && info.number >= CONFIG.rules.finale.wave - 1) out.unshift('finalSiege'); // v0.17 late game
+    if (info.theme === 'siege1' || info.theme === 'siege2') out.unshift(info.theme); // v0.18: the next wave is a Siege
     if (info.theme) out.push('themes');
     if (info.babyCars) out.push('boss');
     const comp = nextWaveComposition(state);

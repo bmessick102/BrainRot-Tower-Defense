@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { CONFIG } from '../src/config.js';
 import { ABILITIES, ABILITY_COSTS } from '../src/abilityConfig.js';
 import {
-  mergeFx, abilityFx, tierUnlocked, canResearchSomething, canResearchFor, checkResearch, checkRespec, respecCost, lockedPath, labPicks, labLevel, labTierCount, syncAbilityPicks, towerFireInterval, towerMinRange, ABILITY_TYPES, DEFENSE_ABILITY_TYPES, ECONOMY_ABILITY_TYPES
+  mergeFx, abilityFx, tierUnlocked, canResearchSomething, canResearchFor, checkResearch, checkRespec, respecCost, lockedPath, labPicks, labLevel, labTierCount, syncAbilityPicks, towerFireInterval, towerMinRange, ABILITY_TYPES, DEFENSE_ABILITY_TYPES, ECONOMY_ABILITY_TYPES, labMaxTier, labLevelForTier
 } from '../src/logic/abilities.js';
 import { DEFENSE_TYPES, checkUpgrade, maxLevel, limitFor, footprintDims, createBuilding, maxHp } from '../src/logic/buildings.js';
 import { stepDefenses, stepProjectiles, stepPools, isValidTarget, fireDefense, applySplash } from '../src/logic/combat.js';
@@ -74,9 +74,10 @@ describe('ability trees', () => {
 });
 
 describe('RV Lab', () => {
-  it('is a 2x2, 5-level building: 1 allowed from VH4, level N needs Village Hall N+3', () => {
+  it('is a 2x2, 10-level building (v0.18): 1 allowed from VH4, level N needs Village Hall N+3', () => {
     expect(footprintDims('rvlab')).toEqual({ w: 2, h: 2 });
-    expect(maxLevel('rvlab')).toBe(5);
+    expect(maxLevel('rvlab')).toBe(10);
+    expect(CONFIG.rvlab.levels.map((l) => l.townHall)).toEqual([4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
     expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((th) => limitFor('rvlab', th))).toEqual([0, 0, 0, 1, 1, 1, 1, 1, 1, 1]);
     const s = makeStateWithTownHall({ gold: 1e6, researchPoints: 1e6 }, 4);
     const lab = addBuilding(s, 'rvlab', 5, 5, 1);
@@ -128,9 +129,14 @@ describe('RV Lab', () => {
     expect(labLevel(s)).toBe(1);
     expect(checkResearch(s, 'cannon', 'a')).toMatchObject({ ok: true, tier: 1, cost: ABILITY_COSTS.research[0] });
     s.research = { cannon: ['a'] };
-    expect(checkResearch(s, 'cannon', 'a').reason).toBe('Needs RV Lab level 2');
+    // v0.18: tier T needs lab level 2T - 1, so a Level 1-2 lab researches Tier 1 only.
+    expect(checkResearch(s, 'cannon', 'a').reason).toBe('Needs RV Lab level 3');
     lab.level = 2;
+    expect(checkResearch(s, 'cannon', 'a').reason).toBe('Needs RV Lab level 3');
+    lab.level = 3;
     expect(checkResearch(s, 'cannon', 'a').ok).toBe(true);
+    expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(labMaxTier)).toEqual([1, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
+    expect([1, 2, 3, 4, 5].map(labLevelForTier)).toEqual([1, 3, 5, 7, 9]);
     s.wave.phase = 'active';
     expect(checkResearch(s, 'cannon', 'a').reason).toBe('Not during a wave');
     s.wave.phase = 'idle';

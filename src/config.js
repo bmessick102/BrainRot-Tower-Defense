@@ -15,7 +15,7 @@ import { TILE_WORLD, FOOTPRINTS } from './gridConfig.js';
 const masteryPrices = {
   costs: [1800, 3000, 4500, 6300, 8400], // Shakes (v0.16: 1.5x, were 1,200 ... 5,600)
   goldCosts: [12000, 24000, 40000, 60000, 85000],
-  labLevel: [3, 4, 5, 5, 5]
+  labLevel: [2, 4, 6, 8, 10] // the RV Lab's even levels open the Mastery tiers (v0.18, 10 lab levels; were 3, 4, 5, 5, 5)
 };
 
 // v0.17: Da Baby Car's burst when it's destroyed, shared by Tropy's army (one rule, so they never drift
@@ -35,6 +35,16 @@ export const CONFIG = {
       // Every enemy in How to Play's Bosses tab (v0.17, Brady): the raid bosses and the four giants, 2 each, as featured
       // bosses: on top of the army (which keeps its own giants), never packed, at the front of their entrance.
       bosses: { babycar: 2, tropy: 2, grimace: 2, glurbo: 2, patapim: 2, lirili: 2 } },
+    // v0.18 (Brady): two hard boss waves before the Final Siege, built like it (finale.js siegeAt): the bosses and giants
+    // (`bosses`, featured: on top of the army, never packed) and an army escortMultiplier x the wave's. Each is harder
+    // than the one before (the Final Siege's escort is 3x); a lost one is a normal retry. bonusBounty: x the wave's
+    // bounty paid on top when it's won (a Boss Wave pays 1x). Tropy joins at wave 60, so only the Second Siege has one.
+    sieges: [
+      { key: 'siege1', wave: 50, name: 'The First Siege', hint: 'Da Baby Car and every giant, with a bigger army. Hold your Village Hall!',
+        escortMultiplier: 1.5, bonusBounty: 2, bosses: { babycar: 1, glurbo: 1, lirili: 1, patapim: 1, grimace: 1 } },
+      { key: 'siege2', wave: 100, name: 'The Second Siege', hint: 'Tropy, two Da Baby Cars and every giant, with an army twice the size.',
+        escortMultiplier: 2, bonusBounty: 2, bosses: { babycar: 2, tropy: 1, glurbo: 1, lirili: 1, patapim: 1, grimace: 1 } }
+    ],
     endless: { hpGrowth: 1.03, checkpointEvery: 10, repeatPay: 0.25 },
     // Everything destroyed in a night is rebuilt for free when the wave is beaten. During a wave a destroyed
     // building (not a wall) can be rebuilt early for this share of its current level's cost.
@@ -309,26 +319,35 @@ export const CONFIG = {
     ]
   },
   // Research building (src/logic/abilities.js, src/abilityConfig.js): researches the defenses' ability
-  // paths. Its level is the highest tier that can be researched. Each level also needs a Village Hall
-  // level (`townHall`), on top of the usual "no higher than the Village Hall" rule.
+  // paths. v0.18 (Brady): 10 levels (were 5), one per Village Hall from 4 to 13. The odd levels open the path tiers
+  // (tier T at level 2T - 1: a Level 1-2 lab researches Tier 1 only, Level 9 opens Tier 5; labMaxTier) and the even
+  // ones the Mastery tiers (masteryPrices.labLevel 2 / 4 / 6 / 8 / 10). A picture per 2 levels (BuildingView).
+  // Each level also needs a Village Hall level (`townHall`), on top of the usual "no higher than the Village Hall" rule.
   // Building it (level 1) costs gold; its upgrades cost research points: a level with `costCurrency: 'rp'`
   // charges its `cost` in RP instead of gold (any building or level can do this: the Fuel Station will too).
   rvlab: {
     name: "RV Lab",
     size: 2, // the usual 2x2 (it was 3x3: too big beside the rest of the village)
     unlockTownHall: 4,
+    // Shake prices fit the Shake cap of their Village Hall (tests/shakes.test.js). v0.17 had 450 / 1,200 / 1,800 / 5,000.
     levels: [
       { cost: 4000, hp: 1000, townHall: 4 },
-      { cost: 450, costCurrency: 'rp', hp: 1250, townHall: 5 },
-      { cost: 1200, costCurrency: 'rp', hp: 1563, townHall: 6 },
-      { cost: 1800, costCurrency: 'rp', hp: 1953, townHall: 7 },
-      { cost: 5000, costCurrency: 'rp', hp: 2441, townHall: 8 }
+      { cost: 500, costCurrency: 'rp', hp: 1250, townHall: 5 },
+      { cost: 900, costCurrency: 'rp', hp: 1563, townHall: 6 },
+      { cost: 1400, costCurrency: 'rp', hp: 1953, townHall: 7 },
+      { cost: 2500, costCurrency: 'rp', hp: 2441, townHall: 8 },
+      { cost: 4000, costCurrency: 'rp', hp: 3052, townHall: 9 },
+      { cost: 6000, costCurrency: 'rp', hp: 3815, townHall: 10 },
+      { cost: 8000, costCurrency: 'rp', hp: 4768, townHall: 11 },
+      { cost: 10000, costCurrency: 'rp', hp: 5960, townHall: 12 },
+      { cost: 12000, costCurrency: 'rp', hp: 7451, townHall: 13 }
     ]
   },
   // Fuel Station (src/logic/spells.js): an economy building from Village Hall 2 that brews spells with research
   // points in its window. Brewed spells wait on the hotbar; in a wave, click one, then the map, to cast it (each is
-  // used up). Its level opens spell types (spells[kind].level: only Rage at level 1) and makes every spell
-  // powerPerLevel stronger per level above 1. How many spells the village can carry: spellSlots[Village Hall level - 1].
+  // used up). v0.18 (Brady): 12 levels (were 8), one per Village Hall from 2 to 13. The odd levels open a spell
+  // (spells[kind].level 1 / 3 / 5 / 7 / 9 / 11) and the even ones make every spell powerPerStep stronger (spellPower:
+  // +12% at Level 2, +72% at Level 12). How many spells the village can carry: spellSlots[Village Hall level - 1].
   // Level 1 costs gold; its upgrades cost RP (costCurrency: 'rp'), priced to fit the Shake cap of their Village Hall
   // (tests/shakes.test.js). radius in tiles, duration in s; brewCost in RP. The first Rage is free while the Fuel Station guide
   // runs (fuelGuide in spells.js).
@@ -337,27 +356,32 @@ export const CONFIG = {
     size: 2,
     unlockTownHall: 2,
     spellSlots: [0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
-    powerPerLevel: 0.08,
-    // 8 levels, a picture per 2; HP x1.25 per level; each level needs a Village Hall level (VH2 -> VH10).
+    powerPerStep: 0.12, // every even level (v0.17: +8% every level above 1, powerPerLevel)
+    // 12 levels, a picture per 3 (4 pictures); HP x1.25 per level; each level needs a Village Hall level (VH2 -> VH13).
+    // v0.17's 8 levels cost 150 / 300 / 500 / 900 / 1,500 / 2,700 / 4,500 Shakes (VH10 for Level 8).
     levels: [
       { cost: 400, hp: 500, townHall: 2 },
       { cost: 150, costCurrency: 'rp', hp: 625, townHall: 3 },
       { cost: 300, costCurrency: 'rp', hp: 781, townHall: 4 },
       { cost: 500, costCurrency: 'rp', hp: 977, townHall: 5 },
-      { cost: 900, costCurrency: 'rp', hp: 1221, townHall: 6 },
-      { cost: 1500, costCurrency: 'rp', hp: 1526, townHall: 7 },
-      { cost: 2700, costCurrency: 'rp', hp: 1907, townHall: 8 },
-      { cost: 4500, costCurrency: 'rp', hp: 2384, townHall: 10 }
+      { cost: 800, costCurrency: 'rp', hp: 1221, townHall: 6 },
+      { cost: 1200, costCurrency: 'rp', hp: 1526, townHall: 7 },
+      { cost: 1800, costCurrency: 'rp', hp: 1907, townHall: 8 },
+      { cost: 2700, costCurrency: 'rp', hp: 2384, townHall: 9 },
+      { cost: 3600, costCurrency: 'rp', hp: 2980, townHall: 10 },
+      { cost: 4500, costCurrency: 'rp', hp: 3725, townHall: 11 },
+      { cost: 6000, costCurrency: 'rp', hp: 4657, townHall: 12 },
+      { cost: 7500, costCurrency: 'rp', hp: 5821, townHall: 13 }
     ],
     // Each spell is an item (`name`, its title everywhere, with its icon art-source/spells/ui_spell_<kind>.png) with an
     // `effect` (shown under the name: "Karuba Coffee" / "Rage: defenses fire faster..."). Ids stay rage, heal, ...
     spells: {
       rage: { name: 'Karuba Coffee', effect: 'Rage', level: 1, brewCost: 60, radius: 4, duration: 8, fireRatePct: 50, damagePct: 30 },
-      heal: { name: 'Donut', effect: 'Heal', level: 2, brewCost: 75, radius: 4, duration: 8, healPctPerSec: 4 },
-      freeze: { name: 'Ice Bag', effect: 'Freeze', level: 3, brewCost: 120, radius: 3, duration: 4, bossSlow: 0.5 },
-      heat: { name: 'Spicy Tornado', effect: 'Heat Field', level: 4, brewCost: 150, radius: 3, duration: 8, dps: 40 },
-      invisibility: { name: 'Chocolate Milk', effect: 'Invisibility', level: 5, brewCost: 180, radius: 3.5, duration: 6 },
-      lightning: { name: 'Energy Drink', effect: 'Lightning Strike', level: 7, brewCost: 270, radius: 3.5, duration: 0, targets: 3, damage: 600 }
+      heal: { name: 'Donut', effect: 'Heal', level: 3, brewCost: 75, radius: 4, duration: 8, healPctPerSec: 4 },
+      freeze: { name: 'Ice Bag', effect: 'Freeze', level: 5, brewCost: 120, radius: 3, duration: 4, bossSlow: 0.5 },
+      heat: { name: 'Spicy Tornado', effect: 'Heat Field', level: 7, brewCost: 150, radius: 3, duration: 8, dps: 40 },
+      invisibility: { name: 'Chocolate Milk', effect: 'Invisibility', level: 9, brewCost: 180, radius: 3.5, duration: 6 },
+      lightning: { name: 'Energy Drink', effect: 'Lightning Strike', level: 11, brewCost: 270, radius: 3.5, duration: 0, targets: 3, damage: 600 }
     }
   },
   // DJ Babyface (src/logic/dj.js): a utility building. Gnomes working inside its range go gnomeBoostPct%

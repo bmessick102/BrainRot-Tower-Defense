@@ -36,7 +36,39 @@ import { validTracks, overdrivePower } from './overdrive.js';
 
 // Version 12 (v0.17): the late game (finaleBeaten, endless, overdrive); see migrateV11.
 // Version 13 (v0.18): capacity buildings record what they cost (`paid`, for selling); see migrateV12.
-export const SAVE_VERSION = 13;
+// Version 14 (v0.18): the RV Lab went from 5 levels to 10 and the Fuel Station from 8 to 12; see migrateV13.
+export const SAVE_VERSION = 14;
+
+// v0.18 (save 14): where older RV Lab and Fuel Station levels land, so a village keeps every perk tier and spell it
+// could use. The lab's Level L (it researched tier L) becomes 2L - 1 (tier L opens there); the station's Level L becomes
+// the level that opens the same spells with at least the same strength (v0.17: +8% a level; v0.18: +12% every even level).
+const LAB_V14 = (level) => 2 * level - 1;
+const FUEL_V14 = [1, 3, 5, 7, 9, 10, 11, 12];
+// The Village Hall each older level needed (v0.17), for the levels an older village could have reached (levelAllowance).
+const OLD_LAB_HALLS = [4, 5, 6, 7, 8], OLD_FUEL_HALLS = [2, 3, 4, 5, 6, 7, 8, 10];
+
+/**
+ * The highest level migrateV13 can give a type at Village Hall `hall` (0 for every other type): it may be past the hall's
+ * level (a Level 5 lab at Village Hall 8 becomes Level 9), which validateSave allows for these two types only. Upgrades
+ * still follow the levels' own Village Hall rules.
+ */
+export function levelAllowance(type, hall) {
+  const old = (halls) => halls.filter((h) => h <= hall).length;
+  if (type === 'rvlab') { const o = old(OLD_LAB_HALLS); return o ? LAB_V14(o) : 0; }
+  if (type === 'fuelStation') { const o = old(OLD_FUEL_HALLS); return o ? FUEL_V14[o - 1] : 0; }
+  return 0;
+}
+
+/** Version 13 -> 14 (v0.18): RV Lab and Fuel Station levels move up (LAB_V14, FUEL_V14). Nothing else changes. */
+export function migrateV13(obj) {
+  const buildings = Array.isArray(obj.buildings) ? obj.buildings.map((b) => {
+    if (!b || typeof b !== 'object' || !isInt(b.level) || b.level < 1) return b;
+    if (b.type === 'rvlab' && b.level <= OLD_LAB_HALLS.length) return { ...b, level: LAB_V14(b.level) };
+    if (b.type === 'fuelStation' && b.level <= FUEL_V14.length) return { ...b, level: FUEL_V14[b.level - 1] };
+    return b;
+  }) : obj.buildings;
+  return { ...obj, version: 14, buildings };
+}
 
 /**
  * Version 12 -> 13 (v0.18). Every capacity building gets `paid` (what it cost, so it sells for 50% of that) from v0.17's
@@ -398,7 +430,8 @@ export function validateSave(obj) {
   if (obj.buildings.filter((b) => b.type === 'bell').length > 1) return false; // one Village Bell per village
   // Level 1 buildings are allowed beside the ruined level 0 hall (the skip-tutorial starter base). A Storage may be one
   // level above the hall: migrateV8 moved every Storage up one level (v0.13), even one already at its hall's level.
-  return obj.buildings.every((b) => b.level <= Math.max(1, obj.townHallLevel) + (b.type === 'storage' ? 1 : 0));
+  // The RV Lab and Fuel Station may be as high as migrateV13 moved them (levelAllowance, v0.18).
+  return obj.buildings.every((b) => b.level <= Math.max(Math.max(1, obj.townHallLevel) + (b.type === 'storage' ? 1 : 0), levelAllowance(b.type, obj.townHallLevel)));
 }
 
 /** Save object -> fresh game data (buildings at full HP, ruins at 0). Assumes validateSave passed. */
@@ -476,6 +509,7 @@ export function parseSave(text) {
   if (obj && typeof obj === 'object' && obj.version === 10) obj = migrateV10(obj); // v0.16.1: the bell's 10 levels
   if (obj && obj.version === 11) obj = migrateV11(obj);
   if (obj && typeof obj === 'object' && obj.version === 12) obj = migrateV12(obj); // v0.18: `paid` from v0.17's prices
+  if (obj && typeof obj === 'object' && obj.version === 13) obj = migrateV13(obj); // v0.18: 10 lab levels, 12 station levels
   // A planned wave from an entrance the map no longer has (v0.9.1 dropped the left waterfall): plan it again on load.
   if (obj && typeof obj === 'object' && obj.wavePlan && Array.isArray(obj.wavePlan.paths) && !obj.wavePlan.paths.every((x) => PATHS.includes(x))) obj = { ...obj, wavePlan: null };
   if (!validateSave(obj)) return { status: 'invalid', data: null };

@@ -346,7 +346,7 @@ describe('Fruli Frula and Glurbo Fruttodrillo', () => {
 describe('capacity waves', () => {
   it('capacity = the stage\'s capacity x the count ramp; nextWaveInfo adds Da Baby Cars\' Space', () => {
     expect(CONFIG.rules.waveCapacity).toEqual([7, 17, 50, 71, 162, 193, 230, 265, 311, 351, 420, 443, 466, 479, 494]);
-    for (const n of [1, 5, 10, 18, 30, 48, 60, 100]) {
+    for (const n of [1, 5, 10, 18, 30, 48, 60, 110]) { // (v0.18: 50 and 100 are Sieges, tests/v018-sieges.test.js)
       expect(waveCapacity(n)).toBe(Math.round(stageCapacity(waveStage(n)) * waveRamp(n).count));
       const s = makeStateWithTownHall({ wavesCleared: n - 1 }, 6);
       const info = nextWaveInfo(s);
@@ -399,7 +399,7 @@ describe('capacity waves', () => {
     expect(out).toEqual([]);
   });
 
-  it('in order play (waves 1-60): Boss Waves at 10, 20, 30, 40, 50, and every enemy gets its debut wave', () => {
+  it('in order play (waves 1-60): Boss Waves at 10, 20, 30, 40 (50: The First Siege), and every enemy gets its debut wave', () => {
     const s = makeStateWithTownHall({ tutorialDone: true, tutorialStep: 10, clock: { phase: 'day', t: 0 } }, 10);
     s.debuted = [];
     const themes = {};
@@ -408,7 +408,8 @@ describe('capacity waves', () => {
       themes[n] = nextWaveInfo(s).theme;
       triggerWave(s);
     }
-    for (const n of [10, 20, 30, 40, 50]) expect([n, themes[n]]).toEqual([n, 'boss']);
+    for (const n of [10, 20, 30, 40]) expect([n, themes[n]]).toEqual([n, 'boss']);
+    expect(themes[50]).toBe('siege1'); // (v0.18: The First Siege takes wave 50's Boss Wave)
     const debutAt = Object.fromEntries(Object.entries(themes).filter(([, t]) => t && t.startsWith('debut:')).map(([n, t]) => [t.slice(6), Number(n)]));
     expect(debutAt).toMatchObject({ ballerina: 8, fruli: 9, pork: 11, bobrini: 16, glurbo: 31, patapim: 41 });
     for (const k of ENEMY_KINDS) if (E[k].fromWave && E[k].baseCount && E[k].fromWave <= 60) expect(debutAt[k]).toBeGreaterThanOrEqual(E[k].fromWave);

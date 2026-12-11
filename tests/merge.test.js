@@ -445,9 +445,9 @@ describe('Mastery research', () => {
     expect(checkMastery(s, 'cannon')).toMatchObject({ ok: false, reason: `Needs a ${CONFIG.merges.cannon.name}: merge two at Level 10`, tier: 1 });
     const [ca, cb] = pair(s, 'cannon');
     mergeBuildings(s, ca.id, cb.id);
+    lab.level = 1; // (v0.18: the lab's even levels open Mastery: 2 / 4 / 6 / 8 / 10)
+    expect(checkMastery(s, 'cannon')).toMatchObject({ ok: false, reason: 'Needs RV Lab level 2', tier: 1 });
     lab.level = 2;
-    expect(checkMastery(s, 'cannon')).toMatchObject({ ok: false, reason: 'Needs RV Lab level 3', tier: 1 });
-    lab.level = 5;
     const c = checkMastery(s, 'cannon');
     expect(c).toMatchObject({ ok: true, tier: 1, cost: CONFIG.merges.cannon.mastery.costs[0] });
     expect(checkMastery(s, 'cannon', 3).reason).toBe('Research Mastery 1 first');

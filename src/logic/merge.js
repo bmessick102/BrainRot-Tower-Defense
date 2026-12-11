@@ -184,6 +184,12 @@ export function masteryLevel(state, type) {
   return m && Number.isInteger(v) ? Math.max(0, Math.min(v, m.mastery.tiers.length)) : 0;
 }
 
+/** The RV Lab level each Mastery tier needs (v0.18: its even levels, 2 / 4 / 6 / 8 / 10; every mergeable type shares them). */
+export function masteryLabLevels() {
+  const any = Object.values(CONFIG.merges || {})[0];
+  return any ? [...any.mastery.labLevel] : [];
+}
+
 /** One Mastery tier's data { name, desc, fx, cost, labLevel } (tier is 1-based). */
 export function masteryTier(type, tier) {
   const m = mergeConfig(type).mastery;

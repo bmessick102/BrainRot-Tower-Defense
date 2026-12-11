@@ -153,10 +153,10 @@ describe('boss schedule', () => {
 
   it('bosses come on top of the wave\'s capacity and are never packed', () => {
     const s = stateAt(1, { debuted: ['tropy'] });
-    s.wavesCleared = 99;
+    s.wavesCleared = 109; // (v0.18: wave 100 is The Second Siege)
     const info = nextWaveInfo(s);
-    expect(info.number).toBe(100);
-    expect(info.capacity).toBe(waveCapacity(100, waveStage(100)) + bossSpace(info.bosses));
+    expect(info.number).toBe(110);
+    expect(info.capacity).toBe(waveCapacity(110, waveStage(110)) + bossSpace(info.bosses));
     expect(info.bosses.tropy).toBe(1);
     const comp = nextWaveComposition(s);
     for (const [k, c] of Object.entries(info.bosses)) expect(comp[k]).toBe(c);

@@ -322,12 +322,13 @@ describe('balance: the biggest Shake price open at each Village Hall fits its Sh
 
   it('the helper sees the real prices (hero levels to 15,000, merges, perks, the Fuel Station) and the real cap', () => {
     expect(maxShakePriceAt(2)).toBe(CONFIG.fuelStation.spells.rage.brewCost);
-    expect(maxShakePriceAt(8)).toBe(5000); // RV Lab Level 5, Hatsune Queen Level 8, Tower of Rah Mastery 5 (v0.16)
+    expect(maxShakePriceAt(8)).toBe(5000); // Hatsune Queen Level 8 (v0.16; v0.18: the RV Lab's Level 5 costs 2,500)
     expect(maxShakePriceAt(15)).toBe(15000);
     // The largest Shake cap per hall (design doc v0.16 section 9).
     expect([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map(shakeCapAt))
       .toEqual([450, 700, 1000, 1450, 2100, 5750, 8500, 12650, 15100, 17550, 20000, 22450, 24900]);
-    expect(shakePricesAt(10).map(([w]) => w)).toEqual(expect.arrayContaining(['merge cannon', 'perk tier 5', 'path reset', 'mageAltar Lv10']));
+    expect(shakePricesAt(10).map(([w]) => w)).toEqual(expect.arrayContaining(['merge cannon', 'perk tier 4', 'path reset', 'mageAltar Lv10']));
+    expect(shakePricesAt(12).map(([w]) => w)).toContain('perk tier 5'); // (v0.18: Tier 5 at RV Lab Level 9, Village Hall 12)
     // shakeCapAt matches what rpCap gives a village built that way.
     for (const vh of [3, 7, 8, 12, 20]) {
       const s = makeStateWithTownHall({}, vh);

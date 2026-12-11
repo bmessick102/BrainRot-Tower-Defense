@@ -67,6 +67,7 @@ export function addEnemy(state, kind, x, y, extra = {}) {
 import { CONFIG } from '../src/config.js';
 import { BUILDING_TYPES, typeConfig, maxLevel, levelStats, limitFor } from '../src/logic/buildings.js';
 import { ABILITY_COSTS } from '../src/abilityConfig.js';
+import { labMaxTier } from '../src/logic/abilities.js';
 
 // ---------- v0.18: today's (v0.17) maximum village, the reference base for capacity tests and sims ----------
 import { readFileSync } from 'node:fs';
@@ -112,7 +113,7 @@ export function shakePricesAt(vh) {
     }
   }
   const lab = topLevelAt('rvlab', vh);
-  const tiers = ABILITY_COSTS.research.slice(0, lab);
+  const tiers = ABILITY_COSTS.research.slice(0, labMaxTier(lab)); // (v0.18: tier T at lab level 2T - 1)
   tiers.forEach((c, i) => out.push([`perk tier ${i + 1}`, c]));
   if (tiers.length) out.push(['path reset', Math.round(tiers.reduce((a, b) => a + b, 0) * CONFIG.rules.respecShare)]);
   for (const [type, m] of Object.entries(CONFIG.merges || {})) {

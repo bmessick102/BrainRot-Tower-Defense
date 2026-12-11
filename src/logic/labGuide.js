@@ -47,7 +47,7 @@ export const LAB_GUIDE_STEPS = [
   },
   {
     key: 'done',
-    text: (s) => `Researched! Every ${buildingName(guideType(s))} has it now, whatever its level. That pick locked the ${buildingName(guideType(s))} to its path, so its next tiers are that path's (the diamonds over a defense show them). Each RV Lab level unlocks the next tier.`,
+    text: (s) => `Researched! Every ${buildingName(guideType(s))} has it now, whatever its level. That pick locked the ${buildingName(guideType(s))} to its path, so its next tiers are that path's (the diamonds over a defense show them). Every other RV Lab level (3, 5, 7, 9) unlocks the next tier.`,
     inWindow: 'research',
     advanceOn: 'next', showNext: true
   }

@@ -17,6 +17,33 @@ Capacity, selling and the fourth hero. Design: docs/design/v0.18.0-design-capaci
 simulated there) and docs/design/astronaut-hero-draft.md (Captain Case-O). Simulations: `scripts/sim-maxed-base.mjs
 --mode=live --waves=150`, seeds 7 / 14 / 4 = 1 / 4 / 8 entrances.
 
+### RV Lab: 10 levels, Fuel Station: 12 levels (Brady)
+
+| Number | Old (v0.17) | New | Why |
+| --- | --- | --- | --- |
+| RV Lab levels | 5 (VH4-VH8) | 10 (VH4-VH13, one per hall) | Brady: double the lab levels; perks locked behind lab level |
+| RV Lab upgrade Shakes (Lv2 ->) | 450 / 1,200 / 1,800 / 5,000 | 500 / 900 / 1,400 / 2,500 / 4,000 / 6,000 / 8,000 / 10,000 / 12,000 | each fits the Shake cap of its hall (VH5 1,000 ... VH13 20,000) |
+| Path tier T needs lab level | T | 2T - 1 (Tier 5 at Level 9, VH12) | a Level 1-2 lab researches Tier 1 only |
+| Mastery tier needs lab level | 3 / 4 / 5 / 5 / 5 | 2 / 4 / 6 / 8 / 10 | every even lab level opens something |
+| Fuel Station levels | 8 (VH2-VH10) | 12 (VH2-VH13, one per hall) | Brady |
+| Fuel Station upgrade Shakes (Lv2 ->) | 150 / 300 / 500 / 900 / 1,500 / 2,700 / 4,500 | 150 / 300 / 500 / 800 / 1,200 / 1,800 / 2,700 / 3,600 / 4,500 / 6,000 / 7,500 | fits each hall's Shake cap |
+| Spell opens at station level | 1 / 2 / 3 / 4 / 5 / 7 | 1 / 3 / 5 / 7 / 9 / 11 | a new spell every odd level |
+| Spell strength | +8% every level (+56% at 8) | +12% every even level (+72% at 12) | power every even level |
+
+Deviation: spells and tiers now open later by Village Hall (Freeze VH4 -> VH6, Lightning VH8 -> VH12; Tier 5 VH8 ->
+VH12). Villages from v0.17 keep what they had (save 14 moves their levels up).
+
+### Waves: The First Siege (50) and The Second Siege (100) (Brady)
+
+| Wave | Before | Now | Capacity (Space, VH12) |
+| --- | --- | --- | --- |
+| 50 | Boss Wave | The First Siege: Da Baby Car + 4 giants featured, escort 1.5x, bonus 2x bounty | 3,176 (wave 49: 2,033) |
+| 100 | Boss Wave | The Second Siege: 2 Da Baby Cars, Tropy + 4 giants, escort 2x, bonus 2x bounty | 8,954 (wave 99: 4,367) |
+| 150 | The Final Siege (3x) | unchanged | 19,370 |
+
+Hands-off live sim on the top-level village cleared both with no building lost; a wave-50 village is far weaker, so
+they're meant as hard checks before the Final Siege, retried like any lost wave.
+
 ### Buildings: capacity replaces per-type limits
 
 | Village Hall | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 |

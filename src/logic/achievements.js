@@ -28,7 +28,7 @@ export const ACHIEVEMENTS = [
   { id: 'wave5', group: 'village', name: 'Night Watch', desc: 'Survive wave 5', stat: 'bestWave', goal: 5, reward: 2000 },
   { id: 'wave10', group: 'village', name: 'Siege Survivor', desc: 'Survive wave 10', stat: 'bestWave', goal: 10, reward: 8000 },
   { id: 'wave20', group: 'village', name: 'Endless Night', desc: 'Survive wave 20', stat: 'bestWave', goal: 20, reward: 20000 },
-  { id: 'wave50', group: 'village', name: 'Legend of the Night', desc: 'Survive wave 50', stat: 'bestWave', goal: 50, reward: 50000 },
+  { id: 'wave50', group: 'village', name: 'Legend of the Night', desc: 'Survive wave 50, The First Siege', stat: 'bestWave', goal: 50, reward: 50000 },
 
   // ---- Battle: things your defenses do ----
   { id: 'kills100', group: 'battle', name: 'Pest Control', desc: 'Defeat 100 enemies', stat: 'kills', goal: 100, reward: 300 },
@@ -50,7 +50,9 @@ export const ACHIEVEMENTS = [
   { id: 'arsenal', group: 'builder', name: 'Full Arsenal', desc: 'Have one of every defense and trap in one village', stat: 'defenseTypes', goal: DEFENSE_TYPES.length, reward: 6000 },
   { id: 'maxed', group: 'builder', name: 'Maxed Out', desc: 'Upgrade a building (not a wall) to its top level', stat: 'maxed', goal: 1, reward: 3000 },
   // (v0.14) a Shake Storage at its top level (12, from Village Hall 12)
-  { id: 'shakeVault', group: 'builder', name: 'Shake Vault', desc: 'Upgrade a Shake Storage to its top level', stat: 'shakeVault', goal: 1, reward: 25000 }
+  { id: 'shakeVault', group: 'builder', name: 'Shake Vault', desc: 'Upgrade a Shake Storage to its top level', stat: 'shakeVault', goal: 1, reward: 25000 },
+  // (v0.18) The Second Siege, wave 100 (in the Builder tab, since the Village tab is full: a tab shows at most 10 cards)
+  { id: 'wave100', group: 'builder', name: 'Siege Breaker', desc: 'Survive wave 100, The Second Siege', stat: 'bestWave', goal: 100, reward: 100000 }
 ];
 
 /** The counters AchievementTracker bumps (all start at 0). */

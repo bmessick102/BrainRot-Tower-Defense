@@ -3,7 +3,7 @@ import { CONFIG } from '../src/config.js';
 import { checkBuy, checkUpgrade, limitFor, unlockTownHall, maxLevel, levelStats, createBuilding } from '../src/logic/buildings.js';
 import {
   SPELL_KINDS, spellSlots, checkBrew, brewSpell, discardSpell, brewCost, checkCast, castSpell, stepSpells, spellStats,
-  spellUnlocked, validSpells, serializeSpells, deserializeSpells, spellSummary, spellName, spellEffect, spellFullName, spellSubtext, SHOCK_SECONDS
+  spellUnlocked, validSpells, serializeSpells, deserializeSpells, spellSummary, spellName, spellEffect, spellFullName, spellSubtext, SHOCK_SECONDS, levelPower
 } from '../src/logic/spells.js';
 import { towerFireInterval, towerDamageMult, ABILITIES } from '../src/logic/abilities.js';
 import { pickTarget, ensureTarget, stepEnemy } from '../src/logic/enemies.js';
@@ -27,7 +27,7 @@ function village({ vh = 10, level = 8, rp = 5000, wave = false } = {}) {
 const withPicks = (s, fs, path, n) => { s.research = { fuelStation: Array(n).fill(path) }; fs.picks = Array(n).fill(path); };
 
 describe('Fuel Station (building)', () => {
-  it('is a cheap economy building from Village Hall 2, limit 1, 8 levels (a picture per 2) gated VH2 -> VH10', () => {
+  it('is a cheap economy building from Village Hall 2, limit 1, 12 levels (v0.18; a picture per 3) gated VH2 -> VH13', () => {
     expect(unlockTownHall('fuelStation')).toBe(2);
     expect(unlockTownHall('fuelStation')).toBeLessThan(unlockTownHall('catapult'));
     expect([1, 2, 10].map((th) => limitFor('fuelStation', th))).toEqual([0, 1, 1]);
@@ -35,10 +35,10 @@ describe('Fuel Station (building)', () => {
     expect(CONFIG.fuelStation.levels.slice(1).every((l) => l.costCurrency === 'rp')).toBe(true);
     // v0.16: payable at VH3 with its Shake Storage (the hall alone holds 100 Shakes now, Level 2 costs 150).
     expect(levelStats('fuelStation', 2).cost).toBeLessThanOrEqual(shakeCapAt(3));
-    expect(CONFIG.fuelStation.levels.slice(1).map((l) => l.cost)).toEqual([150, 300, 500, 900, 1500, 2700, 4500]);
-    expect(maxLevel('fuelStation')).toBe(8);
-    expect([1, 2, 3, 8].map((l) => artTier(l, 'fuelStation'))).toEqual([1, 1, 2, 4]);
-    expect(CONFIG.fuelStation.levels.map((l) => l.townHall)).toEqual([2, 3, 4, 5, 6, 7, 8, 10]);
+    expect(CONFIG.fuelStation.levels.slice(1).map((l) => l.cost)).toEqual([150, 300, 500, 800, 1200, 1800, 2700, 3600, 4500, 6000, 7500]);
+    expect(maxLevel('fuelStation')).toBe(12);
+    expect([1, 3, 4, 6, 7, 10, 12].map((l) => artTier(l, 'fuelStation'))).toEqual([1, 1, 2, 2, 3, 4, 4]);
+    expect(CONFIG.fuelStation.levels.map((l) => l.townHall)).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
     expect(checkBuy(makeStateWithTownHall({ gold: 1e6 }, 1), 'fuelStation').ok).toBe(false);
     expect(checkBuy(makeStateWithTownHall({ gold: 1e6 }, 2), 'fuelStation').ok).toBe(true);
   });
@@ -101,12 +101,13 @@ describe('spell slots and brewing', () => {
     expect(spellSlots(s)).toBe(5);
   });
 
-  it('the station level opens spells (6 spells over 8 levels)', () => {
+  it('the station level opens spells (v0.18: 6 spells on the odd levels of 12)', () => {
     const lv = (k) => CONFIG.fuelStation.spells[k].level;
-    expect(SPELL_KINDS.map(lv)).toEqual([1, 2, 3, 4, 5, 7]);
-    const { s } = village({ level: 3 });
+    expect(SPELL_KINDS.map(lv)).toEqual([1, 3, 5, 7, 9, 11]);
+    const { s } = village({ level: 5 });
     expect(SPELL_KINDS.filter((k) => spellUnlocked(s, k))).toEqual(['rage', 'heal', 'freeze']);
-    expect(checkBrew(s, 'lightning')).toMatchObject({ ok: false, reason: 'Needs Fuel Station level 7' });
+    expect(checkBrew(s, 'lightning')).toMatchObject({ ok: false, reason: 'Needs Fuel Station level 11' });
+    expect(SPELL_KINDS.filter((k) => spellUnlocked(village({ level: 4 }).s, k))).toEqual(['rage', 'heal']);
   });
 
   it('brewing costs RP, fills a slot, and stops when the slots are full or in a wave', () => {
@@ -289,11 +290,13 @@ describe('casting spells', () => {
     expect(spellStats(s, 'lightning').damage).toBe(calm.lightning);
   });
 
-  it('every Fuel Station level above 1 makes spells stronger', () => {
+  it('every even Fuel Station level makes spells stronger (v0.18: +12% at 2, 4 ... 12)', () => {
     const one = spellStats(village({ level: 1 }).s, 'heat').dps;
-    const top = spellStats(village({ level: 8 }).s, 'heat').dps;
-    expect(top).toBe(Math.round(CONFIG.fuelStation.spells.heat.dps * (1 + 7 * CONFIG.fuelStation.powerPerLevel)));
+    const top = spellStats(village({ level: 12 }).s, 'heat').dps;
+    expect(top).toBe(Math.round(CONFIG.fuelStation.spells.heat.dps * (1 + 6 * CONFIG.fuelStation.powerPerStep)));
     expect(top).toBeGreaterThan(one);
+    for (const [l, p] of [[1, 1], [2, 1.12], [3, 1.12], [4, 1.24], [11, 1.6], [12, 1.72]]) expect(levelPower(l), `Lv${l}`).toBeCloseTo(p);
+    expect(spellStats(village({ level: 3 }).s, 'heat').dps).toBe(spellStats(village({ level: 2 }).s, 'heat').dps);
     for (const k of SPELL_KINDS) expect(spellSummary(village().s, k).length).toBeGreaterThan(20);
   });
 });
@@ -403,7 +406,7 @@ describe('spells in saves', () => {
     const p = parseSave(JSON.stringify(old));
     expect(p.status).toBe('ok');
     const lv = (type) => p.data.buildings.filter((b) => b.type === type).map((b) => b.level);
-    expect(lv('fuelStation')).toEqual([5]);
+    expect(lv('fuelStation')).toEqual([9]); // 3 -> 5 (save 7), then 5 -> 9 (save 14: 8 -> 12 levels)
     expect(lv('spear')).toEqual([3, 7]); // 2 -> 3, 5 -> 9 capped at Village Hall 7
   });
 

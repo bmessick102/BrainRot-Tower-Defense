@@ -5,12 +5,25 @@ The version shows in the bottom-left corner of every screen (`package.json` `ver
 ## 0.18.0
 
 Defense, Economy and Trap Capacity replace the per-type building limits, selling returns, a fourth hero (Captain
-Case-O, from Village Hall 15) and a reworked RV Lab window. **Save version 13** (`migrateV12`, runs on load: stamps
-`paid: { gold, rp }` on every capacity building from v0.17's prices in `src/logic/legacyPrices.js`, and moves the
-tutorial step past the new step 8; all progress kept). No database migration.
+Case-O, from Village Hall 15), a reworked RV Lab window with 10 lab levels, a 12-level Fuel Station and two new Sieges
+(waves 50 and 100). **Save version 14** (both run on load, all progress kept): `migrateV12` (13) stamps
+`paid: { gold, rp }` on every capacity building from v0.17's prices in `src/logic/legacyPrices.js` and moves the
+tutorial step past the new step 8; `migrateV13` (14) moves RV Lab Level L to 2L - 1 and Fuel Station Levels 1-8 to
+1 / 3 / 5 / 7 / 9 / 10 / 11 / 12. No database migration (the server checks neither level).
 
 ### New Features
 
+- **The First Siege (wave 50) and The Second Siege (wave 100)** (Brady; `CONFIG.rules.sieges`, `siegeAt` /
+  `isSiegeKey` / `siegeTheme` in [src/logic/finale.js](src/logic/finale.js); `siegeInfo` / `siegeComposition` take a
+  key, 'finale' by default): built like the Final Siege, featured bosses on top of an escort of `escortMultiplier` x
+  the wave's army. siege1: babycar + glurbo / lirili / patapim / grimace x1, escort 1.5x; siege2: babycar x2, tropy +
+  the four giants x1, escort 2x (Final Siege 3x). Only on their exact wave number and never after `finaleBeaten`, so a
+  lost one is retried and a village past it never meets it. Theme keys `siege1` / `siege2` (the HUD names them; the
+  wave-start banner shows their name), `bonusBounty` 2 (a Boss Wave pays 1). Capacity at VH12 (tests/
+  v018-labFuelSieges.test.js): wave 49 2,033 / 50 3,176; 99 4,367 / 100 8,954; 150 19,370. Tips `siege1` / `siege2`
+  the wave before; achievement `wave50` now says "The First Siege", new `wave100` "Siege Breaker" (bestWave 100,
+  100,000; Builder tab, the Village tab is full). Hands-off live sim, top-level village (`--mode=live
+  --waves=49,50,99,100,150 --seeds=7 --hands-off`): all cleared, 0 / 0 / 0 / 0 / 4 buildings lost.
 - **Captain Case-O** (`caseoAltar`, "Captain Case-O's Launch Pad"; [src/logic/caseo.js](src/logic/caseo.js), `CASEO_VIEW`
   in HeroView.js, [src/objects/ZeroGFx.js](src/objects/ZeroGFx.js); spec docs/design/astronaut-hero-draft.md): 2x2, 1
   from VH15 (`CONFIG.limits.caseoAltar`), 20 levels. Level 1 300,000 Bitcoin; Levels 2-15 4,000-15,000 Shakes at VH15,
@@ -60,6 +73,22 @@ tutorial step past the new step 8; all progress kept). No database migration.
 
 ### Changes
 
+- **RV Lab: 10 levels** (was 5; `CONFIG.rvlab.levels`, VH4 -> VH13, one per hall, 4,000 Bitcoin then 500 / 900 /
+  1,400 / 2,500 / 4,000 / 6,000 / 8,000 / 10,000 / 12,000 Shakes, HP x1.25 a level, a picture per 2 levels): odd
+  levels open path tiers (`labLevelForTier` 2T - 1, `labMaxTier` in abilities.js; `checkResearch` "Needs RV Lab level
+  N"), even levels Mastery tiers (`masteryPrices.labLevel` 2 / 4 / 6 / 8 / 10, was 3 / 4 / 5 / 5 / 5;
+  `masteryLabLevels` in merge.js). The research window shows the limit: a red padlock badge on every node past the lab
+  (`labLock`), a dashed red line with a padlock between the last tier it researches and the first it can't
+  (`row.limit`), "RV Lab lv N" under them, and the title "level 5: tiers 1-3, Mastery 1-2". Upgrade window bars "Perk
+  tiers unlocked" and "Mastery tiers unlocked". Old saves: `migrateV13` (2L - 1); `levelAllowance` lets validateSave
+  accept a lab or station above its Village Hall when the migration put it there (a v0.17 Level 5 lab at VH8 is 9).
+- **Fuel Station: 12 levels** (was 8; VH2 -> VH13, 400 Bitcoin then 150 / 300 / 500 / 800 / 1,200 / 1,800 / 2,700 /
+  3,600 / 4,500 / 6,000 / 7,500 Shakes, a picture per 3 levels): spells open on odd levels (heal 3, freeze 5, heat 7,
+  invisibility 9, lightning 11; were 2 / 3 / 4 / 5 / 7) and even levels add `powerPerStep` 0.12 (`levelPower` in
+  spells.js; +72% at 12, was `powerPerLevel` 0.08 a level, +56% at 8). Upgrade window bars "Spells unlocked" and
+  "Spell strength" (100% -> 172%; Brady). Old saves keep every spell and at least their strength (`FUEL_V14`).
+- **RV Lab Heroes tab** (Brady): the heroes' altars moved from Defenses to their own tab (Defenses / Economy / Heroes /
+  Overdrive; `TABS_W` 354 -> 456, 470 on touch; the type strip shows 5 tiles on desktop, 4 on phones).
 - **RV Lab window** ([src/objects/AbilityWindow.js](src/objects/AbilityWindow.js)): a strip of types along the top
   (◀ ▶, paged), the type card on the left, Path A/B/C as rows of round nodes Tier 1 -> 5 (gold capstone, tier number,
   ready / researched badge, name, price), a gold Mastery row, the details panel on the right. Overdrive tab always shown

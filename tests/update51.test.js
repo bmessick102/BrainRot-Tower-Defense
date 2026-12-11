@@ -79,7 +79,7 @@ describe('Update 5.1 progression', () => {
     const gs = village(20);
     const cannon = addBuilding(gs, 'cannon', 12, 12, 10);
     cannon.merged = true;
-    addBuilding(gs, 'rvlab', 15, 10, 5);
+    addBuilding(gs, 'rvlab', 15, 10, 10); // (v0.18: Mastery 5 needs RV Lab level 10)
     const { costs, goldCosts } = CONFIG.merges.cannon.mastery;
     for (let i = 0; i < 5; i++) {
       gs.gold = goldCosts[i] - 1;

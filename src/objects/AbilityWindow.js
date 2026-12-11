@@ -23,7 +23,7 @@ import { rpText } from '../logic/researchPoints.js';
 import { PATH_COLORS, PATH_TEXT_COLORS } from '../abilityConfig.js';
 import {
   ABILITY_TYPES, DEFENSE_ABILITY_TYPES, ECONOMY_ABILITY_TYPES, MAX_TIER, PATH_KEYS, tierInfo, pathName, pathTiers, labLevel, labPicks, labTierCount,
-  checkResearch, canResearchFor, researchCost, lockedPath, checkRespec
+  checkResearch, canResearchFor, researchCost, lockedPath, checkRespec, labMaxTier, labLevelForTier
 } from '../logic/abilities.js';
 import { buildingName } from '../logic/buildings.js';
 import { formatGold } from '../logic/economy.js';
@@ -32,7 +32,7 @@ import { labGuideHint } from '../logic/labGuide.js';
 import { LAB_NOTE, pickFontSize } from '../logic/guideFit.js';
 import { notifyGuideMessage } from '../audio.js';
 import { TEX } from '../assetKeys.js';
-import { isMergeable, hasMergedOf, masteryLevel, masteryTier, masteryTierCount, checkMastery, needsMergeReason } from '../logic/merge.js';
+import { isMergeable, hasMergedOf, masteryLevel, masteryTier, masteryTierCount, checkMastery, needsMergeReason, masteryLabLevels } from '../logic/merge.js';
 import { mergeConfig } from '../logic/buildings.js';
 import { MERGE_GEAR } from './BuildingView.js';
 import { IS_TOUCH } from '../device.js';
@@ -63,10 +63,12 @@ const MIN_CAP_R = 20, MAX_CAP_R = 46;
 const W = IS_TOUCH ? 1264 : 1244;
 const CARD_W = IS_TOUCH ? 204 : 196, PANEL_W = 296, PATH_W = IS_TOUCH ? 96 : 92;
 const TILE_W = IS_TOUCH ? 84 : 66, TILE_GAP = 6;
-const TABS_W = 354;                                   // the three tabs over the strip's left end
+const TABS_W = IS_TOUCH ? 470 : 456;                  // the four tabs over the strip's left end (v0.18: + Heroes)
 // Merged defenses' Mastery (merge.js): a gold fourth row under the three paths, for every type that can merge
 // (v0.9.3); greyed out, with no glow, until the village has a merged one.
 const GOLD = 0xffc83a, GOLD_INK = '#8a5a00';
+// The RV Lab's limit (v0.18): the padlocks and dashed line on tiers past what the lab researches, and their line's ink.
+const LAB_LIMIT = 0xb5452f, LAB_LIMIT_INK = '#a8402a';
 // The Mastery row's text: tier names, their status line, and not-yet tiers (all gold tones).
 const MASTERY_INK = { name: '#6b4500', line: '#a06a00', dim: '#a8874a' };
 const NAME_DIM = '#857a68'; // a perk's name before it can be taken (v0.18: darker, it was too faint to read)
@@ -216,6 +218,17 @@ function drawPerkRow(scene, m, x, ry, w, rh, row, onSelect, L) {
     g.lineStyle(IS_TOUCH ? 8 : 7, COLORS.frame, row.taken ? 0.15 : 0.3).lineBetween(cxOf(t), cy, cxOf(t + 1), cy);
     g.lineStyle(IS_TOUCH ? 5 : 4, done ? color : half ? mix(color, 0xffffff, 0.45) : 0xc9c0ae, 1).lineBetween(cxOf(t), cy, cxOf(t + 1), cy);
   }
+  // The RV Lab's limit (v0.18, Brady: show where the lab stops): a dashed red line with a padlock between the last tier
+  // the lab can research and the first it can't, over the circles only (never through the names).
+  if (row.limit >= 1 && row.limit < row.n && !row.taken) {
+    const lx2 = nx + slot * row.limit, top = ry + ROW_PAD_T + 4, bottom = cy + L.capR;
+    for (let yy = top; yy < bottom; yy += 9) g.lineStyle(2.5, LAB_LIMIT, 0.7).lineBetween(lx2, yy, lx2, Math.min(bottom, yy + 5));
+    const chip = m.add(scene.add.graphics());
+    const cr = IS_TOUCH ? 12 : 11;
+    chip.fillStyle(COLORS.frame, 1).fillCircle(lx2, cy, cr + 2);
+    chip.fillStyle(LAB_LIMIT, 1).fillCircle(lx2, cy, cr);
+    drawLock(chip, lx2, cy + 1, cr * 1.15);
+  }
   for (let t = 1; t <= row.n; t++) drawPerkNode(scene, m, row, t, cxOf(t), cy, radius(t), slot, onSelect, L);
 }
 
@@ -268,7 +281,12 @@ function drawPerkNode(scene, m, row, t, cx, cy, r, slot, onSelect, L) {
   bg.fillStyle(dim ? 0x8f887a : cap && !row.grey ? 0xd99a00 : shade(color, 0.85), 1).fillCircle(bx, by, br);
   m.add(scene.add.text(bx, by, String(t), textStyle(fs)).setOrigin(0.5));
   const rx = cx + r * 0.74;
-  if (owned) {
+  if (st.labLock && !owned) {
+    // Past what the RV Lab can research yet: a padlock where the ready badge would be (v0.18).
+    bg.fillStyle(COLORS.frame, 1).fillCircle(rx, by, br + 2);
+    bg.fillStyle(LAB_LIMIT, 1).fillCircle(rx, by, br);
+    drawLock(bg, rx, by + 1, br * 1.2);
+  } else if (owned) {
     bg.fillStyle(COLORS.frame, 1).fillCircle(rx, by, br + 2);
     bg.fillStyle(0x4caf50, 1).fillCircle(rx, by, br);
     m.add(scene.add.text(rx, by, '✔', textStyle(fs - 1)).setOrigin(0.5));
@@ -285,7 +303,7 @@ function drawPerkNode(scene, m, row, t, cx, cy, r, slot, onSelect, L) {
   const lineY = nameY + L.nameH + L.lineH / 2;
   const lineInk = gold ? (owned ? row.ink : dim ? MASTERY_INK.dim : MASTERY_INK.line)
     : owned ? row.ink : avail ? (st.short ? COLORS.inkBad : COLORS.inkGood) : COLORS.inkDim;
-  const style = lineStyle(lineInk);
+  const style = lineStyle(st.labLock && !owned ? LAB_LIMIT_INK : lineInk);
   if (st.costs && !dim) {
     const price = m.add(currencyCost(scene, st.costs, style, '', LINE_SIZE + 3));
     const s = Math.min(1, (slot - 6) / price.width); // (Bitcoin and Shakes on Mastery: shrinks to its slot)
@@ -307,7 +325,7 @@ function drawPerkNode(scene, m, row, t, cx, cy, r, slot, onSelect, L) {
  */
 function drawDetails(scene, m, x, y, w, h, d) {
   const info = d.info || (d.hidden
-    ? { name: 'Locked tier', desc: `Level up your RV Lab to ${d.tier} to reveal this tier and research it.` }
+    ? { name: 'Locked tier', desc: `Level up your RV Lab to ${labLevelForTier(d.tier)} to reveal this tier and research it.` }
     : tierInfo(d.type, d.path, d.tier));
   drawInfoPanel(scene, m, x, y, w, h, {
     color: d.color ?? PATH_COLORS[d.path], icon: d.icon, title: info.name, desc: info.desc, facts: d.facts,
@@ -423,13 +441,15 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
     if (locked && locked !== p) return { state: 'taken', line: `Locked to Path ${locked.toUpperCase()}` };
     // Tiers past what the RV Lab can reach stay hidden (name and text) until it levels up, so a new player
     // sees a few options at a time instead of the whole tree.
-    if (t > Math.max(1, lab)) return { state: t > count + 1 ? 'future' : 'locked', line: `Locked · RV Lab lv ${t}`, nodeLine: `RV Lab lv ${t}`, hidden: true };
+    // (v0.18: tier T needs lab level 2T - 1; labLock draws the padlock.)
+    const need = labLevelForTier(t);
+    if (t > Math.max(1, labMaxTier(lab))) return { state: t > count + 1 ? 'future' : 'locked', line: `Locked · RV Lab lv ${need}`, nodeLine: `RV Lab lv ${need}`, hidden: true, labLock: lab > 0 };
     if (t > count + 1) return { state: 'future', line: `After tier ${t - 1}` };
     if (!lab) {
       const line = gs.buildings.some((b) => b.type === 'rvlab') ? 'RV Lab destroyed' : 'Build an RV Lab';
       return { state: 'locked', line, nodeLine: line };
     }
-    if (t > lab) return { state: 'locked', line: `RV Lab level ${t}`, nodeLine: `RV Lab lv ${t}` };
+    if (t > labMaxTier(lab)) return { state: 'locked', line: `RV Lab level ${need}`, nodeLine: `RV Lab lv ${need}`, labLock: true };
     const cost = checkResearch(gs, type, p, t).cost;
     return { state: 'available', line: cost === 0 ? 'Research · Free' : '', nodeLine: cost === 0 ? 'Free' : '',
       costs: cost > 0 ? [{ currency: 'rp', amount: cost }] : null, short: (gs.researchPoints || 0) < cost };
@@ -441,12 +461,15 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
     if (last) return { path: last, tier: next };
     return { path: PATH_KEYS.find((p) => st(p, next).state === 'available') || 'a', tier: next };
   };
-  // Three tabs: Defenses, Economy (the economy buildings' trees) and Overdrive (locked until the Final Siege is
-  // beaten). Open on the given type's tab, else on the first building with research ready, else the first defense.
-  const TABS = [{ key: 'defenses', label: 'Defenses', types: DEFENSE_ABILITY_TYPES }, { key: 'economy', label: 'Economy', types: ECONOMY_ABILITY_TYPES }];
+  // Four tabs: Defenses, Economy (the economy buildings' trees), Heroes (the heroes' altars, v0.18: Brady moved them
+  // out of Defenses) and Overdrive (locked until the Final Siege is beaten). Open on the given type's tab, else on the
+  // first building with research ready, else the first defense.
+  const heroTypes = HERO_TYPES.filter((t) => DEFENSE_ABILITY_TYPES.includes(t));
+  const TABS = [{ key: 'defenses', label: 'Defenses', types: DEFENSE_ABILITY_TYPES.filter((t) => !heroTypes.includes(t)) },
+    { key: 'economy', label: 'Economy', types: ECONOMY_ABILITY_TYPES }, { key: 'heroes', label: 'Heroes', types: heroTypes }];
   const OD_TAB = { key: 'overdrive', label: 'Overdrive', types: overdriveTracks() };
   if (!type) type = ABILITY_TYPES.find((t) => canResearchFor(gs, t)) || DEFENSE_ABILITY_TYPES[0];
-  let tab = ECONOMY_ABILITY_TYPES.includes(type) ? 'economy' : 'defenses';
+  let tab = (TABS.find((tb) => tb.types.includes(type)) || TABS[0]).key;
   // The Overdrive tab: `odFocus` is the track whose card is outlined (the building it was opened from).
   let odFocus = isTrack(startType) ? startType : null;
   if (startTab === 'overdrive') tab = 'overdrive';
@@ -632,7 +655,9 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
     m.clear();
     const lab = labLevel(gs);
     const od = tab === 'overdrive';
-    m.setTitle(od ? 'RV Lab · Overdrive' : lab ? `RV Lab · Research (level ${lab}: tiers 1-${lab})` : 'RV Lab · Research');
+    const maxT = labMaxTier(lab), maxM = masteryLabLevels().filter((l) => l <= lab).length;
+    const reach = `${maxT > 1 ? `tiers 1-${maxT}` : 'tier 1'}${maxM > 1 ? `, Mastery 1-${maxM}` : maxM ? ', Mastery 1' : ''}`;
+    m.setTitle(od ? 'RV Lab · Overdrive' : lab ? `RV Lab · Research (level ${lab}: ${reach})` : 'RV Lab · Research');
     drawTabs();
     // The guide's note, while it has something to say, takes a row of its own over the body.
     const noteH = guideNote(scene, m, gs, 'research', m.x + 22, m.y + BODY_Y, W - 44);
@@ -667,7 +692,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
       color: PATH_COLORS[p], ink: INK[p], letter: p.toUpperCase(), name: pathName(type, p), n: MAX_TIER, placeholder,
       state: (t) => st(p, t), title: (t, s) => (s.hidden ? '? ? ?' : tierInfo(type, p, t).name), icon: (t) => perkIconKey(type, p, t),
       isSel: (t) => !selected.mastery && selected.path === p && selected.tier === t, pick: (t) => ({ path: p, tier: t }),
-      taken: !!locked && locked !== p
+      taken: !!locked && locked !== p, limit: lab ? labMaxTier(lab) : 0
     }));
     const masteryLocked = mastery && !masteryOpen(type);
     if (mastery) {
@@ -676,16 +701,17 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
       const mState = (t) => {
         if (masteryLocked) return { state: 'future', line: t === 1 ? 'Merge to unlock' : `After Mastery ${t - 1}`, nodeLine: t === 1 ? 'Merge to unlock' : '' };
         if (t <= have) return { state: 'owned', line: '✔ Mastered', nodeLine: 'Mastered' };
-        if (t > have + 1) return { state: 'future', line: `After Mastery ${t - 1}` };
-        const info = masteryTier(type, t);
-        if (lab < info.labLevel) return { state: 'locked', line: `Locked · RV Lab lv ${info.labLevel}`, nodeLine: `RV Lab lv ${info.labLevel}` };
+        const info = masteryTier(type, t), labLock = lab < info.labLevel;
+        if (t > have + 1) return { state: 'future', line: `After Mastery ${t - 1}`, nodeLine: labLock ? `RV Lab lv ${info.labLevel}` : undefined, labLock };
+        if (labLock) return { state: 'locked', line: `Locked · RV Lab lv ${info.labLevel}`, nodeLine: `RV Lab lv ${info.labLevel}`, labLock };
         return { state: 'available', costs: masteryCosts(info), short: (gs.researchPoints || 0) < info.cost || gs.gold < info.goldCost };
       };
       rows.push({
         color: masteryLocked ? MASTERY_GREY : GOLD, ink: masteryLocked ? '#8c8170' : GOLD_INK, letter: '★', name: 'Mastery',
         n: masteryTierCount(type), placeholder, gold: !masteryLocked, grey: masteryLocked,
         state: mState, title: (t) => masteryTier(type, t).name, icon: (t) => perkIconKey(type, 'm', t),
-        isSel: (t) => !!selected.mastery && selected.tier === t, pick: (t) => ({ mastery: true, tier: t })
+        isSel: (t) => !!selected.mastery && selected.tier === t, pick: (t) => ({ mastery: true, tier: t }),
+        limit: lab && !masteryLocked ? maxM : 0
       });
       if (selected.mastery) {
         // The Mastery tier's details: what it does, what it needs, and its Research button (gold).
@@ -730,7 +756,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
       if (s.state === 'taken') facts.push({ label: 'Your path', value: `Path ${locked.toUpperCase()} · ${pathName(type, locked)}`, ink: INK[locked] });
       else facts.push(goesOnto(n));
       if (s.state !== 'owned' && s.state !== 'taken') {
-        facts.push({ label: 'Needs RV Lab', value: `Level ${tier}${lab ? ` (yours ${lab})` : ''}`, ink: good(lab >= tier) });
+        facts.push({ label: 'Needs RV Lab', value: `Level ${labLevelForTier(tier)}${lab ? ` (yours ${lab})` : ''}`, ink: good(lab >= labLevelForTier(tier)) });
         if (tier > 1) facts.push({ label: 'Needs', value: `Tier ${tier - 1}`, ink: good(count >= tier - 1) });
         if (!s.hidden) facts.push({ label: 'When', value: isWaveActive(gs) ? 'Not during a wave' : 'Between waves', ink: good(!isWaveActive(gs)) });
         if (!locked && !s.hidden) facts.push({ label: 'Path lock', value: `Picks Path ${path.toUpperCase()}` });
