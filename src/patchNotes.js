@@ -63,13 +63,17 @@ export const PATCH_NOTES = {
       { version: '0.18.0', icon: { texture: 'ui_settings_button' }, title: 'Every button clicks',
         text: 'Tabs, cards, perks, spells and player rows click when tapped, like the buttons. A greyed-out button buzzes instead.' },
       { version: '0.18.0', icon: { texture: 'guide_portrait' }, title: 'New look for the guide',
-        text: 'The guide points with a bouncing yellow arrow and a glowing box, and the rest of the screen dims a little. He now stands right at the bottom of the screen.' }
+        text: 'The guide points with a bouncing yellow arrow and a glowing box, and the rest of the screen dims a little. He now stands right at the bottom of the screen.' },
+      { version: '0.18.0', icon: { texture: 'ui_achievement' }, title: 'Achievements show this village',
+        text: 'Achievements in your Profile show only the village you are playing, where you can claim them. Open another village to see its own.' }
     ] },
     { type: 'balance', entries: [
       { version: '0.18.0', icon: { enemy: 'tank' }, title: 'Tougher enemies',
         text: 'Every enemy has 25% more health, in every wave, Siege and Endless. Rewards stay the same.' },
       { version: '0.18.0', icon: { building: 'ra', level: 8 }, title: 'Defense prices follow their capacity',
-        text: 'A defense\'s top level costs 115,200 Bitcoin per point: a Cannon 115,200, a Tower of Rah 345,600, the Diddypult 460,800. Lower levels follow one curve, and merging costs the top level price.' }
+        text: 'A defense\'s top level costs 115,200 Bitcoin per point: a Cannon 115,200, a Tower of Rah 345,600, the Diddypult 460,800. Lower levels follow one curve, and merging costs the top level price.' },
+      { version: '0.18.0', icon: { building: 'storage', level: 10 }, title: 'Storage upgrades cost more',
+        text: 'Bitcoin Storage upgrades cost as much as a Bitcoin Mine of the same level, up to 192,000 at Level 20. Shake Storage upgrades went up the same way.' }
     ] },
     { type: 'fix', entries: [
       { version: '0.18.0', icon: { building: 'fuelStation', level: 12 }, title: 'Spell stats over the Brew button',

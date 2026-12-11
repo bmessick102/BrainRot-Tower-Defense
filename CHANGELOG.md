@@ -237,6 +237,9 @@ tutorial step past the new step 8; `migrateV13` (14) moves RV Lab Level L to 2L 
   (black 0.2, `focusDim`). The hotbar's free-Rage pointer uses the same pair at 0.75 size. The guide portrait drops
   until its bottom edge is on the canvas bottom (`guideDrop`, flush on every screen since the canvas is letterboxed)
   while the shop is closed, and rides up with the bubble while it is open.
+- **Achievements show only this village** (Brady): AchievementsWindow drops the left / right arrows that paged through
+  `session.bases`; it always shows the village being played (`session.activeId`), the only one whose rewards can be
+  claimed there. Player cards still open one village each.
 
 ### Balance
 
@@ -248,6 +251,11 @@ tutorial step past the new step 8; `migrateV13` (14) moves RV Lab Level L to 2L 
   curve (cannon 150 -> 76,800 became 225 -> 115,200; firework 500 -> 256,000 became 450 -> 230,400; ra 5,000 -> 50,000
   became 2,700 -> 345,600; catapult 30,000 -> 170,000 became 28,800 -> 460,800). Merge fees (`CONFIG.merges[*].gold`)
   = the top level's price. Full tables in docs/BALANCE_LOG.md.
+- **Storage upgrades cost more** (Brady: too cheap): `CONFIG.storage.levels` Levels 2-10 cost the same-level
+  `CONFIG.mine` price (300 ... 76,800, were 100 ... 24,000), then +11,520 a level to 192,000 (were 36,000 ... 150,000);
+  `CONFIG.shakeStorage` stays 1.5x the same-level Storage (450 ... 218,880, were 200 ... 144,000). Shop prices stay.
+  Storages already built keep their level (they can't be sold, so no refund changes); a paid rebuild of a destroyed
+  one (`rules.rebuildCostShare` 0.3 of its level's price) rises with it. tests/storageLevels.test.js pins the rule.
 
 ### Bug Fixes
 

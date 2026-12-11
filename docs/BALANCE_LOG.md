@@ -17,6 +17,22 @@ Capacity, selling and the fourth hero. Design: docs/design/v0.18.0-design-capaci
 simulated there) and docs/design/astronaut-hero-draft.md (Captain Case-O). Simulations: `scripts/sim-maxed-base.mjs
 --mode=live --waves=150`, seeds 7 / 14 / 4 = 1 / 4 / 8 entrances.
 
+### Economy: Storage upgrades cost more (Brady: too cheap)
+
+At Village Halls 1-8 a Storage upgrade cost 5-22% of the Bitcoin it added and a third of a same-level Mine. Brady
+chose to match the Mine on Levels 2-10, then an even rise to 192,000 (+11,520 a level). Shake Storage keeps 1.5x a
+same-level Bitcoin Storage. The shop prices (100 and 150) stay. Every price still fits the most Bitcoin a village holds
+at the hall that opens it (tests/costs.test.js); the tightest is Level 10 at VH10, 76,800 of 309,500.
+
+| Upgrade to level | Bitcoin Storage, before -> now | Shake Storage, before -> now |
+| --- | --- | --- |
+| 2 / 3 / 4 / 5 | 100 / 200 / 400 / 800 -> 300 / 600 / 1,200 / 2,400 | 200 / 300 / 600 / 1,200 -> 450 / 900 / 1,800 / 3,600 |
+| 6 / 7 / 8 | 1,500 / 3,000 / 6,000 -> 4,800 / 9,600 / 19,200 | 2,300 / 4,500 / 9,000 -> 7,200 / 14,400 / 28,800 |
+| 9 / 10 | 12,000 / 24,000 -> 38,400 / 76,800 | 18,000 / 36,000 -> 57,600 / 115,200 |
+| 11 / 12 / 13 | 36,000 / 48,000 / 60,000 -> 88,320 / 99,840 / 111,360 | 54,000 / 72,000 / 90,000 -> 132,480 / 149,760 / 167,040 |
+| 14 / 15 / 16 | 72,000 / 84,000 / 96,000 -> 122,880 / 134,400 / 145,920 | 108,000 / 126,000 / 144,000 -> 184,320 / 201,600 / 218,880 |
+| 17 / 18 / 19 / 20 | 108,000 / 120,000 / 135,000 / 150,000 -> 157,440 / 168,960 / 180,480 / 192,000 | (16 levels) |
+
 ### Enemies: 25% more health (Brady: too easy with the new defenses)
 
 `rules.enemyHealth` 1.25 on every wave's `hpMultiplier` (Brady chose a flat raise over a steeper ramp, for every wave,

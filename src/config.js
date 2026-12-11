@@ -230,27 +230,29 @@ export const CONFIG = {
     // unchanged for Levels 1-10 (so every "cost fits in storage" sum still holds), then capacity +12,000 and HP x1.25 per
     // level. Upgrades cost about half what they did (Level 10 was 51,200, now 24,000), so a village is quicker to
     // rebuild. Older saves: every Storage moved up one level (migrateV8), so it keeps its picture and holds more.
+    // v0.18 (Brady: too cheap): Levels 2-10 cost what a Bitcoin Mine of that level costs (300 ... 76,800, were 100 ...
+    // 24,000), then +11,520 a level to 192,000 at Level 20 (were 36,000 ... 150,000). The shop price stays 100.
     levels: [
       { cost: 100, hp: 500, capacity: 1000 },
-      { cost: 100, hp: 625, capacity: 2000 },
-      { cost: 200, hp: 781, capacity: 3500 },
-      { cost: 400, hp: 977, capacity: 5500 },
-      { cost: 800, hp: 1221, capacity: 8000 },
-      { cost: 1500, hp: 1526, capacity: 12000 },
-      { cost: 3000, hp: 1908, capacity: 18000 },
-      { cost: 6000, hp: 2385, capacity: 27000 },
-      { cost: 12000, hp: 2981, capacity: 40500 },
-      { cost: 24000, hp: 3726, capacity: 61000 },
-      { cost: 36000, hp: 4658, capacity: 73000 },
-      { cost: 48000, hp: 5822, capacity: 85000 },
-      { cost: 60000, hp: 7278, capacity: 97000 },
-      { cost: 72000, hp: 9097, capacity: 109000 },
-      { cost: 84000, hp: 11372, capacity: 121000 },
-      { cost: 96000, hp: 14215, capacity: 133000 },
-      { cost: 108000, hp: 17768, capacity: 145000 },
-      { cost: 120000, hp: 22210, capacity: 157000 },
-      { cost: 135000, hp: 27763, capacity: 169000 },
-      { cost: 150000, hp: 34704, capacity: 181000 }
+      { cost: 300, hp: 625, capacity: 2000 },
+      { cost: 600, hp: 781, capacity: 3500 },
+      { cost: 1200, hp: 977, capacity: 5500 },
+      { cost: 2400, hp: 1221, capacity: 8000 },
+      { cost: 4800, hp: 1526, capacity: 12000 },
+      { cost: 9600, hp: 1908, capacity: 18000 },
+      { cost: 19200, hp: 2385, capacity: 27000 },
+      { cost: 38400, hp: 2981, capacity: 40500 },
+      { cost: 76800, hp: 3726, capacity: 61000 },
+      { cost: 88320, hp: 4658, capacity: 73000 },
+      { cost: 99840, hp: 5822, capacity: 85000 },
+      { cost: 111360, hp: 7278, capacity: 97000 },
+      { cost: 122880, hp: 9097, capacity: 109000 },
+      { cost: 134400, hp: 11372, capacity: 121000 },
+      { cost: 145920, hp: 14215, capacity: 133000 },
+      { cost: 157440, hp: 17768, capacity: 145000 },
+      { cost: 168960, hp: 22210, capacity: 157000 },
+      { cost: 180480, hp: 27763, capacity: 169000 },
+      { cost: 192000, hp: 34704, capacity: 181000 }
     ]
   },
   // Shake Collector (src/logic/shakes.js): makes Shakes over time into its own stock, collected through Info.
@@ -282,23 +284,24 @@ export const CONFIG = {
   shakeStorage: {
     name: "Shake Storage",
     unlockTownHall: 3,
+    // v0.18: upgrades cost 1.5x a Bitcoin Storage of the same level, as before, at its new prices (450 ... 218,880).
     levels: [
       { cost: 150, hp: 600, capacity: 100 },
-      { cost: 200, hp: 750, capacity: 200 },
-      { cost: 300, hp: 940, capacity: 350 },
-      { cost: 600, hp: 1170, capacity: 550 },
-      { cost: 1200, hp: 1460, capacity: 800 },
-      { cost: 2300, hp: 1830, capacity: 1200 },
-      { cost: 4500, hp: 2290, capacity: 1800 },
-      { cost: 9000, hp: 2860, capacity: 2700 },
-      { cost: 18000, hp: 3570, capacity: 4050 },
-      { cost: 36000, hp: 4470, capacity: 6100 },
-      { cost: 54000, hp: 5580, capacity: 7300 },
-      { cost: 72000, hp: 6980, capacity: 8500 },
-      { cost: 90000, hp: 8725, capacity: 9700 },
-      { cost: 108000, hp: 10906, capacity: 10900 },
-      { cost: 126000, hp: 13633, capacity: 12100 },
-      { cost: 144000, hp: 17041, capacity: 13300 }
+      { cost: 450, hp: 750, capacity: 200 },
+      { cost: 900, hp: 940, capacity: 350 },
+      { cost: 1800, hp: 1170, capacity: 550 },
+      { cost: 3600, hp: 1460, capacity: 800 },
+      { cost: 7200, hp: 1830, capacity: 1200 },
+      { cost: 14400, hp: 2290, capacity: 1800 },
+      { cost: 28800, hp: 2860, capacity: 2700 },
+      { cost: 57600, hp: 3570, capacity: 4050 },
+      { cost: 115200, hp: 4470, capacity: 6100 },
+      { cost: 132480, hp: 5580, capacity: 7300 },
+      { cost: 149760, hp: 6980, capacity: 8500 },
+      { cost: 167040, hp: 8725, capacity: 9700 },
+      { cost: 184320, hp: 10906, capacity: 10900 },
+      { cost: 201600, hp: 13633, capacity: 12100 },
+      { cost: 218880, hp: 17041, capacity: 13300 }
     ]
   },
   // Each house is home to `gnomes` villagers. Between waves every gnome works a Mine or a Shake Collector (more gold / Shakes); during attacks

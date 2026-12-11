@@ -40,15 +40,15 @@ describe('v0.13: Storage levels 1-20', () => {
     for (let i = 0; i < 10; i++) expect(L[i].capacity).toBe(OLD[i].capacity);
   });
 
-  it('upgrades cost less gold than before (the shop price stays 100)', () => {
+  it('v0.18 prices: Levels 2-10 cost a same-level Mine, then an even rise to 192,000 (the shop price stays 100)', () => {
     const L = CONFIG.storage.levels;
     expect(L[0].cost).toBe(100);
-    // Upgrading to Level N (N >= 2) costs less than the old upgrade to the same level.
-    for (let i = 1; i < 10; i++) expect(L[i].cost).toBeLessThan(OLD[i].cost);
-    // Getting a Storage up to the old top capacity (61,000: Level 10, old and new) costs under half what it did.
-    const total = (t, n) => t.slice(1, n).reduce((s, l) => s + l.cost, 0);
+    for (let i = 1; i < 10; i++) expect(L[i].cost).toBe(CONFIG.mine.levels[i].cost);
+    for (let i = 10; i < 20; i++) expect(L[i].cost - L[i - 1].cost).toBe(11520);
+    expect(L[19].cost).toBe(192000);
     expect(L[9].capacity).toBe(OLD[9].capacity);
-    expect(total(L, 10)).toBeLessThan(total(OLD, 10) / 2);
+    // Shake Storage upgrades stay 1.5x a Bitcoin Storage of the same level.
+    CONFIG.shakeStorage.levels.forEach((l, i) => { if (i > 0) expect(l.cost).toBe(L[i].cost * 1.5); });
   });
 
   it('10 pictures: a new Level 1, the old five on Levels 2-11, new ones on 12-15, which 16-20 keep', () => {

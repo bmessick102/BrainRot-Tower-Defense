@@ -96,20 +96,10 @@ export class AchievementsWindow {
     else star(m.add(s.add.graphics()), m.x + 36, m.y + 34, 15, GOLD);
     m.add(s.add.text(m.x + 58, m.y + 34, `${earned.size} / ${ACHIEVEMENTS.length}`, textStyle(22, COLORS.textGold)).setOrigin(0, 0.5));
 
-    const villages = ses?.bases || [];
-    const baseIndex = villages.findIndex((b) => b.id === this.baseId);
+    // Only this village's achievements (v0.18, Brady: arrows to the other villages showed rewards that couldn't be
+    // claimed from here).
     const villageLabel = m.add(s.add.text(m.cx, m.y + 88, base?.name || 'Village', textStyle(21, COLORS.ink)).setOrigin(0.5));
     fitWidth(villageLabel, 295);
-    if (villages.length > 1) {
-      const move = (step) => {
-        this.baseId = villages[baseIndex + step].id;
-        this.message = '';
-        this.render();
-      };
-      const nav = { color: COLORS.buttonBlue, radius: 9 };
-      m.add(new Button(s, m.cx - 177, m.y + 88, 58, 46, '', () => move(-1), { ...nav, icon: 'left' })).setEnabled(baseIndex > 0);
-      m.add(new Button(s, m.cx + 177, m.y + 88, 58, 46, '', () => move(1), { ...nav, icon: 'right' })).setEnabled(baseIndex < villages.length - 1);
-    }
 
     // Tabs, each with a red badge counting rewards ready to claim.
     const tabW = 180, tabY = m.y + 136;
