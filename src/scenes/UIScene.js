@@ -30,7 +30,7 @@ import { gnomeStats, gnomeTier } from '../logic/villagers.js';
 import { currencyCost, markShort } from '../objects/CurrencyCost.js';
 import { Button } from '../objects/Button.js';
 import { ResourceBar, formatSpaced } from '../objects/ResourceBar.js';
-import { drawWindow, drawGlossy, drawHudPill, drawRibbon, drawBadge, drawShowcaseCard, drawCardStrip, drawAngledArrow, fitWidth, fitIcon, addHeroBadge, heroKindOf, addCapacityBadge, addCapacityMeter } from '../objects/uiDraw.js';
+import { drawWindow, drawGlossy, drawHudPill, drawRibbon, drawBadge, drawShowcaseCard, drawCardStrip, drawAngledArrow, drawGuideRing, drawGuideArrow, fitWidth, fitIcon, addHeroBadge, heroKindOf, addCapacityBadge, addCapacityMeter } from '../objects/uiDraw.js';
 import {
   TOP_ROW_CY, topRowY, GOLD_BAR, RP_BAR, CLOCK, clockRect, PROFILE, WAVE_CX, waveSpan,
   fitInSpan, fitPill, liftClear, rectsOverlap, findOverlaps, SCREEN, SHOP_TAB, shopTabLayout
@@ -212,6 +212,7 @@ export class UIScene extends Phaser.Scene {
     this.buildBanner();
     this.buildMergePick();
     this.focusGfx = this.add.graphics().setDepth(900);
+    this.focusDim = this.add.graphics().setDepth(-1); // the guide's dim: over the village, under the HUD (drawFocus)
 
     this.subscribe();
     this.refreshAll();
@@ -2791,6 +2792,8 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     const visible = shown && !covered;
     this.guide.setVisible(visible);
     this.guide.setY(visible ? y : 2000);
+    // v0.18 (Brady): the guide stands flush on the screen's bottom edge; over the open shop he stays on the bubble's.
+    this.guideDrop = this.shopOpen ? 0 : 720 - bottom + 2;
     if (this.editRowOn()) this.layoutEditRow(); // the edit row rises over the bubble while it's up
     else if (resized && this.placeRow && this.placeRow.length) this.showPlacementButtons(this.placementData); // (they rise over it too)
     if (!visible) return;
@@ -2816,8 +2819,8 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     // Tail pointing at the guide: dark outline triangle, then the body color inside it.
     g.fillStyle(COLORS.frame, 1).fillTriangle(126, 64 + dy, 126, 104 + dy, 100, 92 + dy);
     g.fillStyle(COLORS.body, 1).fillTriangle(130, 70 + dy, 130, 98 + dy, 108, 91 + dy);
-    this.guidePortrait.setY(area - 2);
-    this.guideBlocker.setSize(640, area);
+    this.guidePortrait.setY(area - 2 + (this.guideDrop || 0));
+    this.guideBlocker.setSize(640, area + (this.guideDrop || 0));
   }
 
   /** What the RV Lab guide points at: the shop / RV Lab card, the RV Lab and its Research button, a defense and its Abilities button. */
@@ -2943,52 +2946,29 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
   }
 
   drawFocus(time) {
-    const g = this.focusGfx;
+    const g = this.focusGfx, dim = this.focusDim;
     g.clear();
+    dim.clear();
     const t = this.focusTarget();
     if (!t) return;
     // Keep the highlight on screen even when its target (e.g. a spawn path) is scrolled away.
     const r = { ...t };
     r.x = Phaser.Math.Clamp(r.x, 10, 1270 - r.w);
     r.y = Phaser.Math.Clamp(r.y, 60, 710 - r.h);
-    const pulse = 0.55 + 0.45 * Math.sin(time * 0.008);
-    g.lineStyle(4, 0xffe066, pulse).strokeRoundedRect(r.x - 6, r.y - 6, r.w + 12, r.h + 12, 12);
+    // v0.18 (Brady: in the game's own look): a light dim over the village around the target (under the HUD), the
+    // glossy gold ring around it and the glossy gold arrow bouncing toward it (uiDraw.js).
+    const hole = { x: r.x - 12, y: r.y - 12, w: r.w + 24, h: r.h + 24 };
+    dim.fillStyle(0x000000, 0.2);
+    dim.fillRect(0, 0, SCREEN.w, Math.max(0, hole.y));
+    dim.fillRect(0, hole.y + hole.h, SCREEN.w, Math.max(0, SCREEN.h - hole.y - hole.h));
+    dim.fillRect(0, hole.y, Math.max(0, hole.x), hole.h);
+    dim.fillRect(hole.x + hole.w, hole.y, Math.max(0, SCREEN.w - hole.x - hole.w), hole.h);
+    drawGuideRing(g, r.x, r.y, r.w, r.h, 0.5 + 0.5 * Math.sin(time * 0.008));
     const bounce = Math.abs(Math.sin(time * 0.006)) * 12;
-    if (t.side === 'left') {
-      // Pointing right at the target from its left (a button inside the guide bubble, where above it is the text).
-      const cy = r.y + r.h / 2, tipX = r.x - 10 - bounce;
-      g.fillStyle(0xffe066, 1);
-      g.lineStyle(3, 0x3a2400, 1);
-      g.beginPath();
-      g.moveTo(tipX, cy);
-      g.lineTo(tipX - 22, cy - 16);
-      g.lineTo(tipX - 22, cy - 6);
-      g.lineTo(tipX - 42, cy - 6);
-      g.lineTo(tipX - 42, cy + 6);
-      g.lineTo(tipX - 22, cy + 6);
-      g.lineTo(tipX - 22, cy + 16);
-      g.closePath();
-      g.fillPath();
-      g.strokePath();
-      return;
-    }
-    const cx = r.x + r.w / 2;
-    const above = r.y > 70;
-    const tipY = above ? r.y - 10 - bounce : r.y + r.h + 10 + bounce;
-    const dir = above ? -1 : 1;
-    g.fillStyle(0xffe066, 1);
-    g.lineStyle(3, 0x3a2400, 1);
-    g.beginPath();
-    g.moveTo(cx, tipY);
-    g.lineTo(cx - 16, tipY + dir * 22);
-    g.lineTo(cx - 6, tipY + dir * 22);
-    g.lineTo(cx - 6, tipY + dir * 42);
-    g.lineTo(cx + 6, tipY + dir * 42);
-    g.lineTo(cx + 6, tipY + dir * 22);
-    g.lineTo(cx + 16, tipY + dir * 22);
-    g.closePath();
-    g.fillPath();
-    g.strokePath();
+    // Pointing right at the target from its left (a button inside the guide bubble, where above it is the text).
+    if (t.side === 'left') { drawGuideArrow(g, r.x - 16 - bounce, r.y + r.h / 2, 'right'); return; }
+    const above = r.y > 96; // room for the arrow over it, else it points up from below
+    drawGuideArrow(g, r.x + r.w / 2, above ? r.y - 16 - bounce : r.y + r.h + 16 + bounce, above ? 'down' : 'up');
   }
 
   // ---------- events ----------

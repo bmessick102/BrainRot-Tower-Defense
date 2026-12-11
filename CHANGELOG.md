@@ -230,6 +230,13 @@ tutorial step past the new step 8; `migrateV13` (14) moves RV Lab Level L to 2L 
   A greyed-out `Button` now buzzes by default (`invalidFeedback` defaults to true; pass `false` to mute it).
   tests/v018-clickSounds.test.js fails on any `pointerdown` / `pointerup` handler outside Button.js that plays no
   sound. The crash, other-tab and no-WebP notices are HTML buttons and stay silent.
+- **Guide highlight in the game's style** (Brady): the tutorial, tips, RV Lab, Fuel Station and Bell guides draw their
+  target with `drawGuideRing` (a rounded box: dark frame, gold band with a shine, pulsing glow) and point with
+  `drawGuideArrow` (a fat gold arrow with a dark outline, shine and drop shadow, bouncing 12 px) from src/objects/uiDraw.js,
+  instead of the thin pulsing circle and flat triangle. `UIScene.drawFocus` also dims the screen outside the target
+  (black 0.2, `focusDim`). The hotbar's free-Rage pointer uses the same pair at 0.75 size. The guide portrait drops
+  until its bottom edge is on the canvas bottom (`guideDrop`, flush on every screen since the canvas is letterboxed)
+  while the shop is closed, and rides up with the bubble while it is open.
 
 ### Balance
 

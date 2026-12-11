@@ -4,7 +4,7 @@
 // a meter (Feast / Encore charges left, the DJ's hype), a count badge, a pulsing glow when ready (greyed out when not), and a
 // tooltip on hover. Clicking a slot (or pressing its number) uses it; a spell starts aiming on the map
 // (GameScene.beginSpellAim: click the map to cast, right click / Esc / the slot again to cancel).
-import { drawWindow, drawGlossy, drawBadge, drawStatBar, fitIcon } from './uiDraw.js';
+import { drawWindow, drawGlossy, drawBadge, drawStatBar, fitIcon, drawGuideRing, drawGuideArrow } from './uiDraw.js';
 import { spellIconTexture, SPELL_COLORS } from './SpellIcons.js';
 import { Modal } from './Modal.js';
 import { COLORS, bodyStyle, textStyle } from '../theme.js';
@@ -195,14 +195,11 @@ export class AbilityHotbar {
     if (aiming) {
       v.ring.lineStyle(4, 0xffe066, 1).strokeRoundedRect(-3, -3, S + 6, S + 6, 13);
     } else if (s.guide) {
-      // The Fuel Station guide's free Karuba Coffee (Rage): a bright gold pulse and a bouncing arrow until it's cast.
+      // The Fuel Station guide's free Karuba Coffee (Rage): the guides' gold ring and a bouncing arrow until it's cast
+      // (v0.18: in the game's look, uiDraw.js).
       const k = 0.5 + 0.5 * Math.sin(time * 0.01);
-      v.glow.fillStyle(0xffe066, 0.45 + 0.4 * k).fillRoundedRect(-6 - 3 * k, -6 - 3 * k, S + 12 + 6 * k, S + 12 + 6 * k, 16);
-      v.ring.lineStyle(4, 0xffe066, 1).strokeRoundedRect(-3, -3, S + 6, S + 6, 13);
-      const ay = -14 - Math.abs(Math.sin(time * 0.006)) * 10, cx = S / 2;
-      const arrow = [{ x: cx, y: ay }, { x: cx - 12, y: ay - 14 }, { x: cx - 5, y: ay - 14 }, { x: cx - 5, y: ay - 26 }, { x: cx + 5, y: ay - 26 }, { x: cx + 5, y: ay - 14 }, { x: cx + 12, y: ay - 14 }];
-      v.ring.fillStyle(0xffe066, 1).fillPoints(arrow, true);
-      v.ring.lineStyle(3, 0x3a2400, 1).strokePoints(arrow, true);
+      drawGuideRing(v.ring, 0, 0, S, S, k, { radius: 12, pad: 5 });
+      drawGuideArrow(v.ring, S / 2, -14 - Math.abs(Math.sin(time * 0.006)) * 10, 'down', 0.75);
     } else if (ready) {
       const k = 0.5 + 0.5 * Math.sin(time * 0.006);
       v.glow.fillStyle(color, 0.35 + 0.35 * k).fillRoundedRect(-4 - 2 * k, -4 - 2 * k, S + 8 + 4 * k, S + 8 + 4 * k, 14);

@@ -61,7 +61,9 @@ export const PATCH_NOTES = {
       { version: '0.18.0', icon: { texture: 'ui_start_button' }, title: 'Human check above Log In',
         text: 'The "I\'m human" check now sits centered above the Log In and Create Account buttons, on computers and phones.' },
       { version: '0.18.0', icon: { texture: 'ui_settings_button' }, title: 'Every button clicks',
-        text: 'Tabs, cards, perks, spells and player rows click when tapped, like the buttons. A greyed-out button buzzes instead.' }
+        text: 'Tabs, cards, perks, spells and player rows click when tapped, like the buttons. A greyed-out button buzzes instead.' },
+      { version: '0.18.0', icon: { texture: 'guide_portrait' }, title: 'New look for the guide',
+        text: 'The guide points with a bouncing yellow arrow and a glowing box, and the rest of the screen dims a little. He now stands right at the bottom of the screen.' }
     ] },
     { type: 'balance', entries: [
       { version: '0.18.0', icon: { enemy: 'tank' }, title: 'Tougher enemies',

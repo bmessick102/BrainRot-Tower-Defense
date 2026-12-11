@@ -181,6 +181,41 @@ export function drawAngledArrow(g, cx, cy, size, ang) {
   g.fillStyle(0xffffff, 1).fillPoints(pts, true);
 }
 
+// ---------- guide highlight (v0.18, Brady: the tutorial's ring and arrow in the game's own look) ----------
+const GUIDE_GOLD = 0xffc93c, GUIDE_GOLD_DARK = 0xe39a1c, GUIDE_SHINE = 0xfff4c2;
+
+/**
+ * The ring the guides put around what they point at: the rect (x, y, w, h) inside a chunky rounded frame (dark
+ * outline, glossy gold band with a light shine) and a soft gold glow that breathes with `pulse` (0..1).
+ */
+export function drawGuideRing(g, x, y, w, h, pulse = 1, { radius = 14, pad = 7 } = {}) {
+  const rx = x - pad, ry = y - pad, rw = w + pad * 2, rh = h + pad * 2, r = radius + pad / 2;
+  g.lineStyle(14 + 6 * pulse, GUIDE_GOLD, 0.16 + 0.2 * pulse).strokeRoundedRect(rx, ry, rw, rh, r);  // the glow
+  g.lineStyle(10, COLORS.frame, 1).strokeRoundedRect(rx, ry, rw, rh, r);                           // the dark outline
+  g.lineStyle(5, GUIDE_GOLD, 1).strokeRoundedRect(rx, ry, rw, rh, r);                              // the gold band
+  g.lineStyle(1.5, GUIDE_SHINE, 0.9).strokeRoundedRect(rx - 1, ry - 1, rw + 2, rh + 2, r + 1);      // its shine
+}
+
+/**
+ * The guides' pointing arrow: a fat glossy gold arrow (dark outline, white shine on the shaft, drop shadow) with its
+ * tip at (tipX, tipY), pointing 'down' (the default), 'up', 'left' or 'right'. `size` scales it (1: 56 px long).
+ */
+export function drawGuideArrow(g, tipX, tipY, dir = 'down', size = 1) {
+  const hw = 21 * size, hl = 24 * size, sw = 9 * size, sl = 32 * size;
+  // In arrow space the tip is at (0, 0) and the arrow points down (+v); turned to `dir` on screen.
+  const turn = { down: [1, 0], up: [-1, 0], right: [0, 1], left: [0, -1] }[dir] || [1, 0];
+  const at = (u, v, ox = 0, oy = 0) => ({ x: tipX + ox + u * turn[0] + v * turn[1], y: tipY + oy - u * turn[1] + v * turn[0] });
+  const shape = (ox = 0, oy = 0) => [at(0, 0, ox, oy), at(-hw, -hl, ox, oy), at(-sw, -hl, ox, oy), at(-sw, -hl - sl, ox, oy),
+    at(sw, -hl - sl, ox, oy), at(sw, -hl, ox, oy), at(hw, -hl, ox, oy)];
+  g.fillStyle(0x000000, 0.28).fillPoints(shape(2, 4), true);              // the drop shadow
+  g.lineStyle(8, COLORS.frame, 1).strokePoints(shape(), true, true);      // the dark outline
+  g.fillStyle(GUIDE_GOLD, 1).fillPoints(shape(), true);
+  // The far half a darker gold (a rounded, glossy look), and a shine down the shaft's near side.
+  g.fillStyle(GUIDE_GOLD_DARK, 1).fillPoints([at(0, 0), at(hw * 0.55, -hl * 0.45), at(hw * 0.92, -hl * 0.92), at(sw * 0.15, -hl * 0.92)], true);
+  g.fillStyle(GUIDE_GOLD_DARK, 1).fillPoints([at(sw * 0.15, -hl), at(sw * 0.75, -hl), at(sw * 0.75, -hl - sl + 3 * size), at(sw * 0.15, -hl - sl + 3 * size)], true);
+  g.fillStyle(GUIDE_SHINE, 0.85).fillPoints([at(-sw * 0.7, -hl + 2 * size), at(-sw * 0.25, -hl + 2 * size), at(-sw * 0.25, -hl - sl + 5 * size), at(-sw * 0.7, -hl - sl + 5 * size)], true);
+}
+
 /** Bold "X" icon (white with a dark outline) centered on cx, cy. */
 export function drawCross(g, cx, cy, size) {
   const s = size / 2;
