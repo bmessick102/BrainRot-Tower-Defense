@@ -164,9 +164,8 @@ export function openUpgradeWindow(scene, gs, b) {
 
   const drawUnlocks = (g, top) => {
     const unlocks = hallUpgradeUnlocks(nextLevel);
-    // The cards keep the slots of a full row, filled from the left (v0.18, Brady: a short row isn't centered); the
-    // heading stays centered over the whole row (clear of the yellow Level tag).
-    const step = 116, cw = 106, ch = 112, rowX = m.cx - ((UNLOCK_PAGE - 1) / 2) * step;
+    // The cards are centered under the heading, a short row too (v0.18, Brady).
+    const step = 116, cw = 106, ch = 112;
     m.add(scene.add.text(m.cx, m.y + top, 'Unlocks:', bodyStyle(19, COLORS.ink, { fontStyle: 'bold' })).setOrigin(0.5));
     if (!unlocks.length) {
       m.add(scene.add.text(m.cx, m.y + top + 70, 'No new buildings at this level', bodyStyle(18, COLORS.inkDim)).setOrigin(0.5));
@@ -175,6 +174,7 @@ export function openUpgradeWindow(scene, gs, b) {
     const pages = Math.ceil(unlocks.length / UNLOCK_PAGE);
     unlockPage = Math.min(unlockPage, pages - 1);
     const items = unlocks.slice(unlockPage * UNLOCK_PAGE, (unlockPage + 1) * UNLOCK_PAGE);
+    const rowX = m.cx - ((items.length - 1) / 2) * step;
     const cy = m.y + top + 20;
     items.forEach((item, i) => {
       const cx = rowX + i * step, x = cx - cw / 2;

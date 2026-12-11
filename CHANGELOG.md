@@ -180,8 +180,9 @@ tutorial step past the new step 8; `migrateV13` (14) moves RV Lab Level L to 2L 
   `GameState.setTipsOn`, key `ibtd.tips` = '0' when off, `loadTipsSetting` / `saveTipsSetting` in save.js; off drops the
   queue without marking it seen). The pause menu is 60 px taller (ph 600).
 - **Lists fill from the left**: a page with fewer items keeps a full page's slots from the left instead of centering
-  them: the RV Lab type strip, the Village Hall window's Unlocks row (`UNLOCK_PAGE` 7 slots; the "Unlocks:" heading
-  stays centered) and the edit-mode hotbar (UIScene `refreshHotbar`).
+  them: the RV Lab type strip and the edit-mode hotbar (UIScene `refreshHotbar`). The Village Hall window's Unlocks
+  row is the exception: its cards are centered under the "Unlocks:" heading, a short last page too (UpgradeWindow
+  `drawUnlocks` centers on the page's item count, Brady).
 - **Capacity shield art**: Brady's `ui_capacity_defense` / `_economy` / `_trap` (art-source/ui, prepare-art rule,
   128 px) replace the drawn shields wherever they show: the hall window's Unlocks cards (now 60 px), shop cards, the
   shop's capacity meter and the Sell window (uiDraw.js `capacityIconKey` / `placeShield`, `addCapacityBadge`,
