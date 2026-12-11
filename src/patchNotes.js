@@ -24,7 +24,7 @@ export const PATCH_NOTES = {
   sections: [
     { type: 'feature', entries: [
       { version: '0.18.0', icon: { texture: 'hero_caseo' }, title: 'New hero: Captain Case-O (from Village Hall 15)',
-        text: 'An astronaut who hovers out on his jetpack and shoots ground and flying enemies with a minigun. It fires faster the longer it spins, but overheats if it never stops. Zero-G on the hotbar (key J) floats the enemies around him: helpless, and taking extra damage.' },
+        text: 'An astronaut who flies on his jetpack, straight over walls and buildings, and shoots ground and flying enemies with a minigun. It fires faster the longer it spins, but overheats if it never stops. Zero-G (key J) floats the enemies around him: helpless, and taking extra damage.' },
       { version: '0.18.0', icon: { building: 'cannon', level: 10 }, title: 'Defense, Economy and Trap Capacity',
         text: 'Each Village Hall level now gives capacity points instead of a limit per building. Every building takes a few points (shown on its shop card: a Cannon 1, a Tower of Rah 3, the Diddypult 4), so you pick your own mix. Upgrade the Village Hall for more.' },
       { version: '0.18.0', icon: { building: 'mine', level: 10 }, title: 'Selling is back',
@@ -33,6 +33,8 @@ export const PATCH_NOTES = {
     { type: 'change', entries: [
       { version: '0.18.0', icon: { building: 'rvlab', level: 5 }, title: 'A new look for the RV Lab',
         text: 'Perks now run left to right in rows, one row per path, from Tier 1 to a gold-ringed Tier 5. Pick a building in the strip along the top; its card shows how many you have and which path it is on. The Overdrive tab shows, locked, until the Final Siege.' },
+      { version: '0.18.0', icon: { building: 'fuelStation', level: 6 }, title: 'Research and brewing ask first',
+        text: 'Researching a perk or brewing a spell opens a window like the Upgrade one: what it does, the numbers it changes and what you have left after paying. The Fuel Station\'s perks now open from its own Abilities button, like every other building\'s.' },
       { version: '0.18.0', icon: { building: 'catapult', level: 5 }, title: 'New unlock order for defenses',
         text: 'The Locklair Tower now opens at Village Hall 1. Later: Firework Launcher 5, the Mousetrap and DJ Babyface 6, Gandolf Tower 7, Spear Thrower 9, MultiTurret 11, KSI Tower 12, Tower of Rah 13, the Diddypult 14. Buildings you already have stay.' },
       { version: '0.18.0', icon: { texture: 'guide_portrait' }, title: 'Close a set of tips at once',

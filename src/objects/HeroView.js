@@ -84,6 +84,8 @@ const ATTACK_POSE_MS = 340;     // the attack picture shows this long after each
 const ZZZ_EVERY_MS = 1400;
 const HOP_HEIGHT = 16;          // px he rises while hopping a wall
 const STEP_BOUNCE = 3;          // px of bounce in his walk
+const OVER_BUILDING_LIFT = 14;  // px Captain Case-O climbs while flying over a building or a wall
+const AIR_DEPTH = 1000;         // added to x + y while he flies: drawn over buildings, like flying enemies (EnemyView)
 const SELECT_POSE_MS = 1600;    // his select pose (clicked) shows this long
 const NIGHT_GLOW_ALPHA = 0.75;  // his warm glow once it's dark (like the enemies')
 const NIGHT_GLOW_COLOR = 0xffb36b;
@@ -288,12 +290,15 @@ export class HeroView {
     const bob = pose === 'sleep' || pose === 'defeated' ? Math.sin(time * 0.002) * 1.5 : h.moving ? -Math.abs(Math.sin(time * 0.012)) * STEP_BOUNCE : 0;
     this.hop += ((h.overWall && !spec.hover ? HOP_HEIGHT : 0) - this.hop) * 0.3;
     // Captain Case-O hovers on his jetpack while he's up (asleep, waking or knocked out he sits on the ground).
+    // He flies over buildings and walls (caseo.js): a little higher while he's over one, and always drawn above them.
     const hovering = spec.hover && h.status === 'ready' && !resting;
-    this.lift += ((hovering ? spec.hover + Math.sin(time * 0.004) * 3 : 0) - this.lift) * 0.2;
+    const over = hovering && h.overBuilding ? OVER_BUILDING_LIFT : 0;
+    this.lift += ((hovering ? spec.hover + over + Math.sin(time * 0.004) * 3 : 0) - this.lift) * 0.2;
     this.sprite.setPosition(s.x, s.y + (hovering ? 0 : bob) - this.hop - this.lift);
     // Standing on his altar (a flat tile), he draws on top of it; elsewhere like any ground troop.
     const onAltar = altar && h.x >= altar.col && h.x < altar.col + fpW(altar) && h.y >= altar.row && h.y < altar.row + fpH(altar);
-    const depth = onAltar ? altar.col + altar.row + 2 * fpW(altar) + 0.1 : groundDepth(gs.buildings, h.x, h.y);
+    const ground = onAltar ? altar.col + altar.row + 2 * fpW(altar) + 0.1 : groundDepth(gs.buildings, h.x, h.y);
+    const depth = hovering ? h.x + h.y + AIR_DEPTH : ground; // (flying: over buildings, like a flying enemy)
     this.sprite.setDepth(depth);
     const tint = this.scene.ambientTint ?? 0xffffff;
     const raging = h.boostT > 0;
@@ -329,7 +334,7 @@ export class HeroView {
       }
     }
     // The ability ready (Brisket Feast, Encore Cloak): a pulsing ring at the hero's feet.
-    this.ring.clear().setDepth(depth - 0.05);
+    this.ring.clear().setDepth(ground - 0.05); // (on the ground, under him, even while he flies)
     if (this.lift > 2) this.ring.fillStyle(0x000000, 0.22).fillEllipse(s.x, s.y, 34 - this.lift * 0.4, 12 - this.lift * 0.15); // his shadow while he hovers
     const feastReady = spec.ready(gs).ok;
     if (feastReady) {

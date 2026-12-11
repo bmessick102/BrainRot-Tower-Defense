@@ -4,6 +4,8 @@
 // the others and is what the rest of the game asks ("which heroes can enemies fight?").
 //   - He hovers on his jetpack (HeroView lifts him; he's drawn on the ground only asleep, waking or knocked out). He
 //     guards guardRange tiles around his pad, ground AND air, and keeps keepAway tiles from ground enemies, like her.
+//     He flies (h.flies): straight over buildings and walls, drawn above them, a little higher while over one. Knocked
+//     out over a building, he drops onto the nearest open tile.
 //   - Minigun: one target at a time, every bullet hits (heroDamage). It spins up while he has a target in range (the
 //     spin goes 0 -> 1 over spinUpSeconds; the fire rate minRate -> maxRate shots/s) and winds down without one
 //     (spinDownPerSecond of full spin a second). Every bullet adds heat; at heatMax he overheats: no shots for
@@ -26,6 +28,7 @@ import { damageEnemy, enemyIsAir, isBurrowedUnseen, applyVuln, applySlow, applyS
 import { heroStep, roam, syncHeroMaxHp, bedtime, restAtNight, wakeFromRest } from './hero.js';
 import { moveToward, standable } from './motion.js';
 import { getNav } from './pathfinding.js';
+import { MAP } from '../mapTiles.js';
 
 export const CASEO_TYPE = 'caseoAltar';
 const C = () => CONFIG.caseoAltar.hero;
@@ -94,6 +97,7 @@ export function ensureCaseo(state) {
       spin: 0, heat: 0, overheatT: 0, sinceShot: 99, zeroGUsed: 0, orbitalT: 0
     };
   }
+  h.flies = true;
   if (!state.zeroGFields) state.zeroGFields = [];
   return h;
 }
@@ -295,7 +299,32 @@ export function damageCaseo(state, amount) {
   h.status = 'down'; h.knockedOut = true; h.downT = 0;
   h.targetId = null; h.roamTo = null; h.waypoint = null; h.overWall = false; h.moving = false;
   coldGun(h);
+  landOnOpenGround(state, h);
   emit(state, 'caseoKnockedOut', { x: h.x, y: h.y });
+}
+
+/** Knocked out over a building or a wall: he drops onto the nearest open tile (or his pad) instead of its roof. */
+function landOnOpenGround(state, h) {
+  h.overBuilding = false;
+  const nav = getNav(state);
+  const open = (c, r) => c >= 0 && r >= 0 && c < MAP.cols && r < MAP.rows && (() => {
+    const o = nav.occ[r * MAP.cols + c];
+    return !o || o.id === h.altarId;
+  })();
+  const c0 = Math.floor(h.x), r0 = Math.floor(h.y);
+  if (open(c0, r0)) return;
+  let best = null, bd = Infinity;
+  for (let rad = 1; rad <= 6 && !best; rad++) {
+    for (let dc = -rad; dc <= rad; dc++) {
+      for (let dr = -rad; dr <= rad; dr++) {
+        if (Math.max(Math.abs(dc), Math.abs(dr)) !== rad || !open(c0 + dc, r0 + dr)) continue;
+        const x = c0 + dc + 0.5, y = r0 + dr + 0.5, d = Math.hypot(x - h.x, y - h.y);
+        if (d < bd) { bd = d; best = { x, y }; }
+      }
+    }
+  }
+  const spot = best || footprintCenter(getCaseoAltar(state));
+  h.x = spot.x; h.y = spot.y;
 }
 
 /** Can the player use Zero-G now? { ok, reason } */
@@ -410,7 +439,7 @@ export function caseoAfterWave(state) {
   if (lost * st.maxSleep < 1) { h.hp = st.maxHp; return; }
   const c = footprintCenter(altar);
   h.x = c.x; h.y = c.y;
-  h.roamTo = null; h.waypoint = null; h.overWall = false; h.moving = false;
+  h.roamTo = null; h.waypoint = null; h.overWall = false; h.overBuilding = false; h.moving = false;
   h.status = 'asleep'; h.knockedOut = false; h.resting = false;
   h.sleepT = h.sleepTotal = Math.max(0.1, lost * st.maxSleep);
   altar.heroSleep = h.sleepT;

@@ -15,7 +15,11 @@ tutorial step past the new step 8; all progress kept). No database migration.
   in HeroView.js, [src/objects/ZeroGFx.js](src/objects/ZeroGFx.js); spec docs/design/astronaut-hero-draft.md): 2x2, 1
   from VH15 (`CONFIG.limits.caseoAltar`), 20 levels. Level 1 300,000 Bitcoin; Levels 2-15 4,000-15,000 Shakes at VH15,
   16-20 15,000 at VH16-20. heroHp 4,000 -> 11,676, heroDamage 32 -> 110, pad hp = queenAltar hp x 1.3. Hovers (drawn
-  14 px up while awake), speed 1.6, attackRange 5, guardRange 8, keepAway 2, ground and air.
+  14 px up while awake), speed 1.6, attackRange 5, guardRange 8, keepAway 2, ground and air. **Flies** (`h.flies`;
+  hero.js `heroStep`): straight over buildings and walls, never around them or hopping like the King; `h.overBuilding`
+  lifts him 14 px more (`OVER_BUILDING_LIFT`) and while he hovers he's drawn at `x + y + 1000` like a flying enemy
+  (`AIR_DEPTH`, his shadow and ready ring stay on the ground), so he never looks like he passes through a building.
+  Knocked out over one, he drops onto the nearest open tile (`landOnOpenGround`). Tests: tests/v018-caseoFlight.test.js.
   - **Minigun** (`hero.minigun`): spin 0 -> 1 over `spinUpSeconds` 2.5 with a target in range, rate `minRate` 2 ->
     `maxRate` 10 shots/s, wind-down 0.5/s; +1 heat a bullet, overheat at `heatMax` 100 for `overheatSeconds` 3 (then
     heat 0, spin 0), cooling 20/s after `coolDelay` 0.5 s. Frigo's chill slows the barrels. Events `caseoShot`
@@ -62,7 +66,23 @@ tutorial step past the new step 8; all progress kept). No database migration.
   (padlocked until `finaleBeaten`). Perk icons `ui_perk_<type>_<path><tier>` (Mastery `_m<tier>`), deferred
   (assetPlan.js) and streamed in; prepare-art rule at 128 px. Lab guide text updated. The selected node's gold ring is
   drawn before the tier number and the ready / researched badge (their own graphics layer), so it sits under them.
-  Prompts for all 430 icons, one per path (86): docs/design/v0.18.0-perk-icon-prompts.md.
+  Prompts for all 430 icons, one per path (86): docs/design/v0.18.0-perk-icon-prompts.md. In the Upgrade window's look
+  (Brady): the type card is its picture on the grass tile (`drawShowcaseTile`) with a yellow "Researched N / 5" tag
+  (`drawYellowTag`, now exported from PurchasePreview.js); the details panel (`drawInfoPanel`, exported) has number rows
+  (`drawFacts`: Tier, Goes onto, Needs RV Lab, Needs, When, Path lock; red when not met) instead of the ✔ / ✘
+  checklist, a green Research button (Mastery gold), and the red "Note!" band over a grey button when it can't be
+  researched. **Research asks first** in [src/objects/PerkConfirmWindow.js](src/objects/PerkConfirmWindow.js)
+  (`openPerkConfirm`, replaces the small "Research perk?" box): the building on its tile with the perk's medallion
+  (icon, or the path letter), tag "tiers 1 -> 2", the perk's text, bars for what it changes on the type's highest
+  building (`perkStatRows`: Hit points, Damage, Attack range, Attack speed, Damage taken for armor, production;
+  measured with the picks now / with the tier / with the whole path), the path's tiers and the Shakes (and Bitcoin) left,
+  then Path / Tier / Goes onto / Path lock rows and the price button.
+- **Fuel Station window** ([src/objects/FuelStationWindow.js](src/objects/FuelStationWindow.js)): the Perks tab is
+  gone (Brady); its perk tree opens from a new **Abilities** button beside Brew in the quick bar and the Info panel
+  (UIScene `perkButtonState`, `openAbilities`), like every other building's. Its details panel uses `drawInfoPanel`
+  (rows from `spellFacts`: Radius, Lasts, the spell's own numbers, Spell slots, red needs). **Brewing asks first** in
+  [src/objects/BrewConfirmWindow.js](src/objects/BrewConfirmWindow.js) (`openBrewConfirm`): the spell's icon, tag
+  "Brewed 0 -> 1", its summary, bars for the spell slots used and the Shakes left, its rows and the Brew button.
 - **Tip sets** ([src/logic/tips.js](src/logic/tips.js)): tips that come up together show "Tip N of M" (`currentTip`
   `index` / `total`, `state.tipSetDone`, not saved). "Got it" (`dismissTip`) shows the next; the bubble's X now calls
   `closeTipSet` (the whole set marked seen) instead of dismissing one tip; later tips still come. The bubble's "No more

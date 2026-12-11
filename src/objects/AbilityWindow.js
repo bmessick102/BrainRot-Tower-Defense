@@ -14,8 +14,10 @@
 import { Modal, confirmDialog } from './Modal.js';
 import { Button } from './Button.js';
 import { currencyCost, markShort } from './CurrencyCost.js';
-import { buildingTextureKey } from './BuildingView.js';
-import { drawBadge, fitWidth, fitIcon, drawShowcaseCard, drawCardStrip } from './uiDraw.js';
+import { buildingTextureKey, showcaseFooting } from './BuildingView.js';
+import { drawBadge, fitWidth, fitIcon } from './uiDraw.js';
+import { drawShowcaseTile, drawFacts, drawYellowTag } from './PurchasePreview.js';
+import { openPerkConfirm } from './PerkConfirmWindow.js';
 import { COLORS, bodyStyle, textStyle, mix, shade, RP_TEXT_COLOR } from '../theme.js';
 import { rpText } from '../logic/researchPoints.js';
 import { PATH_COLORS, PATH_TEXT_COLORS } from '../abilityConfig.js';
@@ -268,91 +270,97 @@ function drawPerkNode(scene, m, row, t, cx, cy, r, slot, onSelect) {
 }
 
 /**
- * The details panel at (x, y), w x h: the selected tier's name, path and tier, what it does, a checklist of what
- * it needs, its cost, and one big action button (or a note on why there's none).
- * d = { type, path, tier, applies, checks: [[ok, text]], rp, button: { label, sub, ok, onClick } | null, note, noteGood }
+ * The details panel at (x, y), w x h: the selected tier's name, path and tier, what it does, its number rows and the
+ * Research button (drawInfoPanel).
+ * d = { type, path, tier, facts, button: { label, costs, ok, sub, onClick } | null, note, noteGood, icon, color, ink,
+ *       info, subtitle, buttonColor, hidden }
  */
 function drawDetails(scene, m, x, y, w, h, d) {
-  const g = m.add(scene.add.graphics());
-  g.fillStyle(COLORS.frame, 0.25).fillRoundedRect(x, y, w, h, 14);
-  g.fillStyle(0xf6f1e6, 1).fillRoundedRect(x + 2, y + 2, w - 4, h - 5, 13);
-  g.fillStyle(d.color ?? PATH_COLORS[d.path], 1).fillRoundedRect(x + 2, y + 2, w - 4, 10, { tl: 13, tr: 13, bl: 0, br: 0 });
   const info = d.info || (d.hidden
     ? { name: 'Locked tier', desc: `Level up your RV Lab to ${d.tier} to reveal this tier and research it.` }
     : tierInfo(d.type, d.path, d.tier));
+  drawInfoPanel(scene, m, x, y, w, h, {
+    color: d.color ?? PATH_COLORS[d.path], icon: d.icon, title: info.name, desc: info.desc, facts: d.facts,
+    subtitle: d.subtitle || `Path ${d.path.toUpperCase()} · ${pathName(d.type, d.path)} · Tier ${d.tier}`, subInk: d.ink || INK[d.path],
+    button: d.button && { ...d.button, color: d.buttonColor }, note: d.note, noteGood: d.noteGood
+  });
+}
+
+/**
+ * A details panel in the Upgrade window's look (v0.18, Brady; the RV Lab's and the Fuel Station's): a light panel with
+ * a thin stripe of `color`, the title, a colored subtitle, what it does, number rows ([{ label, value, ink }], e.g.
+ * "Tier: 2 of 5", "Needs RV Lab: Level 2 (yours 5)" red when not met), and one big action button with the price.
+ * When the button can't be pressed, the red "Note!" band over it says why (`button.sub`); with no button, a band with
+ * `note` (green when `noteGood`). `icon`: a texture key shown at the top right (in a ring of `color`, or `iconPlain`).
+ * p = { color, icon, iconPlain, iconAlpha, title, subtitle, subInk, desc, facts, button: { label, costs, ok, sub,
+ *       onClick, color }, note, noteGood }
+ */
+export function drawInfoPanel(scene, m, x, y, w, h, p) {
+  const g = m.add(scene.add.graphics());
+  const color = p.color;
+  g.fillStyle(COLORS.frame, 0.12).fillRoundedRect(x, y, w, h, 14);
+  g.fillStyle(0xf6f1e6, 1).fillRoundedRect(x + 2, y + 2, w - 4, h - 4, 13);
+  g.fillStyle(color, 1).fillRoundedRect(x + 2, y + 2, w - 4, 8, { tl: 13, tr: 13, bl: 0, br: 0 });
   let cy = y + 24;
-  // (v0.18) The perk's icon at the top right, once Brady's picture for it exists.
-  const iconKey = d.icon && scene.textures.exists(d.icon) ? d.icon : null;
+  const iconKey = p.icon && scene.textures.exists(p.icon) ? p.icon : null;
   if (iconKey) {
-    const ig = m.add(scene.add.graphics());
-    ig.fillStyle(COLORS.frame, 1).fillCircle(x + w - 46, y + 50, 30);
-    ig.fillStyle(d.color ?? PATH_COLORS[d.path], 1).fillCircle(x + w - 46, y + 50, 28);
-    ig.fillStyle(0xfffaf0, 1).fillCircle(x + w - 46, y + 50, 24);
-    fitIcon(m.add(scene.add.image(x + w - 46, y + 50, iconKey)), 40);
+    if (!p.iconPlain) {
+      const ig = m.add(scene.add.graphics());
+      ig.fillStyle(COLORS.frame, 1).fillCircle(x + w - 46, y + 50, 30);
+      ig.fillStyle(color, 1).fillCircle(x + w - 46, y + 50, 28);
+      ig.fillStyle(0xfffaf0, 1).fillCircle(x + w - 46, y + 50, 24);
+    }
+    const img = fitIcon(m.add(scene.add.image(x + w - 46, y + 50, iconKey)), p.iconPlain ? 64 : 40);
+    if (p.iconAlpha !== undefined) img.setAlpha(p.iconAlpha);
   }
-  const title = m.add(scene.add.text(x + 20, cy, info.name, textStyle(26)));
-  fitWidth(title, w - (iconKey ? 96 : 40));
+  const title = m.add(scene.add.text(x + 18, cy, p.title, textStyle(26)));
+  fitWidth(title, w - (iconKey ? 96 : 36));
   cy += 38;
-  fitWidth(m.add(scene.add.text(x + 20, cy, d.subtitle || `Path ${d.path.toUpperCase()} · ${pathName(d.type, d.path)} · Tier ${d.tier}`, bodyStyle(14, d.ink || INK[d.path], { fontStyle: 'bold' }))), w - (iconKey ? 96 : 40));
-  cy += 30;
-  // What it does, who it applies to and the checklist, fitted above the button or note: when they'd run into it
-  // (three checks under a long text), every line steps down a size until they fit (v0.15.4: the last check hid
-  // under the Research button).
-  const top = cy;
-  const desc = m.add(scene.add.text(x + 20, cy, info.desc, bodyStyle(18, COLORS.ink, { wordWrap: { width: w - 40 }, lineSpacing: 4 })));
-  const ap = d.applies ? m.add(scene.add.text(x + 20, cy, d.applies, bodyStyle(14, COLORS.inkDim, { fontStyle: 'italic', wordWrap: { width: w - 40 } }))) : null;
-  const checks = (d.checks || []).map(([ok, text]) => [
-    m.add(scene.add.text(x + 22, cy, ok ? '✔' : '✘', bodyStyle(15, ok ? COLORS.inkGood : COLORS.inkBad, { fontStyle: 'bold' }))),
-    m.add(scene.add.text(x + 44, cy, text, bodyStyle(16, ok ? COLORS.ink : COLORS.inkBad, { wordWrap: { width: w - 64 } })))
-  ]);
-  let divider = null;
-  const place = (k) => {
-    let at = top;
-    desc.setY(at); at += desc.height + 14 * k;
-    if (ap) { ap.setY(at); at += ap.height + 12 * k; }
-    at += 6 * k;
-    if (checks.length) {
-      divider = at - 10 * k;
-      for (const [mark, check] of checks) { mark.setY(at); check.setY(at); at += Math.max(25 * k, check.height + 6 * k); }
+  fitWidth(m.add(scene.add.text(x + 18, cy, p.subtitle, bodyStyle(14, p.subInk || COLORS.inkAccent, { fontStyle: 'bold' }))), w - (iconKey ? 96 : 36));
+  cy += 28;
+
+  // The bottom: the button (with the red "Note!" band over it when it can't be pressed), or a band with the state.
+  const bandX = x + 8, bandW = w - 16, bottom = y + h - 8;
+  const BTN_H = IS_TOUCH ? 62 : 58;
+  let footTop = bottom;
+  if (p.button) {
+    const by = bottom - BTN_H / 2 - 4;
+    footTop = by - BTN_H / 2 - 8;
+    const reason = p.button.ok ? '' : p.button.sub || '';
+    if (reason) {
+      const nt = m.add(scene.add.text(bandX + 12, 0, `Note! ${reason.replace(/\.$/, '')}.`, textStyle(15, COLORS.text, { wordWrap: { width: bandW - 24 }, lineSpacing: 1 })));
+      const bandH = BTN_H + nt.height + 26;
+      footTop = bottom - bandH;
+      g.fillStyle(0xd9412f, 1).fillRoundedRect(bandX, footTop, bandW, bandH, 12);
+      g.fillStyle(0xffffff, 0.12).fillRoundedRect(bandX, footTop, bandW, 10, { tl: 12, tr: 12, bl: 0, br: 0 });
+      nt.setY(footTop + 8);
+      footTop -= 8;
     }
-    return at;
-  };
-  // Type sizes, largest first: [description, applies, check, check mark, spacing].
-  const SIZES = [[18, 14, 16, 15, 1], [17, 13, 15, 14, 0.85], [16, 13, 14, 13, 0.75], [15, 12, 13, 12, 0.65]];
-  const by = y + h - 42;
-  const fit = (limit) => {
-    for (const [ds, as, cs, ms, k] of SIZES) {
-      desc.setFontSize(ds).setLineSpacing(Math.round(4 * k));
-      if (ap) ap.setFontSize(as);
-      for (const [mark, check] of checks) { mark.setFontSize(ms); check.setFontSize(cs); }
-      cy = place(k);
-      if (cy <= limit) return;
-    }
-  };
-  if (d.button) {
-    fit(by - 33 - 6); // the button's top, less a gap
-    // The price is on the button ("Research · 240 RP"); the RP balance is at the top right.
-    const b = new Button(scene, x + w / 2, by, w - 40, 66, d.button.label, d.button.onClick, { color: d.buttonColor ?? (d.rp ? 0x8e5bd6 : COLORS.buttonGood), fontSize: 20, radius: 12, invalidFeedback: true });
-    const reason = d.button.ok ? '' : d.button.sub || '';
-    if (d.button.costs?.length) b.setCosts(markShort(scene.registry.get('gameState'), d.button.costs).costs, d.button.label, reason); // (short amounts red, v0.15.4)
-    else b.setLabel(d.button.label, reason);
-    b.sub.setScale(Math.min(1, (w - 56) / Math.max(1, b.sub.width))); // a long reason stays on the button (v0.15.4)
-    b.setEnabled(!!d.button.ok);
+    const b = new Button(scene, x + w / 2, by, w - 40, BTN_H, p.button.label, p.button.onClick, { color: p.button.color ?? COLORS.buttonGood, fontSize: 20, radius: 12, invalidFeedback: true });
+    if (p.button.costs?.length) b.setCosts(markShort(scene.registry.get('gameState'), p.button.costs).costs, p.button.label, ''); // (short amounts red, v0.15.4)
+    else b.setLabel(p.button.label, '');
+    b.setEnabled(!!p.button.ok);
     m.add(b);
-  } else if (d.note) {
-    // The note's box stands on the card's bottom (inside its border), between the card text's side margins, and grows
-    // upward with its lines (v0.15.4: a three-line note ran over the card's border onto the Reset path button). The
-    // text above makes room for it first; then a note still too tall gets smaller type.
-    const bg = m.add(scene.add.graphics());
-    const bottom = y + h - 14, padY = 10;
-    const nt = m.add(scene.add.text(x + w / 2, 0, d.note, textStyle(17, d.noteGood ? '#b6f59a' : COLORS.textDim, { align: 'center', wordWrap: { width: w - 64 } })).setOrigin(0.5));
-    fit(bottom - nt.height - padY * 2 - 8);
-    for (let size = 16; nt.height + padY * 2 > bottom - cy - 8 && size >= 13; size--) nt.setFontSize(size);
-    const boxH = nt.height + padY * 2;
-    nt.setY(bottom - boxH / 2);
-    bg.fillStyle(0x000000, 0.4).fillRoundedRect(x + 20, bottom - boxH, w - 40, boxH, 12);
-  } else fit(y + h - 14);
-  if (divider !== null) g.fillStyle(COLORS.frame, 0.15).fillRect(x + 20, divider, w - 40, 1);
+  } else if (p.note) {
+    const nt = m.add(scene.add.text(x + w / 2, 0, p.note, textStyle(17, COLORS.text, { align: 'center', wordWrap: { width: bandW - 28 } })).setOrigin(0.5));
+    const bandH = nt.height + 22;
+    footTop = bottom - bandH;
+    g.fillStyle(p.noteGood ? 0x4caf50 : 0x8f887a, 1).fillRoundedRect(bandX, footTop, bandW, bandH, 12);
+    g.fillStyle(0xffffff, 0.14).fillRoundedRect(bandX, footTop, bandW, 8, { tl: 12, tr: 12, bl: 0, br: 0 });
+    nt.setY(footTop + bandH / 2);
+    footTop -= 8;
+  }
+
+  // What it does, then the number rows: the largest type that fits above the bottom.
+  const facts = p.facts || [];
+  const desc = m.add(scene.add.text(x + 18, cy, p.desc, bodyStyle(17, COLORS.ink, { wordWrap: { width: w - 36 }, lineSpacing: 3 })));
+  let rowH = 27, size = 15;
+  for (const [ds, rh, fs] of [[17, 27, 15], [16, 25, 14], [15, 23, 14], [14, 21, 13], [13, 20, 12]]) {
+    desc.setFontSize(ds);
+    rowH = rh; size = fs;
+    if (cy + desc.height + 12 + facts.length * rowH <= footTop) break;
+  }
+  if (facts.length) drawFacts(scene, m, g, facts, cy + desc.height + 12 - m.y, { x: x + 18 - m.x, width: w - 36, size, rowH });
 }
 
 /** Five pips, one per tier colored by its pick (same look as over buildings on the map), centered at (x, y). */
@@ -415,16 +423,11 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
   const odReady = () => gs.finaleBeaten && overdriveTracks().some((t) => { const o = overdriveTrack(gs, t); return o && !o.reason; });
 
   const shakeCost = (amount) => amount > 0 ? [{ currency: 'rp', amount }] : [];
-  const confirmResearch = (name, costs, onConfirm) => confirmDialog(scene, {
-    title: 'Research perk?', lines: costs.length ? [name] : [name, 'Free research'], costs,
-    confirmLabel: 'Research', confirmColor: COLORS.buttonGood, onConfirm
-  });
-
-  /** "Applies to every Cannon (3 now), whatever its level." */
-  const appliesText = (owned) => {
-    const n = gs.buildings.filter((b) => b.type === type).length;
-    return `${owned ? 'On' : 'Applies to'} every ${buildingName(type)}${n ? ` (${n} now)` : ''}, whatever its level.`;
-  };
+  // Research asks first in the Upgrade window's look (PerkConfirmWindow.js, v0.18), then moves on to the next tier.
+  const confirmResearch = (target, pick, next) => openPerkConfirm(scene, gs, target, pick, { onDone: () => { selected = next; refresh(); } });
+  const good = (ok) => (ok ? COLORS.inkGood : COLORS.inkBad);
+  /** "Goes onto: 3 built" (every one of the type, whatever its level). */
+  const goesOnto = (n) => ({ label: 'Goes onto', value: n ? `${n} built, any level` : 'Every one you build' });
 
   /** Does this type show its Mastery row? (Every mergeable type; greyed out until it has a merged building.) */
   const masteryShown = (t) => isMergeable(t);
@@ -537,25 +540,31 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
     }
   };
 
-  /** The type's card on the left: name, picture, how many are built, its picks, its path, and Reset path. */
+  /**
+   * The type's card on the left, in the Upgrade window's look (v0.18, Brady): its name over its picture on the grass
+   * tile, the yellow tag with the tiers researched, how many are built, its picks, its path, and Reset path.
+   */
   const drawCard = (x, y, w, h) => {
     const g = m.add(scene.add.graphics());
+    g.fillStyle(COLORS.frame, 0.12).fillRoundedRect(x, y, w, h, 14);
+    g.fillStyle(0xf6f1e6, 1).fillRoundedRect(x + 2, y + 2, w - 4, h - 4, 13);
     const own = gs.buildings.filter((b) => b.type === type);
     const level = own.reduce((top, b) => Math.max(top, b.level || 1), 1);
-    const picTop = y + 58, picBottom = y + (IS_TOUCH ? 210 : 206);
-    drawShowcaseCard(g, x, y, w, h, { tileY: picBottom - 10, tileW: 58 });
-    const name = m.add(scene.add.text(x + w / 2, y + 32, buildingName(type), textStyle(19, COLORS.text, { align: 'center', wordWrap: { width: w - 20 } })).setOrigin(0.5));
+    const tileY = y + (IS_TOUCH ? 188 : 184);
+    const hero = !!HERO_PIC[type] && scene.textures.exists(HERO_PIC[type]);
+    drawShowcaseTile(scene, m, g, { cx: x + w / 2, tileY, hw: 74, topY: y + 54, box: [w - 40, 118],
+      picture: { key: typePicture(scene, type, level), footing: hero ? null : showcaseFooting(type, level) } });
+    const name = m.add(scene.add.text(x + w / 2, y + 28, buildingName(type), textStyle(21, COLORS.text, { align: 'center', wordWrap: { width: w - 20 } })).setOrigin(0.5));
     name.setScale(Math.min(1, (w - 16) / name.width, 46 / name.height));
-    const pic = m.add(scene.add.image(x + w / 2, picBottom, typePicture(scene, type, level)).setOrigin(0.5, 1));
-    fitIcon(pic, w - 34, picBottom - picTop);
-    let cy = picBottom + 10;
-    drawCardStrip(g, x + 10, cy, w - 20, 30);
+    const count0 = labTierCount(gs, type);
+    drawYellowTag(scene, m, x + 16, tileY + 26, { small: 'Researched', big: `${count0} / ${MAX_TIER}` }, { w: w - 32, h: 52 });
+    let cy = tileY + 96;
     const merged = own.filter((b) => b.merged).length;
     const built = own.length ? `${own.length} built${merged ? ` · ${merged} merged` : ''}` : 'None built yet';
-    fitWidth(m.add(scene.add.text(x + w / 2, cy + 15, built, textStyle(15)).setOrigin(0.5)), w - 30);
-    cy += 52;
+    fitWidth(m.add(scene.add.text(x + w / 2, cy, built, bodyStyle(16, COLORS.ink, { fontStyle: 'bold' })).setOrigin(0.5)), w - 30);
+    cy += 28;
     drawPips(g, x + w / 2, cy, labPicks(gs, type));
-    cy += 26;
+    cy += 20;
     const locked = lockedPath(gs, type), count = labTierCount(gs, type);
     if (locked) {
       const pill = m.add(scene.add.graphics());
@@ -563,7 +572,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
       pill.fillStyle(PATH_COLORS[locked], 1).fillRoundedRect(x + 14, cy + 2, w - 28, 25, 13);
       fitWidth(m.add(scene.add.text(x + w / 2, cy + 14, `Path ${locked.toUpperCase()} · ${pathName(type, locked)}`, textStyle(14)).setOrigin(0.5)), w - 40);
     } else {
-      m.add(scene.add.text(x + w / 2, cy + 15, 'Your first perk picks its path.', textStyle(14, COLORS.textDim, { align: 'center', wordWrap: { width: w - 28 } })).setOrigin(0.5, 0.5));
+      m.add(scene.add.text(x + w / 2, cy + 15, 'Your first perk picks its path.', bodyStyle(14, COLORS.inkDim, { fontStyle: 'bold', align: 'center', wordWrap: { width: w - 28 } })).setOrigin(0.5, 0.5));
     }
     // Paid respec: clears this type's path (its picks are not refunded) so it can take another. Always its normal
     // price (v0.8.3: merging no longer gives a free reset).
@@ -583,7 +592,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
       m.add(rb);
     } else {
       const note = m.add(scene.add.text(x + w / 2, by, `Perks go onto every ${buildingName(type)} at once.`,
-        bodyStyle(IS_TOUCH ? 15 : 14, '#e8f1ff', { align: 'center', fontStyle: 'bold', wordWrap: { width: w - 28 } })).setOrigin(0.5));
+        bodyStyle(IS_TOUCH ? 15 : 14, COLORS.inkDim, { align: 'center', fontStyle: 'bold', wordWrap: { width: w - 28 } })).setOrigin(0.5));
       note.setScale(Math.min(1, 60 / note.height));
     }
   };
@@ -645,21 +654,20 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
         // The Mastery tier's details: what it does, what it needs, and its Research button (gold).
         const t = selected.tier, info = masteryTier(type, t), mc = checkMastery(gs, type, t), s = mState(t), M = mergeConfig(type);
         const n = gs.buildings.filter((b) => b.type === type && b.merged).length;
+        const facts = [{ label: 'Tier', value: `${t} of ${masteryTierCount(type)}` },
+          { label: 'Goes onto', value: n ? `${n} ${M.name}${n > 1 ? 's' : ''}` : `Every ${M.name}` }];
+        if (s.state !== 'owned') {
+          facts.push({ label: 'Needs RV Lab', value: `Level ${info.labLevel}${lab ? ` (yours ${lab})` : ''}`, ink: good(lab >= info.labLevel) });
+          if (t > 1 && !masteryLocked) facts.push({ label: 'Needs', value: `Mastery ${t - 1}`, ink: good(have >= t - 1) });
+          facts.push({ label: 'When', value: isWaveActive(gs) ? 'Not during a wave' : 'Between waves', ink: good(!isWaveActive(gs)) });
+        }
         const detail = {
           type, path: 'a', tier: t, rp: true, color: GOLD, ink: GOLD_INK, buttonColor: 0xd9a21b, icon: perkIconKey(type, 'm', t),
-          info: { name: info.name, desc: info.desc }, subtitle: `Mastery ${t} · ${M.ability} (${M.name})`,
-          applies: `${s.state === 'owned' ? 'On' : 'Applies to'} every ${M.name} (${n} now). Not part of the path lock.`,
-          checks: s.state === 'owned' ? [] : [
-            [lab >= info.labLevel, `RV Lab level ${info.labLevel}${lab ? ` (yours: ${lab})` : ''}`],
-            ...(t > 1 ? [[have >= t - 1, `Mastery ${t - 1} first`]] : []),
-            [!isWaveActive(gs), 'Not during a wave']
-          ],
-          button: null
+          info: { name: info.name, desc: info.desc }, subtitle: `Mastery ${t} · ${M.ability} (${M.name})`, facts, button: null
         };
         if (masteryLocked) {
           detail.color = MASTERY_GREY; detail.ink = '#8c8170';
-          detail.applies = `Opens once you have a ${M.name}. Not part of the path lock.`;
-          detail.checks = [[false, `A ${M.name} (merge two)`], ...detail.checks.filter(([, label]) => !/^Mastery \d first$/.test(label))];
+          facts.splice(1, 1, { label: 'Needs', value: `A ${M.name} (merge two)`, ink: COLORS.inkBad });
           detail.button = { label: 'Research', costs: masteryCosts(info), ok: false, sub: needsMergeReason(type) };
         } else if (s.state === 'owned') {
           detail.note = have === masteryTierCount(type) ? '✔ Fully mastered' : '✔ Mastered';
@@ -667,12 +675,8 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
         } else {
           const target = type;
           const costs = masteryCosts(info);
-          detail.button = { label: 'Research', costs, ok: mc.ok, sub: mc.reason, onClick: () => confirmResearch(info.name, costs, () => {
-            if (checkMastery(gs, target, t).ok && gs.researchMastery(target, t).ok) {
-              selected = { mastery: true, tier: Math.min(masteryTierCount(target), t + 1) };
-              refresh();
-            }
-          }) };
+          detail.button = { label: 'Research', costs, ok: mc.ok, sub: mc.reason,
+            onClick: () => confirmResearch(target, { mastery: true, tier: t }, { mastery: true, tier: Math.min(masteryTierCount(target), t + 1) }) };
         }
         drawDetails(scene, m, panelX, by, PANEL_W, BODY_H, detail);
       }
@@ -684,23 +688,25 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
       const s = st(path, tier);
       const c = checkResearch(gs, type, path, tier);
       const count = labTierCount(gs, type);
-      const checks = s.state === 'owned' || s.state === 'taken' || s.hidden ? [] : [
-        [lab >= tier, `RV Lab level ${tier}${lab ? ` (yours: ${lab})` : ''}`],
-        ...(tier > 1 ? [[count >= tier - 1, `Tier ${tier - 1} first`]] : []),
-        [!isWaveActive(gs), 'Not during a wave']
-      ];
-      const detail = { type, path, tier, checks, hidden: !!s.hidden, applies: s.state === 'taken' || s.hidden ? '' : appliesText(s.state === 'owned'), rp: true, button: null,
+      const n = gs.buildings.filter((b) => b.type === type).length;
+      const facts = [{ label: 'Tier', value: `${tier} of ${MAX_TIER}` }];
+      if (s.state === 'taken') facts.push({ label: 'Your path', value: `Path ${locked.toUpperCase()} · ${pathName(type, locked)}`, ink: INK[locked] });
+      else facts.push(goesOnto(n));
+      if (s.state !== 'owned' && s.state !== 'taken') {
+        facts.push({ label: 'Needs RV Lab', value: `Level ${tier}${lab ? ` (yours ${lab})` : ''}`, ink: good(lab >= tier) });
+        if (tier > 1) facts.push({ label: 'Needs', value: `Tier ${tier - 1}`, ink: good(count >= tier - 1) });
+        if (!s.hidden) facts.push({ label: 'When', value: isWaveActive(gs) ? 'Not during a wave' : 'Between waves', ink: good(!isWaveActive(gs)) });
+        if (!locked && !s.hidden) facts.push({ label: 'Path lock', value: `Picks Path ${path.toUpperCase()}` });
+      }
+      const detail = { type, path, tier, facts, hidden: !!s.hidden, rp: true, button: null,
         icon: s.hidden ? null : perkIconKey(type, path, tier) };
-      if (!locked && !s.hidden && s.state === 'available') detail.applies += ' Picking it locks every ' + buildingName(type) + ' to Path ' + path.toUpperCase() + '.';
       if (s.hidden) detail.button = { label: 'Research', costs: shakeCost(researchCost(tier)), ok: false, sub: c.reason };
       else if (s.state === 'owned') { detail.note = count === MAX_TIER ? '✔ Fully researched' : '✔ Researched'; detail.noteGood = true; }
       else if (s.state === 'taken') detail.note = `Your ${buildingName(type)}s are locked to Path ${locked.toUpperCase()}. Reset the path to switch.`;
       else {
         const target = type;
         detail.button = { label: c.cost === 0 ? 'Research (free)' : 'Research', costs: shakeCost(c.cost ?? researchCost(tier)), ok: c.ok, sub: c.reason,
-          onClick: () => confirmResearch(tierInfo(target, path, tier).name, shakeCost(c.cost), () => {
-            if (gs.researchAbility(target, path, tier).ok) { selected = { path, tier: Math.min(MAX_TIER, tier + 1) }; refresh(); }
-          }) };
+          onClick: () => confirmResearch(target, { path, tier }, { path, tier: Math.min(MAX_TIER, tier + 1) }) };
       }
       drawDetails(scene, m, panelX, by, PANEL_W, BODY_H, detail);
     }

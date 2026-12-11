@@ -83,9 +83,18 @@ function nextWaypoint(nav, h, gx, gy, altarId) {
   return { x: (p % C) + 0.5, y: ((p / C) | 0) + 0.5 };
 }
 
-/** Walk toward (tx, ty): straight when the way is open, else around buildings (walls are hopped). */
+/** Walk toward (tx, ty): straight when the way is open, else around buildings (walls are hopped); a flyer goes straight. */
 export function heroStep(state, h, tx, ty, step, altarId, speed = H().speed) {
   const nav = getNav(state);
+  // A flying hero (Captain Case-O, h.flies) goes straight over buildings and walls; h.overBuilding tells the view to
+  // lift him higher while he's over one (he's always drawn above them, like a flying enemy).
+  if (h.flies) {
+    h.waypoint = null; h.overWall = false;
+    moveToward(h, tx, ty, step);
+    const o = nav.occ[Math.floor(h.y) * MAP.cols + Math.floor(h.x)];
+    h.overBuilding = !!o && o.id !== altarId;
+    return;
+  }
   if (clearLine(nav, h.x, h.y, tx, ty, altarId)) { h.waypoint = null; moveToward(h, tx, ty, step); }
   else {
     h.planT = (h.planT || 0) - step; // (re-plan now and then, as the target moves)
@@ -158,7 +167,7 @@ export function restAtNight(state, h, home, st, dt, altarId) {
     h.moving = true;
     return true;
   }
-  h.x = home.x; h.y = home.y; h.moving = false; h.waypoint = null; h.overWall = false;
+  h.x = home.x; h.y = home.y; h.moving = false; h.waypoint = null; h.overWall = false; h.overBuilding = false;
   h.resting = true; h.restWalkT = 0;
   return true;
 }

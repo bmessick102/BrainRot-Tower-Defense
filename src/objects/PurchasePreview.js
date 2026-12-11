@@ -86,14 +86,23 @@ export function drawShowcase(scene, m, g, { name, picture, tag }) {
   fitWidth(m.add(scene.add.text(cx, m.y + 92, name, textStyle(28)).setOrigin(0.5)), LEFT.w);
   if (picture.badge && scene.textures.exists(picture.badge)) m.add(fitIcon(scene.add.image(cx + 122, m.y + 138, picture.badge), 40));
   // The yellow tag over the tile's lower-left edge: its own graphics, added after the tile so the tile stays behind it.
-  const tx = m.x + LEFT.x - 2, ty = m.y + 330, tw = 190, th = 70;
-  const tg = m.add(scene.add.graphics());
-  tg.fillStyle(0x000000, 0.25).fillRoundedRect(tx + 2, ty + 4, tw, th, 12);
-  tg.fillStyle(0xc99a2c, 1).fillRoundedRect(tx, ty, tw, th, 12);
-  fillGradientRounded(tg, tx + 2, ty + 2, tw - 4, th - 4, 10, 0xffeaa0, 0xf6cd57);
-  m.add(scene.add.text(tx + tw / 2, ty + 18, tag.small, bodyStyle(15, '#5b4520', { fontStyle: 'bold' })).setOrigin(0.5));
-  fitWidth(m.add(scene.add.text(tx + tw / 2, ty + 45, tag.big, textStyle(27)).setOrigin(0.5)), tw - 16);
+  drawYellowTag(scene, m, m.x + LEFT.x - 2, m.y + 330, tag);
   return image;
+}
+
+/**
+ * The yellow tag ("Level" over "5 -> 6") with its top-left corner at (x, y): its own graphics, so call it after what
+ * it sits on. `w` x `h` (the window's is 190 x 70; the type sizes scale with h). Also the RV Lab's and Fuel Station's
+ * cards and confirm windows (v0.18).
+ */
+export function drawYellowTag(scene, m, x, y, { small, big }, { w = 190, h = 70 } = {}) {
+  const k = h / 70;
+  const tg = m.add(scene.add.graphics());
+  tg.fillStyle(0x000000, 0.25).fillRoundedRect(x + 2, y + 4, w, h, 12 * k);
+  tg.fillStyle(0xc99a2c, 1).fillRoundedRect(x, y, w, h, 12 * k);
+  fillGradientRounded(tg, x + 2, y + 2, w - 4, h - 4, 10 * k, 0xffeaa0, 0xf6cd57);
+  fitWidth(m.add(scene.add.text(x + w / 2, y + 18 * k, small, bodyStyle(Math.round(15 * k), '#5b4520', { fontStyle: 'bold' })).setOrigin(0.5)), w - 12);
+  fitWidth(m.add(scene.add.text(x + w / 2, y + 45 * k, big, textStyle(Math.round(27 * k))).setOrigin(0.5)), w - 16);
 }
 
 /**

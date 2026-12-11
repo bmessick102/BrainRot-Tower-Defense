@@ -1,16 +1,19 @@
 // The Fuel Station's window: brew spells with research points. Drawn exactly like the RV Lab's research window
-// (AbilityWindow.js): a Modal with the slate title bar, Brew / Perks tabs and the RP pill on the info row, a
+// (AbilityWindow.js): a Modal with the slate title bar, how brewing works and the RP pill on the info row, a
 // glossy column header over the spell nodes (light cards with a colored stripe, gold outline when selected, green
-// when you can brew it), the details panel on the right (title, what it does, a ✔ / ✘ checklist, the purple
-// action button), and a recessed tray at the bottom with the spell slots for the next raid (click a brewed spell
-// there to pour it out). The Perks tab opens its perk tree in the RV Lab window. It redraws on RP, brewing,
-// upgrades and waves. Rules live in src/logic/spells.js.
+// when you can brew it), the details panel on the right in the Upgrade window's look (v0.18, Brady: title, what it
+// does, number rows, the green Brew button, which asks first in BrewConfirmWindow.js, with the red "Note!" band when
+// it can't be brewed), and a recessed tray at the bottom with the spell slots for the next raid (click a brewed spell
+// there to pour it out). Its perk tree opens from the Abilities button on the building (v0.18, Brady: the window's
+// Perks tab is gone), like every other building's. It redraws on RP, brewing, upgrades and waves. Rules live in
+// src/logic/spells.js.
 import { Modal, confirmDialog } from './Modal.js';
-import { currencyCost, markShort } from './CurrencyCost.js';
+import { currencyCost } from './CurrencyCost.js';
 import { Button } from './Button.js';
 import { drawBadge, drawGlossy, fitWidth } from './uiDraw.js';
-import { balance } from './AbilityWindow.js';
-import { addSpellIcon, SPELL_COLORS } from './SpellIcons.js';
+import { balance, drawInfoPanel } from './AbilityWindow.js';
+import { addSpellIcon, spellIconTexture, SPELL_COLORS } from './SpellIcons.js';
+import { openBrewConfirm, spellFacts } from './BrewConfirmWindow.js';
 import { COLORS, bodyStyle, textStyle } from '../theme.js';
 import { isWaveActive } from '../logic/util.js';
 import { fuelGuideHint } from '../logic/fuelGuide.js';
@@ -34,8 +37,8 @@ const REFRESH_ON = ['researchPointsChanged', 'spellBrewed', 'spellDiscarded', 'b
   'buildingDestroyed', 'buildingRepaired', 'waveStarted', 'waveCleared', 'abilityResearched', 'abilitiesApplied', 'abilityRespecced', 'townHallUpgraded',
   'fuelGuideChanged'];
 
-/** Open the Fuel Station window. `onPerks` opens its perk tree (this window closes first). */
-export function openFuelStationWindow(scene, gs, { onClose = null, onPerks = null } = {}) {
+/** Open the Fuel Station window. */
+export function openFuelStationWindow(scene, gs, { onClose = null } = {}) {
   let selected = SPELL_KINDS.find((k) => spellUnlocked(gs, k)) || SPELL_KINDS[0];
   let unfollow = () => {};
   const m = new Modal(scene, { width: W, height: H, title: 'Fuel Station', header: 56, depth: 1000,
@@ -46,9 +49,7 @@ export function openFuelStationWindow(scene, gs, { onClose = null, onPerks = nul
     m.clear();
     const lvl = fuelLevel(gs);
     m.setTitle(lvl ? `Fuel Station · Brew Spells (level ${lvl})` : 'Fuel Station · Brew Spells');
-    drawTabs(scene, m, onPerks ? () => { m.close(); onPerks(); } : null);
-    const tabsW = 2 * 96 + 6 + 16;
-    infoLine(scene, m, gs, m.x + 22 + tabsW, W - 44 - tabsW - 170);
+    infoLine(scene, m, gs, m.x + 22, W - 44 - 190);
     balance(scene, m, gs, true, m.x + W - 22, m.y + INFO_Y);
 
     // The spell nodes under a glossy column header.
@@ -96,22 +97,6 @@ function infoLine(scene, m, gs, x, width) {
   m.add(new Button(scene, x + boxW - SKIP_W / 2 - 2, m.y + INFO_Y, 32, 30, '', () => gs.skipFuelGuide(), { color: COLORS.buttonDanger, icon: 'x', radius: 8 }));
 }
 const SKIP_W = 40; // the in-window guide note's close button, at its right end
-
-/** Brew / Perks tabs on the info row, drawn like the research window's Defenses / Economy tabs. */
-function drawTabs(scene, m, onPerks) {
-  const tabs = [{ label: 'Brew', on: true, click: null }, { label: 'Perks', on: false, click: onPerks }];
-  tabs.forEach((tb, i) => {
-    const tw = 96, tx = m.x + 22 + i * (tw + 6), ty = m.y + INFO_Y - 16;
-    const g = m.add(scene.add.graphics());
-    g.fillStyle(COLORS.frame, 1).fillRoundedRect(tx, ty, tw, 30, 9);
-    g.fillStyle(tb.on ? 0x6cbf2c : 0x4a4f5a, 1).fillRoundedRect(tx + 2, ty + 2, tw - 4, 25, 8);
-    g.fillStyle(0xffffff, 0.18).fillRoundedRect(tx + 5, ty + 4, tw - 10, 7, 4);
-    m.add(scene.add.text(tx + tw / 2, ty + 14, tb.label, textStyle(15)).setOrigin(0.5));
-    if (!tb.click) return;
-    const zone = m.add(scene.add.zone(tx, ty, tw, 30).setOrigin(0).setInteractive({ useHandCursor: true }));
-    zone.on('pointerdown', tb.click);
-  });
-}
 
 /**
  * One spell node, in the research tree's node look: frame, light face (dimmer when locked), the spell's color as
@@ -161,50 +146,29 @@ function drawNode(scene, m, gs, kind, x, y, isSel, onSelect) {
   zone.on('pointerdown', onSelect);
 }
 
-/** The details panel, as in the research window: title (the item), subtitle (its effect), what it does, a checklist and the Brew button. */
+/**
+ * The details panel, in the Upgrade window's look like the RV Lab's (drawInfoPanel, v0.18): the spell's name, its
+ * effect and how many are brewed, what it does, number rows (radius, how long it lasts, its numbers, the slots, what
+ * it still needs in red), and the Brew button, which asks first (BrewConfirmWindow.js).
+ */
 function drawDetails(scene, m, gs, kind, x, y, w, h) {
   const cfg = spellConfig(kind);
   const open = spellUnlocked(gs, kind);
-  const g = m.add(scene.add.graphics());
-  g.fillStyle(COLORS.frame, 0.25).fillRoundedRect(x, y, w, h, 14);
-  g.fillStyle(0xf6f1e6, 1).fillRoundedRect(x + 2, y + 2, w - 4, h - 5, 13);
-  g.fillStyle(SPELL_COLORS[kind], 1).fillRoundedRect(x + 2, y + 2, w - 4, 10, { tl: 13, tr: 13, bl: 0, br: 0 });
-  const icon = m.add(addSpellIcon(scene, x + w - 46, y + 52, kind, 68));
-  if (!open) { icon.setTint(0x9a9a9a); icon.setAlpha(0.7); }
-  let cy = y + 24;
-  const title = m.add(scene.add.text(x + 20, cy, cfg.name, textStyle(26)));
-  fitWidth(title, w - 100);
-  cy += 38;
-  m.add(scene.add.text(x + 20, cy, open ? `${cfg.effect} · ${spellCount(gs, kind)} brewed` : `${cfg.effect} · opens at Fuel Station level ${cfg.level}`,
-    bodyStyle(14, open ? COLORS.inkAccent : COLORS.inkBad, { fontStyle: 'bold' })));
-  cy += 30;
-  const desc = m.add(scene.add.text(x + 20, cy, spellSummary(gs, kind), bodyStyle(16, COLORS.ink, { wordWrap: { width: w - 40 }, lineSpacing: 4 })));
-  cy += desc.height + 10;
-  const s = spellStats(gs, kind);
-  const facts = m.add(scene.add.text(x + 20, cy, `${s.radius} tiles · ${s.duration ? `${s.duration} s` : 'instant'} · power x${s.power}`,
-    bodyStyle(14, COLORS.inkDim, { fontStyle: 'italic' })));
-  cy += facts.height + 16;
   const st = fuelStation(gs);
   const slots = spellSlots(gs), used = brewedSpells(gs).length;
-  const checks = [
-    [!!st && st.level >= cfg.level, `Fuel Station level ${cfg.level}${st ? ` (yours: ${st.level})` : ''}`],
-    [used < slots, `A free spell slot (${used} / ${slots} used)`],
-    [!isWaveActive(gs), 'Not during a wave']
-  ];
-  g.fillStyle(COLORS.frame, 0.15).fillRect(x + 20, cy - 10, w - 40, 1);
-  for (const [ok, text] of checks) {
-    m.add(scene.add.text(x + 22, cy, ok ? '✔' : '✘', bodyStyle(15, ok ? COLORS.inkGood : COLORS.inkBad, { fontStyle: 'bold' })));
-    m.add(scene.add.text(x + 44, cy, text, bodyStyle(14.5, ok ? COLORS.ink : COLORS.inkBad, { wordWrap: { width: w - 64 } })));
-    cy += 25;
-  }
+  const facts = spellFacts(gs, kind);
+  facts.push({ label: 'Spell slots', value: `${used} / ${slots} used`, ink: used < slots ? undefined : COLORS.inkBad });
+  if (!open) facts.unshift({ label: 'Needs Fuel Station', value: `Level ${cfg.level}${st ? ` (yours ${st.level})` : ''}`, ink: COLORS.inkBad });
+  if (isWaveActive(gs)) facts.push({ label: 'When', value: 'Not during a wave', ink: COLORS.inkBad });
   const c = checkBrew(gs, kind);
   const price = c.cost ?? brewCost(gs, kind);
-  const b = new Button(scene, x + w / 2, y + h - 42, w - 40, 56, 'Brew · Free', () => gs.brewSpell(kind),
-    { color: BREW_COLOR, fontSize: 22, radius: 12, invalidFeedback: true });
-  if (price > 0) b.setCosts(markShort(gs, [{ currency: 'rp', amount: price }]).costs, 'Brew', c.reason); // (short: red, v0.15.4)
-  else b.setLabel('Brew · Free', c.reason);
-  b.setEnabled(c.ok);
-  m.add(b);
+  drawInfoPanel(scene, m, x, y, w, h, {
+    color: SPELL_COLORS[kind], icon: spellIconTexture(scene, kind), iconPlain: true, iconAlpha: open ? 1 : 0.6,
+    title: cfg.name, subtitle: open ? `${cfg.effect} · ${spellCount(gs, kind)} brewed` : `${cfg.effect} · opens at Fuel Station level ${cfg.level}`,
+    subInk: open ? COLORS.inkAccent : COLORS.inkBad, desc: spellSummary(gs, kind), facts,
+    button: { label: price > 0 ? 'Brew' : 'Brew · Free', costs: price > 0 ? [{ currency: 'rp', amount: price }] : [], ok: c.ok, sub: c.reason,
+      onClick: () => openBrewConfirm(scene, gs, kind) }
+  });
 }
 
 /** The recessed tray (shop style) with the spell slots for the next raid; a brewed spell there can be poured out. */

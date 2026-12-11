@@ -1547,13 +1547,10 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     this.refreshGuide();
   }
 
-  /** The Fuel Station's brewing window (its Perks button opens its tree in the RV Lab window). */
+  /** The Fuel Station's brewing window (its perk tree opens from its Abilities button, like every building's). */
   openFuelStation() {
     if (Modal.isOpen(this)) return;
-    openFuelStationWindow(this, this.gs, {
-      onClose: () => this.refreshGuide(),
-      onPerks: () => { openResearchWindow(this, this.gs, { startType: 'fuelStation', onClose: () => this.refreshGuide() }); this.refreshGuide(); }
-    });
+    openFuelStationWindow(this, this.gs, { onClose: () => this.refreshGuide() });
     this.refreshGuide();
     this.gs.emit('fuelStationOpened', {}); // Fuel Station guide
   }
@@ -1625,7 +1622,7 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
       return { show: true, key: 'research', label: 'Research', sub: lvl ? `Tiers 1-${lvl}` : 'Rebuild first', ok: !b.destroyed };
     }
     if (b.type === 'fuelStation') {
-      // Its perks are in the RV Lab (Economy tab, or the Perks button in its window); this opens the brewing.
+      // This opens the brewing; its perks have their own Abilities button beside it (perkButtonState, v0.18).
       const n = brewedSpells(this.gs).length, slots = spellSlots(this.gs);
       return { show: true, key: 'brew', label: this.infoOpen ? 'Brew Spells' : 'Brew', sub: b.destroyed ? 'Rebuild first' : `${n} / ${slots} spells`, ok: !b.destroyed };
     }
@@ -1633,6 +1630,16 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     const ready = canResearchFor(this.gs, b.type);
     const sub = ready ? 'Research ready!' : labLevel(this.gs) ? '' : 'Needs an RV Lab';
     return { show: true, key: 'abilities', label: 'Abilities', sub, ok: true };
+  }
+
+  /**
+   * The Fuel Station's own Abilities button (v0.18, Brady: its perks open like every other building's, not from a
+   * Perks tab in its window), beside its Brew button. { show, label, sub, ok }.
+   */
+  perkButtonState(b) {
+    if (b.type !== 'fuelStation' || b.destroyed || !hasAbilities(b.type)) return { show: false };
+    const sub = canResearchFor(this.gs, b.type) ? 'Research ready!' : labLevel(this.gs) ? '' : 'Needs an RV Lab';
+    return { show: true, label: 'Abilities', sub, ok: true };
   }
 
   onUpgrade() {
@@ -2383,6 +2390,8 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
       shown.push(btn[ab.key]);
     }
     if (ab.show && b.merged && !b.destroyed && ab.key === 'abilities') shown.push(btn.mastery);
+    const pk = this.perkButtonState(b);
+    if (pk.show) { btn.abilities.setLabel(pk.label, pk.sub).setEnabled(pk.ok); shown.push(btn.abilities); }
     if (this.sellShown(b)) { shown.push(btn.sell); tipEvent(gs, 'sellShown'); } // (its first-time tip)
     shown.push(btn.info);
     this.layoutQuickBar(shown);
@@ -2589,6 +2598,8 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     }
     btn.mastery.setVisible(false);
     if (ab.show && b.merged && !b.destroyed && ab.key === 'abilities') { btn.mastery.setLabel('Mastery', masteryButtonSub(this.gs, b.type)).setEnabled(true); visible.push(btn.mastery); }
+    const pk = this.perkButtonState(b); // (the Fuel Station's Abilities, beside its Brew)
+    if (pk.show) { btn.abilities.setVisible(true).setLabel(pk.label, pk.sub).setEnabled(pk.ok); visible.push(btn.abilities); }
 
 
     // Mid-wave ruins can be rebuilt early for gold; everything is rebuilt free when the wave is beaten.
