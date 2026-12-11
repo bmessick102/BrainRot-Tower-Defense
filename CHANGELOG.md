@@ -77,11 +77,16 @@ tutorial step past the new step 8; all progress kept). No database migration.
   building (`perkStatRows`: Hit points, Damage, Attack range, Attack speed, Damage taken for armor, production;
   measured with the picks now / with the tier / with the whole path), the path's tiers and the Shakes (and Bitcoin) left,
   then Path / Tier / Goes onto / Path lock rows and the price button. Rows always take four slots: a type with no
-  Mastery row (traps, heroes, economy) leaves the fourth blank instead of stretching its three paths. Row layout from
-  named parts (`NODE_TOP`, `SEL_OUT`, `NAME_H`, `LINE_H` -> `ROW_H` 123, `NODE_R` 26, strip 62 / 68 px, window 698 /
-  704 px tall): the selected capstone's ring now covers its gold frame instead of circling outside it, so it no longer
-  runs into the name under it. Perk names 15 px with a light outline and darker ink (`NAME_DIM`), price line 14 px.
-  Fuel Station cards: names in the outlined title type (18 px), effect / size / price lines 14 px in darker ink.
+  Mastery row (traps, heroes, economy) leaves the fourth blank instead of stretching its three paths. **Bigger perk
+  circles that never overlap** (Brady): the tabs, type strip and Shakes pill share the top row (`ROW1_Y`), the yellow
+  guide note gets its own row only while the guide shows a step there (`guideNote`; the old grey info line is gone), and
+  the rows fill the rest of a 708 px window. `drawPerkRows` measures the name (15 px) and price / "Researched" /
+  "Mastered" line (14 px) once (`textHeight`), then sizes the circles to what's left of a row and of a tier's slot
+  (`capR` 20-46 px, other tiers `capR - NODE_INSET` 3 px), so the text always ends inside its row, also on phones and
+  with the guide note showing: on a 1280x720 screen a tier is about 76 px across with its frame (was 56), a capstone 88
+  (was 72). Badges scale with it; the selected capstone's ring lies over its gold frame (`SEL_OUT` 6, was 8). Perk names have a light outline and
+  darker ink (`NAME_DIM`). Fuel Station cards: names in the outlined title type (18 px), effect / size / price lines
+  14 px in darker ink; the tray's "Next raid: N / M spells" is 23 px (was 17), its note 15 px.
 - **Fuel Station window** ([src/objects/FuelStationWindow.js](src/objects/FuelStationWindow.js)): the Perks tab is
   gone (Brady); its perk tree opens from a new **Abilities** button beside Brew in the quick bar and the Info panel
   (UIScene `perkButtonState`, `openAbilities`), like every other building's. Its details panel uses `drawInfoPanel`

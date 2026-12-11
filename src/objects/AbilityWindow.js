@@ -43,25 +43,23 @@ import { CONFIG } from '../config.js';
 import { requestImages } from '../assetLoader.js';
 import { imagePath } from '../assetPlan.js';
 
-// Layout (pixels). Under the title: the tabs / info line / Shakes row (INFO_Y), then the type strip (TOP to
-// TOP + STRIP_H), then the body: the type's card on the left, the perk rows in the middle, the details panel on the
-// right. Phones get bigger tiles and nodes (the 1280 x 720 view is shown at about half size there).
-const INFO_Y = 84;                                    // the info line / tabs / balance row: clear of the title bar (ends at 60)
-const TOP = 112;
+// Layout (pixels). Under the title one row (ROW1_Y, STRIP_H tall): the Defenses / Economy / Overdrive tabs on the
+// left, the type strip in the middle and the Shakes balance on the right (v0.18: the info line under the title is gone,
+// for bigger perk circles). Then, only while the RV Lab guide has something to say, its yellow note; then the body:
+// the type's card on the left, the perk rows in the middle, the details panel on the right.
+const ROW1_Y = 64;                                    // under the title bar (it ends at 60)
 const STRIP_H = IS_TOUCH ? 68 : 62;
-const BODY_Y = TOP + STRIP_H + 6;
-const NODE_R = 26;                                    // a perk node's radius
-const CAP_R = Math.round(NODE_R * 1.22);              // Tier 5's capstone (and Mastery's last tier)
-// A row, top to bottom (v0.18: the selected capstone's ring ran into its name): NODE_TOP, the capstone's frame
-// (CAP_R + 5 above its center), its center, the selection ring (it ends SEL_OUT past the capstone's radius), NAME_GAP,
-// the name (NAME_H tall with its outline), the price or state line (LINE_H). ROW_H is what that needs.
-const NODE_TOP = 2, NAME_GAP = 2, SEL_OUT = 9;
+const BODY_Y = ROW1_Y + STRIP_H + 8;                  // (the strip's page dots sit in the gap)
+const WIN_H = 708;
+const PILL_W = 200;                                   // the room kept for the Shakes balance at the row's right end
+// The perk rows (v0.18, Brady: big circles for the perk icons, and no text ever running past its row, on any screen).
+// Each row's room, top to bottom: ROW_PAD_T, the capstone's gold frame and the selection ring over it (SEL_OUT past
+// its radius), the capstone, its frame again, NAME_GAP, the name, the price or state line, ROW_PAD_B. The name's and line's heights are measured,
+// and the capstone takes what's left (drawPerkRows), so the text always fits whatever the window's height.
+const ROW_GAP = 4, ROW_PAD_T = 2, ROW_PAD_B = 3, NAME_GAP = 2, SEL_OUT = 6;
+const NODE_INSET = 3;                                 // the other tiers' radius under the capstone's (it has a gold frame too)
 const NAME_SIZE = 15, LINE_SIZE = 14;
-const NAME_H = NAME_SIZE + 6, LINE_H = LINE_SIZE + 6;
-const ROW_H = NODE_TOP + 5 + 2 * CAP_R + SEL_OUT + NAME_GAP + NAME_H + LINE_H;
-const ROW_GAP = 4;
-const BODY_H = ROW_H * 4 + ROW_GAP * 3;               // three paths and the Mastery row (blank for a type with none)
-const WIN_H = BODY_Y + BODY_H + 14;
+const MIN_CAP_R = 20, MAX_CAP_R = 46;
 const W = IS_TOUCH ? 1264 : 1244;
 const CARD_W = IS_TOUCH ? 204 : 196, PANEL_W = 296, PATH_W = IS_TOUCH ? 96 : 92;
 const TILE_W = IS_TOUCH ? 84 : 66, TILE_GAP = 6;
@@ -119,14 +117,15 @@ function follow(scene, gs, refresh) {
 }
 
 /** "123 Shakes" / "4,500 Bitcoin" with its icon in a dark pill, right-aligned at (x, y). */
-export function balance(scene, m, gs, rp, x, y) { // (also the Fuel Station window's Shakes pill)
+export function balance(scene, m, gs, rp, x, y, maxW = Infinity) { // (also the Fuel Station window's Shakes pill)
   const pill = m.add(scene.add.graphics());
   const text = rp ? rpText(gs.researchPoints || 0) : `${formatGold(Math.floor(gs.gold))} Bitcoin`;
   const t = m.add(scene.add.text(x - 14, y, text, textStyle(18, rp ? RP_TEXT_COLOR : COLORS.textGold)).setOrigin(1, 0.5));
+  fitWidth(t, maxW - 54); // (a pill kept to maxW: its text shrinks)
   const key = rp ? TEX.researchPoint : TEX.coin;
-  let left = t.x - t.width - 12;
+  let left = t.x - t.displayWidth - 12;
   if (scene.textures.exists(key)) {
-    const icon = m.add(scene.add.image(t.x - t.width - 20, y, key));
+    const icon = m.add(scene.add.image(t.x - t.displayWidth - 20, y, key));
     icon.setScale(26 / icon.frame.height);
     left = icon.x - 20;
   }
@@ -134,24 +133,35 @@ export function balance(scene, m, gs, rp, x, y) { // (also the Fuel Station wind
   return left;
 }
 
-/** The info line under the title: the RV Lab guide's hint while it has one for this window, else `text`. */
-function infoLine(scene, m, gs, kind, text, width, x = m.x + 24) {
+/**
+ * The RV Lab guide's note: its hint for this window in a yellow box across (x, y, width), with the close button that
+ * ends the guide (v0.17). Returns its height; 0 (nothing drawn) when the guide has nothing to say here.
+ */
+function guideNote(scene, m, gs, kind, x, y, width) {
   const hint = labGuideHint(gs, kind);
-  if (hint) {
-    notifyGuideMessage(scene, gs, `lab-${gs.labGuideStep}`);
-    const g = m.add(scene.add.graphics());
-    const SKIP_W = 40; // (v0.17: the note's close button, at its right end: ends the RV Lab guide, its free research included)
-    const t = scene.add.text(x + 12, m.y + INFO_Y, `Guide: ${hint}`, bodyStyle(15, '#5a3a00', { fontStyle: 'bold', wordWrap: { width: width - 24 - SKIP_W } })).setOrigin(0, 0.5);
-    // At most three lines: a long hint steps its font down so the note stays clear of the title bar and the grid
-    // (the guide bubbles' fit, src/logic/guideFit.js).
-    t.setFontSize(pickFontSize((size) => t.setFontSize(size).height, LAB_NOTE.sizes, LAB_NOTE.maxH));
-    const boxW = Math.min(width, t.width + 24 + SKIP_W);
-    g.fillStyle(0xffd84a, 0.9).fillRoundedRect(x, m.y + INFO_Y - t.height / 2 - 6, boxW, t.height + 12, 10);
-    m.add(t);
-    m.add(new Button(scene, x + boxW - SKIP_W / 2 - 2, m.y + INFO_Y, 32, 30, '', () => gs.skipLabGuide(), { color: COLORS.buttonDanger, icon: 'x', radius: 8 }));
-  } else {
-    m.add(scene.add.text(x + 2, m.y + INFO_Y, text, bodyStyle(15, COLORS.inkDim, { wordWrap: { width } })).setOrigin(0, 0.5));
-  }
+  if (!hint) return 0;
+  notifyGuideMessage(scene, gs, `lab-${gs.labGuideStep}`);
+  const g = m.add(scene.add.graphics());
+  const SKIP_W = 40;
+  const t = scene.add.text(x + 12, 0, `Guide: ${hint}`, bodyStyle(15, '#5a3a00', { fontStyle: 'bold', wordWrap: { width: width - 24 - SKIP_W } }));
+  // At most three lines: a long hint steps its font down (the guide bubbles' fit, src/logic/guideFit.js).
+  t.setFontSize(pickFontSize((size) => t.setFontSize(size).height, LAB_NOTE.sizes, LAB_NOTE.maxH));
+  const h = Math.max(38, t.height + 12);
+  t.setY(y + (h - t.height) / 2);
+  g.fillStyle(0xffd84a, 0.9).fillRoundedRect(x, y, width, h, 10);
+  m.add(t);
+  m.add(new Button(scene, x + width - SKIP_W / 2 - 4, y + h / 2, 32, 30, '', () => gs.skipLabGuide(), { color: COLORS.buttonDanger, icon: 'x', radius: 8 }));
+  return h;
+}
+
+/** A perk node's name and its price / state line: their styles (the same ones measure the room they need). */
+const nameStyle = (ink) => bodyStyle(NAME_SIZE, ink, { fontStyle: 'bold', stroke: '#fffaf0', strokeThickness: 3 });
+const lineStyle = (ink) => bodyStyle(LINE_SIZE, ink, { fontStyle: 'bold', stroke: '#fffaf0', strokeThickness: 3 });
+/** How tall a text in `style` is drawn (measured once per style). */
+const measured = new Map();
+function textHeight(scene, key, style) {
+  if (!measured.has(key)) { const t = scene.add.text(0, 0, 'Hg ✔ 1,234', style); measured.set(key, Math.ceil(t.height)); t.destroy(); }
+  return measured.get(key);
 }
 
 /**
@@ -166,10 +176,17 @@ function drawPerkRows(scene, m, x, y, w, h, rows, onSelect) {
   // Always four rows' room: a type with no Mastery row (traps, heroes, economy) leaves the fourth blank, so its paths
   // are the same size as every other type's (v0.18, Brady; Mastery may come to them later).
   const rh = (h - ROW_GAP * 3) / 4;
-  rows.forEach((row, i) => drawPerkRow(scene, m, x, y + i * (rh + ROW_GAP), w, rh, row, onSelect));
+  // The circles take the room the name and the price line leave (and fit their slot across), so nothing overlaps.
+  const nameH = textHeight(scene, 'name', nameStyle('#000000'));
+  const lineH = Math.max(textHeight(scene, 'line', lineStyle('#000000')), LINE_SIZE + 4); // (the price's Shake icon)
+  const slot = (w - PATH_W - 14) / MAX_TIER;
+  const room = (rh - ROW_PAD_T - ROW_PAD_B - 2 * SEL_OUT - NAME_GAP - nameH - lineH) / 2;
+  const capR = Math.floor(Math.max(MIN_CAP_R, Math.min(MAX_CAP_R, (slot - 2 * SEL_OUT - 4) / 2, room)));
+  const L = { capR, nodeR: capR - NODE_INSET, nameH, lineH };
+  rows.forEach((row, i) => drawPerkRow(scene, m, x, y + i * (rh + ROW_GAP), w, rh, row, onSelect, L));
 }
 
-function drawPerkRow(scene, m, x, ry, w, rh, row, onSelect) {
+function drawPerkRow(scene, m, x, ry, w, rh, row, onSelect, L) {
   const g = m.add(scene.add.graphics());
   const color = row.color;
   // The open Mastery row glows gold (steady, no flashing: user, v0.8.2).
@@ -190,23 +207,23 @@ function drawPerkRow(scene, m, x, ry, w, rh, row, onSelect) {
   label.setScale(Math.min(1, (lw - 8) / label.width, (lh * 0.5) / label.height));
   // The nodes: evenly spaced over the rest of the row, their block centered in it.
   const nx = x + PATH_W + 6, nw = w - PATH_W - 14, slot = nw / row.n;
-  const cy = ry + (rh - ROW_H) / 2 + NODE_TOP + CAP_R + 5;
+  const cy = ry + ROW_PAD_T + SEL_OUT + L.capR;
   const cxOf = (t) => nx + slot * (t - 0.5);
-  const radius = (t) => (t === row.n && row.n > 1 ? CAP_R : NODE_R);
+  const radius = (t) => (t === row.n && row.n > 1 ? L.capR : L.nodeR);
   for (let t = 1; t < row.n; t++) {
     const done = row.state(t).state === 'owned' && row.state(t + 1).state === 'owned';
     const half = row.state(t).state === 'owned';
     g.lineStyle(IS_TOUCH ? 8 : 7, COLORS.frame, row.taken ? 0.15 : 0.3).lineBetween(cxOf(t), cy, cxOf(t + 1), cy);
     g.lineStyle(IS_TOUCH ? 5 : 4, done ? color : half ? mix(color, 0xffffff, 0.45) : 0xc9c0ae, 1).lineBetween(cxOf(t), cy, cxOf(t + 1), cy);
   }
-  for (let t = 1; t <= row.n; t++) drawPerkNode(scene, m, row, t, cxOf(t), cy, radius(t), slot, onSelect);
+  for (let t = 1; t <= row.n; t++) drawPerkNode(scene, m, row, t, cxOf(t), cy, radius(t), slot, onSelect, L);
 }
 
-function drawPerkNode(scene, m, row, t, cx, cy, r, slot, onSelect) {
+function drawPerkNode(scene, m, row, t, cx, cy, r, slot, onSelect, L) {
   const st = row.state(t);
   const owned = st.state === 'owned', avail = st.state === 'available';
   const dim = st.state === 'taken' || st.state === 'future' || row.grey;
-  const cap = r > NODE_R;
+  const cap = t === row.n && row.n > 1;
   const color = row.color, gold = row.gold || row.grey;
   const g = m.add(scene.add.graphics());
   g.fillStyle(0x000000, dim ? 0.12 : 0.28).fillCircle(cx + 1, cy + 3, r + 3);
@@ -228,49 +245,50 @@ function drawPerkNode(scene, m, row, t, cx, cy, r, slot, onSelect) {
   } else {
     const has = scene.textures.exists(key);
     const img = m.add(scene.add.image(cx, cy + (has ? 0 : r * 0.08), has ? key : row.placeholder));
-    fitIcon(img, (r - 5) * (has ? 1.6 : 1.45));
+    fitIcon(img, (r - 5) * (has ? 1.72 : 1.5));
     if (dim) img.setAlpha(0.45);
     else if (!owned && !avail) img.setAlpha(0.7);
     if (!has && (dim || !owned)) img.setTint(dim ? 0x9a958c : 0xd8d2c4);
   }
   // Selected: a gold ring; hover: a light wash. Both go under the badges (v0.18, Brady: the ring sat over them).
   if (row.isSel(t)) {
-    // Just outside the node's frame; on the capstone it covers its gold frame (r + 5 to r + 8.5) instead of going
-    // round it, so it ends SEL_OUT past the capstone's radius and stays clear of the name under it.
+    // Just outside the node's frame; on the capstone it lies over its gold frame (r + 1 to r + 6) instead of going
+    // round it, so it ends SEL_OUT past the capstone's radius, inside the room the row keeps for it.
     const sel = m.add(scene.add.graphics());
-    if (cap) sel.lineStyle(3.5, 0xffe27a, 1).strokeCircle(cx, cy, r + 6.75).lineStyle(1.5, COLORS.frame, 0.9).strokeCircle(cx, cy, r + 8.25);
+    if (cap) sel.lineStyle(4, 0xffe27a, 1).strokeCircle(cx, cy, r + 3).lineStyle(1.5, COLORS.frame, 0.9).strokeCircle(cx, cy, r + 5.25);
     else sel.lineStyle(3.5, 0xffc83a, 1).strokeCircle(cx, cy, r + 2.75).lineStyle(1.5, COLORS.frame, 0.9).strokeCircle(cx, cy, r + 5.5);
   }
   const hover = m.add(scene.add.graphics().setVisible(false));
   hover.fillStyle(0xffffff, 0.25).fillCircle(cx, cy, r - 1);
   // The tier number (top left) and the ready / researched badge (top right), on top of everything.
   const bg = m.add(scene.add.graphics());
-  const bx = cx - r * 0.74, by = cy - r * 0.74, br = IS_TOUCH ? 11 : 10;
+  const br = Math.max(IS_TOUCH ? 11 : 10, Math.round(L.nodeR * 0.36)), fs = Math.round(br * 1.3);
+  const bx = cx - r * 0.74, by = cy - r * 0.74;
   bg.fillStyle(COLORS.frame, 1).fillCircle(bx, by, br + 2);
   bg.fillStyle(dim ? 0x8f887a : cap && !row.grey ? 0xd99a00 : shade(color, 0.85), 1).fillCircle(bx, by, br);
-  m.add(scene.add.text(bx, by, String(t), textStyle(IS_TOUCH ? 14 : 13)).setOrigin(0.5));
+  m.add(scene.add.text(bx, by, String(t), textStyle(fs)).setOrigin(0.5));
   const rx = cx + r * 0.74;
   if (owned) {
     bg.fillStyle(COLORS.frame, 1).fillCircle(rx, by, br + 2);
     bg.fillStyle(0x4caf50, 1).fillCircle(rx, by, br);
-    m.add(scene.add.text(rx, by, '✔', textStyle(IS_TOUCH ? 13 : 12)).setOrigin(0.5));
+    m.add(scene.add.text(rx, by, '✔', textStyle(fs - 1)).setOrigin(0.5));
   } else if (avail && !st.short) {
     drawBadge(bg, rx, by, br - 1);
-    m.add(scene.add.text(rx, by - 1, '!', textStyle(IS_TOUCH ? 15 : 14)).setOrigin(0.5));
+    m.add(scene.add.text(rx, by - 1, '!', textStyle(fs + 1)).setOrigin(0.5));
   }
   // The name, then the price (or the state) under the node.
   // The name (v0.18, Brady: stand out more): darker ink, a size up and a light outline over the row's color.
   const nameInk = gold ? (dim ? MASTERY_INK.dim : MASTERY_INK.name) : dim || st.hidden ? NAME_DIM : owned ? row.ink : COLORS.ink;
-  const nameY = cy + CAP_R + SEL_OUT + NAME_GAP;
-  const name = m.add(scene.add.text(cx, nameY, row.title(t, st), bodyStyle(NAME_SIZE, nameInk, { fontStyle: 'bold', stroke: '#fffaf0', strokeThickness: 3 })).setOrigin(0.5, 0));
+  const nameY = cy + L.capR + SEL_OUT + NAME_GAP;
+  const name = m.add(scene.add.text(cx, nameY, row.title(t, st), nameStyle(nameInk)).setOrigin(0.5, 0));
   fitWidth(name, slot - 4);
-  const lineY = nameY + NAME_H + LINE_H / 2;
+  const lineY = nameY + L.nameH + L.lineH / 2;
   const lineInk = gold ? (owned ? row.ink : dim ? MASTERY_INK.dim : MASTERY_INK.line)
     : owned ? row.ink : avail ? (st.short ? COLORS.inkBad : COLORS.inkGood) : COLORS.inkDim;
-  const style = bodyStyle(LINE_SIZE, lineInk, { fontStyle: 'bold', stroke: '#fffaf0', strokeThickness: 3 });
+  const style = lineStyle(lineInk);
   if (st.costs && !dim) {
     const price = m.add(currencyCost(scene, st.costs, style, '', LINE_SIZE + 3));
-    const s = Math.min(1, (slot - 6) / price.width);
+    const s = Math.min(1, (slot - 6) / price.width); // (Bitcoin and Shakes on Mastery: shrinks to its slot)
     price.setScale(s).setPosition(cx - (price.width * s) / 2, lineY);
   } else if (st.nodeLine) {
     fitWidth(m.add(scene.add.text(cx, lineY, st.nodeLine, style).setOrigin(0.5)), slot - 6);
@@ -466,8 +484,8 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
   const drawTabs = () => {
     const tabs = [...TABS, OD_TAB];
     tabs.forEach((tb, i) => {
-      const tw = (TABS_W - 6 * (tabs.length - 1)) / tabs.length, tx = m.x + 22 + i * (tw + 6), th = IS_TOUCH ? 48 : 36;
-      const ty = m.y + INFO_Y - th / 2, on = tb.key === tab;
+      const tw = (TABS_W - 6 * (tabs.length - 1)) / tabs.length, tx = m.x + 22 + i * (tw + 6), th = IS_TOUCH ? 48 : 38;
+      const ty = m.y + ROW1_Y + (STRIP_H - th) / 2, on = tb.key === tab;
       const odLocked = tb.key === 'overdrive' && !gs.finaleBeaten;
       const g = m.add(scene.add.graphics());
       g.fillStyle(COLORS.frame, 1).fillRoundedRect(tx, ty, tw, th, 9);
@@ -503,7 +521,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
    */
   const drawStrip = () => {
     const types = TABS.find((tb) => tb.key === tab).types;
-    const x0 = m.x + 22, x1 = m.x + W - 22, y = m.y + TOP;
+    const x0 = m.x + 22 + TABS_W + 12, x1 = m.x + W - 22 - PILL_W - 10, y = m.y + ROW1_Y;
     const AW = IS_TOUCH ? 60 : 48, idx = Math.max(0, types.indexOf(type));
     const step = (dir) => selectType(types[(idx + dir + types.length) % types.length]);
     const nav = { color: COLORS.buttonBlue, radius: 10 };
@@ -615,14 +633,21 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
     const lab = labLevel(gs);
     const od = tab === 'overdrive';
     m.setTitle(od ? 'RV Lab · Overdrive' : lab ? `RV Lab · Research (level ${lab}: tiers 1-${lab})` : 'RV Lab · Research');
-    infoLine(scene, m, gs, 'research', od
-      ? (gs.finaleBeaten ? 'Power past the top level: each level boosts every building of a type at once.' : 'Overdrive opens once you beat the Final Siege.')
-      : lab
-      ? 'Your first pick locks the path (A, B or C). Perks go onto every building of that type.'
-      : 'Build or rebuild an RV Lab to research.', W - (od ? 560 : 300) - TABS_W, m.x + 22 + TABS_W + 14);
     drawTabs();
-    if (od) { drawOverdriveTab(); return; }
-    balance(scene, m, gs, true, m.x + W - 22, m.y + INFO_Y);
+    // The guide's note, while it has something to say, takes a row of its own over the body.
+    const noteH = guideNote(scene, m, gs, 'research', m.x + 22, m.y + BODY_Y, W - 44);
+    const bodyY = BODY_Y + (noteH ? noteH + 6 : 0), bodyH = WIN_H - 14 - bodyY;
+    const rowMid = m.y + ROW1_Y + STRIP_H / 2;
+    if (od) {
+      // Overdrive: both balances at the row's right end, what it is between them and the tabs.
+      const left = balance(scene, m, gs, false, balance(scene, m, gs, true, m.x + W - 22, rowMid) - 10, rowMid);
+      const tx = m.x + 22 + TABS_W + 16;
+      m.add(scene.add.text(tx, rowMid, gs.finaleBeaten ? 'Power past the top level: each level boosts every building of a type at once.' : 'Overdrive opens once you beat the Final Siege.',
+        bodyStyle(15, COLORS.ink, { wordWrap: { width: left - 14 - tx } })).setOrigin(0, 0.5));
+      drawOverdriveTab(bodyY, bodyH);
+      return;
+    }
+    balance(scene, m, gs, true, m.x + W - 22, rowMid, PILL_W);
     drawStrip();
 
     const mastery = masteryShown(type);
@@ -630,10 +655,10 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
     if (selected && selected.mastery && !mastery) selected = null;
     const st = stateOf(lab);
     if (!selected) selected = firstPick(st);
-    const cardX = m.x + 22, by = m.y + BODY_Y;
+    const cardX = m.x + 22, by = m.y + bodyY;
     const panelX = m.x + W - 22 - PANEL_W;
     const rowsX = cardX + CARD_W + 12, rowsW = panelX - 12 - rowsX;
-    drawCard(cardX, by, CARD_W, BODY_H);
+    drawCard(cardX, by, CARD_W, bodyH);
 
     // The rows: the three paths, then the gold Mastery row for a type that can merge.
     const locked = lockedPath(gs, type);
@@ -690,10 +715,10 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
           detail.button = { label: 'Research', costs, ok: mc.ok, sub: mc.reason,
             onClick: () => confirmResearch(target, { mastery: true, tier: t }, { mastery: true, tier: Math.min(masteryTierCount(target), t + 1) }) };
         }
-        drawDetails(scene, m, panelX, by, PANEL_W, BODY_H, detail);
+        drawDetails(scene, m, panelX, by, PANEL_W, bodyH, detail);
       }
     }
-    drawPerkRows(scene, m, rowsX, by, rowsW, BODY_H, rows, (sel) => { selected = sel; refresh(); });
+    drawPerkRows(scene, m, rowsX, by, rowsW, bodyH, rows, (sel) => { selected = sel; refresh(); });
 
     if (!selected.mastery) {
       const { path, tier } = selected;
@@ -720,7 +745,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
         detail.button = { label: c.cost === 0 ? 'Research (free)' : 'Research', costs: shakeCost(c.cost ?? researchCost(tier)), ok: c.ok, sub: c.reason,
           onClick: () => confirmResearch(target, { path, tier }, { path, tier: Math.min(MAX_TIER, tier + 1) }) };
       }
-      drawDetails(scene, m, panelX, by, PANEL_W, BODY_H, detail);
+      drawDetails(scene, m, panelX, by, PANEL_W, bodyH, detail);
     }
     wantIcons(type);
   };
@@ -729,12 +754,11 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
    * columns (picture, name, level and bonus, the next level's price on its Upgrade button, or why it can't be bought).
    * Before the Final Siege is beaten every card is greyed with a padlock and the summary says what opens it.
    */
-  const drawOverdriveTab = () => {
+  const drawOverdriveTab = (bodyY, bodyH) => {
     const SUM_W = 234;
-    const lx = m.x + 22, ly = m.y + TOP, areaH = BODY_Y + BODY_H - TOP;
+    const lx = m.x + 22, ly = m.y + bodyY, areaH = bodyH;
     const right = m.x + W - 22;
     const open = !!gs.finaleBeaten;
-    balance(scene, m, gs, false, balance(scene, m, gs, true, right, m.y + INFO_Y) - 10, m.y + INFO_Y);
     // Summary card.
     const g = m.add(scene.add.graphics());
     g.fillStyle(COLORS.frame, 0.25).fillRoundedRect(lx, ly, SUM_W, areaH, 14);

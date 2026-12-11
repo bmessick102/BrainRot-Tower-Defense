@@ -178,9 +178,10 @@ function drawSlotTray(scene, m, gs, x, y, w, h) {
   g.fillStyle(COLORS.frame, 0.25).fillRoundedRect(x, y, w, h, 12);
   g.fillStyle(COLORS.tray, 1).fillRoundedRect(x + 2, y + 3, w - 4, h - 5, 11);
   const slots = spellSlots(gs), list = brewedSpells(gs);
-  const label = m.add(scene.add.text(x + 18, y + h / 2 - 12, `Next raid: ${list.length} / ${slots} spells`, bodyStyle(17, COLORS.ink, { fontStyle: 'bold' })).setOrigin(0, 0.5));
-  const note = m.add(scene.add.text(x + 18, y + h / 2 + 12, slots ? 'More slots with Village Hall levels' : 'Build a Fuel Station for slots',
-    bodyStyle(14, COLORS.inkDim, { fontStyle: 'bold' })).setOrigin(0, 0.5));
+  // The spell count for the next raid in the game's outlined title type (v0.18, Brady: bigger).
+  const label = m.add(scene.add.text(x + 18, y + h / 2 - 12, `Next raid: ${list.length} / ${slots} spells`, textStyle(23)).setOrigin(0, 0.5));
+  const note = m.add(scene.add.text(x + 18, y + h / 2 + 16, slots ? 'More slots with Village Hall levels' : 'Build a Fuel Station for slots',
+    bodyStyle(15, COLORS.inkDim, { fontStyle: 'bold' })).setOrigin(0, 0.5));
   let sx = x + 18 + Math.max(label.width, note.width) + 24 + SLOT_R;
   const sy = y + h / 2;
   for (let k = 0; k < Math.max(slots, list.length); k++) {
