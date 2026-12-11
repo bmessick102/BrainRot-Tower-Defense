@@ -195,7 +195,7 @@ function startBattle(state, n, mode) {
       for (const kind of w.queues[p]) counts[kind] = (counts[kind] ?? 0) + 1;
       return [p, counts];
     }));
-    w.hpMultiplier = comp.hpMultiplier;
+    w.hpMultiplier = comp.hpMultiplier * (CONFIG.rules.enemyHealth ?? 1); // (v0.18: every wave's flat health bonus, as triggerWave)
     w.pack = comp.pack;
     w.spawnPack = comp.pack;
   }

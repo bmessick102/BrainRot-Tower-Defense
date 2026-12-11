@@ -72,6 +72,10 @@ export const CONFIG = {
     // Every wave survived makes the next ones bigger: +countPerWave enemies and +hpPerWave enemy HP
     // (shares of the wave stage's base wave, linear: wave 11 has 1 + 10 x 0.08 = 1.8x the enemies).
     waveRamp: { countPerWave: 0.08, hpPerWave: 0.05 },
+    // v0.18 (Brady: the game got too easy with the new defenses): every enemy of every wave, Sieges and Endless too,
+    // has this much more health (waves.js triggerWave multiplies the wave's hpMultiplier; summoned troops take their
+    // wave's). Bounties stay the same, and damage spells don't grow with it (spells.js waveToughness divides it out).
+    enemyHealth: 1.25,
     // Starting the next wave within this many seconds of clearing the last counts as a quick start
     // (the "Bring It On" achievement).
     quickStartSeconds: 10,

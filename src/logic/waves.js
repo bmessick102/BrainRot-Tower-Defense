@@ -523,7 +523,7 @@ export function triggerWave(state, countdown = CONFIG.rules.waveCountdown) {
     lead, // per entrance, how many enemies at the front of its queue spawn unpacked (bosses, the Siege's featured giants)
     counts: countQueues(queues), // what the HUD shows for this wave (stays as planned)
     spawnTimer: 0,
-    hpMultiplier: comp.hpMultiplier,
+    hpMultiplier: round2(comp.hpMultiplier * (CONFIG.rules.enemyHealth || 1)), // v0.18: +25% for every enemy
     rewardRate: rewardRate(state, n), // v0.17 late game
     spawnPack: comp.spawnPack,
     pack: comp.pack || 1, // crowd cap: each (non-boss) enemy counts this many times over (applyCrowdCap)

@@ -91,6 +91,17 @@ tutorial step past the new step 8; `migrateV13` (14) moves RV Lab Level L to 2L 
   PurchasePreview.js stands the hero on the altar (`ALTAR_HERO` in BuildingView.js: altar / queenAltar / caseoAltar;
   the Mage's statue is the hero), used by the Info and Upgrade windows, the RV Lab card, strip and Overdrive cards
   (`boxPicture`), the Hero window and How to Play (`altarInBox`).
+  Round 7 (Brady: the RV Lab still hung off its tile in the village and the RV Lab, and the Mine, House and Storage
+  looked off theirs): pictures whose base is flatter than a full-width 2:1 diamond or off center now get lifted.
+  `scripts/measure-footprints.mjs` (`npm run measure-footprints`, run after new art) reads every building webp's lowest
+  solid pixel per column and writes `src/artFootprints.js` `ART_LIFT[key] = [lift on the windows' 2:1 tile, lift on the
+  map's 0.5505 tiles]`; `fitBottom` in the new src/objects/artFit.js raises a picture's bottom to at most
+  `center + halfW x slope + w x lift`. Used by `placeBuildingSprite` (plot edge, `PLOT_RIM` 1; not the Mousetrap,
+  `spriteScale` over 1 on purpose), merged defenses drawn bigger (BuildingView), and `drawShowcaseTile` (`TILE_RIM`
+  0.96). Pictures that already fit don't move. In the village this lifts the RV Lab at every level, up to 0.32 of a
+  tile height at Level 10, and higher levels of the Village Hall, Bitcoin Mine, Storage, House, Gandolf Tower,
+  F.L.O.C.K Tower and Fuel Station by up to 0.15. The RV Lab card's yellow tag moved below the tile (`tagY = tileY + 58`,
+  was 26) so it no longer covers the tile's front. tests/v018-artFit.test.js checks every building picture is measured.
 - **Shorter player text** (Brady: nothing over-explained, few parentheses): descriptions (buildingText.js,
   enemyText.js), perk lines (abilityConfig.js, the merged and Mastery text in config.js), tips, guides, hotbar and
   window lines, and every What's New tab from v0.6 on (same entries, versions and icons; 46,655 -> about 31,900
@@ -192,6 +203,10 @@ tutorial step past the new step 8; `migrateV13` (14) moves RV Lab Level L to 2L 
 
 ### Balance
 
+- **Tougher enemies** (Brady: too easy with the new defenses): `rules.enemyHealth` 1.25 multiplies every wave's
+  `hpMultiplier` in `triggerWave` (waves.js), so every enemy, Sieges, Endless and summoned troops included, has 25% more
+  health. Bounties unchanged. `waveToughness` (spells.js) divides it out, so Heat Field and Lightning keep their damage.
+  scripts/sim-maxed-base.mjs's proposal mode applies it too.
 - **Defense prices**: every defense's top level costs 115,200 Bitcoin per capacity point, lower levels on one doubling
   curve (cannon 150 -> 76,800 became 225 -> 115,200; firework 500 -> 256,000 became 450 -> 230,400; ra 5,000 -> 50,000
   became 2,700 -> 345,600; catapult 30,000 -> 170,000 became 28,800 -> 460,800). Merge fees (`CONFIG.merges[*].gold`)

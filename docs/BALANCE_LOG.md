@@ -17,6 +17,21 @@ Capacity, selling and the fourth hero. Design: docs/design/v0.18.0-design-capaci
 simulated there) and docs/design/astronaut-hero-draft.md (Captain Case-O). Simulations: `scripts/sim-maxed-base.mjs
 --mode=live --waves=150`, seeds 7 / 14 / 4 = 1 / 4 / 8 entrances.
 
+### Enemies: 25% more health (Brady: too easy with the new defenses)
+
+`rules.enemyHealth` 1.25 on every wave's `hpMultiplier` (Brady chose a flat raise over a steeper ramp, for every wave,
+Siege and Endless, with bounties unchanged). Damage spells divide it out. Live sim on the top-level legacy village,
+buildings lost for seeds 7 / 14 / 4 (1 / 4 / 8 entrances):
+
+| Wave | Played, before | Played, now | Hands-off, before | Hands-off, now |
+| --- | --- | --- | --- | --- |
+| 50 The First Siege | cleared, 0 lost | cleared 0 / 0 / 0 | cleared, 0 lost | cleared 0 / 0 / 0 |
+| 100 The Second Siege | cleared, 0 lost | cleared 0 / 0 / 1 | cleared, 0 lost | cleared 0 / 0 / 0 |
+| 150 The Final Siege | cleared 1 / 2 / 3 | cleared 5 / 5 / 4 | cleared 2 / 33 / 6 | cleared 16, lost, lost |
+
+A played maxed village still wins every Siege; left alone it now loses the Final Siege from 4 or more entrances, so
+it needs spells and hero abilities.
+
 ### RV Lab: 10 levels, Fuel Station: 12 levels (Brady)
 
 | Number | Old (v0.17) | New | Why |

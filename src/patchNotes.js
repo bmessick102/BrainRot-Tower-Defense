@@ -48,8 +48,8 @@ export const PATCH_NOTES = {
         text: 'The Locklair Tower now opens at Village Hall 1. Then Firework Launcher 5, Mousetrap and DJ Babyface 6, Gandolf Tower 7, Spear Thrower 9, MultiTurret 11, KSI Tower 12, Tower of Rah 13, Diddypult 14. You keep what you have.' },
       { version: '0.18.0', icon: { building: 'fuelStation', level: 6 }, title: 'Research and brewing ask first',
         text: 'Researching a perk or brewing a spell opens a window like the Upgrade one, with what it does and what you have left. The Fuel Station\'s perks now open from its own Abilities button.' },
-      { version: '0.18.0', icon: { building: 'townHall', level: 20 }, title: 'Every building fits its grass tile',
-        text: 'The grass tile under pictures in the Info, Upgrade and RV Lab windows and How to Play is bigger, so nothing hangs off it. Heroes now stand on their altar there too.' },
+      { version: '0.18.0', icon: { building: 'townHall', level: 20 }, title: 'Every building fits its tile',
+        text: 'No building hangs off its tile anymore, in your village or on the grass tile in the Info, Upgrade and RV Lab windows. Heroes stand on their altars there and in How to Play.' },
       { version: '0.18.0', icon: { texture: 'ui_stat_research' }, title: 'How to Play: new Basics and Upgrades',
         text: 'Both tabs are now short tips with pictures, covering Capacity, selling, Sieges, RV Lab tiers, Mastery and Overdrive.' },
       { version: '0.18.0', icon: { texture: 'guide_portrait' }, title: 'Close a set of tips at once',
@@ -58,6 +58,8 @@ export const PATCH_NOTES = {
         text: 'Descriptions, tips and these notes were rewritten to be short and plain. Dark text on light windows has a white outline, like the perk names in the RV Lab.' }
     ] },
     { type: 'balance', entries: [
+      { version: '0.18.0', icon: { enemy: 'tank' }, title: 'Tougher enemies',
+        text: 'Every enemy has 25% more health, in every wave, Siege and Endless. Rewards stay the same.' },
       { version: '0.18.0', icon: { building: 'ra', level: 8 }, title: 'Defense prices follow their capacity',
         text: 'A defense\'s top level costs 115,200 Bitcoin per point: a Cannon 115,200, a Tower of Rah 345,600, the Diddypult 460,800. Lower levels follow one curve, and merging costs the top level price.' }
     ] }

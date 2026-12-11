@@ -10,6 +10,7 @@ import { Button } from './Button.js';
 import { fitIcon, fitWidth, fillGradientRounded, drawShield, capacityIconKey, CAPACITY_COLORS } from './uiDraw.js';
 import { COLORS, bodyStyle, textStyle, mix } from '../theme.js';
 import { TEX, statIconKey } from '../assetKeys.js';
+import { fitBottom, TILE_RIM } from './artFit.js';
 
 export const PREVIEW_W = 980, PREVIEW_H = 650;
 const LEFT = { x: 30, w: 300 };
@@ -67,13 +68,13 @@ export function drawShowcaseTile(scene, m, g, { cx, tileY, hw = TILE_HW, picture
       cx, groundY: tileY, maxW: hw * 2 * picture.footing.width, maxAbove: tileY - topY });
   }
   // Stood like in the village (v0.18 fix): the picture's bottom edge is the front corner of a ground diamond as wide
-  // as the picture, its side corners on the tile's, so nothing hangs off the tile. At most TILE_FILL of the tile's
-  // width, `box` wide and tall, and its top under topY.
+  // as the picture, lifted further when its base is flatter or off center (artFit.js, measured per picture), so
+  // nothing hangs off the tile. At most TILE_FILL of the tile's width, `box` wide and tall, and its top under topY.
   const image = m.add(scene.add.image(cx, tileY, picture.key).setOrigin(0.5, 1));
   const f = image.frame, ratio = f.height / f.width;
   let w = Math.min(hw * 2 * TILE_FILL, box[0], box[1] / ratio);
   if (Number.isFinite(topY) && ratio > 0.25) w = Math.min(w, (tileY - topY) / (ratio - 0.25));
-  image.setDisplaySize(w, w * ratio).setPosition(cx, tileY + w / 4);
+  image.setDisplaySize(w, w * ratio).setPosition(cx, fitBottom(picture.key, w, tileY, hw * TILE_RIM, tileY + w / 4));
   if (picture.tint) image.setTint(picture.tint);
   return image;
 }

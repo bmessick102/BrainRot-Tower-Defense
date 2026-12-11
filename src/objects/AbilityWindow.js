@@ -642,10 +642,12 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
     const name = m.add(scene.add.text(x + w / 2, y + 28, mergedView ? M.name : buildingName(type), textStyle(21, COLORS.text, { align: 'center', wordWrap: { width: w - 20 } })).setOrigin(0.5));
     name.setScale(Math.min(1, (w - 16) / name.width, 46 / name.height));
     const merged = own.filter((b) => b.merged).length;
-    let cy = tileY + 96;
+    // The yellow tag starts under the grass tile's front corner and soil edge (v0.18: it covered the tile's front).
+    const tagY = tileY + 58;
+    let cy = tagY + 70;
     if (mergedView) {
       // The merged building: its Mastery count, how many the village has, and its ability.
-      drawYellowTag(scene, m, x + 16, tileY + 26, { small: 'Mastered', big: `${masteryLevel(gs, type)} / ${masteryTierCount(type)}` }, { w: w - 32, h: 52 });
+      drawYellowTag(scene, m, x + 16, tagY, { small: 'Mastered', big: `${masteryLevel(gs, type)} / ${masteryTierCount(type)}` }, { w: w - 32, h: 52 });
       fitWidth(m.add(scene.add.text(x + w / 2, cy, merged ? `${merged} merged` : 'None merged yet', bodyStyle(16)).setOrigin(0.5)), w - 30);
       cy += 22;
       const pill = m.add(scene.add.graphics());
@@ -659,7 +661,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
       return;
     }
     const count0 = labTierCount(gs, type);
-    drawYellowTag(scene, m, x + 16, tileY + 26, { small: 'Researched', big: `${count0} / ${MAX_TIER}` }, { w: w - 32, h: 52 });
+    drawYellowTag(scene, m, x + 16, tagY, { small: 'Researched', big: `${count0} / ${MAX_TIER}` }, { w: w - 32, h: 52 });
     const built = own.length ? `${own.length} built${merged ? ` · ${merged} merged` : ''}` : 'None built yet';
     fitWidth(m.add(scene.add.text(x + w / 2, cy, built, bodyStyle(16, COLORS.ink, { fontStyle: 'bold' })).setOrigin(0.5)), w - 30);
     cy += 28;

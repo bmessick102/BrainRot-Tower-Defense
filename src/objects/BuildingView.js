@@ -21,6 +21,7 @@ import { mergePulseTint } from '../logic/mergeHighlight.js';
 import { requestImages, imageRequested } from '../assetLoader.js';
 import { artGroup, isDeferredImage, ART_TIERS } from '../assetPlan.js';
 import { EFFECT_COLORS, BLEND_CAP, buildingEffects, topEffect, effectTint } from '../effectColors.js';
+import { fitBottom, PLOT_RIM } from './artFit.js';
 
 const OVERLAY_DEPTH = 5000;
 // DJ Babyface's hype pill: width, and how far above the label row it sits when that row is showing.
@@ -325,6 +326,9 @@ export function placeBuildingSprite(sprite, col, row, size, type = null, level =
   const base = ground !== undefined
     ? { x: center.x, y: center.y + sprite.displayHeight * ground }
     : { x: center.x + (front.x - center.x) * f, y: center.y + (front.y - center.y) * f };
+  // v0.18: a base flatter or off center (the RV Lab's slab) is lifted until every column of it is on the plot (not the
+  // Mousetrap, a flat trap drawn wider than its tile on purpose: spriteScale over 1).
+  if (ground === undefined && spriteScale(type) <= 1) base.y = fitBottom(sprite.texture.key, w, center.y, (size * MAP.tileWidth * PLOT_RIM) / 2, base.y, true);
   sprite.setPosition(base.x, base.y);
   sprite.setDepth(col + row + 2 * size);
   return base;
@@ -452,6 +456,11 @@ export class BuildingView {
     if (typeof ground === 'number') {
       const c = gridToScreen(b.col + b.size / 2, b.row + b.size / 2);
       front = { x: c.x, y: c.y + this.sprite.displayHeight * ground };
+      this.sprite.setPosition(front.x, front.y);
+    } else if (mergeK !== 1) {
+      // Drawn bigger than its level's picture: lifted again for its new width if its base would cross the plot's rim.
+      const c = gridToScreen(b.col + b.size / 2, b.row + b.size / 2);
+      front = { x: front.x, y: fitBottom(this.sprite.texture.key, this.sprite.displayWidth, c.y, (b.size * MAP.tileWidth * PLOT_RIM) / 2, front.y, true) };
       this.sprite.setPosition(front.x, front.y);
     }
     if (b.destroyed && FLAT_RUBBLE[b.type] && key === buildingDestroyedKey(b.type)) {

@@ -282,7 +282,7 @@ describe('casting spells', () => {
   it('Heat Field and Lightning grow with the wave\'s enemy health; the other spells do not', () => {
     const { s } = village({ wave: true });
     const calm = { heat: spellStats(s, 'heat').dps, lightning: spellStats(s, 'lightning').damage, rage: spellStats(s, 'rage').damagePct };
-    s.wave.hpMultiplier = 3;
+    s.wave.hpMultiplier = 3 * CONFIG.rules.enemyHealth; // (v0.18: the flat enemyHealth bonus doesn't count)
     expect(spellStats(s, 'heat').dps).toBeCloseTo(calm.heat * 3, -1);
     expect(spellStats(s, 'lightning').damage).toBeCloseTo(calm.lightning * 3, -1);
     expect(spellStats(s, 'rage').damagePct).toBe(calm.rage);

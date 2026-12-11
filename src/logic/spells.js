@@ -146,10 +146,14 @@ export function spellStats(state, kind) {
   return out;
 }
 
-/** The running (or counting-down) wave's enemy health multiplier, at least 1; 1 between waves. */
+/**
+ * The running (or counting-down) wave's enemy health multiplier, at least 1; 1 between waves. v0.18: without
+ * rules.enemyHealth, the flat bonus every wave has, so spells keep the strength they had.
+ */
 export function waveToughness(state) {
   const w = state && state.wave;
-  return w && w.phase !== 'idle' && w.hpMultiplier > 1 ? w.hpMultiplier : 1;
+  const t = w && w.phase !== 'idle' ? (w.hpMultiplier || 1) / (CONFIG.rules.enemyHealth || 1) : 1;
+  return t > 1 ? t : 1;
 }
 
 /** One line on what a spell does with its current numbers (hotbar tooltip, Fuel Station window). See spellSubtext. */
