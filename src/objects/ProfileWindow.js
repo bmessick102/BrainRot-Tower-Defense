@@ -109,14 +109,14 @@ export class ProfileWindow {
     m.add(s.add.text(tx, y + 16, ses.user.username, textStyle(30)));
     // v0.19: the account's Prestige, top right: its badge, level and bonus. Below it this village's Overdrive Power.
     const right = left + inner - 20, prestige = ses.prestigeLevel(this.gs);
-    const ptx = right - (prestige ? 56 : 0);
-    if (prestige) fitIcon(m.add(s.add.image(right - 22, y + 32, ensurePrestigeTexture(s, prestige))), 48);
+    const ptx = right - (prestige ? 64 : 0);
+    if (prestige) fitIcon(m.add(s.add.image(right - 26, y + 34, ensurePrestigeTexture(s, prestige))), 56);
     m.add(s.add.text(ptx, y + 12, `Prestige ${prestige} / ${CONFIG.prestige.max}`, textStyle(18, prestige ? COLORS.textGold : COLORS.textDim)).setOrigin(1, 0));
     m.add(s.add.text(ptx, y + 36, prestige ? `+${prestigeBonusPct(prestige)}% Bitcoin and Shakes` : 'Beat wave 150 to earn one',
       bodyStyle(13, prestige ? COLORS.inkAccent : COLORS.inkDim, { fontStyle: 'bold' })).setOrigin(1, 0));
     if (this.village?.overdrivePower != null) {
-      const od = m.add(s.add.text(right, y + 60, `Overdrive Power ${this.village.overdrivePower}`, bodyStyle(14, COLORS.ink, { fontStyle: 'bold' })).setOrigin(1, 0));
-      if (this.village.finaleBeaten) fitIcon(m.add(s.add.image(od.x - od.width - 16, y + 68, 'ui_final_siege_trophy')), 22);
+      const od = m.add(s.add.text(right, y + 64, `Overdrive Power ${this.village.overdrivePower}`, bodyStyle(14, COLORS.ink, { fontStyle: 'bold' })).setOrigin(1, 0));
+      if (this.village.finaleBeaten) fitIcon(m.add(s.add.image(od.x - od.width - 16, y + 72, 'ui_final_siege_trophy')), 22);
     }
     const lt = m.add(s.add.text(tx, y + 54, league ? `${league.name} League` : 'No league yet', textStyle(19, league ? COLORS.textGold : COLORS.textDim)));
     if (this.news.newLeague) this.newTag(lt.x + lt.width + 10, lt.y, 'NEW!');

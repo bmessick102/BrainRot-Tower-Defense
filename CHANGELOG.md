@@ -33,8 +33,9 @@ device from the villages' `finaleBeaten`, so the leaderboard doesn't show it yet
   counts the bases (the open one from `gs`, a string save parsed) into `state.prestige`, not saved; GameScene sets it on
   start, UIScene again on the victory clear. Shown on the Profile's top card (Overdrive Power and the trophy moved under
   it), a Prestige tile on PlayerCardWindow (from public bases' `finaleBeaten`, '-' when private) and the victory window
-  (434 tall). Badges `ui_prestige_1`-`_5`: src/objects/PrestigeIcon.js draws bronze / silver / gold / emerald / diamond
-  stand-ins, a laurel from 3, one star per level. tests/v019-prestige.test.js.
+  (434 tall). Badges `ui_prestige_1`-`_5` are Brady's art (art-source/ui/, a `ui_prestige_[1-5]` target in
+  scripts/prepare-art.mjs at 160 px; `ui_pound_ready` got its target too, ready for its picture); src/objects/
+  PrestigeIcon.js draws a stand-in only for a missing one. tests/v019-prestige.test.js.
 - **Ground Pound** (Brady: a hero's second ability that charges during the wave, the Brisket King;
   `CONFIG.altar.hero.pound` `{ fillHits: 10, radius: 3, damageMult: 4, stunSeconds: 2, knock: 1.5 }`): `heroHit`
   charges `hero.pound` by the damage dealt during a wave, full at `heroStats().poundNeeded` (10 hits, with Overdrive and

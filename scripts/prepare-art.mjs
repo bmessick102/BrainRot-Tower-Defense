@@ -140,6 +140,8 @@ const TARGETS = [
   { match: /^ui_(shop|settings|edit_layout)_button$/, width: 160, trim: true, needsAlpha: true },
   { match: /^ui_start_button$/, width: 480, trim: true, needsAlpha: true },
   { match: /^ui_league_[a-z]+$/, width: 160, trim: true, needsAlpha: true }, // leaderboard league badges
+  { match: /^ui_prestige_[1-5]$/, width: 160, fit: 'box', trim: true, needsAlpha: true }, // v0.19: Prestige badges (profile, player card, Village Saved!; PrestigeIcon.js draws stand-ins without them)
+  { match: /^ui_pound_ready$/, width: 192, trim: true, needsAlpha: true },    // v0.19: the Brisket King's Ground Pound (PoundIcon.js draws a stand-in until it exists)
   { match: /^ui_medal_[123]$/, width: 96, trim: true, needsAlpha: true }, // leaderboard 1st / 2nd / 3rd place medals (v0.7)
   { match: /^ui_achievement$/, width: 160, trim: true, needsAlpha: true }, // achievement cards, header and unlock toast
   // Fuel Station spell icons (art-source/spells): hotbar, Fuel Station window, How to Play and the cast on the map.

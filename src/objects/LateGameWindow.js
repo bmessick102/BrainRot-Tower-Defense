@@ -30,9 +30,9 @@ export function victoryWindow(scene, state) {
   // v0.19: the Prestige this win gave the account (UIScene works it out again before this opens).
   const level = state.prestige || 0;
   if (level) {
-    const t = m.add(scene.add.text(m.cx + 20, m.y + 318, `Prestige ${level} · +${prestigeBonusPct(level)}% Bitcoin and Shakes`,
+    const t = m.add(scene.add.text(m.cx + 25, m.y + 318, `Prestige ${level} · +${prestigeBonusPct(level)}% Bitcoin and Shakes`,
       textStyle(20, COLORS.textGold)).setOrigin(0.5));
-    fitIcon(m.add(scene.add.image(t.x - t.width / 2 - 22, t.y, ensurePrestigeTexture(scene, level))), 36);
+    fitIcon(m.add(scene.add.image(t.x - t.width / 2 - 28, t.y, ensurePrestigeTexture(scene, level))), 46);
   }
   m.add(new Button(scene, m.cx, m.y + 381, 292, 54, 'Continue to Endless', () => m.close(), { color: COLORS.buttonGood, fontSize: 21 }));
   return m;

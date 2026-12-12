@@ -1,5 +1,5 @@
-// v0.19: the Prestige badges, 1 to 5, each grander than the last (like Call of Duty's). The real pictures go in
-// art-source/ui/ui_prestige_<n>.png (prepare-art loads them under prestigeIconKey(n)); until one exists a stand-in is
+// v0.19: the Prestige badges, 1 to 5, each grander than the last (like Call of Duty's). Brady's pictures are in
+// art-source/ui/ui_prestige_<n>.png (prepare-art loads them under prestigeIconKey(n)); if one is missing a stand-in is
 // drawn once into the same key: a glossy disc in the level's metal (bronze, silver, gold, emerald, diamond) with a
 // laurel ring from Prestige 3 and one white star per level.
 import { drawGlossy } from './uiDraw.js';

@@ -93,8 +93,8 @@ export class PlayerCardWindow {
       g.fillStyle(COLORS.tray, 1).fillRoundedRect(tx + 2, y + 3, tw - 4, 65, 11);
       const val = m.add(s.add.text(tx + tw / 2, y + 26, value, textStyle(26, COLORS.textGold)).setOrigin(0.5));
       if (label === 'Prestige' && +value > 0) {
-        val.x += 16;
-        fitIcon(m.add(s.add.image(val.x - val.width / 2 - 20, y + 26, ensurePrestigeTexture(s, +value))), 34);
+        val.x += 20;
+        fitIcon(m.add(s.add.image(val.x - val.width / 2 - 25, y + 26, ensurePrestigeTexture(s, +value))), 42);
       }
       m.add(s.add.text(tx + tw / 2, y + 54, label, bodyStyle(14, COLORS.inkDim)).setOrigin(0.5));
     });
