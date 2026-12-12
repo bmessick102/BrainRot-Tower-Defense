@@ -72,7 +72,10 @@ device from the villages' `finaleBeaten`, so the leaderboard doesn't show it yet
   no refund), `checkMasteryRespec`; `GameState.researchMastery(type, tier, path)` and `respecMastery(type)` (event
   `masteryRespecced`). Saved as `masteryPath` { type: 'b' } (validated, missing for A); a merged building carries
   `b.masteryPath`. The RV Lab's Merged view has rows A and B, each a third of the body, the ability box the last third,
-  a path pill and a Reset path button on the card; the confirm window shows the path. The Mastery stars on a building's
+  a path pill and a Reset path button on the card; the confirm window shows the path. Each Mastery row's label block
+  shows Mastery's icon (`MASTERY_ICON`, `row.mark`) over its letter. The building panel's Mastery line reads "Mastery B
+  3/5 · ..." in the path's ink, and both Mastery buttons (panel and quick bar, UIScene `paintMastery`) take the path's
+  color: gold on A, emerald on B. The Mastery stars on a building's
   hover chip (BuildingView `drawChip`) take the path's color like the perk pips: `MASTERY_COLORS` (abilityConfig.js,
   also the RV Lab's, with `MASTERY_BUTTONS` and `MASTERY_INK`) gold A / emerald B 0x1fc98a, filled per tier, outlined for the rest, grey before any Mastery. Icons `ui_perk_<type>_n1`-`n5`
   (prepare-art's perk pattern takes `n`; the ability icon stands in until they exist), prompts in

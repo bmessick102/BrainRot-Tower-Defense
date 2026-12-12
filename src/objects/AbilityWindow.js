@@ -36,7 +36,7 @@ import { isWaveActive } from '../logic/util.js';
 import { labGuideHint } from '../logic/labGuide.js';
 import { LAB_NOTE, pickFontSize } from '../logic/guideFit.js';
 import { notifyGuideMessage, playClick } from '../audio.js';
-import { TEX } from '../assetKeys.js';
+import { TEX, MASTERY_ICON } from '../assetKeys.js';
 import { isMergeable, hasMergedOf, masteryLevel, masteryTier, masteryTierCount, checkMastery, needsMergeReason, masteryLabLevels, masteryPrice,
   masteryPathOf, masteryPathName, checkMasteryRespec, MASTERY_PATHS } from '../logic/merge.js';
 import { mergeConfig, maxLevel } from '../logic/buildings.js';
@@ -237,13 +237,19 @@ function drawPerkRow(scene, m, x, ry, w, rh, row, onSelect, L) {
   g.fillStyle(shade(face, 0.72), 1).fillRoundedRect(lx + 2, ly + 2, lw - 4, lh - 4, 10);
   g.fillStyle(face, 1).fillRoundedRect(lx + 2, ly + 2, lw - 4, lh - 8, 10);
   g.fillStyle(0xffffff, 0.22).fillRoundedRect(lx + 6, ly + 5, lw - 12, 8, 4);
+  // v0.19: a Mastery row carries Mastery's icon (row.mark) over its letter, so "Mastery A / B" reads apart from the perks.
+  const mark = row.mark && scene.textures.exists(row.mark);
+  if (mark) {
+    const k = m.add(fitIcon(scene.add.image(lx + lw / 2, ly + lh * 0.23, row.mark), Math.min(lw - 26, lh * 0.3)));
+    if (row.taken) k.setAlpha(0.6);
+  }
   if (row.badge && scene.textures.exists(row.badge)) {
     const b = m.add(fitIcon(scene.add.image(lx + lw / 2, ly + lh * 0.34, row.badge), Math.min(lw - 16, lh * 0.5)));
     if (row.taken) b.setAlpha(0.6);
-  } else m.add(scene.add.text(lx + lw / 2, ly + lh * 0.34, row.letter, textStyle(IS_TOUCH ? 32 : 30)).setOrigin(0.5));
-  const label = m.add(scene.add.text(lx + lw / 2, ly + lh * 0.72, row.name,
+  } else m.add(scene.add.text(lx + lw / 2, ly + lh * (mark ? 0.52 : 0.34), row.letter, textStyle(mark ? (IS_TOUCH ? 28 : 26) : IS_TOUCH ? 32 : 30)).setOrigin(0.5));
+  const label = m.add(scene.add.text(lx + lw / 2, ly + lh * (mark ? 0.8 : 0.72), row.name,
     textStyle(IS_TOUCH ? 14 : 13, COLORS.text, { align: 'center', wordWrap: { width: lw - 10 } })).setOrigin(0.5));
-  label.setScale(Math.min(1, (lw - 8) / label.width, (lh * 0.5) / label.height));
+  label.setScale(Math.min(1, (lw - 8) / label.width, (lh * (mark ? 0.32 : 0.5)) / label.height));
   // The nodes: evenly spaced over the rest of the row, their block centered in it.
   const nx = x + PATH_W + 6, nw = w - PATH_W - 14, slot = nw / row.n;
   const cy = ry + L.padTop + SEL_OUT + L.capR;
@@ -931,7 +937,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
         const taken = !!mPath && mPath !== path;
         rows.push({
           color: masteryLocked ? MASTERY_GREY : MASTERY_COLOR[path], ink: masteryLocked ? '#8c8170' : MASTERY_PATH_INK[path], letter: path.toUpperCase(),
-          name: masteryPathName(type, path), n: masteryTierCount(type), placeholder, gold: !masteryLocked && !taken, grey: masteryLocked, taken,
+          name: masteryPathName(type, path), mark: MASTERY_ICON, n: masteryTierCount(type), placeholder, gold: !masteryLocked && !taken, grey: masteryLocked, taken,
           state: mState(path), title: (t) => masteryTier(type, t, path).name, icon: (t) => masteryIconKey(type, path, t),
           isSel: (t) => !!selected.mastery && (selected.path || 'a') === path && selected.tier === t, pick: (t) => ({ mastery: true, path, tier: t }),
           limit: lab && !masteryLocked ? maxM : 0, path: masteryLocked ? 'a' : path

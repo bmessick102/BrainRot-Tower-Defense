@@ -40,6 +40,7 @@ import { BUILDING_DESCRIPTIONS } from '../buildingText.js';
 import { buildingTextureKey, buildingPictureKey, MERGE_GEAR, showcaseFooting, plotWidthShare } from '../objects/BuildingView.js';
 import { drawShowcaseTile, drawStatBars, drawFacts } from '../objects/PurchasePreview.js';
 import { TEX, SFX, MASTERY_ICON } from '../assetKeys.js';
+import { MASTERY_INK, MASTERY_BUTTONS } from '../abilityConfig.js';
 import { playSfx, playSfxCapped, notifyGuideMessage } from '../audio.js';
 import { COLORS, bodyStyle, textStyle, RP_BAR_COLORS } from '../theme.js';
 import { achievementById } from '../logic/achievements.js';
@@ -146,6 +147,12 @@ const panelTarget = (box) => ({ x: 0, y: 0, add: (...objs) => { const list = obj
 const BANNER_MS = 2500;
 /** The Mastery button's second line: how far the type's Mastery is ("1 / 3 tiers"). */
 const masteryButtonSub = (gs, type) => `${masteryLevel(gs, type)} / ${masteryTierCount(type)} tiers`;
+/** A Mastery button in its path's color (v0.19): gold before any Mastery and on Path A, emerald on Path B. */
+const paintMastery = (btn, b) => {
+  const color = b.masteryPath === 'b' ? MASTERY_BUTTONS.b : MERGE_COLOR;
+  if (btn.color !== color) { btn.color = color; btn.redraw(); }
+  return btn;
+};
 const MERGE_COLOR = 0xd9a21b; // the Merge buttons and the "MERGED" tag: gold
 // The greyed Merge preview on a mergeable building below its top level (v0.8.12): a dimmed gold, narrower than Upgrade.
 const MERGE_PREVIEW_DIM = 0xa8955e;
@@ -2084,12 +2091,14 @@ export class UIScene extends Phaser.Scene {
         rowH = Math.max(rowH, t.height);
       }
       if (T.pathRow) y += rowH + T.pathGap;
-      // A merged defense's Mastery: "Mastery 2/3 · Wider Net, Tangled" in gold after Mastery's icon (★ without it).
+      // A merged defense's Mastery: "Mastery B 2/5 · Wide Ball, Strike!" after Mastery's icon (★ without it), in its
+      // path's ink (v0.19: gold A, emerald B; no letter before any Mastery).
       if (mergedConfigOf(b) && !b.destroyed) {
         const have = masteryLevel(this.gs, b.type), n = masteryTierCount(b.type);
         const names = Array.from({ length: have }, (_, k) => masteryTier(b.type, k + 1, b.masteryPath).name).join(', '); // (v0.19: on its path)
         const icon = this.textures.exists(MASTERY_ICON), iw = icon ? T.pathSize + 6 : 0;
-        const t = this.add.text(PIC.x + iw, y, `${icon ? '' : '★ '}Mastery ${have}/${n} · ${have ? names : 'research it in the RV Lab'}`, bodyStyle(T.pathSize, '#a86f00', { fontStyle: 'bold', wordWrap: { width: INFO_W - PIC.x * 2 - iw } }));
+        const path = have ? (b.masteryPath === 'b' ? 'b' : 'a') : null;
+        const t = this.add.text(PIC.x + iw, y, `${icon ? '' : '★ '}Mastery ${path ? `${path.toUpperCase()} ` : ''}${have}/${n} · ${have ? names : 'research it in the RV Lab'}`, bodyStyle(T.pathSize, path === 'b' ? MASTERY_INK.b : '#a86f00', { fontStyle: 'bold', wordWrap: { width: INFO_W - PIC.x * 2 - iw } }));
         box.add(t);
         if (icon) box.add(fitIcon(this.add.image(PIC.x + (iw - 4) / 2, y + T.pathSize * 0.7, MASTERY_ICON), T.pathSize + 4));
         y += t.height + T.pathGap;
@@ -2270,7 +2279,7 @@ export class UIScene extends Phaser.Scene {
       btn[ab.key].setLabel(ab.label, ab.sub).setEnabled(ab.ok);
       shown.push(btn[ab.key]);
     }
-    if (ab.show && b.merged && !b.destroyed && ab.key === 'abilities') shown.push(btn.mastery);
+    if (ab.show && b.merged && !b.destroyed && ab.key === 'abilities') shown.push(paintMastery(btn.mastery, b));
     const pk = this.perkButtonState(b);
     if (pk.show) { btn.abilities.setLabel(pk.label, pk.sub).setEnabled(pk.ok); shown.push(btn.abilities); }
     if (this.sellShown(b)) { shown.push(btn.sell); tipEvent(gs, 'sellShown'); } // (its first-time tip)
@@ -2481,7 +2490,7 @@ export class UIScene extends Phaser.Scene {
       visible.push(btn[ab.key]);
     }
     btn.mastery.setVisible(false);
-    if (ab.show && b.merged && !b.destroyed && ab.key === 'abilities') { btn.mastery.setLabel('Mastery', masteryButtonSub(this.gs, b.type)).setEnabled(true); visible.push(btn.mastery); }
+    if (ab.show && b.merged && !b.destroyed && ab.key === 'abilities') { paintMastery(btn.mastery, b).setLabel('Mastery', masteryButtonSub(this.gs, b.type)).setEnabled(true); visible.push(btn.mastery); }
     const pk = this.perkButtonState(b); // (the Fuel Station's Abilities, beside its Brew)
     if (pk.show) { btn.abilities.setVisible(true).setLabel(pk.label, pk.sub).setEnabled(pk.ok); visible.push(btn.abilities); }
 
