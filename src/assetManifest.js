@@ -503,6 +503,7 @@ export const IMAGE_FILES = [
   { key: 'ui_merge_arrow', path: 'assets/images/ui/ui_merge_arrow.webp' },
   { key: 'ui_merge_gear', path: 'assets/images/ui/ui_merge_gear.webp' },
   { key: 'ui_overdrive', path: 'assets/images/ui/ui_overdrive.webp' },
+  { key: 'ui_pound_ready', path: 'assets/images/ui/ui_pound_ready.webp' },
   { key: 'ui_prestige_1', path: 'assets/images/ui/ui_prestige_1.webp' },
   { key: 'ui_prestige_2', path: 'assets/images/ui/ui_prestige_2.webp' },
   { key: 'ui_prestige_3', path: 'assets/images/ui/ui_prestige_3.webp' },

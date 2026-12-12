@@ -34,14 +34,14 @@ device from the villages' `finaleBeaten`, so the leaderboard doesn't show it yet
   start, UIScene again on the victory clear. Shown on the Profile's top card (Overdrive Power and the trophy moved under
   it), a Prestige tile on PlayerCardWindow (from public bases' `finaleBeaten`, '-' when private) and the victory window
   (434 tall). Badges `ui_prestige_1`-`_5` are Brady's art (art-source/ui/, a `ui_prestige_[1-5]` target in
-  scripts/prepare-art.mjs at 160 px; `ui_pound_ready` got its target too, ready for its picture); src/objects/
+  scripts/prepare-art.mjs at 160 px; `ui_pound_ready` got its target too); src/objects/
   PrestigeIcon.js draws a stand-in only for a missing one. tests/v019-prestige.test.js.
 - **Ground Pound** (Brady: a hero's second ability that charges during the wave, the Brisket King;
   `CONFIG.altar.hero.pound` `{ fillHits: 10, radius: 3, damageMult: 4, stunSeconds: 2, knock: 1.5 }`): `heroHit`
   charges `hero.pound` by the damage dealt during a wave, full at `heroStats().poundNeeded` (10 hits, with Overdrive and
   the damage perk); `usePound` hits ground enemies within 3 tiles for 4x, holds them 2 s (`e.held`) and knocks them
   back. Hotbar slot `pound` after `feast` with a meter (hotbar.js), `GameState.usePound()`, events `heroPound` and
-  `poundReady`, a Pound card on the Hero tab, icon `ui_pound_ready` (src/objects/PoundIcon.js stand-in). hotbar and
+  `poundReady`, a Pound card on the Hero tab, icon `ui_pound_ready`, Brady's art (src/objects/PoundIcon.js draws a stand-in only if it's missing). hotbar and
   queen tests take the new slot order.
 - **Target priority and the Battle tab** (Brady: "add a damage count per defense and target priority on every defense
   with stats UI for it"): src/logic/targeting.js (`PRIORITIES` first / last / close / strong, `hasPriority`,
