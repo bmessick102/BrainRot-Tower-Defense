@@ -18,6 +18,7 @@ import { netSpots } from './skyNet.js';
 import { footprintCenter } from './grid.js';
 import { distance } from './iso.js';
 import { emit, nextId } from './util.js';
+import { attackBy } from './battleStats.js';
 
 /** Gandolf the Grand's wall numbers right now: { every, seconds, length, thickness, count, burnDps }. */
 export function wallStats(b) {
@@ -93,6 +94,7 @@ export function raiseWalls(state, b) {
 export function stepWizardWalls(state, dt) {
   for (const b of state.buildings) {
     if (b.destroyed || !b.merged || b.type !== 'wizard' || !mergedConfigOf(b)?.wall) continue;
+    attackBy(b);
     if (b.stunT > 0 || b.dazzleT > 0 || b.silencedT > 0) continue; // (v0.17: dazzled by the Rizzler)
     b.wallT = (b.wallT || 0) + dt;
     if (b.wallT >= mergedConfigOf(b).wall.every && raiseWalls(state, b).length) b.wallT = 0;

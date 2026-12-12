@@ -124,7 +124,9 @@ export const CONFIG = {
     // Wave stars (src/logic/waveStars.js): each beaten wave is rated by how many of the buildings standing
     // when it started (walls don't count) were lost: none = 3 stars, at least `twoStarShare` still standing =
     // 2 stars, else 1. `bonus[stars - 1]` of the wave's gold and RP is paid on top.
-    waveStars: { twoStarShare: 0.75, bonus: [0, 0.2, 0.5] },
+    // v0.19 (Brady): `streak`: 3-star waves in a row pay extra Shakes, `step` more of the wave's Shakes for each one after
+    // the first, up to `max` (2 in a row +10%, 6 or more +50%). A lower rating or a lost wave starts it over (waveStars.js).
+    waveStars: { twoStarShare: 0.75, bonus: [0, 0.2, 0.5], streak: { step: 0.1, max: 0.5 } },
     // Crowd cap (applyCrowdCap in src/logic/waves.js): a wave never sends more than maxEnemies (bosses not
     // counted). Past that, there are fewer enemies and each one is "packed": its health, damage, gold and RP
     // are multiplied by the wave's pack factor, so the wave is as strong (and pays as much) as before, with far

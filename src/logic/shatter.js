@@ -14,6 +14,7 @@ import { towerDamageMult } from './abilities.js';
 import { areaDamage, chillEnemy, isBurrowedUnseen } from './combat.js';
 import { distance } from './iso.js';
 import { emit } from './util.js';
+import { attackBy, attacker } from './battleStats.js';
 
 /** A Frost Fortress's Shatter numbers right now: { radius, damage, chill } (chill: Splinter), or null for any other building. */
 export function shatterStats(b) {
@@ -36,6 +37,7 @@ export function shatterFor(b, chill) {
 export function markShatter(e, shatter, seconds) {
   if (!e.alive || !shatter || !(seconds > 0)) return;
   e.shatter = shatter;
+  e.shatterBy = attacker(); // v0.19: its burst counts for the building that marked it
   e.shatterT = Math.max(e.shatterT || 0, seconds);
 }
 
@@ -43,7 +45,7 @@ export function markShatter(e, shatter, seconds) {
 export function queueShatter(state, e) {
   if (!(e.shatterT > 0) || !e.shatter) return;
   e.shatterT = 0;
-  (state.shatters || (state.shatters = [])).push({ ...e.shatter, x: e.x, y: e.y, fromId: e.id });
+  (state.shatters || (state.shatters = [])).push({ ...e.shatter, x: e.x, y: e.y, fromId: e.id, by: e.shatterBy || null });
 }
 
 /** Every step: marks run down, and the bursts waiting go off (their kills queue the next ones). */
@@ -53,6 +55,7 @@ export function stepShatters(state, dt) {
   const bursts = state.shatters;
   state.shatters = [];
   for (const s of bursts) {
+    attackBy(s.by);
     emit(state, 'enemyShattered', { sourceId: s.sourceId, x: s.x, y: s.y, radius: s.radius, fromId: s.fromId });
     const hit = state.enemies.filter((e) => e.alive && !isBurrowedUnseen(e) && distance(s.x, s.y, e.x, e.y) <= s.radius);
     for (const e of hit) {

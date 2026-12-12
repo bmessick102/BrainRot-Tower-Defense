@@ -17,6 +17,7 @@ import { applyStun, knockback, moveToward } from './motion.js';
 import { footprintCenter } from './grid.js';
 import { distance } from './iso.js';
 import { emit } from './util.js';
+import { attackBy } from './battleStats.js';
 
 /** A Harpoon Ballista's harpoon numbers right now: { every, pull, pullSeconds, hooks, dragShare, dragRadius, bossSlow, bossSlowSeconds }. */
 export function harpoonStats(b) {
@@ -97,6 +98,7 @@ export function stepHarpoons(state, dt) {
     e.reelLeft -= want;
     e.reelT -= dt;
     if (e.reelDrag > 0) {
+      attackBy(state.buildings.find((x) => x.id === e.reelSourceId)); // (its drag hits count for the tower that hooked it)
       for (const o of state.enemies) {
         if (o === e || !o.alive || e.reelHitIds.includes(o.id) || distance(e.x, e.y, o.x, o.y) > e.reelDragRadius) continue;
         e.reelHitIds.push(o.id);

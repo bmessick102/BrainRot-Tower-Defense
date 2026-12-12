@@ -23,6 +23,7 @@ import { stepFlockTowers } from './flock.js';
 import { stepSpecialEnemies } from './specialEnemies.js';
 import { stepTraps } from './traps.js';
 import { stepBeams } from './beams.js';
+import { attackBy } from './battleStats.js';
 import { stepSpecials, stepStrikes, stepEnemyStatus, stepAbilityBuildings } from './abilityEffects.js';
 import { assignGnomes, stepGnomeRepairs, stepGnomeMining } from './villagers.js';
 
@@ -37,6 +38,7 @@ export function simulate(state, dt, recoveryDt = dt) {
   // (A NaN step, e.g. a broken frame time, would turn every position and timer into NaN for good: skip it.)
   dt = Number.isFinite(dt) ? Math.min(Math.max(dt, 0), MAX_STEP) : dt > 0 ? MAX_STEP : 0;
   recoveryDt = Number.isFinite(recoveryDt) ? Math.min(dt, Math.max(0, recoveryDt)) : dt;
+  attackBy(null); // v0.19: damage counts for a building only inside its own steps (battleStats.js)
   stepClock(state, dt);
   // Gnome jobs for this step (also read by the gnome sprites; not saved).
   const gnomes = assignGnomes(state);
@@ -50,6 +52,7 @@ export function simulate(state, dt, recoveryDt = dt) {
   stepEnemies(state, dt);
   if (!state.gameOver) stepHeroes(state, dt, recoveryDt);
   if (!state.gameOver) stepTraps(state, dt); // ground enemies stepping onto set Mousetraps spring them (+ re-arm, lures)
+  attackBy(null);
   stepSpecialEnemies(state, dt); // F.L.O.C.K Towers silenced by John Pork's call count down
   stepFlockTowers(state); // mark + reveal enemies in F.L.O.C.K Tower range before the defenses fire
   stepDj(state, dt, DEFENSE_TYPES); // DJ Babyface: boosts run down, light show, its perks (Auto-DJ, VIP Lounge...)
@@ -68,12 +71,15 @@ export function simulate(state, dt, recoveryDt = dt) {
   if (!state.gameOver) stepProjectiles(state, dt);
   if (!state.gameOver) stepPools(state, dt);
   if (!state.gameOver) stepJugs(state, dt); // Diddy Trebuchet (merged Diddypult): Barrel Burst jugs landing (barrelBurst.js)
+  attackBy(null);
   if (!state.gameOver) stepBossShots(state, dt); // v0.17 boss: Tropy's bombs landing (bosses.js)
   if (!state.gameOver) stepStrikes(state, dt); // Arrow Storms / Meteors landing
   if (!state.gameOver) stepEnemyStatus(state, dt); // burning / poisoned enemies, vulnerability timers
   if (!state.gameOver) stepShatters(state, dt); // KSI Frost Fortress (merged KSI Tower): Shatter bursts (shatter.js)
+  attackBy(null);
   if (!state.gameOver) stepAbilityBuildings(state, dt); // Self-Repair, Last Stand timers
   if (!state.gameOver) stepGnomeRepairs(state, dt, gnomes);
   removeDeadEnemies(state);
   checkWaveCleared(state);
+  attackBy(null);
 }

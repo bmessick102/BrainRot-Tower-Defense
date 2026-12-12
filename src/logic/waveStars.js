@@ -28,6 +28,20 @@ export function starBonus(stars) {
   return CONFIG.rules.waveStars.bonus[Math.max(1, Math.min(3, stars)) - 1] || 0;
 }
 
+/**
+ * v0.19: the extra share of a wave's Shakes for a 3-star streak of `streak` waves (this one included): 0 for a single
+ * one, then CONFIG.rules.waveStars.streak.step more for each, up to its max.
+ */
+export function streakShare(streak) {
+  const S = CONFIG.rules.waveStars.streak;
+  return streak >= 2 ? Math.min(S.max, Math.round(S.step * (streak - 1) * 100) / 100) : 0;
+}
+
+/** A saved streak: a whole number, not negative (missing in older saves). */
+export function validStreak(v) {
+  return v === undefined || (Number.isSafeInteger(v) && v >= 0);
+}
+
 /** "★★☆" */
 export function starText(stars) {
   return '★'.repeat(stars) + '☆'.repeat(3 - stars);

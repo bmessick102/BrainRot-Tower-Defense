@@ -17,6 +17,7 @@ import { knockback } from './motion.js';
 import { typeConfig } from './buildings.js';
 import { distance } from './iso.js';
 import { emit, isWaveActive, random } from './util.js';
+import { attackBy } from './battleStats.js';
 
 /** The valid target with the most other enemies within `radius` of it (ties: most HP), or null. */
 export function crowdTarget(state, b, radius) {
@@ -40,6 +41,7 @@ export function stepStrikes(state, dt) {
     s.t -= dt;
     if (s.t > 0 || s.done) continue;
     s.done = true;
+    attackBy(s.by);
     applySplash(state, s.x, s.y, s.radius, s.damage, s.hitsGround ?? true, s.hitsAir ?? true, s.kind, { source: s.kind });
     if (s.pool) createPool(state, s.x, s.y, s.pool, 'fire');
     if (state.gameOver) return;
@@ -90,6 +92,7 @@ export function stepSpecials(state, dt) {
   if (!isWaveActive(state)) return;
   for (const b of state.buildings) {
     if (b.destroyed) continue;
+    attackBy(b); // v0.19: its specials count for it (battleStats.js)
     if (b.type === 'flock') { if (!(b.silencedT > 0)) stepSupportSpecials(state, b, dt); continue; } // (silenced by John Pork: nothing)
     if (!isShooter(b)) continue;
     const fx = abilityFx(b);
@@ -304,6 +307,7 @@ export function stepEnemyStatus(state, dt) {
     if (e.meltTimer > 0) e.meltTimer = Math.max(0, e.meltTimer - dt);
     for (const k of ['disarmT', 'inPoolT', 'inFireT', 'markLingerT']) if (e[k] > 0) e[k] = Math.max(0, e[k] - dt);
     if (e.poisonTime > 0) {
+      attackBy(e.poisonBy);
       const t = Math.min(dt, e.poisonTime);
       e.poisonTime -= t;
       e.poisonAge = (e.poisonAge || 0) + t; // Festering: poison burns hotter the longer it lasts
@@ -317,6 +321,7 @@ export function stepEnemyStatus(state, dt) {
       if (e.poisonTime <= 0) { e.poisonSlow = 0; e.poisonSpread = 0; }
     }
     if (e.burnTime > 0) {
+      attackBy(e.burnBy);
       const t = Math.min(dt, e.burnTime);
       e.burnTime -= t;
       e.burnTick = (e.burnTick || 0) + t;

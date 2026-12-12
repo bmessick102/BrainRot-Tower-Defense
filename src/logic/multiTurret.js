@@ -23,7 +23,7 @@ import { typeConfig, mergedConfigOf, masteryFxOf, mergeShotMult } from './buildi
 import { abilityFx, towerFireInterval } from './abilities.js';
 import { validTargets, fireDefense } from './combat.js';
 import { footprintCenter } from './grid.js';
-import { distance } from './iso.js';
+import { priorityScore } from './targeting.js';
 import { isWaveActive } from './util.js';
 
 /** Is this enemy "huge" for Light Shot (Space `L.space` or more; before enemies have a Space, the `L.kinds` list)? */
@@ -63,12 +63,13 @@ export function fullSpin(b) {
 }
 
 /**
- * The next ball's target: the enemy in range nearest the tower that this volley (`shot`: ids) hasn't shot yet; when every
+ * The next ball's target: the enemy in range best by the tower's target priority (Close: the nearest) that this volley (`shot`: ids) hasn't shot yet; when every
  * enemy in range has been shot, the list starts over (it's emptied) and the nearest is picked again. Null if none in range.
  */
 export function pickBallTarget(state, b, shot) {
-  const c = footprintCenter(b);
-  const inRange = validTargets(state, b).sort((p, q) => distance(c.x, c.y, p.x, p.y) - distance(c.x, c.y, q.x, q.y));
+  const c = footprintCenter(b), score = priorityScore(state, b); // v0.19: by its target priority (Close: nearest first)
+  const d2 = (e) => (e.x - c.x) ** 2 + (e.y - c.y) ** 2;
+  const inRange = validTargets(state, b).sort((p, q) => score(p, d2(p)) - score(q, d2(q)));
   if (!inRange.length) return null;
   const fresh = inRange.find((e) => !shot.includes(e.id));
   if (fresh) return fresh;

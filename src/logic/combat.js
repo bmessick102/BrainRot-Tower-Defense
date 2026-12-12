@@ -25,6 +25,8 @@ import { shatterFor, markShatter, queueShatter } from './shatter.js';
 import { barrelFor, tarPool, burstBarrel } from './barrelBurst.js';
 import { stepMultiTurret, chainFeedKill, isHugeEnemy } from './multiTurret.js';
 import { MISS_FLOAT_GAP } from './specialEnemies.js';
+import { priorityOf, priorityScore } from './targeting.js';
+import { attackBy, attacker, credit } from './battleStats.js';
 
 export { applySlow, applyStun };
 
@@ -107,15 +109,22 @@ export function validTargets(state, b) {
   return state.enemies.filter((e) => validFor(aim, e));
 }
 
-/** Keep the current target while valid; otherwise the closest valid enemy (or null). */
+/**
+ * The enemy this tower shoots now, by its target priority (targeting.js): on Close it keeps the current target while
+ * valid, else the closest valid enemy; on First, Last or Strong the best valid enemy every time (or null).
+ */
 export function chooseTarget(state, b) {
   const aim = aimOf(b);
+  const mode = priorityOf(b);
   const current = findEnemy(state, b.targetId);
-  if (validFor(aim, current)) return current;
-  let best = null, bestD = Infinity;
+  if (mode === 'close' && validFor(aim, current)) return current;
+  const score = priorityScore(state, b, mode);
+  let best = null, bestS = Infinity;
   for (const e of state.enemies) {
     const d = targetDistanceSquared(aim, e);
-    if (d < bestD) { best = e; bestD = d; }
+    if (d === Infinity) continue;
+    const s = score(e, d);
+    if (s < bestS) { best = e; bestS = s; }
   }
   b.targetId = best ? best.id : null;
   return best;
@@ -160,6 +169,7 @@ export function fireDefense(state, b, target, opts = {}) {
     chill: cfg.chill ? ksiChill(cfg, lvl, fx) : null,
     range: towerRange(b),  // Locklair Bullseye measures against it
     star: !!opts.star,     // Firework Star Shells
+    by: b,                 // v0.19: the building its hits count for (battleStats.js)
     hitsGround: towerHits(b).ground,
     hitsAir: cfg.hitsAir,
     groundMult: cfg.hitsGround ? 1 : (fx.groundDamage || 0), // Firework Ground Show
@@ -478,6 +488,7 @@ export function isShooter(b) {
 /** Count down cooldowns, pick targets, fire. Destroyed defenses never fire. */
 export function stepDefenses(state, dt) {
   for (const b of state.buildings) {
+    attackBy(b); // v0.19: its hits count for it (battleStats.js)
     // Dazzled by the Rizzler (v0.17, dazzle.js): it shoots another defense instead of defending, whatever kind it is.
     if (b.dazzleT > 0 && !b.destroyed) { stepDazzled(state, b, dt, damageBuilding); continue; }
     if (b.destroyed || !isShooter(b)) continue;
@@ -522,6 +533,7 @@ export function stepDefenses(state, dt) {
       b.cooldown = towerFireInterval(b);
     }
   }
+  attackBy(null);
 }
 
 /** How much less damage an enemy deals: F.L.O.C.K Jammer (e.weaken) or Tower of Rah Melt Armor (e.melt). */
@@ -559,6 +571,7 @@ export function areaDamage(state, e, amount, source = null) {
  */
 export function poisonEnemy(e, dps, seconds, slow = 0, spread = 0, ramp = 0) {
   if (!e.alive || !(dps > 0)) return;
+  if (!(e.poisonTime > 0) || dps >= (e.poisonDps || 0)) e.poisonBy = attacker(); // (its ticks count for the stronger poison's building)
   if (!(e.poisonTime > 0)) e.poisonAge = 0; // a fresh poison starts its Festering ramp over
   e.poisonRamp = Math.max(e.poisonTime > 0 ? e.poisonRamp || 0 : 0, ramp);
   e.poisonDps = Math.max(e.poisonTime > 0 ? e.poisonDps || 0 : 0, dps);
@@ -571,7 +584,7 @@ export function poisonEnemy(e, dps, seconds, slow = 0, spread = 0, ramp = 0) {
 /** A hit that lands a moment later on a spot (Arrow Storm, Meteor, Aftershock). `t` defaults to strikeDelay. */
 export function createStrike(state, strike) {
   if (!state.strikes) state.strikes = [];
-  const s = { id: nextId(state, 'st'), t: ABILITY_RULES.strikeDelay, ...strike };
+  const s = { id: nextId(state, 'st'), t: ABILITY_RULES.strikeDelay, by: attacker(), ...strike };
   state.strikes.push(s);
   emit(state, 'strikeIncoming', { id: s.id, kind: s.kind, x: s.x, y: s.y, radius: s.radius, delay: s.t });
   return s;
@@ -627,6 +640,7 @@ export function damageEnemy(state, e, amount, source = null, { single = false } 
   // health damage at all: whatever was left over is lost (user, v0.7). Only later hits reach its health.
   // While it holds, the armor also cuts the damage (CONFIG armorReduction); that reduced amount is what the armor
   // loses and what the damage number shows. Once broken there is no reduction.
+  const before = e.hp + (e.armor > 0 ? e.armor : 0); // (v0.19: what it loses counts for the building hitting it)
   let toHp = amount;
   if (e.armor > 0) {
     amount *= 1 - (CONFIG.enemies[e.kind]?.armorReduction || 0);
@@ -638,6 +652,7 @@ export function damageEnemy(state, e, amount, source = null, { single = false } 
   e.hp -= toHp;
   e.hit = true;
   emit(state, 'enemyHit', { id: e.id, amount, x: e.x, y: e.y, source });
+  credit(before - Math.max(0, e.hp) - Math.max(0, e.armor || 0), e.hp <= 0 ? e.pack || 1 : 0); // battleStats.js
   if (e.hp <= 0) {
     e.hp = 0;
     e.alive = false;
@@ -865,6 +880,7 @@ function hitEffects(state, p, e, dir, area = false) {
 /** Set an enemy on fire: `dps` for `seconds` (the stronger burn wins; ticks in stepEnemyStatus). */
 export function burnEnemy(e, dps, seconds) {
   if (!e.alive || !(dps > 0)) return;
+  if (!(e.burnTime > 0) || dps >= (e.burnDps || 0)) e.burnBy = attacker();
   e.burnDps = Math.max(e.burnTime > 0 ? e.burnDps || 0 : 0, dps);
   e.burnTime = Math.max(e.burnTime || 0, seconds);
 }
@@ -1268,7 +1284,7 @@ function stepTowerProjectile(state, p, dt) {
  */
 export function createPool(state, x, y, { radius, duration, dps, slow, stick = 0, air = false, airMult = 0, grow = 0, ash = false, rage = null, group = null }, kind = null) {
   if (!state.pools) state.pools = [];
-  const pool = { id: nextId(state, 'pool'), kind, x, y, radius, duration, dps, slow, stick, air, airMult, grow, grown: 0, ash, rage, group, age: 0, tick: 0 };
+  const pool = { id: nextId(state, 'pool'), kind, x, y, radius, duration, dps, slow, stick, air, airMult, grow, grown: 0, ash, rage, group, age: 0, tick: 0, by: attacker() };
   state.pools.push(pool);
   emit(state, 'poolCreated', { id: pool.id, x, y, radius, kind });
   return pool;
@@ -1284,6 +1300,7 @@ export function stepPools(state, dt) {
   if (!state.pools || !state.pools.length) return;
   const groupHits = new Set(); // "group|enemy" already hurt this tick
   for (const pool of state.pools) {
+    attackBy(pool.by);
     pool.age += dt;
     pool.tick += dt;
     const ticks = Math.floor((pool.tick + 1e-9) / POOL_TICK); // tolerance: 10 x 0.05 s must count as 0.5 s
@@ -1323,6 +1340,7 @@ export function stepPools(state, dt) {
       if (state.gameOver) return;
     }
   }
+  attackBy(null);
   state.pools = state.pools.filter((p) => p.age < p.duration);
 }
 
@@ -1358,9 +1376,11 @@ export function stepProjectiles(state, dt) {
   // (Copy: a shot that lands can add new ones, e.g. Cluster Shell bomblets; they start moving next step.)
   for (const p of [...state.projectiles]) {
     if (p.done) continue;
+    attackBy(p.owner === 'tower' ? p.by || findBuilding(state, p.sourceId) : null);
     if (p.owner === 'tower') stepTowerProjectile(state, p, dt);
     else stepEnemyProjectile(state, p, dt);
     if (state.gameOver) break;
   }
+  attackBy(null);
   state.projectiles = state.projectiles.filter((p) => !p.done);
 }

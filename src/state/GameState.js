@@ -35,6 +35,7 @@ import { brewSpell, discardSpell, castSpell } from '../logic/spells.js';
 import { fuelGuideEvent, skipFuelGuide } from '../logic/fuelGuide.js';
 import { mergeBuildings, checkMastery, syncMastery } from '../logic/merge.js';
 import { addPaid, sellBuilding } from '../logic/sell.js';
+import { setPriority } from '../logic/targeting.js'; // v0.19
 
 // The Storage the game saves through. main.js sets it to the account session's storage (src/net/session.js),
 // which saves into the open village; without it (tests, blocked storage) it's plain localStorage.
@@ -139,6 +140,7 @@ export class GameState {
     this.wave = createIdleWave();
     this.wavePlan = null;        // the next wave's spawn corners ({ number, paths }, waves.js), saved
     this.debuted = [];           // enemies whose debut wave this village has had (waves.js themed waves), saved
+    this.starStreak = 0;         // v0.19: 3-star waves in a row (waveStars.js), saved
     this.finaleBeaten = false;
     this.endless = emptyEndless();
     this.endlessBase = null;
@@ -207,6 +209,7 @@ export class GameState {
     this.overdrive = data.overdrive;
     if (this.finaleBeaten) this.endlessBase = this.wavesCleared === this.endless.checkpoint ? obj : matchingEndlessBase(this.storage, this);
     this.nightsAtMaxTownHall = data.nightsAtMaxTownHall;
+    this.starStreak = data.starStreak || 0;
     // An older save already met its hall's enemies, except the ones new (or reworked) in v0.7.
     this.debuted = data.debuted || legacyDebuted((data.wavesCleared || 0) + 1); // (an old save: kinds due by its next wave)
     this.clock = data.clock;
@@ -662,6 +665,11 @@ export class GameState {
     return purchaseOverdrive(this, id, expectedLevel);
   }
 
+  /** v0.19: a defense's target priority (targeting.js). */
+  setPriority(id, priority) {
+    return setPriority(this, id, priority);
+  }
+
   // ---------- saving ----------
   /** Autosave / manual save. Never stores mid-wave state. */
   save() {
@@ -675,6 +683,9 @@ export class GameState {
   }
 
   writeCheckpoint() {
-    return writeGame(this.storage, this, SAVE_KEYS.checkpoint);
+    // v0.19: Retry loads this after a lost wave, and losing ends a 3-star streak, so the checkpoint keeps none.
+    const streak = this.starStreak;
+    this.starStreak = 0;
+    try { return writeGame(this.storage, this, SAVE_KEYS.checkpoint); } finally { this.starStreak = streak; }
   }
 }

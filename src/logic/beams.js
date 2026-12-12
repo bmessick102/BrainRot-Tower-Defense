@@ -22,6 +22,8 @@ import { abilityFx, towerDamageMult } from './abilities.js';
 import { footprintCenter, distanceToFootprint } from './grid.js';
 import { distance } from './iso.js';
 import { emit, isWaveActive } from './util.js';
+import { attackBy } from './battleStats.js';
+import { priorityScore } from './targeting.js';
 import { lanceStats, lanceLine, lanceEnemies, blindEnemies, lanceHit, pruneLanceHits } from './solarLance.js';
 
 /** Is this a beam tower type? */
@@ -42,13 +44,17 @@ export function beamStage(type, seconds) {
   return { index: i, mult: stages[i].mult };
 }
 
-/** The enemy with the most health in range, skipping `exclude` ids (ties: the first found). */
+/**
+ * The best enemy in range for a new beam by the tower's target priority (targeting.js; Strong unless the player chose
+ * another: the most health and armor), skipping `exclude` ids (ties: the first found).
+ */
 function strongestInRange(state, b, exclude) {
-  let best = null;
-  const tough = (e) => e.hp + (e.armor || 0); // (armor counts: Bri Bri Bicus Dicus)
+  let best = null, bestS = Infinity;
+  const score = priorityScore(state, b), c = footprintCenter(b);
   for (const e of state.enemies) {
     if (exclude.has(e.id) || !isValidTarget(b, e)) continue;
-    if (!best || tough(e) > tough(best)) best = e;
+    const s = score(e, (e.x - c.x) ** 2 + (e.y - c.y) ** 2);
+    if (s < bestS) { best = e; bestS = s; }
   }
   return best;
 }
@@ -65,6 +71,7 @@ function chainTargets(state, from, count, exclude) {
 export function stepBeams(state, dt) {
   for (const b of state.buildings) {
     if (!isBeam(b.type)) continue;
+    attackBy(b);
     if (b.destroyed) { b.beams = []; b.beamChains = []; b.beamTargetId = null; b.beamTime = 0; continue; }
     if (b.stunT > 0 || b.dazzleT > 0) { b.beams = []; b.beamChains = []; b.beamTargetId = null; b.beamTime = 0; continue; } // stunned (Quandale)
     const fx = abilityFx(b);

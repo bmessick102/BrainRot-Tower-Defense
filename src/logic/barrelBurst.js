@@ -17,6 +17,7 @@ import { mergedConfigOf, masteryFxOf } from './buildings.js';
 import { applySplash, createPool } from './combat.js';
 import { gridToScreen } from './iso.js';
 import { emit } from './util.js';
+import { attackBy, attacker } from './battleStats.js';
 
 /** A Diddy Trebuchet's Barrel Burst numbers right now, or null for any other building. */
 export function barrelStats(b) {
@@ -78,7 +79,7 @@ export function burstBarrel(state, p, x, y) {
   const spots = jugSpots(x, y, B.jugs, B.distance);
   if (!state.jugs) state.jugs = [];
   for (const s of spots) {
-    state.jugs.push({ x: s.x, y: s.y, fromX: x, fromY: y, t: B.delay, damage: B.jugDamage, pool: B.jugPool, group: p.id, sourceId: B.sourceId, fx: p.fx && p.fx.poolBonus ? { poolBonus: p.fx.poolBonus } : {} });
+    state.jugs.push({ x: s.x, y: s.y, fromX: x, fromY: y, t: B.delay, damage: B.jugDamage, pool: B.jugPool, group: p.id, sourceId: B.sourceId, by: attacker(), fx: p.fx && p.fx.poolBonus ? { poolBonus: p.fx.poolBonus } : {} });
   }
   emit(state, 'barrelBurst', { sourceId: B.sourceId, x, y, delay: B.delay, jugs: spots });
 }
@@ -91,6 +92,7 @@ export function stepJugs(state, dt) {
   if (!landing.length) return;
   state.jugs = state.jugs.filter((j) => j.t > 1e-9);
   for (const j of landing) {
+    attackBy(j.by);
     emit(state, 'jugLanded', { sourceId: j.sourceId, x: j.x, y: j.y, radius: j.pool.radius });
     // Splash Zone: a jug hits enemies already in a pool harder (its only perk).
     const perEnemy = j.fx.poolBonus ? (e) => (e.inPoolT > 0 ? 1 + j.fx.poolBonus : 1) : undefined;

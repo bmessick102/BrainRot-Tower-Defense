@@ -8,6 +8,7 @@ import { collectorStockCap } from './shakes.js';
 import { isRectOnGrass, footprintsOverlap } from './grid.js';
 import { MAP } from '../mapTiles.js';
 import { validDecorSeed, newDecorSeed, generateDecor, validDecorList, cleanDecor } from './decor.js';
+import { validStreak } from './waveStars.js';
 import { bellRuinSpot, serializeBell, validBellState, deserializeBell } from './bell.js';
 import { GRID_SIZE, LEGACY_GRID, GRID_40 } from '../gridConfig.js';
 import { serializeResearch, validResearch, deserializeResearch, hasAbilities, convertOldResearch, convertMixedResearch, picksFor } from './abilities.js';
@@ -33,6 +34,8 @@ import { isMergeable, serializeMastery, validMastery, validFreeRespecs } from '.
 // Version 11 (v0.16.1): the Village Bell went from 5 levels to 10 (a picture per 2 levels); see migrateV10.
 import { emptyEndless, validEndless } from './endless.js';
 import { validTracks, overdrivePower } from './overdrive.js';
+import { validPriority } from './targeting.js';
+import { validBattleNumber } from './battleStats.js';
 
 // Version 12 (v0.17): the late game (finaleBeaten, endless, overdrive); see migrateV11.
 // Version 13 (v0.18): capacity buildings record what they cost (`paid`, for selling); see migrateV12.
@@ -138,6 +141,7 @@ export function serializeGame(state, now = new Date()) {
     wallLevel: wallLevel(state), // every wall's level (walls upgrade all at once); missing in older saves
     ...(validDecorSeed(state.decorSeed) ? { decorSeed: state.decorSeed } : {}), // where its grass tufts grow (decor.js); v0.9.1
     debuted: [...(state.debuted || [])], // enemies whose debut wave this village has had (waves.js); missing in older saves
+    ...(state.starStreak > 0 ? { streak: state.starStreak } : {}), // v0.19: 3-star waves in a row (waveStars.js); missing in older saves
     mastery: serializeMastery(state),           // merged defenses' Mastery tiers per type ({ cannon: 2 }, merge.js); missing in older saves
     bell: serializeBell(state),                 // the Village Bell's ring and guide (bell.js); v0.16
     decor: (state.decor || []).map((d) => ({ kind: d.kind, col: d.col, row: d.row })), // trees, groves, fireflies left (decor.js); v0.16
@@ -148,6 +152,10 @@ export function serializeGame(state, now = new Date()) {
       if (b.type === 'wall') out.orient = b.orient || 'x';
       if (b.merged) out.merged = true; // a merged defense (merge.js): its Mastery comes from `mastery`, by type
       if (b.paid && capacityGroupOf(b.type)) out.paid = { gold: Math.floor(b.paid.gold || 0), rp: Math.floor(b.paid.rp || 0) }; // v0.18: what it cost (sell.js)
+      // v0.19: its target priority (targeting.js) and its damage and kills in all (battleStats.js); missing in older saves.
+      if (b.priority && validPriority(b.type, b.priority)) out.priority = b.priority;
+      if (b.dmg > 0) out.dmg = Math.min(Number.MAX_SAFE_INTEGER, Math.floor(b.dmg));
+      if (b.kills > 0) out.kills = Math.min(Number.MAX_SAFE_INTEGER, Math.floor(b.kills));
       // Ruins only exist mid-night (everything is rebuilt free when the wave is beaten).
       if (b.destroyed && b.type !== 'townHall') out.destroyed = true;
       return out;
@@ -395,6 +403,7 @@ export function validateSave(obj) {
   if (!validMastery(obj.mastery) || !validFreeRespecs(obj.freeRespecs)) return false;
   if (obj.decorSeed !== undefined && !validDecorSeed(obj.decorSeed)) return false;
   if (!validBellState(obj.bell) || !validDecorList(obj.decor)) return false; // v0.16
+  if (!validStreak(obj.streak)) return false; // v0.19
   if (obj.wallLevel !== undefined && (!isInt(obj.wallLevel) || obj.wallLevel < 1 || obj.wallLevel > Math.min(maxLevel('wall'), Math.max(1, obj.townHallLevel)))) return false;
 
   const seen = new Set();
@@ -424,6 +433,9 @@ export function validateSave(obj) {
     // Paid (v0.18): only a capacity building, whole non-negative Bitcoin and Shakes.
     if (b.paid !== undefined && (!capacityGroupOf(b.type) || !b.paid || typeof b.paid !== 'object'
       || !isInt(b.paid.gold) || b.paid.gold < 0 || !isInt(b.paid.rp) || b.paid.rp < 0)) return false;
+    // v0.19: a target priority only on a type that aims; damage and kills whole and not negative.
+    if (b.priority !== undefined && !validPriority(b.type, b.priority)) return false;
+    if (!validBattleNumber(b.dmg) || !validBattleNumber(b.kills)) return false;
   }
   if (townHalls !== 1) return false;
   if (HERO_TYPES.some(type => obj.overdrive[type] > 0 && !obj.buildings.some(b => b.type === type && b.level === maxLevel(type)))) return false;
@@ -457,6 +469,9 @@ export function deserializeGame(obj) {
     if (obj.overdrive?.[s.type]) b.overdrive = obj.overdrive[s.type];
     if (s.merged) { b.merged = true; if (mastery[s.type]) b.mastery = mastery[s.type]; } // a merged defense, with its type's Mastery
     if (s.paid) b.paid = { gold: s.paid.gold, rp: s.paid.rp }; // v0.18: what it cost (sell.js)
+    if (s.priority) b.priority = s.priority; // v0.19 (targeting.js)
+    if (s.dmg) b.dmg = s.dmg;                // v0.19 (battleStats.js)
+    if (s.kills) b.kills = s.kills;
     b.hp = maxHp(b); // with any health tiers (and a merged one's extra health)
     if (s.type === 'mine') b.stock = Math.min(b.stock, mineStockCap(b));
     if (s.type === 'shakeCollector') b.stock = Math.min(b.stock, collectorStockCap(b)); // (v0.16: caps are ~10x smaller)
@@ -484,6 +499,7 @@ export function deserializeGame(obj) {
     wallLevel: walls,
     decorSeed: validDecorSeed(obj.decorSeed) ? obj.decorSeed : null, // null: a save from before v0.9.1 (GameState makes one)
     // null = a save from before debut waves (GameState fills it in for its hall: waves.js legacyDebuted).
+    starStreak: obj.streak || 0, // v0.19
     debuted: Array.isArray(obj.debuted) ? obj.debuted.filter((k) => typeof k === 'string' && CONFIG.enemies[k]) : null,
     buildings,
     nextId: maxId + 1

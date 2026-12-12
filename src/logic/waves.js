@@ -16,9 +16,10 @@ import { townHallLevel } from './buildings.js';
 import { bellAfterWave } from './bell.js';
 import { emit, random, round2 } from './util.js';
 import { isRestless, nightLootMult } from './enrage.js';
-import { countedBuildings, starsFor, starBonus } from './waveStars.js';
+import { countedBuildings, starsFor, starBonus, streakShare } from './waveStars.js';
 import { bossesForWave, bossSpace, bossKinds } from './bossSchedule.js'; // v0.17 bosses
 import { warChestPay } from './hallPerks.js'; // v0.17: the Village Hall's War Chest
+import { resetWaveStats } from './battleStats.js'; // v0.19: each defense's damage this wave
 
 // The ways in (the map's eight entrances, clockwise from the top): gridConfig.js PATHS.
 export const PATHS = ['top', 'cave', 'right', 'stairsRight', 'bottom', 'stoneBridge', 'left', 'stairsLeft'];
@@ -539,6 +540,7 @@ export function triggerWave(state, countdown = CONFIG.rules.waveCountdown) {
   // v0.17 bosses: a new boss leading this wave is now met (it joins the rotation); Cancel gives it back.
   const newBosses = bossKinds().filter((k) => k !== 'babycar' && (comp[k] || 0) > 0 && !(state.debuted || []).includes(k));
   if (newBosses.length) { state.debuted = [...(state.debuted || []), ...newBosses]; state.wave.newBosses = newBosses; }
+  resetWaveStats(state);
   emit(state, 'waveTriggered', { number: n, paths, special: state.wave.special });
   return state.wave;
 }
@@ -730,12 +732,16 @@ export function checkWaveCleared(state) {
   if (queuedCount(state) > 0 || state.enemies.some((e) => e.alive)) return false;
   state.wavesCleared += 1; // nights survived (the next wave is wavesCleared + 1)
   state.sinceWaveCleared = 0; // starting the next one soon counts as a quick start (dayNight.js)
-  addResearchPoints(state, Math.round(waveResearchPoints(w.number) * nightLootMult(state) * (w.rewardRate ?? 1))); // beating the wave pays research points (more at night)
+  const waveRp = addResearchPoints(state, Math.round(waveResearchPoints(w.number) * nightLootMult(state) * (w.rewardRate ?? 1))); // beating the wave pays research points (more at night)
   // Wave stars: how much of the village came through, and the bonus on the wave's gold and RP.
   const stars = starsFor(w.startBuildings || 0, w.lost || 0);
   const share = starBonus(stars);
   const starGold = share ? addGold(state, Math.round((w.bountyEarned || 0) * share)) : 0;
   const starRp = share ? addResearchPoints(state, Math.round((w.rpEarned || 0) * share)) : 0;
+  // v0.19: 3-star waves in a row pay extra Shakes on the wave's Shakes (kills and clearing it); anything less starts over.
+  state.starStreak = stars === 3 ? (state.starStreak || 0) + 1 : 0;
+  const streakPct = streakShare(state.starStreak);
+  const streakRp = streakPct ? addResearchPoints(state, Math.round(((w.rpEarned || 0) + waveRp) * streakPct)) : 0;
   // Kept in saves for older versions; waves no longer depend on it.
   if (townHallLevel(state) >= CONFIG.rules.maxTownHallLevel) state.nightsAtMaxTownHall = (state.nightsAtMaxTownHall || 0) + 1;
   state.enemies = [];
@@ -763,7 +769,7 @@ export function checkWaveCleared(state) {
   bonus += economyWavePayout(state, w);
   const victory = recordLateClear(state, w); // v0.17 late game
   const cleared = { victory, number: w.number, bounty: w.bountyEarned, rp: w.rpEarned || 0, ruins, salvaged: salvaged ? salvaged.id : null, special: w.special || null, bonus,
-    stars, starGold, starRp, lost: w.lost || 0 };
+    stars, starGold, starRp, lost: w.lost || 0, streak: state.starStreak, streakPct, streakRp };
   state.wave = createIdleWave();
   state.wavePlan = null; // the next wave's corners are planned fresh
   emit(state, 'waveCleared', cleared);

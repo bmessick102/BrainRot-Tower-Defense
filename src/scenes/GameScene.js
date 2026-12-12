@@ -214,6 +214,7 @@ export class GameScene extends Phaser.Scene {
 
     // Retry after a lost wave: rewound to before that wave (the clock keeps the time it had then) to rebuild.
     if (this.mode === 'retry') {
+      if (gs.starStreak) { gs.starStreak = 0; gs.save(); } // v0.19: a lost wave ends the 3-star streak (Endless's rewind too)
       gs.startGrace();
       this.registry.set('pendingBanner', "Rebuild, then press Start Wave when you're ready");
     } else {

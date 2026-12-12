@@ -16,6 +16,7 @@ import { footprintCenter, isInsideFootprint } from './grid.js';
 import { distance } from './iso.js';
 import { damageEnemy, areaDamage, areaPack, createPool, burnEnemy, applySplash, fireLine } from './combat.js';
 import { emit, isWaveActive } from './util.js';
+import { attackBy } from './battleStats.js';
 
 /** Is this a trap type (hidden from enemies, sprung by walking onto it)? */
 export function isTrap(type) {
@@ -44,6 +45,7 @@ export function stepTraps(state, dt = 0) {
   if (!isWaveActive(state)) return;
   for (const b of state.buildings) {
     if (!isTrap(b.type) || b.destroyed) continue;
+    attackBy(b);
     if (b.sprung) {
       // Spring Back / Auto-Reset: set again a little while after snapping.
       if (b.rearmTimer > 0) {

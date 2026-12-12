@@ -77,6 +77,8 @@ import { ProfileWindow } from '../objects/ProfileWindow.js';
 import { profileNews, markProfileSeen } from '../net/profileNews.js';
 import { session } from '../net/account.js';
 import { leagueFor, leagueBadgeSize } from '../logic/leagues.js';
+import { PRIORITIES, PRIORITY_LABEL, PRIORITY_HINT, hasPriority, priorityOf } from '../logic/targeting.js'; // v0.19
+import { hasBattleStats, waveRank } from '../logic/battleStats.js'; // v0.19
 
 // Shop window: slate header (title + category tabs), recessed card tray, green gold strip.
 const SHOP_W = 1100;
@@ -236,6 +238,11 @@ export class UIScene extends Phaser.Scene {
       this.heroTabAt = time + 500;
       const b = this.selectedId && this.gs.getBuilding(this.selectedId);
       if (b && HERO_TYPES.includes(b.type)) this.refreshInfo();
+    }
+    // v0.19: the Battle tab's numbers change with every hit: redraw it twice a second during a wave.
+    if (this.infoTab === 'battle' && this.infoPanel && this.infoPanel.visible && time >= (this.battleTabAt || 0) && isWaveActive(this.gs)) {
+      this.battleTabAt = time + 500;
+      this.refreshInfo();
     }
     // The Ring the Bell button counts its boost down (v0.16).
     if (this.selectedId && time >= (this.bellBtnAt || 0) && isBellRinging(this.gs) && this.gs.getBuilding(this.selectedId)?.type === 'bell') {
@@ -520,8 +527,11 @@ export class UIScene extends Phaser.Scene {
       special = themeInfo(w.special);
       const live = liveStars(this.gs); // the rating this wave is on track for
       const left = enemiesLeft(this.gs), stars = live ? `  ${starText(live)}` : '';
+      // v0.19: a 3-star streak to protect, while this wave is still on track for 3 stars.
+      const streak = live === 3 && this.gs.starStreak > 0 ? ` · Streak ${this.gs.starStreak}` : '';
       // (A themed wave keeps its name in the shorter versions too, ahead of the wave number.)
-      texts = [`Wave ${w.number}${special ? ` · ${special.name}` : ''} · ${left} enemies left${w.enraged ? ' · Enraged!' : w.restless ? ' · Restless' : ''}${stars}`,
+      texts = [`Wave ${w.number}${special ? ` · ${special.name}` : ''} · ${left} enemies left${w.enraged ? ' · Enraged!' : w.restless ? ' · Restless' : ''}${stars}${streak}`,
+        ...(streak ? [`Wave ${w.number}${special ? ` · ${special.name}` : ''} · ${left} enemies left${stars}${streak}`] : []),
         ...(special ? [`${special.name} · ${left} left${stars}`, `${special.name} · ${left} left`] : []),
         `Wave ${w.number} · ${left} left${stars}`, `${left} left`];
     } else if (this.gs.tutorialDone && this.gs.townHall && this.gs.townHall.level === 0) texts = ['Rebuild your Village Hall to begin', 'Rebuild your Village Hall'];
@@ -1395,6 +1405,8 @@ export class UIScene extends Phaser.Scene {
       overdrive: new Button(this, 0, INFO_TABS_Y, tabW, 32, 'Overdrive', () => { this.infoTab = 'overdrive'; this.refreshInfo(); }, { fontSize: 13, radius: 9 }),
       info: new Button(this, INFO_COL + tabW / 2, INFO_TABS_Y, tabW, 32, 'Info', () => { this.infoTab = 'info'; this.refreshInfo(); }, { fontSize: 17, radius: 9 }),
       stats: new Button(this, INFO_COL + tabW * 1.5 + 8, INFO_TABS_Y, tabW, 32, 'Stats', () => { this.infoTab = 'stats'; this.refreshInfo(); }, { fontSize: 17, radius: 9 }),
+      // v0.19: a defense's Battle tab, its target priority and what it has done (drawBattleInfo).
+      battle: new Button(this, 0, INFO_TABS_Y, tabW, 32, 'Battle', () => { this.infoTab = 'battle'; this.refreshInfo(); }, { fontSize: 15, radius: 9 }),
       // The Brisket King's altar gets a third tab: the hero himself (layoutInfoTabs).
       hero: new Button(this, 0, INFO_TABS_Y, tabW, 32, 'Hero', () => { this.infoTab = 'hero'; this.refreshInfo(); }, { fontSize: 17, radius: 9 })
     };
@@ -1737,6 +1749,10 @@ export class UIScene extends Phaser.Scene {
     const hero = HERO_TYPES.includes(b.type);
     if (!hero && this.infoTab === 'hero') this.infoTab = 'info';
     const keys = hero ? ['info', 'stats', 'hero'] : ['info', 'stats'];
+    const battle = hasBattleStats(b.type); // v0.19: every defense
+    this.infoTabs.battle.setVisible(battle);
+    if (battle) keys.push('battle');
+    else if (this.infoTab === 'battle') this.infoTab = 'info';
     const drive = !!overdriveOffer(this.gs, b);
     this.infoTabs.overdrive.setVisible(drive);
     if (drive) keys.push('overdrive');
@@ -2010,6 +2026,7 @@ export class UIScene extends Phaser.Scene {
     box.removeAll(true);
     if (this.infoTab === 'overdrive') return drawOverdriveSummary(this, box, this.gs, b, INFO_COL, y, INFO_COL_W, () => this.openOverdrive(b.type));
     if (this.infoTab === 'hero' && HERO_TYPES.includes(b.type)) return this.drawHeroInfo(box, b, y);
+    if (this.infoTab === 'battle' && hasBattleStats(b.type)) return this.drawBattleInfo(box, b, y);
     if (this.infoTab === 'info') {
       // A merged defense: its ability under the description.
       const mergeInfo = mergedConfigOf(b);
@@ -2051,6 +2068,44 @@ export class UIScene extends Phaser.Scene {
       y += 6;
     }
     return y;
+  }
+
+  /**
+   * v0.19 (Brady): the Battle tab. Beside the picture, the target priority as four buttons (the chosen one green) and
+   * what it means (traps and support towers don't aim: a line saying so); under the picture, what this defense has
+   * done as fact rows: damage and enemies defeated this wave, its place among the village's defenses this wave, and
+   * both in all. Redrawn every half second while it's open (update). Returns the y below.
+   */
+  drawBattleInfo(box, b, y) {
+    const t = panelTarget(box), g = this.add.graphics();
+    box.add(g);
+    const aims = hasPriority(b.type);
+    box.add(this.add.text(INFO_COL, y, 'Target priority', bodyStyle(14, '#2d5f9a', { fontStyle: 'bold' })));
+    y += 22;
+    if (aims) {
+      const now = priorityOf(b), gap = 8, bw = (INFO_COL_W - gap) / 2, bh = 32;
+      PRIORITIES.forEach((p, i) => {
+        const x = INFO_COL + (i % 2) * (bw + gap) + bw / 2, by = y + Math.floor(i / 2) * (bh + 6) + bh / 2;
+        const chip = new Button(this, x, by, bw, bh, PRIORITY_LABEL[p], () => { if (this.gs.setPriority(b.id, p)) this.refreshInfo(); },
+          { fontSize: 16, radius: 9, color: p === now ? COLORS.buttonGood : COLORS.buttonDark });
+        box.add(chip);
+      });
+      y += (bh + 6) * 2 + 2;
+    }
+    const hint = this.add.text(INFO_COL, y, aims ? PRIORITY_HINT[priorityOf(b)] : 'It doesn\u2019t aim, so it has no target priority.',
+      bodyStyle(13, COLORS.inkDim, { fontStyle: 'bold', wordWrap: { width: INFO_COL_W } }));
+    box.add(hint);
+    y += hint.height + 10;
+    const { rank, of } = waveRank(this.gs, b);
+    const n = (v) => formatGold(v || 0);
+    const facts = [
+      { label: 'Damage this wave', value: n(b.waveDmg) },
+      { label: 'Defeated this wave', value: n(b.waveKills) },
+      { label: 'Damage rank this wave', value: rank ? `#${rank} of ${of}` : 'No hits yet', ink: rank === 1 ? COLORS.inkGood : undefined },
+      { label: 'Damage in all', value: n(b.dmg) },
+      { label: 'Defeated in all', value: n(b.kills) }
+    ];
+    return drawFacts(this, t, g, facts, Math.max(y, INFO_PIC_Y + PIC.h + 4), { x: PIC.x, width: INFO_W - PIC.x * 2, ...INFO_FACTS }) + 8;
   }
 
   /**
@@ -2892,6 +2947,8 @@ export class UIScene extends Phaser.Scene {
       this.showBanner(`${stars}${sp ? `${sp.name} (wave ${d.number})` : `Wave ${d.number}`} cleared! +${formatGold(d.bounty)} Bitcoin${bonus} · +${rpText(d.rp || 0)}${ruins}`);
       // Then, if the gnomes rebuilt a mine for free, say so.
       if (d.salvaged) this.time.delayedCall(BANNER_MS + 200, () => this.showBanner('Your gnomes salvaged a Bitcoin Mine!'));
+      // v0.19: a 3-star streak's extra Shakes.
+      if (d.streakRp) this.time.delayedCall((d.salvaged ? 2 : 1) * (BANNER_MS + 200), () => this.showBanner(`3-star streak ${d.streak}! +${Math.round(d.streakPct * 100)}% Shakes · +${rpText(d.streakRp)}`));
       this.refreshAll();
     });
     // "Storage full" shows once; it can show again only after the gold has dropped below capacity.

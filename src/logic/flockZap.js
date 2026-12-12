@@ -13,6 +13,7 @@ import { applyStun } from './motion.js';
 import { footprintCenter } from './grid.js';
 import { distance } from './iso.js';
 import { emit } from './util.js';
+import { attackBy } from './battleStats.js';
 
 /** A Mothership's zap numbers right now: { every, range, damage, targets, lowMult, empEvery, empSeconds, bossSlow }. */
 export function zapStats(b) {
@@ -70,6 +71,7 @@ export function empPulse(state, b) {
 export function stepFlockZaps(state, dt) {
   for (const b of state.buildings) {
     if (b.destroyed || !b.merged || b.type !== 'flock' || !mergedConfigOf(b)?.zap) continue;
+    attackBy(b);
     if (b.stunT > 0 || b.dazzleT > 0 || b.silencedT > 0) continue; // (v0.17: dazzled by the Rizzler)
     const st = zapStats(b);
     b.zapT = (b.zapT || 0) + dt;
