@@ -2,7 +2,7 @@
 // once per `version` (the first time the title screen opens after an update; saved in ibtd.patchNotes), and its
 // "What's New" button opens it any time. Keep `version` equal to package.json's for the release it describes.
 //
-// One tab per minor update (v0.7.1): PATCH_NOTES is the newest (its tab is "v0.18 · Latest"), PATCH_HISTORY the older
+// One tab per minor update (v0.7.1): PATCH_NOTES is the newest (its tab is "v0.19 · Latest"), PATCH_HISTORY the older
 // ones, newest first. Each has `release` (the tab's name: '0.7'), `version` (its newest patch) and `sections`.
 // When a new minor update ships, the current PATCH_NOTES content moves to the front of PATCH_HISTORY.
 //
@@ -19,79 +19,35 @@
 const allEntries = (release) => release.sections.flatMap((s) => s.entries);
 
 export const PATCH_NOTES = {
-  release: '0.18',
-  version: '0.18.1',
-  title: "What's New in v0.18.1",
+  release: '0.19',
+  version: '0.19.0',
+  title: "What's New in v0.19",
   sections: [
     { type: 'feature', entries: [
-      { version: '0.18.0', icon: { texture: 'hero_caseo' }, title: 'New hero: Captain Case-O, from Village Hall 15',
-        text: 'An astronaut who flies over walls and buildings with a minigun that hits ground and air. It fires faster the longer it spins, but overheats if it never stops. Zero-G, on the J key, floats nearby enemies for extra damage.' },
-      { version: '0.18.0', icon: { building: 'cannon', level: 10 }, title: 'Defense, Economy and Trap Capacity',
-        text: 'Each Village Hall level gives capacity points instead of a limit per building. Every building takes a few points, shown on its shop card: a Cannon 1, a Tower of Rah 3, the Diddypult 4. Pick your own mix.' },
-      { version: '0.18.1', icon: { enemy: 'babycar' }, title: 'A Siege every 25 waves',
-        text: 'The Vanguard at wave 25, the First Siege at 50, the Onslaught at 75, the Second Siege at 100 and the Warpath at 125 bring bosses and a bigger army, each harder than the last. Win for bonus bounty.' },
-      { version: '0.18.0', icon: { building: 'mine', level: 10 }, title: 'Selling is back',
-        text: 'Between waves, sell any defense, trap, Bitcoin Mine, Shake Collector or Villager House for half its cost. Its research stays with its type, and a merged defense sells whole.' },
-      { version: '0.18.1', icon: { building: 'rvlab', level: 10 }, title: 'The RV Lab has its own perks',
-        text: 'Grant Money makes perks cost up to 30% fewer Shakes, Master Class takes up to 30% off Mastery, and Health makes the lab up to 72% tougher. The RV Lab now opens on its own perks.' }
+      { version: '0.19.0', icon: { enemy: 'patapim' }, title: 'Brr Brr Patapim is a boss, from wave 90',
+        text: 'He leads the Boss Wave at 90 and comes back in later Boss Waves and Sieges. He drops Chimpanzinis as he walks and roars out six more at two thirds and one third health.' },
+      { version: '0.19.0', icon: { texture: 'ui_prestige_3' }, title: 'Prestige for every village that beats wave 150',
+        text: 'Each of your villages that beats the Final Siege adds a Prestige, up to 5. Every Prestige gives +5% Bitcoin and Shakes in all your villages. Your badge shows on your profile.' },
+      { version: '0.19.0', icon: { texture: 'ui_pound_ready' }, title: 'Brisket King: Ground Pound',
+        text: 'His hits fill a meter during a wave. When it is full, press Ground Pound on the hotbar to slam nearby ground enemies for 4x damage, stun them for 2 s and knock them back.' },
+      { version: '0.19.0', icon: { building: 'cannon', level: 12 }, title: 'Target priority and a Battle tab',
+        text: 'Every defense has a Battle tab with its damage and defeats this wave and in all, and its rank. Defenses that aim can pick First, Last, Close or Strong.' },
+      { version: '0.19.0', icon: { texture: 'ui_achievement' }, title: 'Bonus Shakes for 3-star streaks',
+        text: 'Clear waves with 3 stars in a row for bonus Shakes: +10% from the second, up to +50%. A wave with fewer stars just starts the streak again.' }
     ] },
     { type: 'change', entries: [
-      { version: '0.18.0', icon: { building: 'rvlab', level: 5 }, title: 'A new look for the RV Lab',
-        text: 'Perks run left to right in rows, one per path, up to a gold-ringed Tier 5. Pick a building in the strip along the top. Heroes have their own tab, and Overdrive shows locked until the Final Siege.' },
-      { version: '0.18.1', icon: { building: 'rvlab', level: 9 }, title: 'The RV Lab goes to Level 10',
-        text: 'Odd levels open the next perk tier, up to Tier 5 at Level 9, and even levels the next Mastery tier. Locked tiers show a padlock. Your lab moves up and keeps every tier.' },
-      { version: '0.18.1', icon: { building: 'fuelStation', level: 12 }, title: 'The Fuel Station goes to Level 12',
-        text: 'Odd levels add a spell: Heal at 3, Freeze 5, Heat Field 7, Invisibility 9, Lightning 11. Even levels make every spell 12% stronger. Your station moves up and keeps every spell.' },
-      { version: '0.18.1', icon: { texture: 'bld_wizard_merged' }, title: 'Mastery has its own Merged side',
-        text: 'A defense that can merge has a Tower and Merged switch on its RV Lab card. Merged shows the merged building and its Mastery perks, which only merged buildings get.' },
-      { version: '0.18.0', icon: { building: 'catapult', level: 5 }, title: 'New unlock order for defenses',
-        text: 'The Locklair Tower now opens at Village Hall 1. Then Firework Launcher 5, Mousetrap and DJ Babyface 6, Gandolf Tower 7, Spear Thrower 9, MultiTurret 11, KSI Tower 12, Tower of Rah 13, Diddypult 14. You keep what you have.' },
-      { version: '0.18.1', icon: { building: 'fuelStation', level: 6 }, title: 'Research and brewing ask first',
-        text: 'Researching a perk or brewing a spell opens a window like the Upgrade one, with what it does and what you have left. The Fuel Station\'s perks now open from its own Abilities button.' },
-      { version: '0.18.1', icon: { building: 'townHall', level: 20 }, title: 'Every building fits its tile',
-        text: 'No building hangs off its tile anymore, in your village or on the grass tile in the Info, Upgrade and RV Lab windows. Heroes stand on their altars there and in How to Play.' },
-      { version: '0.18.1', icon: { texture: 'ui_stat_research' }, title: 'How to Play: new Basics and Upgrades',
-        text: 'Both tabs are now short tips with pictures, covering Capacity, selling, Sieges, RV Lab tiers, Mastery and Overdrive.' },
-      { version: '0.18.1', icon: { texture: 'guide_portrait' }, title: 'Close a set of tips at once',
-        text: 'Tips that come together show "Tip 1 of 3". Got it shows the next one and the red X closes the rest. Turn tips off with the new Tips switch in the pause menu.' },
-      { version: '0.18.1', icon: { texture: 'ui_achievement' }, title: 'Shorter, easier to read text',
-        text: 'Descriptions, tips and these notes were rewritten to be short and plain. Dark text on light windows has a white outline, like the perk names in the RV Lab.' },
-      { version: '0.18.1', icon: { building: 'rvlab', level: 7 }, title: 'Upgrade and Research show the same stats',
-        text: 'Every building shows its main stats as bars, the same for each kind of building. Upgrade shows what the next level adds, Research what the perk adds, plus its own number.' },
-      { version: '0.18.1', icon: { building: 'cannon', level: 1 }, title: 'Every building page shows the same stats',
-        text: 'The shop info, the Stats tab, other players\' villages and How to Play show the same stat bars as Upgrade. The shop info has a Build button.' },
-      { version: '0.18.1', icon: { enemy: 'bicus' }, title: 'How to Play pages in the new look',
-        text: 'Building and enemy pages look like the Upgrade window, with stat bars and fact rows. Enemies stand on their tile and flyers hover over it. Each enemy says Ground or Air instead of listing every defense.' },
-      { version: '0.18.1', icon: { texture: 'ui_stat_mastery' }, title: 'Mastery has its own icon',
-        text: 'A gold laurel with a ruby now marks Mastery in the Research window, the info panel and Upgrade. A merged building\'s ability shows its own icon next to its name.' },
-      { version: '0.18.1', icon: { texture: 'ui_ability_rolling_thunder' }, title: 'Bigger perks and ability box in the RV Lab',
-        text: 'Each perk path fills a third of the page, with bigger circles and icons. A merged building\'s Mastery page shows its ability in a big box with its icon and what it does.' },
-      { version: '0.18.1', icon: { texture: 'ui_feast_ready' }, title: 'A new look for the wave hotbar',
-        text: 'Hero abilities and spells sit in their own groups on matching tiles. Ready ones glow gold, dots show charges left, and a resting hero shows the seconds until it is back.' },
-      { version: '0.18.1', icon: { texture: 'ui_settings_button' }, title: 'Credits in the new look',
-        text: 'The Credits tab in Settings shows each group on its own card, with names on the left and what they did on the right. The Settings window is bigger.' },
-      { version: '0.18.1', icon: { texture: 'ui_start_button' }, title: 'Human check above Log In',
-        text: 'The "I\'m human" check now sits centered above the Log In and Create Account buttons, on computers and phones.' },
-      { version: '0.18.1', icon: { texture: 'ui_settings_button' }, title: 'Every button clicks',
-        text: 'Tabs, cards, perks, spells and player rows click when tapped, like the buttons. A greyed-out button buzzes instead.' },
-      { version: '0.18.1', icon: { texture: 'guide_portrait' }, title: 'New look for the guide',
-        text: 'The guide points with a bouncing yellow arrow and a glowing box, and the rest of the screen dims a little. He now stands right at the bottom of the screen.' },
-      { version: '0.18.1', icon: { texture: 'ui_achievement' }, title: 'Achievements show this village',
-        text: 'Achievements in your Profile show only the village you are playing, where you can claim them. Open another village to see its own.' }
+      { version: '0.19.0', icon: { texture: 'ui_overdrive' }, title: 'A new look for Overdrive',
+        text: 'The RV Lab\'s Overdrive tab looks like Research: pick a defense or hero in the strip, see its next five levels as circles and what each adds, then upgrade.' },
+      { version: '0.19.0', icon: { enemy: 'chimp' }, title: 'Patapim leaves the regular waves',
+        text: 'He no longer walks in normal waves from wave 41 or in the Sieges at 50 and 75, and the Jungle Stampede theme is gone. You meet him as a boss now.' },
+      { version: '0.19.0', icon: { texture: 'guide_portrait' }, title: 'An Overdrive guide',
+        text: 'After the Final Siege, the guide shows how to buy Overdrive. Villages that already won meet it when they open, unless they bought Overdrive.' }
     ] },
     { type: 'balance', entries: [
-      { version: '0.18.1', icon: { enemy: 'tank' }, title: 'Tougher enemies',
-        text: 'Every enemy has 25% more health, in every wave, Siege and Endless. Rewards stay the same.' },
-      { version: '0.18.0', icon: { building: 'ra', level: 8 }, title: 'Defense prices follow their capacity',
-        text: 'A defense\'s top level costs 115,200 Bitcoin per point: a Cannon 115,200, a Tower of Rah 345,600, the Diddypult 460,800. Lower levels follow one curve, and merging costs the top level price.' },
-      { version: '0.18.1', icon: { building: 'storage', level: 10 }, title: 'Storage upgrades cost more',
-        text: 'Bitcoin Storage upgrades cost as much as a Bitcoin Mine of the same level, up to 192,000 at Level 20. Shake Storage upgrades went up the same way.' }
-    ] },
-    { type: 'fix', entries: [
-      { version: '0.18.1', icon: { building: 'multiTurret', level: 10 }, title: 'Tall info panels ran off the screen',
-        text: 'The Stats tab of a merged defense like the Barrage Bastion and some Hero tabs ran past the bottom of the screen and hid their buttons. Tall panels now fit.' },
-      { version: '0.18.1', icon: { building: 'fuelStation', level: 12 }, title: 'Spell stats over the Brew button',
-        text: 'With every spell slot full, the last spell stat was drawn over the red note above the Brew button. Each stat now stays above it.' }
+      { version: '0.19.0', icon: { enemy: 'patapim' }, title: 'A boss-sized Brr Brr Patapim',
+        text: 'Health 2,400 to 10,000 and damage 60 to 150. He drops two Chimpanzinis every 2.5 s, up to 12 at once, and pays 300 Bitcoin.' },
+      { version: '0.19.0', icon: { enemy: 'chimp' }, title: 'Tougher Chimpanzinis',
+        text: 'Health 110 to 200, damage 90 to 140, and a little faster.' }
     ] }
   ],
   get entries() { return allEntries(this); }
@@ -99,6 +55,84 @@ export const PATCH_NOTES = {
 
 /** Older updates, newest first: one What's New tab each. Players can read them any time. */
 export const PATCH_HISTORY = [
+  {
+    release: '0.18',
+    version: '0.18.1',
+    title: "What's New in v0.18",
+    sections: [
+      { type: 'feature', entries: [
+        { version: '0.18.0', icon: { texture: 'hero_caseo' }, title: 'New hero: Captain Case-O, from Village Hall 15',
+          text: 'An astronaut who flies over walls and buildings with a minigun that hits ground and air. It fires faster the longer it spins, but overheats if it never stops. Zero-G, on the J key, floats nearby enemies for extra damage.' },
+        { version: '0.18.0', icon: { building: 'cannon', level: 10 }, title: 'Defense, Economy and Trap Capacity',
+          text: 'Each Village Hall level gives capacity points instead of a limit per building. Every building takes a few points, shown on its shop card: a Cannon 1, a Tower of Rah 3, the Diddypult 4. Pick your own mix.' },
+        { version: '0.18.1', icon: { enemy: 'babycar' }, title: 'A Siege every 25 waves',
+          text: 'The Vanguard at wave 25, the First Siege at 50, the Onslaught at 75, the Second Siege at 100 and the Warpath at 125 bring bosses and a bigger army, each harder than the last. Win for bonus bounty.' },
+        { version: '0.18.0', icon: { building: 'mine', level: 10 }, title: 'Selling is back',
+          text: 'Between waves, sell any defense, trap, Bitcoin Mine, Shake Collector or Villager House for half its cost. Its research stays with its type, and a merged defense sells whole.' },
+        { version: '0.18.1', icon: { building: 'rvlab', level: 10 }, title: 'The RV Lab has its own perks',
+          text: 'Grant Money makes perks cost up to 30% fewer Shakes, Master Class takes up to 30% off Mastery, and Health makes the lab up to 72% tougher. The RV Lab now opens on its own perks.' }
+      ] },
+      { type: 'change', entries: [
+        { version: '0.18.0', icon: { building: 'rvlab', level: 5 }, title: 'A new look for the RV Lab',
+          text: 'Perks run left to right in rows, one per path, up to a gold-ringed Tier 5. Pick a building in the strip along the top. Heroes have their own tab, and Overdrive shows locked until the Final Siege.' },
+        { version: '0.18.1', icon: { building: 'rvlab', level: 9 }, title: 'The RV Lab goes to Level 10',
+          text: 'Odd levels open the next perk tier, up to Tier 5 at Level 9, and even levels the next Mastery tier. Locked tiers show a padlock. Your lab moves up and keeps every tier.' },
+        { version: '0.18.1', icon: { building: 'fuelStation', level: 12 }, title: 'The Fuel Station goes to Level 12',
+          text: 'Odd levels add a spell: Heal at 3, Freeze 5, Heat Field 7, Invisibility 9, Lightning 11. Even levels make every spell 12% stronger. Your station moves up and keeps every spell.' },
+        { version: '0.18.1', icon: { texture: 'bld_wizard_merged' }, title: 'Mastery has its own Merged side',
+          text: 'A defense that can merge has a Tower and Merged switch on its RV Lab card. Merged shows the merged building and its Mastery perks, which only merged buildings get.' },
+        { version: '0.18.0', icon: { building: 'catapult', level: 5 }, title: 'New unlock order for defenses',
+          text: 'The Locklair Tower now opens at Village Hall 1. Then Firework Launcher 5, Mousetrap and DJ Babyface 6, Gandolf Tower 7, Spear Thrower 9, MultiTurret 11, KSI Tower 12, Tower of Rah 13, Diddypult 14. You keep what you have.' },
+        { version: '0.18.1', icon: { building: 'fuelStation', level: 6 }, title: 'Research and brewing ask first',
+          text: 'Researching a perk or brewing a spell opens a window like the Upgrade one, with what it does and what you have left. The Fuel Station\'s perks now open from its own Abilities button.' },
+        { version: '0.18.1', icon: { building: 'townHall', level: 20 }, title: 'Every building fits its tile',
+          text: 'No building hangs off its tile anymore, in your village or on the grass tile in the Info, Upgrade and RV Lab windows. Heroes stand on their altars there and in How to Play.' },
+        { version: '0.18.1', icon: { texture: 'ui_stat_research' }, title: 'How to Play: new Basics and Upgrades',
+          text: 'Both tabs are now short tips with pictures, covering Capacity, selling, Sieges, RV Lab tiers, Mastery and Overdrive.' },
+        { version: '0.18.1', icon: { texture: 'guide_portrait' }, title: 'Close a set of tips at once',
+          text: 'Tips that come together show "Tip 1 of 3". Got it shows the next one and the red X closes the rest. Turn tips off with the new Tips switch in the pause menu.' },
+        { version: '0.18.1', icon: { texture: 'ui_achievement' }, title: 'Shorter, easier to read text',
+          text: 'Descriptions, tips and these notes were rewritten to be short and plain. Dark text on light windows has a white outline, like the perk names in the RV Lab.' },
+        { version: '0.18.1', icon: { building: 'rvlab', level: 7 }, title: 'Upgrade and Research show the same stats',
+          text: 'Every building shows its main stats as bars, the same for each kind of building. Upgrade shows what the next level adds, Research what the perk adds, plus its own number.' },
+        { version: '0.18.1', icon: { building: 'cannon', level: 1 }, title: 'Every building page shows the same stats',
+          text: 'The shop info, the Stats tab, other players\' villages and How to Play show the same stat bars as Upgrade. The shop info has a Build button.' },
+        { version: '0.18.1', icon: { enemy: 'bicus' }, title: 'How to Play pages in the new look',
+          text: 'Building and enemy pages look like the Upgrade window, with stat bars and fact rows. Enemies stand on their tile and flyers hover over it. Each enemy says Ground or Air instead of listing every defense.' },
+        { version: '0.18.1', icon: { texture: 'ui_stat_mastery' }, title: 'Mastery has its own icon',
+          text: 'A gold laurel with a ruby now marks Mastery in the Research window, the info panel and Upgrade. A merged building\'s ability shows its own icon next to its name.' },
+        { version: '0.18.1', icon: { texture: 'ui_ability_rolling_thunder' }, title: 'Bigger perks and ability box in the RV Lab',
+          text: 'Each perk path fills a third of the page, with bigger circles and icons. A merged building\'s Mastery page shows its ability in a big box with its icon and what it does.' },
+        { version: '0.18.1', icon: { texture: 'ui_feast_ready' }, title: 'A new look for the wave hotbar',
+          text: 'Hero abilities and spells sit in their own groups on matching tiles. Ready ones glow gold, dots show charges left, and a resting hero shows the seconds until it is back.' },
+        { version: '0.18.1', icon: { texture: 'ui_settings_button' }, title: 'Credits in the new look',
+          text: 'The Credits tab in Settings shows each group on its own card, with names on the left and what they did on the right. The Settings window is bigger.' },
+        { version: '0.18.1', icon: { texture: 'ui_start_button' }, title: 'Human check above Log In',
+          text: 'The "I\'m human" check now sits centered above the Log In and Create Account buttons, on computers and phones.' },
+        { version: '0.18.1', icon: { texture: 'ui_settings_button' }, title: 'Every button clicks',
+          text: 'Tabs, cards, perks, spells and player rows click when tapped, like the buttons. A greyed-out button buzzes instead.' },
+        { version: '0.18.1', icon: { texture: 'guide_portrait' }, title: 'New look for the guide',
+          text: 'The guide points with a bouncing yellow arrow and a glowing box, and the rest of the screen dims a little. He now stands right at the bottom of the screen.' },
+        { version: '0.18.1', icon: { texture: 'ui_achievement' }, title: 'Achievements show this village',
+          text: 'Achievements in your Profile show only the village you are playing, where you can claim them. Open another village to see its own.' }
+      ] },
+      { type: 'balance', entries: [
+        { version: '0.18.1', icon: { enemy: 'tank' }, title: 'Tougher enemies',
+          text: 'Every enemy has 25% more health, in every wave, Siege and Endless. Rewards stay the same.' },
+        { version: '0.18.0', icon: { building: 'ra', level: 8 }, title: 'Defense prices follow their capacity',
+          text: 'A defense\'s top level costs 115,200 Bitcoin per point: a Cannon 115,200, a Tower of Rah 345,600, the Diddypult 460,800. Lower levels follow one curve, and merging costs the top level price.' },
+        { version: '0.18.1', icon: { building: 'storage', level: 10 }, title: 'Storage upgrades cost more',
+          text: 'Bitcoin Storage upgrades cost as much as a Bitcoin Mine of the same level, up to 192,000 at Level 20. Shake Storage upgrades went up the same way.' }
+      ] },
+      { type: 'fix', entries: [
+        { version: '0.18.1', icon: { building: 'multiTurret', level: 10 }, title: 'Tall info panels ran off the screen',
+          text: 'The Stats tab of a merged defense like the Barrage Bastion and some Hero tabs ran past the bottom of the screen and hid their buttons. Tall panels now fit.' },
+        { version: '0.18.1', icon: { building: 'fuelStation', level: 12 }, title: 'Spell stats over the Brew button',
+          text: 'With every spell slot full, the last spell stat was drawn over the red note above the Brew button. Each stat now stays above it.' }
+      ] }
+    ],
+    get entries() { return allEntries(this); }
+  },
   {
     release: '0.17',
     version: '0.17.0',

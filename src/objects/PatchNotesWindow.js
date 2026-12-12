@@ -9,6 +9,8 @@ import { Button } from './Button.js';
 import { drawShowcaseCard, drawGlossy, fitIcon, fitWidth, addHeroBadge } from './uiDraw.js';
 import { buildingTextureKey } from './BuildingView.js';
 import { enemyKey, spellArtKey } from '../assetKeys.js';
+import { ensurePrestigeTexture } from './PrestigeIcon.js';
+import { ensurePoundTexture, POUND_ICON } from './PoundIcon.js';
 import { COLORS, bodyStyle, textStyle } from '../theme.js';
 import { PATCH_NOTES, PATCH_RELEASES, PATCH_SECTIONS, PATCH_SECTION_ORDER } from '../patchNotes.js';
 import { readKey, writeKey, SAVE_KEYS } from '../logic/save.js';
@@ -99,6 +101,9 @@ export class PatchNotesWindow {
     drawShowcaseCard(g, x, y, ICON, ICON, { tileY: y + ICON - 22, tileW: 40 });
     m.add(g);
     if (ic.hero) { m.add(addHeroBadge(s, x + ICON / 2, y + ICON / 2, 60)); return; }
+    // v0.19: the Prestige badges and Ground Pound's icon are drawn stand-ins until their pictures exist.
+    if (ic.texture?.startsWith('ui_prestige_')) ensurePrestigeTexture(s, Number(ic.texture.slice(12)));
+    if (ic.texture === POUND_ICON) ensurePoundTexture(s);
     const key = ic.building ? buildingTextureKey(s, ic.building, ic.level || 1)
       : ic.enemy ? enemyKey(ic.enemy) : ic.spell ? spellArtKey(ic.spell) : ic.texture;
     if (!key || !s.textures.exists(key)) return;

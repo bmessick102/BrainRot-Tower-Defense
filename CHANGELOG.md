@@ -2,6 +2,81 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.19.0
+
+Brady's list after v0.18.1: a third boss for waves 75-125 (Brr Brr Patapim at wave 90), Prestige for villages that beat
+wave 150, a second Brisket King ability that charges during the wave (Ground Pound), target priority and damage per
+defense on a Battle tab, bonus Shakes for 3-star streaks, the Overdrive tab in the Research look and an Overdrive
+guide. **Save version 15** (`migrateV14`, runs on load, all progress kept): takes `patapim` out of `debuted` so a
+village that met him in the old waves meets the boss afresh. New optional save fields, missing in older saves:
+`priority`, `dmg`, `kills` per building, `streak` and `odGuide`. No database migration: Prestige is worked out on the
+device from the villages' `finaleBeaten`, so the leaderboard doesn't show it yet.
+
+### New Features
+
+- **Brr Brr Patapim is the third boss** (Brady: "make brr brr patapim a boss. Make him and his spawned units stronger to
+  fit this role"; `CONFIG.enemies.patapim`): `boss: true`, role "Jungle Boss", `fromWave` 90 with no `baseCount`, so
+  he leads the Boss Wave at 90, then joins the boss rotation (`bossKinds` babycar / patapim / tropy) and the Sieges at
+  100, 125 and 150 (their hints name him); taken out of the Sieges at 50 and 75. 10,000 HP, space 40, radius 0.6,
+  speed 0.42, 150 damage per 2 s, bounty 300, drawn 104 px tall (EnemyView). `spawn` `{ kind: 'chimp', every: 2.5,
+  count: 2, maxAlive: 12, roar: { at: [0.66, 0.33], count: 6 } }`: **Jungle Roar** in `stepSpawner`
+  (specialEnemies.js) drops 6 at once as his health falls below each mark (`e.roars`, event `jungleRoar`: GameScene
+  effect and shake). `bossOnSpawn` (bosses.js) sets `faceLeft` only for bosses that ram or fly to the hall. New tip
+  `patapimBoss` (the old `patapimJungle` key stays valid in saves) and enemy text. A maxed VH20 village cleared waves
+  90, 100 and 110 in the live sim (`--mode=live --waves=90,100,110 --seeds=7,14`) losing walls only. Tests:
+  tests/v019-patapim.test.js; v017-bosses, v018-labFuelSieges, v016enemies and waves tests updated (the wave-strength
+  check allows 0.15 from wave 41 now that he left the mix).
+- **Prestige** (Brady: "prestiges for every time you get a village to wave 150 ... a small multiplier on shakes and
+  bitcoin", chose counting villages; src/logic/prestige.js, `CONFIG.prestige` `{ max: 5, pctPerLevel: 5 }`): one per
+  account village with `finaleBeaten`, up to 5, nothing reset; +5% each on `mineProduction`, the hall's Bitcoin and
+  Shakes carry, `collectorProduction`, `loot` (bounty and kill Shakes) and the wave-clear Shakes. `session.prestigeLevel(gs)`
+  counts the bases (the open one from `gs`, a string save parsed) into `state.prestige`, not saved; GameScene sets it on
+  start, UIScene again on the victory clear. Shown on the Profile's top card (Overdrive Power and the trophy moved under
+  it), a Prestige tile on PlayerCardWindow (from public bases' `finaleBeaten`, '-' when private) and the victory window
+  (434 tall). Badges `ui_prestige_1`-`_5`: src/objects/PrestigeIcon.js draws bronze / silver / gold / emerald / diamond
+  stand-ins, a laurel from 3, one star per level. tests/v019-prestige.test.js.
+- **Ground Pound** (Brady: a hero's second ability that charges during the wave, the Brisket King;
+  `CONFIG.altar.hero.pound` `{ fillHits: 10, radius: 3, damageMult: 4, stunSeconds: 2, knock: 1.5 }`): `heroHit`
+  charges `hero.pound` by the damage dealt during a wave, full at `heroStats().poundNeeded` (10 hits, with Overdrive and
+  the damage perk); `usePound` hits ground enemies within 3 tiles for 4x, holds them 2 s (`e.held`) and knocks them
+  back. Hotbar slot `pound` after `feast` with a meter (hotbar.js), `GameState.usePound()`, events `heroPound` and
+  `poundReady`, a Pound card on the Hero tab, icon `ui_pound_ready` (src/objects/PoundIcon.js stand-in). hotbar and
+  queen tests take the new slot order.
+- **Target priority and the Battle tab** (Brady: "add a damage count per defense and target priority on every defense
+  with stats UI for it"): src/logic/targeting.js (`PRIORITIES` first / last / close / strong, `hasPriority`,
+  `defaultPriority`, `priorityScore`, `setPriority`) used by `chooseTarget`, the MultiTurret and Tower of Rah; src/logic/
+  battleStats.js credits damage and defeats to the attacking defense through every delayed hit (projectiles, pools,
+  strikes, shatters, jugs, poison and burn). UIScene `drawBattleInfo` on a Battle tab for every defense. Saved:
+  `priority` (only when not the default), `dmg`, `kills`. tests/v019-battle.test.js.
+- **3-star streaks** (Brady: "reward clean play ... without making losses hurt"; `CONFIG.rules.waveStars.streak`
+  `{ step: 0.1, max: 0.5 }`, `streakShare` in waveStars.js): `state.starStreak` counts 3-star waves in a row (0 on any
+  other result and on Retry; checkpoints are written with 0); from the second, the wave's Shakes get `0.1 x (streak - 1)`
+  on top, up to 50%. `waveCleared` carries `streak`, `streakPct`, `streakRp`; the wave pill shows " · Streak N" and a
+  banner names the bonus. Saved as `streak`.
+
+### Changes
+
+- **The Overdrive tab in the Research look** (Brady approved the plan: strip, left card, next 5 levels as big circles,
+  stat bars and Upgrade on the right, Power in the title): AbilityWindow.js `drawOverdriveTab` / `drawOdCard` /
+  `drawOdMeter`, the shared `drawStrip` (tracks with their level, blue when picked) and `noteBox` (Mastery's and
+  Overdrive's notes); `drawPerkRows` takes a `noCap` row (all circles one size); `drawInfoPanel` takes `bars`;
+  `balance` takes a pill height (both balances stack in the top row). Bars from `overdriveBars` (perkStats.js) on
+  `overdriveShowcase(state, type)`, the highest level building. Upgrade opens the new "Upgrade Overdrive?" window
+  (src/objects/OverdriveConfirmWindow.js, the PerkConfirmWindow look). The locked tab still shows every track, greyed.
+- **Overdrive guide** (Brady: "when overdrive levels are unlocked add a tutorial sequence for it"):
+  src/logic/overdriveGuide.js, steps open / buy / power like the Fuel Station's guide. Starts on the victory clear (the
+  `waveCleared` event with `finaleBeaten`) or on loading a village that won before v0.19 with no Overdrive (with some it
+  is marked done). The bubble points at the RV Lab and its Research button; the Overdrive tab sends `overdriveOpened`
+  and shows the buy step as its yellow note. Saved as `odGuide`. tests/v019-overdriveGuide.test.js.
+- **Brr Brr Patapim leaves the regular waves**: no `baseCount`, the `jungle` theme (Jungle Stampede) is out of
+  `waveThemes.order` / `types`, and `patapim` is out of `headlinerCap.kinds`.
+
+### Balance
+
+- **Brr Brr Patapim**: HP 2,400 to 10,000, damage 60 to 150, speed 0.45 to 0.42, bounty 60 to 300, space 10 to 40;
+  drops 2 every 2.5 s up to 12 (was 1 every 3 s up to 8).
+- **Chimpanzini Bananini**: HP 110 to 200, damage 90 to 140, speed 1.5 to 1.7.
+
 ## 0.18.1
 
 Everything since the 0.18.0 version bump on the v0.18 branch: a Siege every 25 waves before the Final one
