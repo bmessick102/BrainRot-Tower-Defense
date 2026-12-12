@@ -32,8 +32,12 @@ export const PATCH_NOTES = {
         text: 'His hits fill a meter during a wave. When it is full, press Ground Pound on the hotbar to slam nearby ground enemies for 4x damage, stun them for 2 s and knock them back.' },
       { version: '0.19.0', icon: { building: 'cannon', level: 12 }, title: 'Target priority and a Battle tab',
         text: 'Every defense has a Battle tab with its damage and defeats this wave and in all, and its rank. Defenses that aim can pick First, Last, Close or Strong.' },
+      { version: '0.19.0', icon: { building: 'multiTurret', level: 10 }, title: 'A second Mastery path for every merged defense',
+        text: 'Mastery now has two paths that take the merged ability in different directions. Your first Mastery tier picks the path. Reset path in the RV Lab to switch, for half the Shakes spent.' },
       { version: '0.19.0', icon: { texture: 'ui_achievement' }, title: 'Bonus Shakes for 3-star streaks',
-        text: 'Clear waves with 3 stars in a row for bonus Shakes: +10% from the second, up to +50%. A wave with fewer stars just starts the streak again.' }
+        text: 'Clear waves with 3 stars in a row for bonus Shakes: +10% from the second, up to +50%. A wave with fewer stars just starts the streak again.' },
+      { version: '0.19.0', icon: { texture: 'ui_achievement' }, title: 'Open your Profile from the title screen',
+        text: 'Tap your name at the top left of the title screen to see your Profile, leagues, stats and achievements without opening a village.' }
     ] },
     { type: 'change', entries: [
       { version: '0.19.0', icon: { texture: 'ui_overdrive' }, title: 'A new look for Overdrive',
@@ -41,7 +45,11 @@ export const PATCH_NOTES = {
       { version: '0.19.0', icon: { enemy: 'chimp' }, title: 'Patapim leaves the regular waves',
         text: 'He no longer walks in normal waves from wave 41 or in the Sieges at 50 and 75, and the Jungle Stampede theme is gone. You meet him as a boss now.' },
       { version: '0.19.0', icon: { texture: 'guide_portrait' }, title: 'An Overdrive guide',
-        text: 'After the Final Siege, the guide shows how to buy Overdrive. Villages that already won meet it when they open, unless they bought Overdrive.' }
+        text: 'After the Final Siege, the guide shows how to buy Overdrive. Villages that already won meet it when they open, unless they bought Overdrive.' },
+      { version: '0.19.0', icon: { hero: true }, title: 'New hero pages',
+        text: 'Hero pages look like the building pages now: the hero on its tile, stat bars and facts, and every ability in its own gold box.' },
+      { version: '0.19.0', icon: { building: 'cannon', level: 10 }, title: 'A new look for visited buildings',
+        text: 'When you visit a village, a building\'s card shows it on its grass tile, with its ability and Mastery tiers in gold boxes like the RV Lab.' }
     ] },
     { type: 'balance', entries: [
       { version: '0.19.0', icon: { enemy: 'patapim' }, title: 'A boss-sized Brr Brr Patapim',

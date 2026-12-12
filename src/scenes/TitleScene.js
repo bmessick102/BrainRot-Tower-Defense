@@ -13,7 +13,7 @@ import { addFullscreenButton } from '../objects/FullscreenButton.js';
 import { TEX, MUSIC, SFX } from '../assetKeys.js';
 import { IMAGE_FILES } from '../assetManifest.js';
 import { playMusic, playSfx } from '../audio.js';
-import { drawWindow, drawHudPill, fitIcon } from '../objects/uiDraw.js';
+import { drawWindow, drawHudPill, drawBadge, fitIcon } from '../objects/uiDraw.js';
 import { animateDots } from '../objects/waitingDots.js';
 import { defaultVillageName } from '../logic/villageName.js';
 import { SettingsWindow } from '../objects/SettingsWindow.js';
@@ -26,6 +26,8 @@ import { VillagesWindow } from '../objects/VillagesWindow.js';
 import { LeaderboardWindow } from '../objects/LeaderboardWindow.js';
 import { PlayerCardWindow } from '../objects/PlayerCardWindow.js';
 import { PlayerSearchWindow } from '../objects/PlayerSearchWindow.js';
+import { ProfileWindow } from '../objects/ProfileWindow.js';
+import { profileNews, markProfileSeen } from '../net/profileNews.js';
 import { Modal, confirmDialog, promptDialog } from '../objects/Modal.js';
 import { leagueFor, leagueBadgeSize } from '../logic/leagues.js';
 import { showTitleBackdrop } from './TitleBackdropScene.js';
@@ -168,7 +170,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   // ---------- account (online) ----------
-  /** Top-left: who's logged in, and Log Out. */
+  /** Top-left: who's logged in (v0.19: a button that opens the Profile), and Log Out. */
   buildAccountPill() {
     // Your league badge (from your furthest wave) on the left of the pill.
     const league = leagueFor(session.stats.bestWave);
@@ -182,10 +184,23 @@ export class TitleScene extends Phaser.Scene {
     const small = this.add.text(tx, 18, hasBadge ? `${league.name} League` : 'Signed in as', textStyle(13, hasBadge ? COLORS.textGold : COLORS.textDim)).setOrigin(0, 0.5).setDepth(1);
     const w = Math.max(name.width, small.width) + tx + 4 - 14;
     drawHudPill(this.add.graphics(), 14, 6, w, 52);
-    new Button(this, 14 + w + 70, 32, 120, 42, 'Log Out', () => this.logOut(), { color: COLORS.buttonDark, fontSize: 18, radius: 10 });
+    // v0.19 (Brady): the pill is the Profile's button, like the one in game: a light wash on hover, and the red badge
+    // with what's new (rewards to claim, achievements or a league not seen yet) on its corner.
+    const hover = this.add.graphics().setDepth(1).setVisible(false);
+    hover.fillStyle(0xffffff, 0.12).fillRoundedRect(14, 6, w, 52, 26);
+    const n = profileNews(session).count;
+    if (n) {
+      drawBadge(this.add.graphics().setDepth(3), 14 + w + 2, 10, 15);
+      this.add.text(14 + w + 2, 10, n > 99 ? '99+' : String(n), textStyle(16)).setOrigin(0.5).setDepth(3);
+    }
+    const zone = this.add.zone(14, 6, w, 52).setOrigin(0).setDepth(4).setInteractive({ useHandCursor: true });
+    zone.on('pointerover', () => hover.setVisible(true));
+    zone.on('pointerout', () => hover.setVisible(false));
+    zone.on('pointerdown', () => { playSfx(this, SFX.uiClick); this.openProfile(); });
+    new Button(this, 14 + w + 70 + (n ? 10 : 0), 32, 120, 42, 'Log Out', () => this.logOut(), { color: COLORS.buttonDark, fontSize: 18, radius: 10 });
     if (session.offline) {
       // Played from this device's copies (the server couldn't be reached): Reconnect tries the login again.
-      new Button(this, 14 + w + 70 + 130, 32, 130, 42, 'Reconnect', () => {
+      new Button(this, 14 + w + 70 + 130 + (n ? 10 : 0), 32, 130, 42, 'Reconnect', () => {
         if (this.windowOpen || this.loggingOut) return;
         session.endOffline();
         this.scene.start('AuthScene');
@@ -194,6 +209,18 @@ export class TitleScene extends Phaser.Scene {
     } else if (session.syncState === 'offline') {
       this.add.text(16, 72, 'Not connected: progress is kept on this device for now', textStyle(14, COLORS.textBad)).setOrigin(0, 0.5);
     }
+  }
+
+  /**
+   * The Profile from the title (v0.19): the account's league, rank, Prestige and stats. No village is being played, so
+   * its achievements open to look at only; opening it counts as seeing what's new, like in game.
+   */
+  openProfile() {
+    if (this.windowOpen || this.loggingOut) return;
+    this.windowOpen = true;
+    const news = profileNews(session);
+    markProfileSeen(session);
+    new ProfileWindow(this, { session, gs: null, news, onClose: () => { this.windowOpen = false; this.scene.restart(); } });
   }
 
   async logOut() {

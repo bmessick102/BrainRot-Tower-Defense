@@ -7,9 +7,10 @@ The version shows in the bottom-left corner of every screen (`package.json` `ver
 Brady's list after v0.18.1: a third boss for waves 75-125 (Brr Brr Patapim at wave 90), Prestige for villages that beat
 wave 150, a second Brisket King ability that charges during the wave (Ground Pound), target priority and damage per
 defense on a Battle tab, bonus Shakes for 3-star streaks, the Overdrive tab in the Research look and an Overdrive
-guide. **Save version 15** (`migrateV14`, runs on load, all progress kept): takes `patapim` out of `debuted` so a
+guide; then a second Mastery path for every merged defense, the Profile from the title screen, and the hero pages and
+visit cards in the building pages' look. **Save version 15** (`migrateV14`, runs on load, all progress kept): takes `patapim` out of `debuted` so a
 village that met him in the old waves meets the boss afresh. New optional save fields, missing in older saves:
-`priority`, `dmg`, `kills` per building, `streak` and `odGuide`. No database migration: Prestige is worked out on the
+`priority`, `dmg`, `kills` per building, `streak`, `odGuide` and `masteryPath` (an older save's Mastery is Path A). No database migration: Prestige is worked out on the
 device from the villages' `finaleBeaten`, so the leaderboard doesn't show it yet.
 
 ### New Features
@@ -49,11 +50,38 @@ device from the villages' `finaleBeaten`, so the leaderboard doesn't show it yet
   battleStats.js credits damage and defeats to the attacking defense through every delayed hit (projectiles, pools,
   strikes, shatters, jugs, poison and burn). UIScene `drawBattleInfo` on a Battle tab for every defense. Saved:
   `priority` (only when not the default), `dmg`, `kills`. tests/v019-battle.test.js.
+- **Mastery Path B** (Brady: "a secondary mastery path for each merged building ... identical to the premastery research
+  system"; chose a new direction for the ability and a lock like perks): every `CONFIG.merges[type].mastery` has
+  `pathName` (Path A, its old tiers) and `pathB` { name, tiers: 5 x { name, desc, fx } } at the same prices and RV Lab
+  levels. Path B by building: Mega Cannon Bowling Ball (`rollWidthMult`, `rollKnock`, `rollVuln`, `rollBurstRadius`),
+  Locklair Heavy Ballista (`boltMult`, `boltSplash`, `bolts` 2: a second bolt at the toughest other target), Missile
+  Silo Carpet Bomb (`tripleShells`, `tripleShellMult`, `shellFire` pools), Sky Net Flak Net (`netEvery`, `netBurst`,
+  `netDps`), Gandolf Arcane Ward (`wallEvery`, `wallVuln`, `wallBlast` when the wall ends), F.L.O.C.K Mothership Power
+  Surge (`zapMult`, `zapEvery`, `zapSlow`), Harpoon Ballista Barbed Harpoon (`harpoonEvery`, `harpoonMult`,
+  `harpoonHold`), KSI Frost Fortress Deep Freeze (`frostSlowAdd`, `chillVuln`, `freezeEvery`), Diddy Trebuchet
+  Firebarrel (`jugMult`, `jugPoolDps`, `jugPoolTime`), Great Pyramid of Rah Sunfire (`lanceMult`, `lanceReachAdd`,
+  `lanceVuln`) and Barrage Bastion Gatling (`spinPerVolley`, `spinCoolSeconds`, `spinSteps`, `spinCut`,
+  `fullSpinMult`). Read in combat.js, skyNet.js, wizardWall.js, flockZap.js, harpoon.js, barrelBurst.js, solarLance.js,
+  multiTurret.js and abilities.js; new events `boltBurst` and `wallBlast`. `masteryFxOf` (buildings.js) is path-aware
+  and a later tier's value now wins (`Object.assign`; Path A gives the same numbers, a test checks). merge.js:
+  `masteryPathOf`, `masteryPathName`, `masteryTier(type, tier, path)`, `checkMastery(..., path)` (a mismatch: "Locked
+  to Mastery A. Reset Mastery to switch"), `masteryRespecCost` (`CONFIG.rules.respecShare` 0.5 of the tiers' Shakes,
+  no refund), `checkMasteryRespec`; `GameState.researchMastery(type, tier, path)` and `respecMastery(type)` (event
+  `masteryRespecced`). Saved as `masteryPath` { type: 'b' } (validated, missing for A); a merged building carries
+  `b.masteryPath`. The RV Lab's Merged view has rows A and B, each a third of the body, the ability box the last third,
+  a path pill and a Reset path button on the card; the confirm window shows the path. Icons `ui_perk_<type>_n1`-`n5`
+  (prepare-art's perk pattern takes `n`; the ability icon stands in until they exist), prompts in
+  docs/design/v0.19.0-mastery-b-icon-prompts.md. tests/v019-masteryPaths.test.js.
 - **3-star streaks** (Brady: "reward clean play ... without making losses hurt"; `CONFIG.rules.waveStars.streak`
   `{ step: 0.1, max: 0.5 }`, `streakShare` in waveStars.js): `state.starStreak` counts 3-star waves in a row (0 on any
   other result and on Retry; checkpoints are written with 0); from the second, the wave's Shakes get `0.1 x (streak - 1)`
   on top, up to 50%. `waveCleared` carries `streak`, `streakPct`, `streakRp`; the wave pill shows " · Streak N" and a
   banner names the bonus. Saved as `streak`.
+- **Profile from the title screen** (Brady: "turn the profile UI at the top left of the start screen into a button";
+  chose to trim the Leaderboard there): TitleScene's account pill has a hover wash, the news badge and `openProfile()`,
+  which opens ProfileWindow with `gs: null` and restarts the title when it closes. Without a village the window has no
+  Leaderboard button (the title has its own) and its achievements line says how many wait in the village;
+  AchievementsWindow shows no Claim buttons there.
 
 ### Changes
 
@@ -69,6 +97,14 @@ device from the villages' `finaleBeaten`, so the leaderboard doesn't show it yet
   `waveCleared` event with `finaleBeaten`) or on loading a village that won before v0.19 with no Overdrive (with some it
   is marked done). The bubble points at the RV Lab and its Research button; the Overdrive tab sends `overdriveOpened`
   and shows the buy step as its yellow note. Saved as `odGuide`. tests/v019-overdriveGuide.test.js.
+- **Hero pages in the building pages' look** (Brady: "make the heroes ability pages in the same UI and style as the
+  other building description pages"): HeroWindow.js rewritten on PurchasePreview's `drawShowcase` (the altar on its
+  tile, the hero level in the yellow tag, ◀ ▶ beside it), a role line, `infoBars` plus an ability bar, two columns of
+  facts and every ability in a gold box (`abilitiesOf`: the Brisket King shows Brisket Feast and Ground Pound).
+- **Visit cards in the same look** (Brady: "make sure every building description/info page in game follows the new UI
+  design"): VisitHudScene `showBuilding` draws the picture on the grass tile (`drawShowcaseTile`, 128 x 150) instead of
+  the blue `drawShowcaseCard`, and the merged ability and each Mastery tier in a gold box (`abilityBox`, Path B's edge
+  amber); its Mastery header names the path.
 - **Brr Brr Patapim leaves the regular waves**: no `baseCount`, the `jungle` theme (Jungle Stampede) is out of
   `waveThemes.order` / `types`, and `patapim` is out of `headlinerCap.kinds`.
 

@@ -5,16 +5,16 @@
 // its researched perks as chips in their path's color.
 import Phaser from 'phaser';
 import { Button } from '../objects/Button.js';
-import { drawHudPill, drawWindow, drawShowcaseCard, drawGlossy, fitWidth, fitIcon, addHeroBadge, heroKindOf } from '../objects/uiDraw.js';
-import { buildingTextureKey, buildingPictureKey, MERGE_GEAR } from '../objects/BuildingView.js';
+import { drawHudPill, drawWindow, drawGlossy, fitWidth, fitIcon, addHeroBadge, heroKindOf, fillGradientRounded } from '../objects/uiDraw.js';
+import { buildingTextureKey, buildingPictureKey, MERGE_GEAR, showcaseFooting } from '../objects/BuildingView.js';
 import { COLORS, bodyStyle, textStyle } from '../theme.js';
 import { buildingName, maxLevel, displayName, mergedConfigOf, HERO_TYPES } from '../logic/buildings.js';
 import { picksOf, hasAbilities } from '../logic/abilities.js';
 import { ABILITIES, PATH_COLORS } from '../abilityConfig.js';
 import { VIEW } from '../renderScale.js';
-import { drawStatBars, drawFacts } from '../objects/PurchasePreview.js';
+import { drawStatBars, drawFacts, drawShowcaseTile } from '../objects/PurchasePreview.js';
 import { infoBars, infoFacts } from '../objects/UpgradeWindow.js';
-import { masteryLevel, masteryTier } from '../logic/merge.js';
+import { masteryLevel, masteryTier, masteryPathName } from '../logic/merge.js';
 import { abilityIcon } from '../objects/MergeIcons.js';
 import { animateDots } from '../objects/waitingDots.js';
 import { ownedVillageName } from '../logic/villageName.js';
@@ -94,7 +94,7 @@ export class VisitHudScene extends Phaser.Scene {
     const merge = mergedConfigOf(b);
     const mastery = merge ? masteryLevel(this.visit.gs, b.type) : 0;
     const W = mastery > 3 ? 558 : 500;
-    const HEADER = 62, PIC = { w: 112, h: 122 }, pad = 18;
+    const HEADER = 62, PIC = { w: 128, h: 150 }, pad = 18;
     const c = this.add.container(0, 0).setDepth(10);
     const bg = this.add.graphics();
     c.add(bg);
@@ -110,35 +110,31 @@ export class VisitHudScene extends Phaser.Scene {
     c.add([name, lv]);
     c.add(new Button(this, W - 10, 10, 40, 40, '', () => this.visit.select(null), { color: COLORS.buttonDanger, icon: 'x', radius: 9 }));
 
-    // Picture on its showcase card, stats beside it.
-    const top = HEADER + 14;
+    // v0.19: the picture on its grass tile (the info panel's and Upgrade window's look), stats beside it.
+    const top = HEADER + 10;
+    const t = { x: 0, y: 0, add: (o) => { c.add(o); return o; } };
     const pg = this.add.graphics();
     c.add(pg);
-    const tileY = top + PIC.h - 32, tileW = 54;
-    drawShowcaseCard(pg, pad, top, PIC.w, PIC.h, { tileY, tileW });
     const key = b.level >= 1 ? buildingPictureKey(this, b) : buildingTextureKey(this, b.type, 1); // (a merged one's own art)
     if (key && this.textures.exists(key)) {
-      const pic = this.add.image(pad + PIC.w / 2, tileY + tileW * 0.3, key).setOrigin(0.5, 1);
-      fitIcon(pic, PIC.w - 20, PIC.h - 40);
-      c.add(pic);
+      const footing = key.startsWith(`bld_${b.type}_lv`) ? showcaseFooting(b.type, b.level) : null;
+      drawShowcaseTile(this, t, pg, { cx: pad + PIC.w / 2, tileY: top + PIC.h - 44, hw: 62,
+        picture: { key, footing }, box: [PIC.w - 12, PIC.h - 34], topY: top + 2 });
     }
     if (HERO_TYPES.includes(b.type)) c.add(addHeroBadge(this, pad + PIC.w - 22, top + 22, 32, heroKindOf(b.type))); // the hero's portrait
     if (merge && this.textures.exists(MERGE_GEAR)) c.add(fitIcon(this.add.image(pad + PIC.w - 20, top + 20, MERGE_GEAR), 32)); // merged: the gear
     // v0.18 (Brady): the standard stat bars of the Upgrade and Research windows (perkStats.js), then its facts.
     const col = pad + PIC.w + 16, colW = W - col - pad;
-    const t = { x: 0, y: 0, add: (o) => { c.add(o); return o; } }, sg = this.add.graphics();
+    const sg = this.add.graphics();
     c.add(sg);
     const bars = ruin ? [] : infoBars(this.visit.gs, b);
     let sy = bars.length ? drawStatBars(this, t, sg, bars, { y: top + 2, x: col, width: colW, step: 36, font: 14 }) - 6 : top;
     let y = Math.max(top + PIC.h, sy) + 10;
     const facts = ruin ? [] : infoFacts(this, b);
     if (facts.length) y = drawFacts(this, t, sg, facts, y, { x: pad, width: W - pad * 2, size: 15, rowH: 27 }) + 10;
-    // A merged defense: its ability in one line, in gold.
-    if (merge) {
-      const ab = this.add.text(pad, y, `${mastery ? 'Base ' : ''}${merge.ability} · ${merge.abilityShort}`, bodyStyle(14, '#8a5a00', { fontStyle: 'bold', wordWrap: { width: W - pad * 2 } }));
-      c.add(ab);
-      y += ab.height + 12;
-    }
+    // A merged defense: its ability in the RV Lab's gold ability box.
+    if (merge) y += this.abilityBox(c, pad, y, W - pad * 2, { icon: merge.abilityIcon, title: `Ability: ${merge.ability}`,
+      text: merge.abilityShort }) + 12;
 
     // Perks: a chip per researched tier, in its path's color (the RV Lab's look).
     if (hasAbilities(b.type)) {
@@ -168,21 +164,18 @@ export class VisitHudScene extends Phaser.Scene {
     }
 
     if (merge) {
-      c.add(this.add.text(pad, y, 'Mastery', textStyle(17)));
+      c.add(this.add.text(pad, y, mastery ? `Mastery ${b.masteryPath === 'b' ? 'B' : 'A'} · ${masteryPathName(b.type, b.masteryPath === 'b' ? 'b' : 'a')}` : 'Mastery', textStyle(17)));
       y += 25;
       if (!mastery) {
         c.add(this.add.text(pad, y, 'No mastery perks researched yet', bodyStyle(15, COLORS.inkDim, { fontStyle: 'bold' })));
         y += 22;
       }
+      const pathB = b.masteryPath === 'b';
       for (let tier = 1; tier <= mastery; tier++) {
-        const info = masteryTier(b.type, tier);
-        const g = this.add.graphics();
-        const desc = this.add.text(pad + 56, y + 25, info.desc, bodyStyle(14, COLORS.ink, { wordWrap: { width: W - pad * 2 - 66 } }));
-        const h = Math.max(48, desc.height + 30);
-        g.fillStyle(0xf5e1af, 1).fillRoundedRect(pad, y, W - pad * 2, h, 8);
-        c.add([g, abilityIcon(this, merge.abilityIcon, pad + 27, y + h / 2, 34),
-          this.add.text(pad + 56, y + 5, `Tier ${tier} · ${info.name}`, bodyStyle(16, '#704900', { fontStyle: 'bold' })), desc]);
-        y += h + 4;
+        const info = masteryTier(b.type, tier, b.masteryPath); // (v0.19: its Mastery path)
+        const icon = `ui_perk_${b.type}_${pathB ? 'n' : 'm'}${tier}`;
+        y += this.abilityBox(c, pad, y, W - pad * 2, { icon: this.textures.exists(icon) ? icon : merge.abilityIcon,
+          title: `Tier ${tier} · ${info.name}`, text: info.desc, edge: pathB ? 0xe0712a : 0xc99a2c, small: true }) + 6;
       }
     }
     y += 6;
@@ -193,5 +186,22 @@ export class VisitHudScene extends Phaser.Scene {
     c.setScale(scale).setPosition(16, VIEW.height - 34 - y * scale);
     c.cardW = W; c.cardH = y;
     this.card = c;
+  }
+
+  /**
+   * A gold-edged box with an icon, a gold title and a line of text (the RV Lab's merged ability box, AbilityWindow.js),
+   * added to container `c`. Returns its height.
+   */
+  abilityBox(c, x, y, w, { icon, title, text, edge = 0xc99a2c, small = false }) {
+    const size = small ? 40 : 52, tx = x + size + 26, tw = w - (tx - x) - 14;
+    const g = this.add.graphics();
+    const head = this.add.text(tx, y + 9, title, textStyle(small ? 16 : 18, COLORS.textGold));
+    fitWidth(head, tw);
+    const desc = this.add.text(tx, y + 9 + head.displayHeight + 2, text, bodyStyle(14, COLORS.ink, { wordWrap: { width: tw } }));
+    const h = Math.max(size + 16, head.displayHeight + desc.height + 20);
+    g.fillStyle(edge, 1).fillRoundedRect(x, y, w, h, 12);
+    fillGradientRounded(g, x + 3, y + 3, w - 6, h - 6, 10, 0xfff4d2, 0xf3e1b0);
+    c.add([g, abilityIcon(this, icon, x + 12 + size / 2, y + h / 2, size), head, desc]);
+    return h;
   }
 }

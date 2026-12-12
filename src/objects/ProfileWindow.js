@@ -1,6 +1,8 @@
-// Profile window (opened from the profile pill, top left of the game screen): who you are, your league and
-// how far to the next one, your leaderboard rank, your achievements (and the window to claim them), and
-// lifetime stats for the whole account. Achievements and the Leaderboard open on top of it.
+// Profile window (opened from the profile pill, top left of the game screen, and since v0.19 of the title screen): who
+// you are, your league and how far to the next one, your leaderboard rank, your achievements (and the window to claim
+// them), and lifetime stats for the whole account. Achievements and the Leaderboard open on top of it. From the title
+// (no village being played, gs null) it leaves out what the title already has or can't do: no Leaderboard button (the
+// title row has one), and Achievements open to look at only, claimed by playing the village.
 import { Modal } from './Modal.js';
 import { Button } from './Button.js';
 import { AchievementsWindow } from './AchievementsWindow.js';
@@ -141,7 +143,7 @@ export class ProfileWindow {
     const rankText = this.rank === 'loading' ? 'Loading…' : this.rank === 'error' ? (this.session.offline ? 'Offline' : 'Unavailable') : this.rank ? `#${this.rank}` : 'Unranked'; // (online but the server didn't answer: not "Offline")
     m.add(animateDots(s, s.add.text(left + 16, y + 40, rankText, textStyle(this.rank > 0 ? 34 : 22, this.rank > 0 ? COLORS.textGold : COLORS.textDim)))); // ("Loading…" animates)
     if (!this.rank && this.rank !== 'loading' && this.rank !== 'error') m.add(s.add.text(left + 16, y + 74, 'Survive a wave to rank', bodyStyle(13, COLORS.inkDim)));
-    m.add(new Button(s, left + half - 82, y + 70, 140, 46, 'Leaderboard', () => this.openLeaderboard(), { color: COLORS.buttonBlue, fontSize: 17, radius: 10 }));
+    if (this.gs) m.add(new Button(s, left + half - 82, y + 70, 140, 46, 'Leaderboard', () => this.openLeaderboard(), { color: COLORS.buttonBlue, fontSize: 17, radius: 10 }));
 
     const ax = left + half + 16;
     card(s, m, ax, y, half, 112, 'Village achievements');
@@ -149,7 +151,8 @@ export class ProfileWindow {
     const count = m.add(s.add.text(ax + 16, y + 40, `${earned} / ${ACHIEVEMENTS.length}`, textStyle(30, COLORS.textGold)));
     const fresh = this.news.newAchievements.length;
     if (fresh) this.newTag(count.x + count.width + 10, count.y + 6, `${fresh} NEW!`);
-    m.add(s.add.text(ax + 16, y + 78, unclaimed ? `${unclaimed} reward${unclaimed === 1 ? '' : 's'} to claim!` : 'All rewards claimed', bodyStyle(13, unclaimed ? COLORS.inkAccent : COLORS.inkDim, { fontStyle: 'bold' })));
+    const toClaim = this.gs ? `${unclaimed} reward${unclaimed === 1 ? '' : 's'} to claim!` : `${unclaimed} to claim in the village`;
+    m.add(s.add.text(ax + 16, y + 78, unclaimed ? toClaim : 'All rewards claimed', bodyStyle(13, unclaimed ? COLORS.inkAccent : COLORS.inkDim, { fontStyle: 'bold' })));
     const achBtn = m.add(new Button(s, ax + half - 82, y + 70, 140, 46, 'Open', () => this.openAchievements(), { color: COLORS.buttonGood, fontSize: 17, radius: 10 }));
     if (unclaimed) {
       const rx = achBtn.x + 70 - 6, ry = achBtn.y - 23 + 2;
