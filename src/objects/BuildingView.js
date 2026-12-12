@@ -663,7 +663,7 @@ export class BuildingView {
     }
     if (starsW) {
       // The Mastery stars, like the perk pips: a thin divider, then one star per tier, filled in its path's color once
-      // researched (gold A, amber B: MASTERY_COLORS), the ones left outlined in that color; grey before any Mastery.
+      // researched (gold A, emerald B: MASTERY_COLORS), the ones left outlined in that color; grey before any Mastery.
       const color = mastery.path ? MASTERY_COLORS[mastery.path] : null;
       const sx = x + 2 + PIP_GAP * MAX_TIER + MASTERY_SEP / 2;
       g.lineStyle(1.5, color ?? MASTERY_COLORS.a, 0.8).lineBetween(sx, -PIP_R, sx, PIP_R);

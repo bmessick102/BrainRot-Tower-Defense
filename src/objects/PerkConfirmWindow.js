@@ -15,13 +15,13 @@ import { fitIcon } from './uiDraw.js';
 import { COLORS, bodyStyle, textStyle } from '../theme.js';
 import { SFX, MASTERY_ICON } from '../assetKeys.js';
 import { playSfxCapped } from '../audio.js';
-import { PATH_COLORS } from '../abilityConfig.js';
+import { PATH_COLORS, MASTERY_BUTTONS } from '../abilityConfig.js';
 import { MAX_TIER, tierInfo, pathName, labPicks, checkResearch, lockedPath } from '../logic/abilities.js';
 import { masteryTier, masteryTierCount, masteryLevel, masteryPathOf, masteryPathName, checkMastery, masteryPrice } from '../logic/merge.js';
 import { buildingName, mergeConfig } from '../logic/buildings.js';
 import { perkBars, masteryBars, trimBars } from '../logic/perkStats.js';
 
-const MASTERY_GOLD = 0xd9a21b, MASTERY_B = 0xe0712a; // (v0.19: Mastery Path B's amber, AbilityWindow's MASTERY_B)
+const MASTERY_GOLD = MASTERY_BUTTONS.a, MASTERY_B = MASTERY_BUTTONS.b; // (v0.19: Mastery Path A gold, Path B emerald; abilityConfig.js)
 const BARS_BOTTOM = 404; // the bars stay above the number rows (drawFacts at 410)
 const BAR_STEP = 54, BAR_STEP_MIN = 38; // closer together when there are many (a Fuel Station has 6)
 const REDRAW_ON = ['researchPointsChanged', 'goldChanged', 'waveStarted', 'waveCleared', 'gameOver', 'abilityResearched',

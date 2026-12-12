@@ -25,7 +25,7 @@ import { odGuideHint, odGuideStep, OD_GUIDE } from '../logic/overdriveGuide.js';
 import { openPerkConfirm } from './PerkConfirmWindow.js';
 import { COLORS, bodyStyle, textStyle, mix, shade, RP_TEXT_COLOR, BODY_OUTLINE } from '../theme.js';
 import { rpText } from '../logic/researchPoints.js';
-import { PATH_COLORS, PATH_TEXT_COLORS, MASTERY_COLORS } from '../abilityConfig.js';
+import { PATH_COLORS, PATH_TEXT_COLORS, MASTERY_COLORS, MASTERY_BUTTONS, MASTERY_INK as MASTERY_PATH_INKS } from '../abilityConfig.js';
 import {
   ABILITY_TYPES, DEFENSE_ABILITY_TYPES, ECONOMY_ABILITY_TYPES, MAX_TIER, PATH_KEYS, tierInfo, pathName, pathTiers, labLevel, labPicks, labTierCount,
   checkResearch, canResearchFor, researchCost, lockedPath, checkRespec, labMaxTier, labLevelForTier
@@ -72,15 +72,19 @@ const TILE_W = IS_TOUCH ? 84 : 66, TILE_GAP = 6;
 const TABS_W = IS_TOUCH ? 470 : 456;                  // the four tabs over the strip's left end (v0.18: + Heroes)
 // Merged defenses' Mastery (merge.js): a gold fourth row under the three paths, for every type that can merge
 // (v0.9.3); greyed out, with no glow, until the village has a merged one.
-const GOLD = 0xffc83a, GOLD_INK = '#8a5a00';
-// v0.19: Mastery has two paths like the perks: Path A gold, Path B amber (each row's color, its button's and its ink).
-const MASTERY_COLOR = MASTERY_COLORS, MASTERY_BTN = { a: 0xd9a21b, b: 0xe0712a }, MASTERY_PATH_INK = { a: GOLD_INK, b: '#9a3f08' };
+const GOLD = 0xffc83a;
+// v0.19: Mastery has two paths like the perks: Path A gold, Path B emerald (each row's color, its button's and its ink).
+const MASTERY_COLOR = MASTERY_COLORS, MASTERY_BTN = MASTERY_BUTTONS, MASTERY_PATH_INK = MASTERY_PATH_INKS;
 /** A Mastery tier's icon key: Path A ui_perk_<type>_m<tier>, Path B ui_perk_<type>_n<tier>. */
 const masteryIconKey = (type, path, tier) => perkIconKey(type, path === 'b' ? 'n' : 'm', tier);
 // The RV Lab's limit (v0.18): the padlocks and dashed line on tiers past what the lab researches, and their line's ink.
 const LAB_LIMIT = 0xb5452f, LAB_LIMIT_INK = '#a8402a';
-// The Mastery row's text: tier names, their status line, and not-yet tiers (all gold tones).
-const MASTERY_INK = { name: '#6b4500', line: '#a06a00', dim: '#a8874a' };
+// The Mastery rows' text: tier names, their status line, and not-yet tiers, in each path's tones (v0.19: Path A gold,
+// Path B emerald).
+const MASTERY_INK = {
+  a: { name: '#6b4500', line: '#a06a00', dim: '#a8874a' },
+  b: { name: '#0a5a3c', line: '#0f8058', dim: '#5f9c84' }
+};
 const NAME_DIM = '#857a68'; // a perk's name before it can be taken (v0.18: darker, it was too faint to read)
 const MASTERY_GREY = 0xb3aa9a; // the row before the type has a merged building
 const INK = { a: '#b8640a', b: '#2a6fb0', c: '#2f8a2f' }; // path colors that read on the light body
@@ -270,7 +274,7 @@ function drawPerkNode(scene, m, row, t, cx, cy, r, slot, onSelect, L) {
   const owned = st.state === 'owned', avail = st.state === 'available';
   const dim = st.state === 'taken' || st.state === 'future' || row.grey;
   const cap = t === row.n && row.n > 1 && !row.noCap;
-  const color = row.color, gold = row.gold || row.grey;
+  const color = row.color, gold = row.gold || row.grey, mInk = MASTERY_INK[row.path] || MASTERY_INK.a;
   const g = m.add(scene.add.graphics());
   g.fillStyle(0x000000, dim ? 0.12 : 0.28).fillCircle(cx + 1, cy + 3, r + 3);
   // The ring: the capstone's gold, else the path's color once owned, green when ready to research.
@@ -329,12 +333,12 @@ function drawPerkNode(scene, m, row, t, cx, cy, r, slot, onSelect, L) {
   }
   // The name, then the price (or the state) under the node.
   // The name (v0.18, Brady: stand out more): darker ink, a size up and a light outline over the row's color.
-  const nameInk = gold ? (dim ? MASTERY_INK.dim : MASTERY_INK.name) : dim || st.hidden ? NAME_DIM : owned ? row.ink : COLORS.ink;
+  const nameInk = gold ? (dim ? mInk.dim : mInk.name) : dim || st.hidden ? NAME_DIM : owned ? row.ink : COLORS.ink;
   const nameY = cy + L.capR + SEL_OUT + NAME_GAP;
   const name = m.add(scene.add.text(cx, nameY, row.title(t, st), nameStyle(nameInk)).setOrigin(0.5, 0));
   fitWidth(name, slot - 4);
   const lineY = nameY + L.nameH + L.lineH / 2;
-  const lineInk = gold ? (owned ? row.ink : dim ? MASTERY_INK.dim : MASTERY_INK.line)
+  const lineInk = gold ? (owned ? row.ink : dim ? mInk.dim : mInk.line)
     : owned ? row.ink : avail ? (st.short ? COLORS.inkBad : COLORS.inkGood) : COLORS.inkDim;
   const style = lineStyle(st.labLock && !owned ? LAB_LIMIT_INK : lineInk);
   if (st.costs && !dim) {
@@ -930,7 +934,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
           name: masteryPathName(type, path), n: masteryTierCount(type), placeholder, gold: !masteryLocked && !taken, grey: masteryLocked, taken,
           state: mState(path), title: (t) => masteryTier(type, t, path).name, icon: (t) => masteryIconKey(type, path, t),
           isSel: (t) => !!selected.mastery && (selected.path || 'a') === path && selected.tier === t, pick: (t) => ({ mastery: true, path, tier: t }),
-          limit: lab && !masteryLocked ? maxM : 0
+          limit: lab && !masteryLocked ? maxM : 0, path: masteryLocked ? 'a' : path
         });
       }
       if (selected.mastery) {

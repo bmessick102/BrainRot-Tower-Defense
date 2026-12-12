@@ -10,7 +10,7 @@ import { buildingTextureKey, buildingPictureKey, MERGE_GEAR, showcaseFooting } f
 import { COLORS, bodyStyle, textStyle } from '../theme.js';
 import { buildingName, maxLevel, displayName, mergedConfigOf, HERO_TYPES } from '../logic/buildings.js';
 import { picksOf, hasAbilities } from '../logic/abilities.js';
-import { ABILITIES, PATH_COLORS } from '../abilityConfig.js';
+import { ABILITIES, PATH_COLORS, MASTERY_BUTTONS } from '../abilityConfig.js';
 import { VIEW } from '../renderScale.js';
 import { drawStatBars, drawFacts, drawShowcaseTile } from '../objects/PurchasePreview.js';
 import { infoBars, infoFacts } from '../objects/UpgradeWindow.js';
@@ -175,7 +175,7 @@ export class VisitHudScene extends Phaser.Scene {
         const info = masteryTier(b.type, tier, b.masteryPath); // (v0.19: its Mastery path)
         const icon = `ui_perk_${b.type}_${pathB ? 'n' : 'm'}${tier}`;
         y += this.abilityBox(c, pad, y, W - pad * 2, { icon: this.textures.exists(icon) ? icon : merge.abilityIcon,
-          title: `Tier ${tier} · ${info.name}`, text: info.desc, edge: pathB ? 0xe0712a : 0xc99a2c, small: true }) + 6;
+          title: `Tier ${tier} · ${info.name}`, text: info.desc, edge: pathB ? MASTERY_BUTTONS.b : 0xc99a2c, small: true }) + 6;
       }
     }
     y += 6;

@@ -74,7 +74,7 @@ device from the villages' `finaleBeaten`, so the leaderboard doesn't show it yet
   `b.masteryPath`. The RV Lab's Merged view has rows A and B, each a third of the body, the ability box the last third,
   a path pill and a Reset path button on the card; the confirm window shows the path. The Mastery stars on a building's
   hover chip (BuildingView `drawChip`) take the path's color like the perk pips: `MASTERY_COLORS` (abilityConfig.js,
-  also the RV Lab's) gold A / amber B, filled per tier, outlined for the rest, grey before any Mastery. Icons `ui_perk_<type>_n1`-`n5`
+  also the RV Lab's, with `MASTERY_BUTTONS` and `MASTERY_INK`) gold A / emerald B 0x1fc98a, filled per tier, outlined for the rest, grey before any Mastery. Icons `ui_perk_<type>_n1`-`n5`
   (prepare-art's perk pattern takes `n`; the ability icon stands in until they exist), prompts in
   docs/design/v0.19.0-mastery-b-icon-prompts.md. tests/v019-masteryPaths.test.js.
 - **3-star streaks** (Brady: "reward clean play ... without making losses hurt"; `CONFIG.rules.waveStars.streak`
@@ -109,7 +109,7 @@ device from the villages' `finaleBeaten`, so the leaderboard doesn't show it yet
 - **Visit cards in the same look** (Brady: "make sure every building description/info page in game follows the new UI
   design"): VisitHudScene `showBuilding` draws the picture on the grass tile (`drawShowcaseTile`, 128 x 150) instead of
   the blue `drawShowcaseCard`, and the merged ability and each Mastery tier in a gold box (`abilityBox`, Path B's edge
-  amber); its Mastery header names the path.
+  emerald); its Mastery header names the path.
 - **Brr Brr Patapim leaves the regular waves**: no `baseCount`, the `jungle` theme (Jungle Stampede) is out of
   `waveThemes.order` / `types`, and `patapim` is out of `headlinerCap.kinds`.
 

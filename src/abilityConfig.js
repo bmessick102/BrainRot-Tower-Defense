@@ -31,8 +31,14 @@ export const PATH_KEYS = ['a', 'b', 'c'];
 /** Path colors: the pips over a building and the ability windows. */
 export const PATH_COLORS = { a: 0xff9a3c, b: 0x4cb8ff, c: 0x5ad35a };
 export const PATH_TEXT_COLORS = { a: '#ffb36b', b: '#7fd0ff', c: '#8fe88f' };
-/** Mastery path colors (v0.19): gold Path A, amber Path B; the RV Lab's Mastery rows and the stars over a merged building. */
-export const MASTERY_COLORS = { a: 0xffc83a, b: 0xff9440 };
+/**
+ * Mastery path colors (v0.19): gold Path A, emerald Path B (Brady); the RV Lab's Mastery rows and the stars over a merged
+ * building. The emerald is deeper and bluer than perk Path C's green so the two don't read alike. MASTERY_BUTTONS: the
+ * darker shade for buttons and box edges; MASTERY_INK: text on the light card.
+ */
+export const MASTERY_COLORS = { a: 0xffc83a, b: 0x1fc98a };
+export const MASTERY_BUTTONS = { a: 0xd9a21b, b: 0x14996a };
+export const MASTERY_INK = { a: '#8a5a00', b: '#0b6b47' };
 
 /**
  * The tiers every building of this type has: the RV Lab's picks for the type (research[type], e.g.
