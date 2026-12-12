@@ -15,7 +15,8 @@ import { Modal, confirmDialog } from './Modal.js';
 import { Button } from './Button.js';
 import { currencyCost, markShort } from './CurrencyCost.js';
 import { buildingTextureKey, buildingPictureKey, isMergedStandIn, showcaseFooting } from './BuildingView.js';
-import { drawBadge, fitWidth, fitIcon } from './uiDraw.js';
+import { drawBadge, fitWidth, fitIcon, fillGradientRounded } from './uiDraw.js';
+import { abilityIcon } from './MergeIcons.js';
 import { drawShowcaseTile, drawFacts, drawYellowTag, standAltar } from './PurchasePreview.js';
 import { openPerkConfirm } from './PerkConfirmWindow.js';
 import { COLORS, bodyStyle, textStyle, mix, shade, RP_TEXT_COLOR, BODY_OUTLINE } from '../theme.js';
@@ -662,20 +663,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
       // The merged building: its Mastery count, how many the village has, and its ability.
       drawYellowTag(scene, m, x + 16, tagY, { small: 'Mastered', big: `${masteryLevel(gs, type)} / ${masteryTierCount(type)}` }, { w: w - 32, h: 52 });
       fitWidth(m.add(scene.add.text(x + w / 2, cy, merged ? `${merged} merged` : 'None merged yet', bodyStyle(16)).setOrigin(0.5)), w - 30);
-      cy += 22;
-      const pill = m.add(scene.add.graphics());
-      pill.fillStyle(COLORS.frame, 1).fillRoundedRect(x + 12, cy, w - 24, 30, 15);
-      pill.fillStyle(merged ? 0xd9a21b : MASTERY_GREY, 1).fillRoundedRect(x + 14, cy + 2, w - 28, 25, 13);
-      // The merged ability, after its own icon (the hotbar's art; centered together in the pill).
-      const at = m.add(scene.add.text(x + w / 2, cy + 14, M.ability, textStyle(14)).setOrigin(0.5));
-      fitWidth(at, w - 40 - 26);
-      const pillIcon = [M.abilityIcon, MASTERY_ICON].find((key) => key && scene.textures.exists(key));
-      if (pillIcon) {
-        const ic = m.add(fitIcon(scene.add.image(0, cy + 14, pillIcon), 24));
-        const left = x + w / 2 - (24 + 4 + at.displayWidth) / 2;
-        ic.setX(left + 12);
-        at.setX(left + 28 + at.displayWidth / 2);
-      } else at.setText(`★ ${M.ability}`);
+      // (v0.18.1: the ability's pill moved to its own box beside the card, drawMergedAbility.)
       const note = m.add(scene.add.text(x + w / 2, y + h - 36, merged ? `Mastery goes onto every ${M.name} at once.`
         : `Merge two Level ${maxLevel(type)} ${buildingName(type)}s to make one.`,
       bodyStyle(IS_TOUCH ? 15 : 14, COLORS.inkDim, { align: 'center', wordWrap: { width: w - 28 } })).setOrigin(0.5));
@@ -719,6 +707,40 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
         bodyStyle(IS_TOUCH ? 15 : 14, COLORS.inkDim, { align: 'center', fontStyle: 'bold', wordWrap: { width: w - 28 } })).setOrigin(0.5));
       note.setScale(Math.min(1, 60 / note.height));
     }
+  };
+
+  /**
+   * Under the Mastery row (v0.18.1, Brady: like the merge window's ability box): the merged ability in a gold-edged box,
+   * its icon, name and what it does, then a strip of the Mastery tiers that power it up (researched ones in color, the
+   * rest faded). Returns its height.
+   */
+  const drawMergedAbility = (x, y, w, locked) => {
+    const M = mergeConfig(type), g = m.add(scene.add.graphics());
+    const have = masteryLevel(gs, type), n = masteryTierCount(type), icon = IS_TOUCH ? 84 : 76;
+    const tx = x + icon + 36, tw = w - (tx - x) - 18;
+    const title = m.add(scene.add.text(tx, y + 14, `Ability: ${M.ability}`, textStyle(21, COLORS.textGold)));
+    fitWidth(title, tw);
+    const desc = m.add(scene.add.text(tx, y + 46, M.abilityText || M.abilityShort, bodyStyle(IS_TOUCH ? 17 : 16, COLORS.ink, { wordWrap: { width: tw }, lineSpacing: 2 })));
+    const topH = Math.max(icon + 28, desc.y + desc.height - y + 14);
+    m.add(abilityIcon(scene, M.abilityIcon, x + 18 + icon / 2, y + topH / 2, icon));
+    // The Mastery strip: each tier's icon and name, one slot each.
+    const sy = y + topH, stripH = IS_TOUCH ? 44 : 40, slot = (w - 24) / n, size = stripH - 10;
+    g.fillStyle(0xc99a2c, 0.45).fillRect(x + 12, sy, w - 24, 2);
+    for (let t = 1; t <= n; t++) {
+      const on = !locked && t <= have, cx = x + 12 + slot * (t - 1), mid = sy + 4 + stripH / 2;
+      const key = [perkIconKey(type, 'm', t), MASTERY_ICON].find((k) => scene.textures.exists(k));
+      const img = key ? m.add(fitIcon(scene.add.image(cx + 8 + size / 2, mid, key), size)) : null;
+      if (img && !on) img.setAlpha(0.35);
+      const nameX = cx + 8 + (img ? size + 6 : 0);
+      const label = m.add(scene.add.text(nameX, mid, masteryTier(type, t).name, bodyStyle(IS_TOUCH ? 15 : 14, on ? COLORS.ink : COLORS.inkDim, { fontStyle: 'bold' })).setOrigin(0, 0.5));
+      fitWidth(label, cx + slot - 4 - nameX);
+      if (on) label.setColor(GOLD_INK);
+    }
+    const h = topH + stripH + 10;
+    g.fillStyle(0xc99a2c, 1).fillRoundedRect(x, y, w, h, 14);
+    fillGradientRounded(g, x + 3, y + 3, w - 6, h - 6, 12, 0xfff4d2, 0xf3e1b0);
+    g.fillStyle(0xc99a2c, 0.45).fillRect(x + 12, sy, w - 24, 2);
+    return h;
   };
 
   /** Under the Mastery row (the card's Merged side): what Mastery is for, in a few short lines. */
@@ -884,7 +906,12 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
       }
     }
     drawPerkRows(scene, m, rowsX, by, rowsW, bodyH, rows, (sel) => { selected = sel; refresh(); });
-    if (mastery) drawMasteryNote(rowsX, by + (bodyH - ROW_GAP * 3) / 4 + ROW_GAP + 8, rowsW, (bodyH - ROW_GAP * 3) * 3 / 4 + ROW_GAP * 2 - 8, masteryLocked);
+    if (mastery) {
+      // Under the Mastery row: the ability's box, then the note in what is left.
+      const top = by + (bodyH - ROW_GAP * 3) / 4 + ROW_GAP + 8, room = (bodyH - ROW_GAP * 3) * 3 / 4 + ROW_GAP * 2 - 8;
+      const abH = drawMergedAbility(rowsX, top, rowsW, masteryLocked) + 10;
+      drawMasteryNote(rowsX, top + abH, rowsW, room - abH, masteryLocked);
+    }
 
     if (!selected.mastery) {
       const { path, tier } = selected;

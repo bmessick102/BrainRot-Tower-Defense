@@ -212,6 +212,11 @@ How to Play and Credits in the window look, the Mastery icon, tougher enemies an
   (`statIconFor` in UpgradeWindow.js) and the Mastery tip in How to Play. The Merged card's ability pill shows the
   merge's own `abilityIcon` (the hotbar art, Brady) instead, and the Tower | Merged switch the map's merge gear
   (`MERGE_GEAR`, Brady: one icon, one meaning). Each Mastery spot keeps the ★ text if the picture is missing.
+- **Merged ability box in the Research window** (Brady: like the merge window's): the Merged view draws
+  `drawMergedAbility` (src/objects/AbilityWindow.js) under the Mastery row: the merge window's gold-edged gradient box
+  with `abilityIcon` (76 px, 84 on touch), "Ability: <name>" and the merge's `abilityText` (falls back to
+  `abilityShort`), then a strip of the type's Mastery tiers (perk icon or `MASTERY_ICON`, name; researched ones in
+  color, the rest at 35%). The Mastery note takes the height left and shrinks to fit. The card's ability pill is gone.
 - **Credits in the window look** (Brady): SettingsWindow.buildCredits draws each `CREDITS_SECTIONS` entry as a
   card (`creditCard`: cream face, its `color` strip and a glossy title pill like What's New's sections), people as fact
   rows (name in the Upgrade window's blue on the left, role on the right, wrapping) and `lines` as plain rows; cards go
