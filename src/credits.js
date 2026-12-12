@@ -1,6 +1,7 @@
 // Shown on the Credits tab of the home screen's Settings window (SettingsWindow.buildCredits). Edit freely: each
-// section gets a small heading; `people` rows are drawn as two columns (name | what they did; a role can be a list of
-// lines, one under the other), `lines` centered. The window shrinks the spacing and text if it all doesn't fit.
+// section is a card in its `color` with its title on a pill; `people` rows show the name on the left and what they did
+// on the right (a role can be a list of lines, one under the other), `lines` are plain rows. The cards fill two
+// columns, and the text shrinks if they don't fit.
 export const CREDITS_TEAM = [
   { name: 'Brady Messick', role: ['Creator: concept and design', 'Front-end and back-end design', 'Building and enemy ideas'] },
   { name: 'Robert', role: 'Gameplay ideas, playtesting and balancing' },
@@ -14,9 +15,10 @@ export const CREDITS_NOTES = [
 ];
 
 export const CREDITS_SECTIONS = [
-  { title: 'Team', people: CREDITS_TEAM },
+  { title: 'Team', color: 0x4caf3a, people: CREDITS_TEAM },
   {
     title: 'Audio',
+    color: 0x3d8bdc,
     people: [
       { name: 'Supercell', role: 'Sound effects' },
       { name: 'Pixabay', role: 'Sound effects (pixabay.com)' }
@@ -29,12 +31,13 @@ export const CREDITS_SECTIONS = [
   },
   {
     title: 'Assets',
+    color: 0xd99a1e,
     people: [
       { name: 'Supercell', role: 'Inspiration' },
       { name: 'ChatGPT', role: 'AI-generated images' }
     ]
   },
-  { title: 'Font & Engine', lines: CREDITS_NOTES }
+  { title: 'Font & Engine', color: 0x8a5cc8, lines: CREDITS_NOTES }
 ];
 
 // Supercell's Fan Content Policy asks for this notice; drawn small at the bottom of the tab.

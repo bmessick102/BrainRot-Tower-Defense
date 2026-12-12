@@ -2,13 +2,12 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
-## 0.18.0
+## 0.18.1
 
-Defense, Economy and Trap Capacity replace the per-type building limits, selling returns, a fourth hero (Captain
-Case-O, from Village Hall 15), a reworked RV Lab window with 10 lab levels, a 12-level Fuel Station and a Siege every 25
-waves before the Final one (25, 50, 75, 100, 125). **Save version 14** (both run on load, all progress kept): `migrateV12` (13) stamps
-`paid: { gold, rp }` on every capacity building from v0.17's prices in `src/logic/legacyPrices.js` and moves the
-tutorial step past the new step 8; `migrateV13` (14) moves RV Lab Level L to 2L - 1 and Fuel Station Levels 1-8 to
+Everything since the 0.18.0 version bump on the v0.18 branch: a Siege every 25 waves before the Final one
+(25, 50, 75, 100, 125), RV Lab perks and 10 lab levels, a 12-level Fuel Station, standard stats on every building page,
+How to Play and Credits in the window look, the Mastery icon, tougher enemies and costlier storages. **Save version 14**
+(`migrateV13`, runs on load, all progress kept): RV Lab Level L moves to 2L - 1 and Fuel Station Levels 1-8 to
 1 / 3 / 5 / 7 / 9 / 10 / 11 / 12. No database migration (the server checks neither level).
 
 ### New Features
@@ -36,53 +35,6 @@ tutorial step past the new step 8; `migrateV13` (14) moves RV Lab Level L to 2L 
   Boss Waves. Hands-off live sim, top-level village (`--mode=live --waves=25,75,125 --seeds=7 --hands-off`): all
   cleared, 0 / 0 / 3 buildings lost. tests/v018-labFuelSieges.test.js; tests/v016enemies.test.js expects Boss Waves
   at 10 and 40 only.
-- **Captain Case-O** (`caseoAltar`, "Captain Case-O's Launch Pad"; [src/logic/caseo.js](src/logic/caseo.js), `CASEO_VIEW`
-  in HeroView.js, [src/objects/ZeroGFx.js](src/objects/ZeroGFx.js); spec docs/design/astronaut-hero-draft.md): 2x2, 1
-  from VH15 (`CONFIG.limits.caseoAltar`), 20 levels. Level 1 300,000 Bitcoin; Levels 2-15 4,000-15,000 Shakes at VH15,
-  16-20 15,000 at VH16-20. heroHp 4,000 -> 11,676, heroDamage 32 -> 110, pad hp = queenAltar hp x 1.3. Hovers (drawn
-  14 px up while awake), speed 1.6, attackRange 5, guardRange 8, keepAway 2, ground and air. **Flies** (`h.flies`;
-  hero.js `heroStep`): straight over buildings and walls, never around them or hopping like the King; `h.overBuilding`
-  lifts him 14 px more (`OVER_BUILDING_LIFT`) and while he hovers he's drawn at `x + y + 1000` like a flying enemy
-  (`AIR_DEPTH`, his shadow and ready ring stay on the ground), so he never looks like he passes through a building.
-  Knocked out over one, he drops onto the nearest open tile (`landOnOpenGround`). Tests: tests/v018-caseoFlight.test.js.
-  - **Minigun** (`hero.minigun`): spin 0 -> 1 over `spinUpSeconds` 2.5 with a target in range, rate `minRate` 2 ->
-    `maxRate` 10 shots/s, wind-down 0.5/s; +1 heat a bullet, overheat at `heatMax` 100 for `overheatSeconds` 3 (then
-    heat 0, spin 0), cooling 20/s after `coolDelay` 0.5 s. Frigo's chill slows the barrels. Events `caseoShot`
-    (tracers), `caseoOverheat`, `caseoCooled`. `MinigunLoop` plays `sfx_caseo_minigun` at rate 0.8 + 0.35 x spin.
-    `caseoStats().attackInterval` is the full-spin interval (generic hero rows).
-  - **Zero-G** (`zeroG`: 3 s + 0.25 s per 5 levels, radius 3, +25% damage taken, bosses slowed 40%): hotbar slot
-    `zerog` (hotbar.js), key **J**, `GameState.useZeroG()`. Non-boss enemies get `applyStun` + `applyVuln` and
-    `e.floatT`; Steve's `levelNext` and Rizzler's `dazzleNext` restart. Vents the gun. `state.zeroGFields` (not saved)
-    drawn by ZeroGFx as a violet column; new effect color `zeroG` 0x7a6bff (effectColors.js, priority after frozen;
-    `enemyEffects` shows it instead of stunned). EnemyView floats the enemy 26 px.
-  - **Perks** (`registerPerkTree('caseoAltar')`): Heavy Gunner (caseoDamagePct 20, spinUpFasterPct 40 /
-    spinDownSlowerPct 50, heatMaxAdd 50 / coolFasterPct 50, redHotPct 30 above 0.6, Meltdown 2 tiles x 25 bullets and
-    1.5 s overheat), Gravity Well (zeroGRadiusAdd 1, zeroGSecondsAdd 1.5, zeroGPull 0.6, zeroGCharges 2,
-    zeroGSlamBullets 40), Mission Control (caseoMarkPct 10 for 2 s, caseoSpeedPct 25 + caseoRangeAdd 1, caseoArmorPct
-    25, caseoSleepFasterPct 50 + zeroGHealPct 30, Orbital Strike every 8 s, 1.5 tiles, 30 bullets).
-  - Wired into heroes.js (`HERO_OF_ALTAR`, stats, ability progress `Zero-G duration`, fightable heroes, hits, steps),
-    the Mage's aura and Frigo's chill, UIScene (Hero tab `drawCaseoInfo` / `drawZeroGCard`, info lines, badge
-    `infoCaseoBadge`), HeroWindow, How to Play, RangeCircle, UpgradeWindow, tips (`caseo`), uiDraw `HERO_FACES.caseo`.
-    Art `hero_caseo` (+ `_attack`, `_select`, `_sleep`, `_wake`, `_defeated`), `bld_caseoAltar_lv1-5` (4 levels per
-    picture), `ui_zerog_ready`; sounds `sfx_caseo_minigun` (loop), `_overheat` (+15 dB in prepare-audio
-    `GAIN_DB`), `_zerog`, `_select`.
-- **Capacity** (`CONFIG.capacity`): `defense` 2 -> 147, `economy` 3 -> 32, `trap` 0 until VH6 then 3 -> 7, per hall;
-  `weights` cannon / archer / mortar / wizard / spear / multiTurret 1, firework / ksi / flock 2, ra 3, catapult 4,
-  mousetrap 1, mine / shakeCollector 1, house 2. Merged = 2x weight. buildings.js `capacityGroupOf`, `capacityWeight`,
-  `capacityFor` / `capacityUsed` / `capacityFree`; `limitFor` / `checkBuy` use free points (reason "Needs W · F
-  free"); `hallUnlocks` lists capacity gains. Storages, walls and one-of buildings keep `CONFIG.limits`. Shop
-  capacity meter, shield badges, hall window "+N capacity", How to Play pages and tips (`capacity`, `sell`).
-- **Selling** ([src/logic/sell.js](src/logic/sell.js), [src/objects/SellWindow.js](src/objects/SellWindow.js)):
-  capacity buildings sell for `SELL_SHARE` 0.5 of `b.paid` per currency (rounded down) whenever no enemies are out;
-  merged defenses sell whole; research stays with the type; refunds may pass the storage cap (the window warns).
-  `paid` is stamped on purchase, upgrades and merges. The window is the Upgrade window's layout (PurchasePreview.js
-  `drawShowcase` / `drawStatBars` / `drawFacts` / `drawPurchaseFooter`, 980 x 650): bars for Bitcoin, Shakes (when
-  refunded) and "<group> used" going down by its weight (new stat icon kind `capacity_<group>`; new bar option
-  `lowerIsBetter` shows the drop in green), number rows (Amount returned `SELL_SHARE` 50%, "112 Bitcoin of 225 Bitcoin
-  paid" from `paidFor`, capacity freed, perks / Mastery / Overdrive the type keeps, and in red what lands past the
-  storage), and a red "Sell" button with the refund; blocked reasons go in the "Note!" band. No Cancel button (the X
-  closes it, as in the Upgrade window).
-
 - **RV Lab perks** (Brady: opening the RV Lab should land on its own tree): `registerPerkTree('rvlab', ...)` in
   src/abilityConfig.js, an economy tree listed second in the Economy tab (after the Village Hall). *Grant Money*
   `researchDiscountPct` 5 / 5 / 5 / 5 / 10 (perks cost up to 30% fewer Shakes), *Master Class* `masteryDiscountPct`
@@ -152,32 +104,6 @@ tutorial step past the new step 8; `migrateV13` (14) moves RV Lab Level L to 2L 
   The old Upgrades page ran past its card under the Back button and its example showed a Cannon on two paths.
 - **RV Lab Heroes tab** (Brady): the heroes' altars moved from Defenses to their own tab (Defenses / Economy / Heroes /
   Overdrive; `TABS_W` 354 -> 456, 470 on touch; the type strip shows 5 tiles on desktop, 4 on phones).
-- **RV Lab window** ([src/objects/AbilityWindow.js](src/objects/AbilityWindow.js)): a strip of types along the top
-  (◀ ▶, paged), the type card on the left, Path A/B/C as rows of round nodes Tier 1 -> 5 (gold capstone, tier number,
-  ready / researched badge, name, price), a gold Mastery row, the details panel on the right. Overdrive tab always shown
-  (padlocked until `finaleBeaten`). Perk icons `ui_perk_<type>_<path><tier>` (Mastery `_m<tier>`), deferred
-  (assetPlan.js) and streamed in; prepare-art rule at 128 px. Lab guide text updated. The selected node's gold ring is
-  drawn before the tier number and the ready / researched badge (their own graphics layer), so it sits under them.
-  Prompts for all 430 icons, one per path (86): docs/design/v0.18.0-perk-icon-prompts.md. In the Upgrade window's look
-  (Brady): the type card is its picture on the grass tile (`drawShowcaseTile`) with a yellow "Researched N / 5" tag
-  (`drawYellowTag`, now exported from PurchasePreview.js); the details panel (`drawInfoPanel`, exported) has number rows
-  (`drawFacts`: Tier, Goes onto, Needs RV Lab, Needs, When, Path lock; red when not met) instead of the ✔ / ✘
-  checklist, a green Research button (Mastery gold), and the red "Note!" band over a grey button when it can't be
-  researched. **Research asks first** in [src/objects/PerkConfirmWindow.js](src/objects/PerkConfirmWindow.js)
-  (`openPerkConfirm`, replaces the small "Research perk?" box): the building on its tile with the perk's medallion
-  (icon, or the path letter), tag "tiers 1 -> 2", the perk's text, bars for what it changes on the type's highest
-  building (src/logic/perkStats.js, see **Research stat bars** below), then Path / Tier / Goes onto / Path lock rows and
-  the price button. Rows always take four slots: a type with no
-  Mastery row (traps, heroes, economy) leaves the fourth blank instead of stretching its three paths. **Bigger perk
-  circles that never overlap** (Brady): the tabs, type strip and Shakes pill share the top row (`ROW1_Y`), the yellow
-  guide note gets its own row only while the guide shows a step there (`guideNote`; the old grey info line is gone), and
-  the rows fill the rest of a 708 px window. `drawPerkRows` measures the name (15 px) and price / "Researched" /
-  "Mastered" line (14 px) once (`textHeight`), then sizes the circles to what's left of a row and of a tier's slot
-  (`capR` 20-46 px, other tiers `capR - NODE_INSET` 3 px), so the text always ends inside its row, also on phones and
-  with the guide note showing: on a 1280x720 screen a tier is about 76 px across with its frame (was 56), a capstone 88
-  (was 72). Badges scale with it; the selected capstone's ring lies over its gold frame (`SEL_OUT` 6, was 8). Perk names have a light outline and
-  darker ink (`NAME_DIM`). Fuel Station cards: names in the outlined title type (18 px), effect / size / price lines
-  14 px in darker ink; the tray's "Next raid: N / M spells" is 23 px (was 17), its note 15 px.
 - **Fuel Station window** ([src/objects/FuelStationWindow.js](src/objects/FuelStationWindow.js)): the Perks tab is
   gone (Brady); its perk tree opens from a new **Abilities** button beside Brew in the quick bar and the Info panel
   (UIScene `perkButtonState`, `openAbilities`), like every other building's. Its details panel uses `drawInfoPanel`
@@ -207,11 +133,6 @@ tutorial step past the new step 8; `migrateV13` (14) moves RV Lab Level L to 2L 
   it after skipping the tutorial (tests/decorTrees.test.js failed now and then). `GameState.startNew` now passes the
   `STARTER_BASE` footprints to `generateDecor`, and `applyStarterBase` runs `cleanDecor` over the village (older
   villages). 0 of 20,000 new villages need a tree cleared (tests/v018-starterDecor.test.js).
-- **Unlock halls** (`unlockTownHall`): archer 2 -> 1, firework 3 -> 5, mousetrap 2 -> 6, dj 5 -> 6, wizard 3 -> 7, spear 3 -> 9,
-  multiTurret 4 -> 11, ksi 5 -> 12, ra 6 -> 13, catapult 10 -> 14. Existing buildings stay.
-- **sim-maxed-base.mjs**: `--base=legacy|value` (legacy: v0.17's maximum village from
-  tests/fixtures/limits-v0.17.json, exactly 147 Defense / 32 Economy points); places Case-O and casts Zero-G when 4
-  enemies are within 3 tiles of him or he is under 65%.
 - **Research stat bars** (Brady): the Research window's bars come from new src/logic/perkStats.js (`perkBars`,
   `masteryBars`, `statCategory`, `standardStats`, `OWN_STATS`; replaces PerkConfirmWindow `perkStatRows`). Every type
   shows its category's standard stats whether the perk changes them or not: defense Hit points, Damage, Attack speed,
@@ -291,6 +212,12 @@ tutorial step past the new step 8; `migrateV13` (14) moves RV Lab Level L to 2L 
   (`statIconFor` in UpgradeWindow.js) and the Mastery tip in How to Play. The Merged card's ability pill shows the
   merge's own `abilityIcon` (the hotbar art, Brady) instead, and the Tower | Merged switch the map's merge gear
   (`MERGE_GEAR`, Brady: one icon, one meaning). Each Mastery spot keeps the ★ text if the picture is missing.
+- **Credits in the window look** (Brady): SettingsWindow.buildCredits draws each `CREDITS_SECTIONS` entry as a
+  card (`creditCard`: cream face, its `color` strip and a glossy title pill like What's New's sections), people as fact
+  rows (name in the Upgrade window's blue on the left, role on the right, wrapping) and `lines` as plain rows; cards go
+  to the shorter of two columns, "Italian Brainrot Tower Defense v<VERSION>" and the Supercell notice sit under them,
+  and the text steps down from 1 to 0.76 if they would overlap. The Settings window is 720 x 540 (560 x 490); the
+  Options sliders are centered on the window (`cx - 80`) and its rows moved down 12-32 px into the extra height.
 
 ### Balance
 
@@ -298,10 +225,6 @@ tutorial step past the new step 8; `migrateV13` (14) moves RV Lab Level L to 2L 
   `hpMultiplier` in `triggerWave` (waves.js), so every enemy, Sieges, Endless and summoned troops included, has 25% more
   health. Bounties unchanged. `waveToughness` (spells.js) divides it out, so Heat Field and Lightning keep their damage.
   scripts/sim-maxed-base.mjs's proposal mode applies it too.
-- **Defense prices**: every defense's top level costs 115,200 Bitcoin per capacity point, lower levels on one doubling
-  curve (cannon 150 -> 76,800 became 225 -> 115,200; firework 500 -> 256,000 became 450 -> 230,400; ra 5,000 -> 50,000
-  became 2,700 -> 345,600; catapult 30,000 -> 170,000 became 28,800 -> 460,800). Merge fees (`CONFIG.merges[*].gold`)
-  = the top level's price. Full tables in docs/BALANCE_LOG.md.
 - **Storage upgrades cost more** (Brady: too cheap): `CONFIG.storage.levels` Levels 2-10 cost the same-level
   `CONFIG.mine` price (300 ... 76,800, were 100 ... 24,000), then +11,520 a level to 192,000 (were 36,000 ... 150,000);
   `CONFIG.shakeStorage` stays 1.5x the same-level Storage (450 ... 218,880, were 200 ... 144,000). Shop prices stay.
@@ -321,6 +244,103 @@ tutorial step past the new step 8; `migrateV13` (14) moves RV Lab Level L to 2L 
   "Note!" band even at the smallest size, and `drawInfoPanel` (AbilityWindow.js) drew them over it. The Fuel Station
   leaves out the Spell slots row when the note says the slots are full and the When row when it says "Not during a
   wave"; `drawInfoPanel` drops the last rows that still don't fit and sizes the rest again (RV Lab panels too).
+
+## 0.18.0
+
+Defense, Economy and Trap Capacity replace the per-type building limits, selling returns, a fourth hero (Captain
+Case-O, from Village Hall 15) and a reworked RV Lab window. **Save version 13** (`migrateV12`, runs on load: stamps
+`paid: { gold, rp }` on every capacity building from v0.17's prices in `src/logic/legacyPrices.js`, and moves the
+tutorial step past the new step 8; all progress kept). No database migration.
+
+### New Features
+
+- **Captain Case-O** (`caseoAltar`, "Captain Case-O's Launch Pad"; [src/logic/caseo.js](src/logic/caseo.js), `CASEO_VIEW`
+  in HeroView.js, [src/objects/ZeroGFx.js](src/objects/ZeroGFx.js); spec docs/design/astronaut-hero-draft.md): 2x2, 1
+  from VH15 (`CONFIG.limits.caseoAltar`), 20 levels. Level 1 300,000 Bitcoin; Levels 2-15 4,000-15,000 Shakes at VH15,
+  16-20 15,000 at VH16-20. heroHp 4,000 -> 11,676, heroDamage 32 -> 110, pad hp = queenAltar hp x 1.3. Hovers (drawn
+  14 px up while awake), speed 1.6, attackRange 5, guardRange 8, keepAway 2, ground and air. **Flies** (`h.flies`;
+  hero.js `heroStep`): straight over buildings and walls, never around them or hopping like the King; `h.overBuilding`
+  lifts him 14 px more (`OVER_BUILDING_LIFT`) and while he hovers he's drawn at `x + y + 1000` like a flying enemy
+  (`AIR_DEPTH`, his shadow and ready ring stay on the ground), so he never looks like he passes through a building.
+  Knocked out over one, he drops onto the nearest open tile (`landOnOpenGround`). Tests: tests/v018-caseoFlight.test.js.
+  - **Minigun** (`hero.minigun`): spin 0 -> 1 over `spinUpSeconds` 2.5 with a target in range, rate `minRate` 2 ->
+    `maxRate` 10 shots/s, wind-down 0.5/s; +1 heat a bullet, overheat at `heatMax` 100 for `overheatSeconds` 3 (then
+    heat 0, spin 0), cooling 20/s after `coolDelay` 0.5 s. Frigo's chill slows the barrels. Events `caseoShot`
+    (tracers), `caseoOverheat`, `caseoCooled`. `MinigunLoop` plays `sfx_caseo_minigun` at rate 0.8 + 0.35 x spin.
+    `caseoStats().attackInterval` is the full-spin interval (generic hero rows).
+  - **Zero-G** (`zeroG`: 3 s + 0.25 s per 5 levels, radius 3, +25% damage taken, bosses slowed 40%): hotbar slot
+    `zerog` (hotbar.js), key **J**, `GameState.useZeroG()`. Non-boss enemies get `applyStun` + `applyVuln` and
+    `e.floatT`; Steve's `levelNext` and Rizzler's `dazzleNext` restart. Vents the gun. `state.zeroGFields` (not saved)
+    drawn by ZeroGFx as a violet column; new effect color `zeroG` 0x7a6bff (effectColors.js, priority after frozen;
+    `enemyEffects` shows it instead of stunned). EnemyView floats the enemy 26 px.
+  - **Perks** (`registerPerkTree('caseoAltar')`): Heavy Gunner (caseoDamagePct 20, spinUpFasterPct 40 /
+    spinDownSlowerPct 50, heatMaxAdd 50 / coolFasterPct 50, redHotPct 30 above 0.6, Meltdown 2 tiles x 25 bullets and
+    1.5 s overheat), Gravity Well (zeroGRadiusAdd 1, zeroGSecondsAdd 1.5, zeroGPull 0.6, zeroGCharges 2,
+    zeroGSlamBullets 40), Mission Control (caseoMarkPct 10 for 2 s, caseoSpeedPct 25 + caseoRangeAdd 1, caseoArmorPct
+    25, caseoSleepFasterPct 50 + zeroGHealPct 30, Orbital Strike every 8 s, 1.5 tiles, 30 bullets).
+  - Wired into heroes.js (`HERO_OF_ALTAR`, stats, ability progress `Zero-G duration`, fightable heroes, hits, steps),
+    the Mage's aura and Frigo's chill, UIScene (Hero tab `drawCaseoInfo` / `drawZeroGCard`, info lines, badge
+    `infoCaseoBadge`), HeroWindow, How to Play, RangeCircle, UpgradeWindow, tips (`caseo`), uiDraw `HERO_FACES.caseo`.
+    Art `hero_caseo` (+ `_attack`, `_select`, `_sleep`, `_wake`, `_defeated`), `bld_caseoAltar_lv1-5` (4 levels per
+    picture), `ui_zerog_ready`; sounds `sfx_caseo_minigun` (loop), `_overheat` (+15 dB in prepare-audio
+    `GAIN_DB`), `_zerog`, `_select`.
+- **Capacity** (`CONFIG.capacity`): `defense` 2 -> 147, `economy` 3 -> 32, `trap` 0 until VH6 then 3 -> 7, per hall;
+  `weights` cannon / archer / mortar / wizard / spear / multiTurret 1, firework / ksi / flock 2, ra 3, catapult 4,
+  mousetrap 1, mine / shakeCollector 1, house 2. Merged = 2x weight. buildings.js `capacityGroupOf`, `capacityWeight`,
+  `capacityFor` / `capacityUsed` / `capacityFree`; `limitFor` / `checkBuy` use free points (reason "Needs W · F
+  free"); `hallUnlocks` lists capacity gains. Storages, walls and one-of buildings keep `CONFIG.limits`. Shop
+  capacity meter, shield badges, hall window "+N capacity", How to Play pages and tips (`capacity`, `sell`).
+- **Selling** ([src/logic/sell.js](src/logic/sell.js), [src/objects/SellWindow.js](src/objects/SellWindow.js)):
+  capacity buildings sell for `SELL_SHARE` 0.5 of `b.paid` per currency (rounded down) whenever no enemies are out;
+  merged defenses sell whole; research stays with the type; refunds may pass the storage cap (the window warns).
+  `paid` is stamped on purchase, upgrades and merges. The window is the Upgrade window's layout (PurchasePreview.js
+  `drawShowcase` / `drawStatBars` / `drawFacts` / `drawPurchaseFooter`, 980 x 650): bars for Bitcoin, Shakes (when
+  refunded) and "<group> used" going down by its weight (new stat icon kind `capacity_<group>`; new bar option
+  `lowerIsBetter` shows the drop in green), number rows (Amount returned `SELL_SHARE` 50%, "112 Bitcoin of 225 Bitcoin
+  paid" from `paidFor`, capacity freed, perks / Mastery / Overdrive the type keeps, and in red what lands past the
+  storage), and a red "Sell" button with the refund; blocked reasons go in the "Note!" band. No Cancel button (the X
+  closes it, as in the Upgrade window).
+
+### Changes
+
+- **RV Lab window** ([src/objects/AbilityWindow.js](src/objects/AbilityWindow.js)): a strip of types along the top
+  (◀ ▶, paged), the type card on the left, Path A/B/C as rows of round nodes Tier 1 -> 5 (gold capstone, tier number,
+  ready / researched badge, name, price), a gold Mastery row, the details panel on the right. Overdrive tab always shown
+  (padlocked until `finaleBeaten`). Perk icons `ui_perk_<type>_<path><tier>` (Mastery `_m<tier>`), deferred
+  (assetPlan.js) and streamed in; prepare-art rule at 128 px. Lab guide text updated. The selected node's gold ring is
+  drawn before the tier number and the ready / researched badge (their own graphics layer), so it sits under them.
+  Prompts for all 430 icons, one per path (86): docs/design/v0.18.0-perk-icon-prompts.md. In the Upgrade window's look
+  (Brady): the type card is its picture on the grass tile (`drawShowcaseTile`) with a yellow "Researched N / 5" tag
+  (`drawYellowTag`, now exported from PurchasePreview.js); the details panel (`drawInfoPanel`, exported) has number rows
+  (`drawFacts`: Tier, Goes onto, Needs RV Lab, Needs, When, Path lock; red when not met) instead of the ✔ / ✘
+  checklist, a green Research button (Mastery gold), and the red "Note!" band over a grey button when it can't be
+  researched. **Research asks first** in [src/objects/PerkConfirmWindow.js](src/objects/PerkConfirmWindow.js)
+  (`openPerkConfirm`, replaces the small "Research perk?" box): the building on its tile with the perk's medallion
+  (icon, or the path letter), tag "tiers 1 -> 2", the perk's text, bars for what it changes on the type's highest
+  building (src/logic/perkStats.js, see **Research stat bars** below), then Path / Tier / Goes onto / Path lock rows and
+  the price button. Rows always take four slots: a type with no
+  Mastery row (traps, heroes, economy) leaves the fourth blank instead of stretching its three paths. **Bigger perk
+  circles that never overlap** (Brady): the tabs, type strip and Shakes pill share the top row (`ROW1_Y`), the yellow
+  guide note gets its own row only while the guide shows a step there (`guideNote`; the old grey info line is gone), and
+  the rows fill the rest of a 708 px window. `drawPerkRows` measures the name (15 px) and price / "Researched" /
+  "Mastered" line (14 px) once (`textHeight`), then sizes the circles to what's left of a row and of a tier's slot
+  (`capR` 20-46 px, other tiers `capR - NODE_INSET` 3 px), so the text always ends inside its row, also on phones and
+  with the guide note showing: on a 1280x720 screen a tier is about 76 px across with its frame (was 56), a capstone 88
+  (was 72). Badges scale with it; the selected capstone's ring lies over its gold frame (`SEL_OUT` 6, was 8). Perk names have a light outline and
+  darker ink (`NAME_DIM`). Fuel Station cards: names in the outlined title type (18 px), effect / size / price lines
+  14 px in darker ink; the tray's "Next raid: N / M spells" is 23 px (was 17), its note 15 px.
+- **Unlock halls** (`unlockTownHall`): archer 2 -> 1, firework 3 -> 5, mousetrap 2 -> 6, dj 5 -> 6, wizard 3 -> 7, spear 3 -> 9,
+  multiTurret 4 -> 11, ksi 5 -> 12, ra 6 -> 13, catapult 10 -> 14. Existing buildings stay.
+- **sim-maxed-base.mjs**: `--base=legacy|value` (legacy: v0.17's maximum village from
+  tests/fixtures/limits-v0.17.json, exactly 147 Defense / 32 Economy points); places Case-O and casts Zero-G when 4
+  enemies are within 3 tiles of him or he is under 65%.
+
+### Balance
+
+- **Defense prices**: every defense's top level costs 115,200 Bitcoin per capacity point, lower levels on one doubling
+  curve (cannon 150 -> 76,800 became 225 -> 115,200; firework 500 -> 256,000 became 450 -> 230,400; ra 5,000 -> 50,000
+  became 2,700 -> 345,600; catapult 30,000 -> 170,000 became 28,800 -> 460,800). Merge fees (`CONFIG.merges[*].gold`)
+  = the top level's price. Full tables in docs/BALANCE_LOG.md.
 
 ## 0.17.0
 

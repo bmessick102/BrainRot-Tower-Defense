@@ -3,14 +3,17 @@
 import { Button } from './Button.js';
 import { addVolumeSlider } from './VolumeSlider.js';
 import { addGraphicsToggle } from './GraphicsToggle.js';
-import { drawWindow } from './uiDraw.js';
+import { drawWindow, drawGlossy } from './uiDraw.js';
 import { COLORS, bodyStyle, textStyle } from '../theme.js';
 import { getMusicLevel, getSfxLevel, setMusicLevel, setSfxLevel } from '../audio.js';
 import { saveSettings } from '../logic/save.js';
 import { CREDITS_SECTIONS, CREDITS_DISCLAIMER } from '../credits.js';
 import { VIEW } from '../renderScale.js';
+import { VERSION } from '../version.js';
 
-const W = 560, H = 490, HEADER = 60, DEPTH = 1000;
+// v0.18.1: 720 x 540 (560 x 490 before) so the credits fit as two columns of cards.
+const W = 720, H = 540, HEADER = 60, DEPTH = 1000;
+const FACT_LABEL = '#2d5f9a'; // the Upgrade window's fact labels
 
 export class SettingsWindow {
   /**
@@ -80,34 +83,34 @@ export class SettingsWindow {
   buildSettings() {
     const s = this.scene, cx = VIEW.width / 2;
     const save = () => saveSettings(this.storage, { music: getMusicLevel(), sfx: getSfxLevel() });
-    const x = this.px + 200, sw = 250;
-    this.add(addVolumeSlider(s, { x, y: this.py + 176, width: sw, label: 'Music', get: getMusicLevel, set: (v) => { setMusicLevel(v); save(); }, depth: DEPTH + 1 }));
-    this.add(addVolumeSlider(s, { x, y: this.py + 236, width: sw, label: 'Effects', get: getSfxLevel, set: (v) => { setSfxLevel(v); save(); }, depth: DEPTH + 1 }));
-    this.add(addGraphicsToggle(s, { x, y: this.py + 296, width: sw, storage: this.storage, depth: DEPTH + 1 }));
+    const x = cx - 80, sw = 250; // the sliders stay centered whatever the window's width
+    this.add(addVolumeSlider(s, { x, y: this.py + 188, width: sw, label: 'Music', get: getMusicLevel, set: (v) => { setMusicLevel(v); save(); }, depth: DEPTH + 1 }));
+    this.add(addVolumeSlider(s, { x, y: this.py + 248, width: sw, label: 'Effects', get: getSfxLevel, set: (v) => { setSfxLevel(v); save(); }, depth: DEPTH + 1 }));
+    this.add(addGraphicsToggle(s, { x, y: this.py + 308, width: sw, storage: this.storage, depth: DEPTH + 1 }));
 
     const g = s.add.graphics();
-    g.fillStyle(COLORS.bodyShade, 1).fillRect(this.px + 24, this.py + 346, W - 48, 2);
+    g.fillStyle(COLORS.bodyShade, 1).fillRect(this.px + 24, this.py + 374, W - 48, 2);
     this.add(g);
 
     const by = this.py + H - 62;
     if (this.account) {
-      this.add(s.add.text(this.px + 30, this.py + 372, `Signed in as ${this.account.username}`, bodyStyle(19)).setOrigin(0, 0.5));
-      this.add(s.add.text(this.px + 30, this.py + 396, this.account.email || '', bodyStyle(15, COLORS.inkDim)).setOrigin(0, 0.5));
+      this.add(s.add.text(this.px + 30, this.py + 402, `Signed in as ${this.account.username}`, bodyStyle(19)).setOrigin(0, 0.5));
+      this.add(s.add.text(this.px + 30, this.py + 426, this.account.email || '', bodyStyle(15, COLORS.inkDim)).setOrigin(0, 0.5));
       // v0.7: Find Players, and whether others can look at your villages.
       if (this.onFindPlayers) {
-        this.add(new Button(s, this.px + W - 30 - 100, this.py + 382, 200, 44, 'Find Players', () => { const go = this.onFindPlayers; this.close(); go(); }, { color: COLORS.buttonBlue, fontSize: 19 }));
+        this.add(new Button(s, this.px + W - 30 - 100, this.py + 412, 200, 44, 'Find Players', () => { const go = this.onFindPlayers; this.close(); go(); }, { color: COLORS.buttonBlue, fontSize: 19 }));
       }
       if (this.backend && this.backend.getPublicBases) this.buildPrivacy(by + 16);
       return;
     }
     if (this.confirming) {
-      this.add(s.add.text(cx, this.py + 378, 'Delete your saved village? This can\'t be undone.', bodyStyle(18, COLORS.inkBad)).setOrigin(0.5));
+      this.add(s.add.text(cx, this.py + 410, 'Delete your saved village? This can\'t be undone.', bodyStyle(18, COLORS.inkBad)).setOrigin(0.5));
       this.add(new Button(s, cx - 110, by, 200, 54, 'Delete', () => this.deleteSave(), { color: COLORS.buttonDanger, fontSize: 21 }));
       this.add(new Button(s, cx + 110, by, 200, 54, 'Cancel', () => { this.confirming = false; this.show('settings'); }, { color: COLORS.buttonDark, fontSize: 21 }));
       return;
     }
     const info = this.notice || (this.hasSave ? 'Starts you over from the tutorial. Settings are kept.' : 'There is no saved game.');
-    this.add(s.add.text(cx, this.py + 378, info, bodyStyle(17, this.notice ? COLORS.inkGood : COLORS.inkDim)).setOrigin(0.5));
+    this.add(s.add.text(cx, this.py + 410, info, bodyStyle(17, this.notice ? COLORS.inkGood : COLORS.inkDim)).setOrigin(0.5));
     const del = new Button(s, cx, by, 300, 54, 'Delete Saved Game', () => { this.confirming = true; this.show('settings'); }, { color: COLORS.buttonDanger, fontSize: 21 });
     del.setEnabled(this.hasSave);
     this.add(del);
@@ -143,68 +146,66 @@ export class SettingsWindow {
   }
 
   /**
-   * The credits (src/credits.js): the game's name, then each section under a small heading (people as two columns,
-   * name | what they did, sharing one split so all sections line up), then the fan-content notice in small print.
-   * Laid out at full size first; if it would run past the window's bottom, the gaps and then the text shrink a step at
-   * a time until it fits.
+   * The credits (src/credits.js) in the game's window look (v0.18.1): each section is a cream card with its color strip
+   * and a glossy name pill like What's New's sections, people as fact rows (name in blue on the left, what they did on
+   * the right, as in the Upgrade window) and notes as plain rows. The cards fill two columns, each card going to the
+   * shorter one; the game's name and version and the fan-content notice sit under them. If the cards run past the
+   * notice, the text shrinks a step at a time until they fit.
    */
   buildCredits() {
-    const fits = [
-      { f: 1, g: 1 }, { f: 1, g: 0.7 }, { f: 0.95, g: 0.55 }, { f: 0.9, g: 0.45 }, { f: 0.84, g: 0.35 }, { f: 0.78, g: 0.25 },
-      { f: 0.74, g: 0.12, top: 5 }, { f: 0.7, g: 0, top: 18 } // (v0.15.11: three audio lines) a little higher, gaps closed
-    ];
-    const limit = this.py + H - 16;
-    for (let i = 0; i < fits.length; i++) {
-      const { objs, bottom } = this.layoutCredits(fits[i]);
-      if (bottom <= limit || i === fits.length - 1) { this.add(objs); return; }
-      objs.forEach((o) => o.destroy());
+    const top = this.py + HEADER + 60, colGap = 16, colW = Math.floor((W - 40 - colGap) / 2);
+    const s = this.scene, cx = VIEW.width / 2, objs = [];
+    const fine = s.add.text(cx, this.py + H - 14, CREDITS_DISCLAIMER, bodyStyle(12, COLORS.inkDim, { align: 'center', wordWrap: { width: W - 56 } })).setOrigin(0.5, 1);
+    const name = s.add.text(cx, fine.y - fine.height - 4, `Italian Brainrot Tower Defense v${VERSION}`, textStyle(17)).setOrigin(0.5, 1);
+    objs.push(fine, name);
+    const limit = name.y - name.height - 8;
+    for (const f of [1, 0.94, 0.88, 0.82, 0.76]) {
+      // Measure each card, then send it to the shorter column.
+      const heights = CREDITS_SECTIONS.map((sec) => { const c = this.creditCard(sec, 0, 0, colW, f); c.objs.forEach((o) => o.destroy()); return c.h; });
+      const colY = [top, top], placed = heights.map((h) => {
+        const col = colY[1] < colY[0] ? 1 : 0, y = colY[col];
+        colY[col] += h + 10;
+        return { col, y };
+      });
+      if (Math.max(...colY) - 10 > limit && f > 0.76) continue;
+      CREDITS_SECTIONS.forEach((sec, i) => objs.push(...this.creditCard(sec, this.px + 20 + placed[i].col * (colW + colGap), placed[i].y, colW, f).objs));
+      break;
     }
+    this.add(objs);
   }
 
-  /** One try at the credits layout: f scales the text, g the gaps. Returns the objects and their bottom edge. */
-  layoutCredits({ f, g, top = 0 }) {
-    const s = this.scene, cx = VIEW.width / 2, objs = [];
-    const size = (n) => Math.max(11, Math.round(n * f)), gap = (n) => Math.round(n * g);
-    const text = (x, y, str, style) => { const t = s.add.text(x, y, str, style); objs.push(t); return t; };
-    let y = this.py + 126 - top; // `top`: the tightest tries start a little closer to the tabs
-    const title = text(cx, y, 'Italian Brainrot Tower Defense', bodyStyle(size(21), COLORS.inkAccent)).setOrigin(0.5, 0);
-    y += title.height + gap(8);
-
-    // One name | role split for every section, centered on the widest name and the widest role.
-    const rowSize = size(17), people = CREDITS_SECTIONS.flatMap((sec) => sec.people || []);
-    const measure = (str) => { const t = s.add.text(0, 0, str, bodyStyle(rowSize)); const w = t.width; t.destroy(); return w; };
-    const roleLines = (p) => [].concat(p.role); // a role is one line or a list of lines
-    const nameW = Math.max(0, ...people.map((p) => measure(p.name)));
-    const roleW = Math.max(0, ...people.flatMap(roleLines).map((r) => measure(r)));
-    const split = Math.round(cx - (nameW + 24 + roleW) / 2 + nameW + 12);
-
-    const rules = s.add.graphics();
-    objs.push(rules);
-    rules.fillStyle(0x7a6a55, 0.3); // COLORS.inkDim, faint
-    CREDITS_SECTIONS.forEach((sec, i) => {
-      if (i > 0) y += gap(9);
-      // Heading: small accent text between two faint rules.
-      const head = text(cx, y, sec.title, bodyStyle(size(15), COLORS.inkAccent)).setOrigin(0.5, 0);
-      const ry = Math.round(y + head.height / 2), half = Math.round(head.width / 2) + 12, reach = 110;
-      rules.fillRect(cx - half - reach, ry, reach, 2).fillRect(cx + half, ry, reach, 2);
-      y += head.height + gap(2);
-      for (const p of sec.people || []) {
-        text(split - 12, y, p.name, bodyStyle(rowSize)).setOrigin(1, 0);
-        roleLines(p).forEach((r, k) => {
-          if (k > 0) y += rowSize + 2; // a role's next line sits closer than the next person
-          text(split + 12, y, r, bodyStyle(rowSize, COLORS.inkDim));
-        });
-        y += rowSize + 4 + gap(3);
+  /** One credits card at (x, y), w wide, its text scaled by f. Returns its objects and height. */
+  creditCard(sec, x, y, w, f) {
+    const s = this.scene, objs = [], color = sec.color || COLORS.buttonBlue;
+    const g = s.add.graphics();
+    objs.push(g);
+    const ix = x + 14, iw = w - 28, size = (n) => Math.max(11, Math.round(n * f));
+    const label = s.add.text(ix + 14, y + 29, sec.title, textStyle(size(16))).setOrigin(0, 0.5);
+    objs.push(label);
+    let cy = y + 48;
+    const rows = [...(sec.people || []).map((p) => ({ p })), ...(sec.lines || []).map((line) => ({ line }))];
+    rows.forEach((row, i) => {
+      let h;
+      if (row.p) {
+        const who = s.add.text(ix, cy + 3, row.p.name, bodyStyle(size(15), FACT_LABEL, { fontStyle: 'bold' }));
+        const what = s.add.text(ix + iw, cy + 3, [].concat(row.p.role).join('\n'), bodyStyle(size(14), COLORS.ink, { fontStyle: 'bold', align: 'right', wordWrap: { width: iw - who.width - 14 }, lineSpacing: 1 })).setOrigin(1, 0);
+        objs.push(who, what);
+        h = Math.max(who.height, what.height) + 8;
+      } else {
+        const t = s.add.text(ix, cy + 3, row.line, bodyStyle(size(13), COLORS.ink, { wordWrap: { width: iw }, lineSpacing: 1 }));
+        objs.push(t);
+        h = t.height + 8;
       }
-      for (const line of sec.lines || []) {
-        const t = text(cx, y, line, bodyStyle(size(15), COLORS.inkDim, { align: 'center', wordWrap: { width: W - 60 } })).setOrigin(0.5, 0);
-        y += t.height + gap(2);
-      }
+      if (i < rows.length - 1) g.fillStyle(COLORS.frame, 0.16).fillRect(ix, cy + h - 2, iw, 2);
+      cy += h;
     });
-
-    y += gap(10) + 4;
-    const fine = text(cx, y, CREDITS_DISCLAIMER, bodyStyle(size(12), COLORS.inkDim, { align: 'center', wordWrap: { width: W - 56 } })).setOrigin(0.5, 0);
-    return { objs, bottom: y + fine.height };
+    const h = cy - y + 8;
+    // The card under its text: a faint frame, the cream face, the color strip on top and the name pill.
+    g.fillStyle(COLORS.frame, 0.12).fillRoundedRect(x, y, w, h, 14);
+    g.fillStyle(0xf6f1e6, 1).fillRoundedRect(x + 2, y + 2, w - 4, h - 4, 13);
+    g.fillStyle(color, 1).fillRoundedRect(x + 2, y + 2, w - 4, 8, { tl: 13, tr: 13, bl: 0, br: 0 });
+    drawGlossy(g, ix, y + 17, label.width + 28, 26, color, { radius: 9, lip: 3, shadow: false });
+    return { objs, h };
   }
 
   deleteSave() {
