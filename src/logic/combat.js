@@ -188,7 +188,16 @@ export function fireDefense(state, b, target, opts = {}) {
     const mfx = masteryFxOf(b);
     if (merge.roll && !opts.kind && !enemyIsAir(target)) { p.roll = rollFor(merge.roll, fx, mfx); p.mega = true; }
     if (mfx.slowOnHit) p.fx = { ...p.fx, slowOnHit: Math.max(p.fx.slowOnHit || 0, mfx.slowOnHit), slowSeconds: Math.max(p.fx.slowSeconds || 0, mfx.slowSeconds || 1) };
-    if (merge.shatter && p.chill) p.shatter = shatterFor(b, p.chill); // KSI Frost Fortress: what it chills can shatter (shatter.js)
+    if (merge.shatter && p.chill) {
+      // v0.19 Mastery Path B, Deep Freeze: a stronger chill, Brittle's extra damage, and Flash Freeze every few bottles.
+      if (mfx.frostSlowAdd) p.chill = { ...p.chill, slow: Math.min(0.9, p.chill.slow + mfx.frostSlowAdd) };
+      if (mfx.chillVuln) p.chillVuln = mfx.chillVuln;
+      if (mfx.freezeEvery && !opts.kind) {
+        b.freezeCount = (b.freezeCount || 0) + 1;
+        if (b.freezeCount >= mfx.freezeEvery) { b.freezeCount = 0; p.freezeHit = mfx.freezeSeconds; }
+      }
+      p.shatter = shatterFor(b, p.chill); // KSI Frost Fortress: what it chills can shatter (shatter.js)
+    }
     // Diddy Trebuchet: the shot is a giant barrel that bursts into oil jugs where it lands (barrelBurst.js); its jugs hit
     // for a share of a normal barrel's hit (not a Big Jug's), and Tar Pit makes its own pool slower and longer.
     if (merge.barrelBurst && p.pool && !opts.kind) {
@@ -198,6 +207,7 @@ export function fireDefense(state, b, target, opts = {}) {
   }
   if (opts.bolt) p.bolt = opts.bolt;
   if (opts.volley) p.volley = opts.volley;
+  if (opts.shellFire) p.shellFire = opts.shellFire; // Carpet Bomb's Firebombs (Mastery B)
   if (pcfg.flightTime !== undefined) {
     // Mortar: arcs to where the target is right now, lands after flightTime.
     p.homing = false;
@@ -228,8 +238,11 @@ export function fireDefense(state, b, target, opts = {}) {
 function rollFor(R, fx, mfx) {
   const extra = fx.pierce ? (fx.pierceLength || 0) * (R.pierceLengthShare || 0) : 0;
   return {
-    length: R.length + (mfx.rollAdd || 0) + extra, speed: R.speed, hitRadius: R.hitRadius, burstRadius: R.burstRadius, burstDamage: R.burstDamage,
-    bossSlow: R.bossSlow, burstStun: mfx.burstStun || 0, trailDps: mfx.trailDps || 0, trailSeconds: mfx.trailSeconds || 0, trailRadius: mfx.trailRadius || 0.5
+    length: R.length + (mfx.rollAdd || 0) + extra, speed: R.speed, hitRadius: R.hitRadius * (mfx.rollWidthMult || 1),
+    burstRadius: mfx.rollBurstRadius || R.burstRadius, burstDamage: mfx.rollBurstDamage || R.burstDamage,
+    bossSlow: R.bossSlow, burstStun: mfx.burstStun || 0, trailDps: mfx.trailDps || 0, trailSeconds: mfx.trailSeconds || 0, trailRadius: mfx.trailRadius || 0.5,
+    // v0.19 Mastery Path B, Bowling Ball: what the ball does to each enemy it rolls through (rollHit).
+    knock: mfx.rollKnock || 0, vuln: mfx.rollVuln || 0, vulnSeconds: mfx.rollVulnSeconds || 0
   };
 }
 
@@ -258,6 +271,21 @@ export function pinEnemy(state, e, { seconds, vuln = 0, bossSlow = 0.5 } = {}) {
   }
   emit(state, 'enemyPinned', { id: e.id, kind: e.kind, x: e.x, y: e.y, seconds, boss: !pinned });
   return pinned;
+}
+
+/**
+ * Locklair Citadel Mastery Path B (v0.19, Splitting Bolt / Siege Bolt): the bolt bursts where it hit `target`, and every
+ * other enemy within bolt.splash tiles, ground or air, takes bolt.splashShare of its damage.
+ */
+function boltSplash(state, p, target) {
+  const { splash, splashShare } = p.bolt;
+  for (const e of state.enemies) {
+    if (e === target || !e.alive || isBurrowedUnseen(e) || distance(target.x, target.y, e.x, e.y) > splash) continue;
+    areaDamage(state, e, p.damage * splashShare, 'bolt');
+    if (!e.alive) onTowerKill(state, p, e);
+    if (state.gameOver) return;
+  }
+  emit(state, 'boltBurst', { x: target.x, y: target.y, radius: splash });
 }
 
 /**
@@ -379,8 +407,15 @@ function shoot(state, b, target) {
     b.boltCount = (b.boltCount || 0) + 1;
     if (b.boltCount >= (mfx.boltEvery || B.every)) {
       b.boltCount = 0;
-      const bolt = { seconds: mfx.pinSeconds || B.pinSeconds, vuln: mfx.pinVuln || 0, bossSlow: B.bossSlow, skewer: mfx.skewer ? B.skewerLength : 0 };
-      fireDefense(state, b, target, { ...extra, damageMult: mult * B.mult, bolt, source: 'bolt' });
+      const bolt = { seconds: mfx.pinSeconds || B.pinSeconds, vuln: mfx.pinVuln || 0, bossSlow: B.bossSlow, skewer: mfx.skewer ? B.skewerLength : 0,
+        splash: mfx.boltSplash || 0, splashShare: mfx.boltSplashShare || 0 }; // (v0.19 Mastery B, Heavy Ballista: Splitting Bolt)
+      const boltMult = mult * (mfx.boltMult || B.mult);
+      fireDefense(state, b, target, { ...extra, damageMult: boltMult, bolt, source: 'bolt' });
+      // Twin Bolts (Mastery B): a second bolt at the toughest other enemy in range.
+      if ((mfx.bolts || 1) > 1) {
+        const twin = validTargets(state, b).filter((e) => e !== target).sort((p, q) => q.hp - p.hp)[0];
+        if (twin) fireDefense(state, b, twin, { ...extra, damageMult: boltMult, bolt, source: 'bolt', quiet: true });
+      }
       for (const t of spreadTargets(state, b, target, Math.max(1, fx.multiShot || 1)).slice(1)) fireDefense(state, b, t, { ...extra, damageMult: mult });
       if (every(fx.headshotEvery)) fireDefense(state, b, toughestTarget(state, b) || target, { ...extra, damageMult: mult * fx.headshotMult, source: 'headshot' });
       return;
@@ -422,15 +457,18 @@ function fireTriple(state, b, target, extra, mult, T) {
   const fx = abilityFx(b), mfx = masteryFxOf(b);
   const sideFx = {};
   for (const [k, v] of Object.entries(fx)) if (!T.sideShellDrops.includes(k)) sideFx[k] = v;
-  const volley = mfx.syncRadius ? { left: T.shells, landed: [], radius: mfx.syncRadius, mult: mfx.syncDamage, stun: mfx.syncStun, damage: 0 } : null;
-  const opts = { damageMult: mult * T.shellMult, volley };
+  // v0.19 Mastery Path B, Carpet Bomb: more shells, harder shells, and Firebombs' fire patch under every shell.
+  const shells = mfx.tripleShells || T.shells, shellMult = mfx.tripleShellMult || T.shellMult;
+  const shellFire = mfx.shellFire ? { share: mfx.shellFire, seconds: mfx.shellFireSeconds, radius: mfx.shellFireRadius } : null;
+  const volley = mfx.syncRadius ? { left: shells, landed: [], radius: mfx.syncRadius, mult: mfx.syncDamage, stun: mfx.syncStun, damage: 0 } : null;
+  const opts = { damageMult: mult * shellMult, volley, shellFire };
   const main = fireDefense(state, b, target, { ...extra, ...opts });
   if (volley) volley.damage = main.damage;
-  const picks = sideTargets(state, b, target, T.shells - 1, T.spreadApart);
+  const picks = sideTargets(state, b, target, shells - 1, T.spreadApart);
   const c = footprintCenter(b);
   const away = Math.atan2(main.targetY - c.y, main.targetX - c.x);
   let spare = 0;
-  for (let i = 0; i < T.shells - 1; i++) {
+  for (let i = 0; i < shells - 1; i++) {
     const e = picks[i];
     if (e) { fireDefense(state, b, e, { ...opts, fx: sideFx, quiet: true }); continue; }
     // Not enough targets: land beside the main shell, alternating sides across the line of fire (a wider volley).
@@ -910,6 +948,8 @@ function landSplash(state, p, x, y, primary) {
       if (!e.alive) continue;
       chillEnemy(e, p.chill);
       if (p.shatter) markShatter(e, p.shatter, p.chill.seconds); // KSI Frost Fortress: it shatters if it dies chilled
+      if (p.chillVuln) applyVuln(e, p.chillVuln, p.chill.seconds); // Brittle / Glacial (Mastery B)
+      if (p.freezeHit) freezeEnemy(state, e, p.freezeHit);         // Flash Freeze (Mastery B; bosses only chilled)
       if (fx.freezeChance && random(state) < fx.freezeChance) freezeEnemy(state, e, fx.freezeSeconds || 1, fx.frozenVuln || 0);
     }
     // Frost Patch / Permafrost: an icy patch where it burst.
@@ -943,6 +983,7 @@ function landSplash(state, p, x, y, primary) {
   }
   // Fire patches: Mortar Incendiary, Gandolf Scorched Earth.
   if (fx.fireRadius) createPool(state, x, y, { radius: fx.fireRadius, duration: fx.fireDuration, dps: p.damage * fx.fireDps, slow: 0 }, 'fire');
+  if (p.shellFire) createPool(state, x, y, { radius: p.shellFire.radius, duration: p.shellFire.seconds, dps: p.damage * p.shellFire.share, slow: 0 }, 'fire'); // Firebombs
   if (fx.burnRadius) createPool(state, x, y, { radius: fx.burnRadius, duration: fx.burnDuration, dps: p.damage * fx.burnDps, slow: fx.burnSlow || 0, ash: !!fx.ashPatch }, 'fire');
   // Firework Flare: invisible enemies caught in the burst show themselves.
   if (fx.revealOnHit) {
@@ -1161,6 +1202,7 @@ function stepLineProjectile(state, p, dt) {
     damageEnemy(state, e, p.damage * mult, p.source);
     if (!e.alive) onTowerKill(state, p, e);
     else hitEffects(state, p, e, { x: p.dirX, y: p.dirY });
+    if (p.rolling && e.alive) rollHit(state, p, e);    // Bowling Ball (Mastery B): knockback and Pinfall
     if (p.bolt && e.alive) pinEnemy(state, e, p.bolt); // a Skewer bolt pins the enemy behind too
     if (p.harpoon && e.alive && e.id === p.harpoon.targetId) hookEnemy(state, p.harpoon, e, p.damage * mult); // Reel In
     if (state.gameOver) return;
@@ -1183,6 +1225,16 @@ function startRoll(state, p, target, dir, missed = false) {
     pierceLeft: Infinity, hitIds: missed ? [] : [target.id], struck: true, hitRadius: R.hitRadius, hitsGround: true, hitsAir: false, targetId: null, rolled: 0, trailNext: 0
   });
   emit(state, 'megaRoll', { id: p.id, x: p.x, y: p.y });
+}
+
+/**
+ * Mega Cannon Mastery Path B (v0.19, Bowling Ball): an enemy the rolling ball hits takes Pinfall's extra damage from
+ * everything, and a ground enemy that isn't a boss is knocked on the way the ball rolls (Strike!: stops at walls).
+ */
+function rollHit(state, p, e) {
+  const R = p.roll;
+  if (R.vuln) applyVuln(e, R.vuln, R.vulnSeconds);
+  if (R.knock && !CONFIG.enemies[e.kind].boss && !enemyIsAir(e)) knockback(state, e, p.dirX, p.dirY, R.knock);
 }
 
 /** Each step of a roll: Scorched Path's burning trail (a fire pool every tile), and the burst where it stops. */
@@ -1230,6 +1282,7 @@ function stepTowerProjectile(state, p, dt) {
         const fx = p.fx || {};
         if (fx.chainCount) chainLightning(state, p, target, p.x, p.y);
         if (p.bolt && target.alive) pinEnemy(state, target, p.bolt); // Ballista Bolt
+        if (p.bolt && p.bolt.splash) boltSplash(state, p, target);   // Splitting Bolt (Mastery B)
       }
       if (!(p.splashRadius > 0)) {
         const fx = p.fx || {};

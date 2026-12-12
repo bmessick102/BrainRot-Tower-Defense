@@ -8,9 +8,10 @@
 // Mastery: Wider Net (netRadiusAdd), Tangled (netVuln: more damage from everything while caught), Double Net (nets: 2,
 // the two biggest different groups). Nets live in state.nets (not saved; cleared when the wave ends).
 import { CONFIG } from '../config.js';
-import { mergedConfigOf, masteryFxOf } from './buildings.js';
-import { abilityFx } from './abilities.js';
-import { validTargets, enemyIsAir, applySlow, applyVuln, isBurrowedUnseen } from './combat.js';
+import { mergedConfigOf, masteryFxOf, typeConfig, mergeShotMult } from './buildings.js';
+import { abilityFx, towerDamageMult } from './abilities.js';
+import { validTargets, enemyIsAir, applySlow, applyVuln, isBurrowedUnseen, areaDamage } from './combat.js';
+import { attackBy } from './battleStats.js';
 import { knockback, moveToward } from './motion.js';
 import { footprintCenter } from './grid.js';
 import { distance } from './iso.js';
@@ -21,9 +22,13 @@ export function netStats(b) {
   const m = mergedConfigOf(b);
   if (!m || !m.net) return null;
   const N = m.net, mfx = masteryFxOf(b);
+  const lvl = typeConfig(b.type).levels[b.level - 1];
+  const rocket = lvl ? lvl.damage * towerDamageMult(b) * mergeShotMult(b) : 0; // one of its rockets
   return {
     radius: N.radius + (mfx.netRadiusAdd || 0), seconds: N.seconds, pull: N.pull, slow: N.slow, linger: N.linger,
-    vuln: mfx.netVuln || 0, count: Math.max(1, mfx.nets || 1), ground: !!abilityFx(b).groundDamage, every: N.every, flightTime: N.flightTime
+    vuln: mfx.netVuln || 0, count: Math.max(1, mfx.nets || 1), ground: !!abilityFx(b).groundDamage, every: mfx.netEvery || N.every, flightTime: N.flightTime,
+    // v0.19 Mastery Path B, Flak Net: a burst as it opens and a mesh that hurts every second, in rockets' damage.
+    burst: (mfx.netBurst || 0) * rocket, dps: (mfx.netDps || 0) * rocket
   };
 }
 
@@ -69,7 +74,8 @@ export function fireNets(state, b) {
   for (const s of netSpots(targets, st.radius, st.count, c)) {
     const net = {
       id: nextId(state, 'net'), sourceId: b.id, x: s.x, y: s.y, fromX: c.x, fromY: c.y, delay: st.flightTime, flightTime: st.flightTime, t: st.seconds, seconds: st.seconds,
-      radius: st.radius, pullRate: st.pull / st.seconds, slow: st.slow, linger: st.linger, vuln: st.vuln, ground: st.ground, caught: []
+      radius: st.radius, pullRate: st.pull / st.seconds, slow: st.slow, linger: st.linger, vuln: st.vuln, ground: st.ground, caught: [],
+      burst: st.burst, dps: st.dps
     };
     state.nets.push(net);
     out.push(net);
@@ -84,7 +90,7 @@ export function stepSkyNets(state, dt) {
     if (b.destroyed || !b.merged || b.type !== 'firework' || !mergedConfigOf(b)?.net) continue;
     if (b.stunT > 0 || b.dazzleT > 0 || b.silencedT > 0) continue; // (v0.17: dazzled by the Rizzler)
     b.netT = (b.netT || 0) + dt;
-    if (b.netT >= mergedConfigOf(b).net.every && fireNets(state, b).length) b.netT = 0;
+    if (b.netT >= netStats(b).every && fireNets(state, b).length) b.netT = 0;
   }
   if (!state.nets || !state.nets.length) return;
   const core = CONFIG.merges.firework.net.coreRadius || 0.2;
@@ -93,7 +99,16 @@ export function stepSkyNets(state, dt) {
       n.delay -= dt;
       if (n.delay > 0) continue;
       emit(state, 'netOpened', { id: n.id, x: n.x, y: n.y, radius: n.radius, seconds: n.seconds });
+      if (n.burst > 0) { // Flak Burst (Mastery B)
+        attackBy(state.buildings.find((x) => x.id === n.sourceId));
+        for (const e of state.enemies) {
+          if (!catchable(e, n.ground) || distance(n.x, n.y, e.x, e.y) > n.radius) continue;
+          areaDamage(state, e, n.burst, 'skyNet');
+          if (state.gameOver) return;
+        }
+      }
     }
+    if (n.dps > 0) attackBy(state.buildings.find((x) => x.id === n.sourceId)); // (Barbed Mesh's hits count for its tower)
     n.t -= dt;
     const caught = [];
     for (const e of state.enemies) {
@@ -101,6 +116,7 @@ export function stepSkyNets(state, dt) {
       caught.push(e.id);
       applySlow(e, n.slow, n.linger);              // slows never stack: the strongest wins
       if (n.vuln) applyVuln(e, n.vuln, n.linger);   // Tangled
+      if (n.dps > 0) { areaDamage(state, e, n.dps * dt, 'skyNet'); if (state.gameOver) return; if (!e.alive) continue; } // Barbed Mesh
       if (CONFIG.enemies[e.kind].boss) continue;    // bosses: slowed, never pulled
       const d = distance(n.x, n.y, e.x, e.y);
       const step = Math.min(n.pullRate * dt, Math.max(0, d - core));

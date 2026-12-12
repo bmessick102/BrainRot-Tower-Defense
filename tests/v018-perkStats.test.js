@@ -71,7 +71,7 @@ describe('Research window stat bars', () => {
   it('every own-number label names a real perk key and follows the writing rules', () => {
     const keys = new Set();
     for (const tree of Object.values(ABILITIES)) for (const p of PATH_KEYS) for (const t of tree[p]?.tiers || []) Object.keys(t.fx || {}).forEach((k) => keys.add(k));
-    for (const M of Object.values(CONFIG.merges || {})) for (const t of M.mastery.tiers) Object.keys(t.fx || {}).forEach((k) => keys.add(k));
+    for (const M of Object.values(CONFIG.merges || {})) for (const t of [...M.mastery.tiers, ...(M.mastery.pathB?.tiers || [])]) Object.keys(t.fx || {}).forEach((k) => keys.add(k)); // (v0.19: both Mastery paths)
     for (const [key, [label]] of Object.entries(OWN_STATS)) {
       expect(keys.has(key), key).toBe(true);
       expect(label).not.toMatch(/[()]|gold/i);

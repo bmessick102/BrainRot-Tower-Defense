@@ -120,7 +120,7 @@ export function stepBeams(state, dt) {
       const chained = fx.chains ? chainTargets(state, target, fx.chains, taken) : [];
       for (const c of chained) b.beamChains.push({ from: target.id, to: c.id, stage: fx.chainHeat ? stage.index : 0 });
       // Solar Lance: hot enough, the beam runs on through its target to the end of the range (Prism: each beam on its own).
-      beam.lance = lance && stage.index >= lance.stage ? lanceLine(b, target) : null;
+      beam.lance = lance && stage.index >= lance.stage ? lanceLine(b, target, lance.reachAdd) : null;
       const lanced = beam.lance ? lanceEnemies(state, beam.lance, lance.halfWidth, target.id) : [];
       if (beam.lance) blindEnemies([target, ...lanced], lance); // Blinding Light (Mastery 3)
       beam.tick += dt;

@@ -112,6 +112,7 @@ export function mergeBuildings(state, keepId, otherId) {
   keep.paid = { gold: a.gold + o.gold + check.cost.gold, rp: Math.max(0, a.rp + o.rp - refund) + check.cost.rp };
   keep.merged = true;
   keep.mastery = masteryLevel(state, keep.type);
+  if (masteryPathOf(state, keep.type) === 'b') keep.masteryPath = 'b'; // v0.19: its type's Mastery path
   keep.hp = maxHp(keep);
   keep.cooldown = 0;
   keep.targetId = null;
@@ -172,7 +173,7 @@ export function fightStats(b) {
 
 /** Preview for the confirm dialog: { a, b, merged } fight stats (the merged one as it would be, with today's Mastery). */
 export function mergePreview(state, b, other) {
-  const merged = { ...b, merged: true, mastery: masteryLevel(state, b.type), _aura: null, djBoostT: 0, spellRageT: 0, frigoSlow: 0, spin: 0 }; // (Spin-Up not counted)
+  const merged = { ...b, merged: true, mastery: masteryLevel(state, b.type), masteryPath: masteryPathOf(state, b.type) || undefined, _aura: null, djBoostT: 0, spellRageT: 0, frigoSlow: 0, spin: 0 }; // (Spin-Up not counted)
   return { a: fightStats(b), b: fightStats(other || b), merged: fightStats(merged), name: displayName(merged), config: mergeConfig(b.type) };
 }
 
@@ -190,16 +191,52 @@ export function masteryLabLevels() {
   return any ? [...any.mastery.labLevel] : [];
 }
 
-/** One Mastery tier's data { name, desc, fx, cost, labLevel } (tier is 1-based). */
-export function masteryTier(type, tier) {
-  const m = mergeConfig(type).mastery;
-  return { ...m.tiers[tier - 1], cost: m.costs[tier - 1], goldCost: m.goldCosts[tier - 1], labLevel: m.labLevel[tier - 1] };
+// v0.19: two Mastery paths per type, like the perk paths: the first tier researched picks one (state.masteryPath[type],
+// 'b' saved; Path A when missing, so older saves keep their tiers on Path A), and a paid Reset clears the tiers
+// (no refund) so the other can be taken.
+export const MASTERY_PATHS = ['a', 'b'];
+
+/** The Mastery path a type took ('a' | 'b'), or null with no tier researched. */
+export function masteryPathOf(state, type) {
+  if (!masteryLevel(state, type)) return null;
+  return state.masteryPath && state.masteryPath[type] === 'b' && mergeConfig(type).mastery.pathB ? 'b' : 'a';
 }
 
-/** A Mastery tier's price { cost (Shakes), goldCost } after the RV Lab's Master Class path (v0.18). */
+/** A Mastery path's name ("Scorched Earth", "Bowling Ball"). */
+export function masteryPathName(type, path) {
+  const m = mergeConfig(type).mastery;
+  return path === 'b' ? m.pathB.name : m.pathName;
+}
+
+/** One Mastery tier's data { name, desc, fx, cost, labLevel } (tier is 1-based) on `path` (Path A when left out). */
+export function masteryTier(type, tier, path = 'a') {
+  const m = mergeConfig(type).mastery;
+  const tiers = path === 'b' && m.pathB ? m.pathB.tiers : m.tiers;
+  return { ...tiers[tier - 1], cost: m.costs[tier - 1], goldCost: m.goldCosts[tier - 1], labLevel: m.labLevel[tier - 1] };
+}
+
+/** A Mastery tier's price { cost (Shakes), goldCost } after the RV Lab's Master Class path (v0.18; both paths alike). */
 export function masteryPrice(state, type, tier) {
   const t = masteryTier(type, tier), pct = labFx(state).masteryDiscountPct;
   return { cost: discounted(t.cost, pct), goldCost: discounted(t.goldCost, pct) };
+}
+
+/** Shakes to reset a type's Mastery: CONFIG.rules.respecShare of its researched tiers' Shakes, like a perk path's reset. */
+export function masteryRespecCost(state, type) {
+  const n = masteryLevel(state, type);
+  if (!n) return 0;
+  const costs = mergeConfig(type).mastery.costs.slice(0, n);
+  return Math.max(1, Math.round(costs.reduce((a, c) => a + c, 0) * (CONFIG.rules.respecShare ?? 0.5)));
+}
+
+/** Can the type's Mastery be reset now? { ok, reason, cost }. Its tiers are lost with no refund. */
+export function checkMasteryRespec(state, type) {
+  if (!masteryLevel(state, type)) return { ok: false, reason: 'Nothing to reset', cost: 0 };
+  const cost = masteryRespecCost(state, type);
+  if (!labLevel(state)) return { ok: false, reason: 'Build an RV Lab', cost };
+  if (isWaveActive(state)) return { ok: false, reason: 'Not during a wave', cost };
+  if (researchPoints(state) < cost) return { ok: false, reason: needRpReason(cost, researchPoints(state)), cost };
+  return { ok: true, reason: '', cost };
 }
 
 /** How many Mastery tiers a type has. */
@@ -221,10 +258,11 @@ export const needsMergeReason = (type) => `Needs a ${mergeConfig(type).name}: me
  * building of the type (v0.9.3: the RV Lab shows the column greyed out until then), the previous tier, its RV Lab
  * level, Shakes, and no wave.
  */
-export function checkMastery(state, type, tier = masteryLevel(state, type) + 1) {
+export function checkMastery(state, type, tier = masteryLevel(state, type) + 1, path = masteryPathOf(state, type) || 'a') {
   const m = mergeConfig(type);
   if (!m) return { ok: false, reason: "Can't merge", cost: null, tier: null };
-  const have = masteryLevel(state, type);
+  const have = masteryLevel(state, type), locked = masteryPathOf(state, type);
+  if (locked && path !== locked) return { ok: false, reason: `Locked to Mastery ${locked.toUpperCase()}. Reset Mastery to switch`, cost: null, tier };
   if (tier > m.mastery.tiers.length || have >= m.mastery.tiers.length) return { ok: false, reason: 'Fully mastered', cost: null, tier: null };
   if (!Number.isInteger(tier) || tier <= have) return { ok: false, reason: 'Already researched', cost: null, tier };
   const t = { ...masteryTier(type, tier), ...masteryPrice(state, type, tier) };
@@ -240,16 +278,18 @@ export function checkMastery(state, type, tier = masteryLevel(state, type) + 1) 
   if (isWaveActive(state)) return { ok: false, reason: 'Not during a wave', cost: t.cost, tier };
   if (researchPoints(state) < t.cost) return { ok: false, reason: needRpReason(t.cost, researchPoints(state)), cost: t.cost, tier };
   if (state.gold < t.goldCost) return { ...price, ok: false, reason: needGoldReason(t.goldCost, state.gold) };
-  return { ...price, ok: true, reason: '' };
+  return { ...price, ok: true, reason: '', path };
 }
 
-/** Give every merged building its type's Mastery (b.mastery). Returns the ids that changed. */
+/** Give every merged building its type's Mastery (b.mastery) and path (b.masteryPath, 'b' only). Returns the ids that changed. */
 export function syncMastery(state) {
   const changed = [];
   for (const b of state.buildings) {
     const want = b.merged ? masteryLevel(state, b.type) : 0;
-    if ((b.mastery || 0) === want) continue;
+    const path = want && masteryPathOf(state, b.type) === 'b' ? 'b' : undefined;
+    if ((b.mastery || 0) === want && b.masteryPath === path) continue;
     if (want) b.mastery = want; else delete b.mastery;
+    if (path) b.masteryPath = path; else delete b.masteryPath;
     changed.push(b.id);
   }
   return changed;
@@ -264,6 +304,20 @@ export function serializeMastery(state) {
   const out = {};
   for (const type of MERGE_TYPES) { const n = masteryLevel(state, type); if (n) out[type] = n; }
   return out;
+}
+
+/** Mastery paths as saved (v0.19): { type: 'b' } for every type on Path B with a tier (Path A is left out). */
+export function serializeMasteryPath(state) {
+  const out = {};
+  for (const type of MERGE_TYPES) if (masteryPathOf(state, type) === 'b') out[type] = 'b';
+  return out;
+}
+
+/** A saved Mastery path object: missing (older saves), or { mergeable type: 'a' | 'b' }. */
+export function validMasteryPath(obj) {
+  if (obj === undefined) return true;
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return false;
+  return Object.entries(obj).every(([type, v]) => isMergeable(type) && MASTERY_PATHS.includes(v));
 }
 
 /** A saved Mastery object: missing (older saves), or { mergeable type: 1..tiers }. */

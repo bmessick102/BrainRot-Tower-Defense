@@ -28,7 +28,8 @@ export function barrelStats(b) {
     jugs: mfx.barrelJugs || B.jugs,
     distance: mfx.jugDistance || B.distance,
     delay: B.delay,
-    mult: B.mult,
+    mult: mfx.jugMult || B.mult,                  // (v0.19 Mastery Path B, Firebarrel: Heavy Jugs / Full Jugs)
+    poolDps: mfx.jugPoolDps || 1, poolTime: mfx.jugPoolTime || 1, // (Hot Oil, Long Burn, Napalm: the jugs' pools)
     poolRadius: mfx.jugPoolRadius || B.poolRadius,
     tarSlow: mfx.tarSlow || 0,
     tarSeconds: mfx.tarSeconds || 0
@@ -59,7 +60,8 @@ export function jugSpots(x, y, n, dist) {
 export function barrelFor(b, normalDamage, pool) {
   const st = barrelStats(b);
   if (!st || !pool) return null;
-  return { sourceId: b.id, jugs: st.jugs, distance: st.distance, delay: st.delay, jugDamage: normalDamage * st.mult, jugPool: { ...pool, radius: st.poolRadius, grow: 0 } };
+  return { sourceId: b.id, jugs: st.jugs, distance: st.distance, delay: st.delay, jugDamage: normalDamage * st.mult,
+    jugPool: { ...pool, radius: st.poolRadius, grow: 0, dps: pool.dps * st.poolDps, duration: pool.duration * st.poolTime } };
 }
 
 /** The Tar Pit Mastery on a barrel's own pool: slower and longer. */

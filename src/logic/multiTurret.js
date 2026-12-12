@@ -50,7 +50,8 @@ export function spinStats(b) {
   if (!m || !m.spinUp) return null;
   const S = m.spinUp, mfx = masteryFxOf(b);
   return {
-    steps: S.steps, cut: S.cut, cool: mfx.spinCoolSeconds || S.coolSeconds, start: Math.min(S.steps, mfx.spinStart || 0),
+    steps: mfx.spinSteps || S.steps, cut: mfx.spinCut || S.cut, cool: mfx.spinCoolSeconds || S.coolSeconds, start: Math.min(S.steps, mfx.spinStart || 0),
+    per: mfx.spinPerVolley || 1, fullMult: mfx.fullSpinMult || 1, // (v0.19 Mastery Path B, Gatling: Quick Spin, Hot Barrels)
     burn: mfx.fullSpinBurn || 0, burnSeconds: mfx.fullSpinBurnSeconds || 0, ground: mfx.fullSpinGround || 0,
     meltEvery: mfx.meltdownEvery || 0, meltBalls: mfx.meltdownBalls || 0
   };
@@ -94,7 +95,8 @@ function fireBall(state, b, t, stream) {
     if (S.ground) extra.groundFlyers = S.ground;                                                   // Flak Curtain
   }
   if (Object.keys(extra).length) ballFx = { ...fx, ...extra };
-  const p = fireDefense(state, b, t, { damageMult: mergeShotMult(b), ...(ballFx ? { fx: ballFx } : {}) });
+  const full = S && (b.spin || 0) >= S.steps ? S.fullMult : 1; // Hot Barrels / Full Barrage (Mastery B)
+  const p = fireDefense(state, b, t, { damageMult: mergeShotMult(b) * full, ...(ballFx ? { fx: ballFx } : {}) });
   p.mtStream = stream; // Chain Feed: a kill by this ball adds to its volley (chainFeedKill)
   const L = typeConfig(b.type).lightShot;
   if (L && !fx.noLightShot) p.lightShot = L;                                                       // Light Shot (combat.js hitMult)
@@ -180,7 +182,7 @@ export function stepMultiTurret(state, b, dt, target) {
   b.volley = newStream('volley', storm ? Math.max(V.balls, V.stormBalls) : V.balls, V.gap);
   b.volley.storm = !!storm;
   // Spin-Up: this volley adds a step, so the cooldown it starts is already the faster one.
-  if (S) { b.spin = Math.min(S.steps, (b.spin || 0) + 1); b.spinHold = false; b.spinCool = 0; }
+  if (S) { b.spin = Math.min(S.steps, (b.spin || 0) + S.per); b.spinHold = false; b.spinCool = 0; }
   b.cooldown = towerFireInterval(b);
   runStream(state, b, b.volley, 0);
 }

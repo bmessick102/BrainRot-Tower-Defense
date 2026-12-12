@@ -2087,7 +2087,7 @@ export class UIScene extends Phaser.Scene {
       // A merged defense's Mastery: "Mastery 2/3 · Wider Net, Tangled" in gold after Mastery's icon (★ without it).
       if (mergedConfigOf(b) && !b.destroyed) {
         const have = masteryLevel(this.gs, b.type), n = masteryTierCount(b.type);
-        const names = Array.from({ length: have }, (_, k) => masteryTier(b.type, k + 1).name).join(', ');
+        const names = Array.from({ length: have }, (_, k) => masteryTier(b.type, k + 1, b.masteryPath).name).join(', '); // (v0.19: on its path)
         const icon = this.textures.exists(MASTERY_ICON), iw = icon ? T.pathSize + 6 : 0;
         const t = this.add.text(PIC.x + iw, y, `${icon ? '' : '★ '}Mastery ${have}/${n} · ${have ? names : 'research it in the RV Lab'}`, bodyStyle(T.pathSize, '#a86f00', { fontStyle: 'bold', wordWrap: { width: INFO_W - PIC.x * 2 - iw } }));
         box.add(t);
@@ -3017,7 +3017,7 @@ export class UIScene extends Phaser.Scene {
     on(['researchPointsChanged'], () => { if ((gs.researchPoints || 0) < rpCap(gs)) this.shakesFullShown = false; });
     on(['spellBrewed', 'spellDiscarded'], () => this.refreshInfo()); // the Fuel Station's Brew button counts them
     on(['mergePickChanged'], (d) => this.showMergePick(d));
-    on(['buildingsMerged', 'masteryResearched'], () => { this.refreshShopBadge(); if (this.shopOpen) this.refreshShop(); this.refreshInfo(); });
+    on(['buildingsMerged', 'masteryResearched', 'masteryRespecced'], () => { this.refreshShopBadge(); if (this.shopOpen) this.refreshShop(); this.refreshInfo(); });
     on(['achievementEarned'], (d) => { this.queueAchievementToast(d.id); this.refreshProfile(); });
     on(['leaguePromoted', 'waveCleared'], () => this.refreshProfile()); // new league badge / furthest wave
     on(['leaguePromoted'], (d) => {

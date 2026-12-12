@@ -1014,8 +1014,11 @@ export const CONFIG = {
   //               nothing goes past two buildings' worth (see mergeDpsMult in buildings.js).
   //   ability     the merged ability's own numbers (roll / bolt / triple below; read by combat.js).
   //   mastery     a 5-tier track in the RV Lab that only upgrades the merged ability: Shakes and gold per tier, tier N
-  //               needs RV Lab level `labLevel[N - 1]`; it is not part of the one-path lock. Tiers add up (each tier's
-  //               fx merges with the ones before, like perks). Researched per type, like perks (state.mastery).
+  //               needs RV Lab level `labLevel[N - 1]`; it is not part of the perks' one-path lock. Tiers add up (each
+  //               tier's fx merges with the ones before, a later tier's value winning). Researched per type, like perks
+  //               (state.mastery). v0.19: two paths, `pathName` (Path A, the tiers) and `pathB` { name, tiers }; the
+  //               first tier picks one (state.masteryPath[type] = 'b', missing for A) and Reset path switches it for
+  //               CONFIG.rules.respecShare of the tiers' Shakes, no refund (merge.js masteryRespecCost).
   //   art         the merged picture (key); until it exists the max-level picture stands in, drawn standInScale bigger
   //               with a gold glow. scale: the real picture's size against the max-level one,
   //               chosen from each picture's visible pixels so the merged building looks 25% bigger than the Level 10 one.
@@ -1035,13 +1038,25 @@ export const CONFIG = {
       roll: { length: 4, speed: 7, hitRadius: 0.55, burstRadius: 1.25, burstDamage: 0.5, pierceLengthShare: 0.4, bossSlow: 0.5 },
       mastery: {
         ...masteryPrices,
+        pathName: 'Scorched Earth',
         tiers: [
           { name: 'Heavier Ball', desc: 'The cannonball rolls 2 tiles further.', fx: { rollAdd: 2 } },
           { name: 'Shockwave', desc: 'The burst at the end of the roll stuns every ground enemy in it for 0.5 s. Bosses are slowed instead.', fx: { burstStun: 0.5 } },
           { name: 'Scorched Path', desc: 'The ball leaves a burning trail: ground enemies on it burn for 15% of its damage every second for 3 s.', fx: { trailDps: 0.15, trailSeconds: 3, trailRadius: 0.5 } },
           { name: 'Long Ember', desc: 'The burning trail is 50% wider and burns for 5 s.', fx: { trailRadius: 0.75, trailSeconds: 5 } },
           { name: 'Hot Coals', desc: "The trail burns for 30% of the ball's damage every second, up from 15%.", fx: { trailDps: 0.3 } }
-        ]
+        ],
+        // v0.19: the second Mastery path (Path B; the first Mastery tier picks a path, merge.js masteryPathOf).
+        pathB: {
+          name: 'Bowling Ball',
+          tiers: [
+            { name: 'Wide Ball', desc: 'The cannonball is 50% wider, so it hits more of a crowd.', fx: { rollWidthMult: 1.5 } },
+            { name: 'Strike!', desc: "Ground enemies the ball rolls through are knocked back 0.75 tile. Bosses aren't.", fx: { rollKnock: 0.75 } },
+            { name: 'Pinfall', desc: 'Enemies the ball rolls through take 20% more damage from everything for 3 s.', fx: { rollVuln: 0.2, rollVulnSeconds: 3 } },
+            { name: 'Big Finish', desc: "The burst at the end is 2 tiles wide and hits for the shot's full damage.", fx: { rollBurstRadius: 2, rollBurstDamage: 1 } },
+            { name: 'Perfect Game', desc: 'The ball is twice as wide, knocks enemies back 1.5 tiles, and they take 35% more damage.', fx: { rollWidthMult: 2, rollKnock: 1.5, rollVuln: 0.35 } }
+          ]
+        }
       },
       // Four facings like the Cannon's own (turned toward its target; down-left is the plain picture for windows).
       art: {
@@ -1063,13 +1078,25 @@ export const CONFIG = {
       bolt: { every: 5, mult: 4, pinSeconds: 1, bossSlow: 0.5, skewerLength: 3 },
       mastery: {
         ...masteryPrices,
+        pathName: "Hunter's Pin",
         tiers: [
           { name: 'Quick Crank', desc: 'A Ballista Bolt every 4th shot.', fx: { boltEvery: 4 } },
           { name: 'Barbed Bolt', desc: 'Bolts pin for 1.5 s, and pinned enemies take 20% more damage from everything.', fx: { pinSeconds: 1.5, pinVuln: 0.2 } },
           { name: 'Skewer', desc: 'The bolt passes through its target and pins one more enemy behind it.', fx: { skewer: 1 } },
           { name: 'Deep Barbs', desc: 'Bolts pin for 2.5 s.', fx: { pinSeconds: 2.5 } },
           { name: 'Exposed Target', desc: 'Pinned enemies take 40% more damage from everything, up from 20%.', fx: { pinVuln: 0.4 } }
-        ]
+        ],
+        // v0.19: the second Mastery path (Path B; the first Mastery tier picks a path, merge.js masteryPathOf).
+        pathB: {
+          name: 'Heavy Ballista',
+          tiers: [
+            { name: 'Heavy Head', desc: 'Bolts hit for 6x damage instead of 4x.', fx: { boltMult: 6 } },
+            { name: 'Splitting Bolt', desc: 'The bolt bursts where it hits: every other enemy within 1 tile takes half its damage.', fx: { boltSplash: 1, boltSplashShare: 0.5 } },
+            { name: 'Twin Bolts', desc: 'Each Ballista Bolt comes with a second one at the toughest other enemy in range.', fx: { bolts: 2 } },
+            { name: 'Giant Head', desc: 'Bolts hit for 7x damage.', fx: { boltMult: 7 } },
+            { name: 'Siege Bolt', desc: "The bolt's burst reaches 2 tiles and hits for its full damage.", fx: { boltSplash: 2, boltSplashShare: 1 } }
+          ]
+        }
       },
       art: { key: 'bld_archer_merged', scale: 1.15, standInScale: 1.15 }
     },
@@ -1089,13 +1116,25 @@ export const CONFIG = {
       triple: { shells: 3, shellMult: 0.67, spread: 1.2, spreadApart: 1.1, sideShellDrops: ['cluster', 'bounce', 'crack', 'aftershock', 'craterSlow', 'fireRadius'] },
       mastery: {
         ...masteryPrices,
+        pathName: 'Shock Barrage',
         tiers: [
           { name: 'Quick Reload', desc: 'Fires 15% more often.', fx: { fireIntervalMult: 0.85 } },
           { name: 'Concussion', desc: 'Each shell slows the enemies it hits by 30% for 2 s.', fx: { slowOnHit: 0.3, slowSeconds: 2 } },
           { name: 'Synchronized Impact', desc: 'When 2 or more shells of a volley land within 1.5 tiles of each other, a combined blast hits for 50% of a shell\'s damage and stuns for 0.5 s.', fx: { syncRadius: 1.5, syncDamage: 0.5, syncStun: 0.5 } },
           { name: 'Blast Pattern', desc: 'Shells within 2.25 tiles of each other set off the combined blast, and it stuns for 1 s.', fx: { syncRadius: 2.25, syncStun: 1 } },
           { name: 'Heavy Payload', desc: "The combined blast hits for a full shell's damage, up from 50%.", fx: { syncDamage: 1 } }
-        ]
+        ],
+        // v0.19: the second Mastery path (Path B; the first Mastery tier picks a path, merge.js masteryPathOf).
+        pathB: {
+          name: 'Carpet Bomb',
+          tiers: [
+            { name: 'Fourth Shell', desc: 'Every volley fires 4 shells.', fx: { tripleShells: 4 } },
+            { name: 'Heavier Shells', desc: "Each shell hits for 75% of a shell's damage, up from 67%.", fx: { tripleShellMult: 0.75 } },
+            { name: 'Firebombs', desc: 'Every shell leaves a fire patch 1 tile wide that burns for 20% of its damage every second for 3 s.', fx: { shellFire: 0.2, shellFireSeconds: 3, shellFireRadius: 1 } },
+            { name: 'Fifth Shell', desc: 'Every volley fires 5 shells.', fx: { tripleShells: 5 } },
+            { name: 'Inferno', desc: "The fire patches burn for 40% of the shell's damage every second, for 4 s.", fx: { shellFire: 0.4, shellFireSeconds: 4 } }
+          ]
+        }
       },
       art: { key: 'bld_mortar_merged', scale: 1.24, standInScale: 1.15 }
     },
@@ -1116,13 +1155,25 @@ export const CONFIG = {
       net: { every: 6, flightTime: 0.5, radius: 1.5, seconds: 3, pull: 1.5, slow: 0.5, linger: 0.25, coreRadius: 0.2 },
       mastery: {
         ...masteryPrices,
+        pathName: 'Wide Net',
         tiers: [
           { name: 'Wider Net', desc: 'The net is 1 tile wider.', fx: { netRadiusAdd: 1 } },
           { name: 'Tangled', desc: 'Enemies in the net take 20% more damage from everything.', fx: { netVuln: 0.2 } },
           { name: 'Double Net', desc: 'Fires two nets, at the two biggest groups.', fx: { nets: 2 } },
           { name: 'Wide Mesh', desc: 'The net is another 0.75 tile wider.', fx: { netRadiusAdd: 1.75 } },
           { name: 'Triple Net', desc: 'Fires three nets, at the three biggest groups.', fx: { nets: 3 } }
-        ]
+        ],
+        // v0.19: the second Mastery path (Path B; the first Mastery tier picks a path, merge.js masteryPathOf).
+        pathB: {
+          name: 'Flak Net',
+          tiers: [
+            { name: 'Quick Launch', desc: 'A net rocket every 4.5 s instead of 6 s.', fx: { netEvery: 4.5 } },
+            { name: 'Flak Burst', desc: "The net bursts as it opens, hitting everything in it for 3x a rocket's damage.", fx: { netBurst: 3 } },
+            { name: 'Barbed Mesh', desc: "Enemies in the net take 50% of a rocket's damage every second.", fx: { netDps: 0.5 } },
+            { name: 'Rapid Launch', desc: 'A net rocket every 3 s.', fx: { netEvery: 3 } },
+            { name: 'Heavy Flak', desc: "The burst hits for 6x a rocket's damage, and the mesh for 100% every second.", fx: { netBurst: 6, netDps: 1 } }
+          ]
+        }
       },
       art: { key: 'bld_firework_merged_left', facings: { left: 'bld_firework_merged_left', right: 'bld_firework_merged_right' }, scale: 1.32, standInScale: 1.15 }
     },
@@ -1141,13 +1192,25 @@ export const CONFIG = {
       wall: { every: 10, seconds: 3, length: 3, thickness: 0.45, ahead: 1, minFromTower: 1.5, linger: 0.2, bossSlow: 0.5 },
       mastery: {
         ...masteryPrices,
+        pathName: 'Iron Wall',
         tiers: [
           { name: 'Wider Wall', desc: 'The wall is 1.5 tiles longer and stands 1 s longer.', fx: { wallLengthAdd: 1.5, wallSecondsAdd: 1 } },
           { name: 'Searing Ward', desc: 'Enemies held at the wall burn for 30% of his fireball damage every second.', fx: { wallBurn: 0.3 } },
           { name: 'Double Cast', desc: 'A second wall rises behind the crowd, trapping it between the two.', fx: { walls: 2 } },
           { name: 'Stone Seal', desc: 'The walls are another tile longer and stand another second.', fx: { wallLengthAdd: 2.5, wallSecondsAdd: 2 } },
           { name: 'White Flame', desc: 'Enemies held at a wall burn for 60% of his fireball damage every second, up from 30%.', fx: { wallBurn: 0.6 } }
-        ]
+        ],
+        // v0.19: the second Mastery path (Path B; the first Mastery tier picks a path, merge.js masteryPathOf).
+        pathB: {
+          name: 'Arcane Ward',
+          tiers: [
+            { name: 'Quick Cast', desc: 'He raises a wall every 7 s instead of 10 s.', fx: { wallEvery: 7 } },
+            { name: 'Sapping Ward', desc: 'Enemies held at the wall take 25% more damage from everything.', fx: { wallVuln: 0.25 } },
+            { name: 'Arcane Blast', desc: 'When the wall fades it blasts every enemy within 1 tile of it for 3x his fireball damage.', fx: { wallBlast: 3 } },
+            { name: 'Rapid Cast', desc: 'He raises a wall every 5 s.', fx: { wallEvery: 5 } },
+            { name: 'Grand Finale', desc: 'The blast hits for 6x his fireball damage, and held enemies take 40% more damage.', fx: { wallBlast: 6, wallVuln: 0.4 } }
+          ]
+        }
       },
       art: { key: 'bld_wizard_merged', scale: 1.2, standInScale: 1.15 }
     },
@@ -1166,13 +1229,25 @@ export const CONFIG = {
       zap: { every: 1, range: 5.5, damage: 60, targets: 3, bossSlow: 0.5 },
       mastery: {
         ...masteryPrices,
+        pathName: 'Storm Network',
         tiers: [
           { name: 'Fourth Bolt', desc: 'Zaps 4 enemies at once instead of 3.', fx: { zapTargets: 4 } },
           { name: 'Overcharge', desc: 'Zaps deal 50% more damage to enemies under half health.', fx: { zapLowMult: 1.5 } },
           { name: 'EMP Pulse', desc: 'Every 12 s, a pulse stuns every enemy in zap range for 0.75 s. Bosses are slowed.', fx: { empEvery: 12, empSeconds: 0.75 } },
           { name: 'Long Pulse', desc: 'The EMP Pulse stuns for 1.25 s.', fx: { empSeconds: 1.25 } },
           { name: 'Fifth Bolt', desc: 'Zaps 5 enemies at once.', fx: { zapTargets: 5 } }
-        ]
+        ],
+        // v0.19: the second Mastery path (Path B; the first Mastery tier picks a path, merge.js masteryPathOf).
+        pathB: {
+          name: 'Power Surge',
+          tiers: [
+            { name: 'Overvolt', desc: 'Zaps deal 50% more damage.', fx: { zapMult: 1.5 } },
+            { name: 'Rapid Zap', desc: 'Zaps every 0.75 s instead of every second.', fx: { zapEvery: 0.75 } },
+            { name: 'Static', desc: 'Zapped enemies are slowed 30% for 1 s, bosses 15%.', fx: { zapSlow: 0.3 } },
+            { name: 'High Voltage', desc: 'Zaps deal double damage.', fx: { zapMult: 2 } },
+            { name: 'Storm Core', desc: 'Zaps every 0.6 s.', fx: { zapEvery: 0.6 } }
+          ]
+        }
       },
       // Its base is a diamond whose side corners are 16% of the way up the picture and span its full width, so it stands by
       // them (`ground` 0.16 goes on the tile's center, BuildingView). The user's pick (v0.9.1): the base's corners on the
@@ -1197,13 +1272,25 @@ export const CONFIG = {
       harpoon: { every: 3, pull: 3, pullSeconds: 0.4, bossSlow: 0.5, bossSlowSeconds: 2, dragRadius: 0.6 },
       mastery: {
         ...masteryPrices,
+        pathName: 'Long Chain',
         tiers: [
           { name: 'Longer Chain', desc: 'The harpoon drags enemies 2 tiles further.', fx: { harpoonPullAdd: 2 } },
           { name: 'Dragnet', desc: 'Enemies the harpooned one is dragged through take 25% of the harpoon\'s hit.', fx: { harpoonDrag: 0.25 } },
           { name: 'Double Hook', desc: 'Harpoons the two toughest enemies in range at once.', fx: { harpoonHooks: 2 } },
           { name: 'Winch Drum', desc: 'The harpoon drags enemies another 1.5 tiles.', fx: { harpoonPullAdd: 3.5 } },
           { name: 'Triple Hook', desc: 'Harpoons the three toughest enemies in range at once.', fx: { harpoonHooks: 3 } }
-        ]
+        ],
+        // v0.19: the second Mastery path (Path B; the first Mastery tier picks a path, merge.js masteryPathOf).
+        pathB: {
+          name: 'Barbed Harpoon',
+          tiers: [
+            { name: 'Quick Reel', desc: 'Every 2nd throw is a harpoon.', fx: { harpoonEvery: 2 } },
+            { name: 'Barbed Tip', desc: "Harpoons hit for 2x a spear's damage.", fx: { harpoonMult: 2 } },
+            { name: 'Anchor', desc: 'A dragged enemy is held 1 s after the drag. Bosses stay slowed 1 s longer.', fx: { harpoonHold: 1 } },
+            { name: 'Serrated Tip', desc: "Harpoons hit for 3.5x a spear's damage.", fx: { harpoonMult: 3.5 } },
+            { name: 'Deep Anchor', desc: 'Hooked enemies are held 2.5 s after the drag, and harpoons hit for 5x.', fx: { harpoonHold: 2.5, harpoonMult: 5 } }
+          ]
+        }
       },
       // Four facings like the Spear Thrower's own (turned toward its target; down-left is the plain picture for windows).
       art: {
@@ -1228,13 +1315,25 @@ export const CONFIG = {
       shatter: { radius: 1.5, mult: 1 },
       mastery: {
         ...masteryPrices,
+        pathName: 'Shard Storm',
         tiers: [
           { name: 'Bigger Burst', desc: 'Ice shards fly 0.5 tile further.', fx: { shatterRadiusAdd: 0.5 } },
           { name: 'Sharp Shards', desc: 'Ice shards deal 150% of a bottle\'s damage.', fx: { shatterMult: 1.5 } },
           { name: 'Splinter', desc: 'Ice shards chill everything they hit, so those enemies can shatter too.', fx: { shatterChill: 1 } },
           { name: 'Fracture Ring', desc: 'Ice shards fly another 0.5 tile.', fx: { shatterRadiusAdd: 1 } },
           { name: 'Dense Shards', desc: "Ice shards deal 200% of a bottle's damage.", fx: { shatterMult: 2 } }
-        ]
+        ],
+        // v0.19: the second Mastery path (Path B; the first Mastery tier picks a path, merge.js masteryPathOf).
+        pathB: {
+          name: 'Deep Freeze',
+          tiers: [
+            { name: 'Bitter Cold', desc: 'Its chill slows 15% more.', fx: { frostSlowAdd: 0.15 } },
+            { name: 'Brittle', desc: 'Enemies it chilled take 15% more damage from everything while chilled.', fx: { chillVuln: 0.15 } },
+            { name: 'Flash Freeze', desc: 'Every 5th bottle freezes what it hits solid for 1 s. Bosses are only chilled.', fx: { freezeEvery: 5, freezeSeconds: 1 } },
+            { name: 'Glacial', desc: 'Chilled enemies take 30% more damage.', fx: { chillVuln: 0.3 } },
+            { name: 'Absolute Zero', desc: 'Every 3rd bottle freezes for 1.5 s.', fx: { freezeEvery: 3, freezeSeconds: 1.5 } }
+          ]
+        }
       },
       // Its base is a round ice mound, widest 15-20% of the way up the picture (Level 10's is widest at 8-13%), so it stands
       // by its side corners (`ground` 0.18: that height goes on the footprint's center, BuildingView), sitting on its tile
@@ -1261,13 +1360,25 @@ export const CONFIG = {
       barrelBurst: { jugs: 4, distance: 2, delay: 0.4, mult: 0.5, poolRadius: 1 },
       mastery: {
         ...masteryPrices,
+        pathName: 'Slick Spread',
         tiers: [
           { name: 'More Jugs', desc: 'The barrel bursts into 6 jugs.', fx: { barrelJugs: 6 } },
           { name: 'Wide Spray', desc: 'Jugs fly 3 tiles and their pools are 1.25 tiles wide.', fx: { jugDistance: 3, jugPoolRadius: 1.25 } },
           { name: 'Tar Pit', desc: "The barrel's own pool slows 60% and lasts 10 s.", fx: { tarSlow: 0.6, tarSeconds: 10 } },
           { name: 'Oil Slick', desc: 'The barrel bursts into 8 jugs, and their pools are 1.5 tiles wide.', fx: { barrelJugs: 8, jugPoolRadius: 1.5 } },
           { name: 'Thick Tar', desc: "The barrel's own pool slows 75% and lasts 15 s.", fx: { tarSlow: 0.75, tarSeconds: 15 } }
-        ]
+        ],
+        // v0.19: the second Mastery path (Path B; the first Mastery tier picks a path, merge.js masteryPathOf).
+        pathB: {
+          name: 'Firebarrel',
+          tiers: [
+            { name: 'Heavy Jugs', desc: "Each jug hits for 75% of the barrel's hit, up from half.", fx: { jugMult: 0.75 } },
+            { name: 'Hot Oil', desc: 'Jug pools deal 50% more damage.', fx: { jugPoolDps: 1.5 } },
+            { name: 'Full Jugs', desc: 'Each jug hits as hard as the barrel.', fx: { jugMult: 1 } },
+            { name: 'Long Burn', desc: 'Jug pools last 50% longer.', fx: { jugPoolTime: 1.5 } },
+            { name: 'Napalm', desc: 'Jug pools deal double damage and last twice as long.', fx: { jugPoolDps: 2, jugPoolTime: 2 } }
+          ]
+        }
       },
       // The user's "Merged Diddypult building image v2": its base is widest (the crystals at its sides) 25% of the way up the
       // picture, so it stands by that line (`ground` 0.25 on the footprint's center). At 1.3 it's ~30% wider and ~20% taller
@@ -1294,6 +1405,7 @@ export const CONFIG = {
       lance: { stage: 2, halfWidth: 0.5, mult: 0.5, bossShare: 0.5, slowLinger: 0.25 },
       mastery: {
         ...masteryPrices, // (v0.18: the shared prices again; v0.16 trimmed Tiers 4-5 to 4,750 and 5,000 for the VH8 Shake cap,
+        pathName: 'Prism',
         // but the Tower of Rah now opens at Village Hall 13)
         tiers: [
           { name: 'Early Lance', desc: 'The lance starts at x3 heat instead of full heat.', fx: { lanceStage: 1 } },
@@ -1301,7 +1413,18 @@ export const CONFIG = {
           { name: 'Blinding Light', desc: 'Enemies the lance touches are slowed 30%, bosses 15%.', fx: { lanceSlow: 0.3 } },
           { name: 'Prism Lens', desc: 'The lance is 3 times as wide, 1.5 tiles on each side.', fx: { lanceHalfWidth: 1.5 } },
           { name: 'Solar Focus', desc: "The lance deals the beam's full damage and slows 45%, bosses half that.", fx: { lanceMult: 1, lanceSlow: 0.45 } }
-        ]
+        ],
+        // v0.19: the second Mastery path (Path B; the first Mastery tier picks a path, merge.js masteryPathOf).
+        pathB: {
+          name: 'Sunfire',
+          tiers: [
+            { name: 'Searing Lance', desc: "The lance deals 75% of the beam's damage.", fx: { lanceMult: 0.75 } },
+            { name: 'Long Lance', desc: 'The lance reaches 2 tiles past its range.', fx: { lanceReachAdd: 2 } },
+            { name: 'Sunburn', desc: 'Enemies the lance touches take 20% more damage from everything for 2 s.', fx: { lanceVuln: 0.2, lanceVulnSeconds: 2 } },
+            { name: 'Solar Flare', desc: "The lance deals 125% of the beam's damage.", fx: { lanceMult: 1.25 } },
+            { name: 'Zenith', desc: "The lance deals 150% of the beam's damage, and touched enemies take 35% more damage.", fx: { lanceMult: 1.5, lanceVuln: 0.35 } }
+          ]
+        }
       },
       // The user's picture: a short tower on a wide round stone base. The base's ground ring is 97% of the picture's width
       // and its middle is 17.5% of the way up the picture, so `ground` 0.175 puts the ring's middle on the tile's center
@@ -1328,13 +1451,25 @@ export const CONFIG = {
       spinUp: { steps: 4, cut: 0.15, coolSeconds: 1 },
       mastery: {
         ...masteryPrices,
+        pathName: 'Firestorm',
         tiers: [
           { name: 'Belt Feed', desc: 'Volleys fire 6 balls.', fx: { volleyBalls: 6 } },
           { name: 'Hot Start', desc: 'Each wave starts at 2 Spin-Up steps, and it cools down 1 step every 2 s instead of every 1 s.', fx: { spinStart: 2, spinCoolSeconds: 2 } },
           { name: 'Incendiary Rounds', desc: 'At full Spin-Up, balls set enemies burning for 10% of the hit every second for 3 s.', fx: { fullSpinBurn: 0.1, fullSpinBurnSeconds: 3 } },
           { name: 'Flak Curtain', desc: 'At full Spin-Up, a flyer hit is pulled down for 2 s, so ground-only defenses can hit it.', fx: { fullSpinGround: 2 } },
           { name: 'Meltdown', desc: 'At full Spin-Up, every 6 s it sweeps 12 balls across every enemy in range.', fx: { meltdownEvery: 6, meltdownBalls: 12 } }
-        ]
+        ],
+        // v0.19: the second Mastery path (Path B; the first Mastery tier picks a path, merge.js masteryPathOf).
+        pathB: {
+          name: 'Gatling',
+          tiers: [
+            { name: 'Quick Spin', desc: 'Each volley spins it up 2 steps.', fx: { spinPerVolley: 2 } },
+            { name: 'Flywheel', desc: 'It cools down 1 step every 3 s instead of every 1 s.', fx: { spinCoolSeconds: 3 } },
+            { name: 'Overclock', desc: 'Spin-Up goes to 5 steps at 13% each, up to 65% faster.', fx: { spinSteps: 5, spinCut: 0.13 } },
+            { name: 'Hot Barrels', desc: 'At full Spin-Up, balls hit 25% harder.', fx: { fullSpinMult: 1.25 } },
+            { name: 'Full Barrage', desc: 'At full Spin-Up, balls hit 50% harder.', fx: { fullSpinMult: 1.5 } }
+          ]
+        }
       },
       // The user's merged picture: a spinning drum on a round plinth, widest 15% of the way up the picture, so it stands by
       // that line (`ground` 0.15 on the footprint's center, like the KSI Frost Fortress). At 1.15 x a Level 10 MultiTurret

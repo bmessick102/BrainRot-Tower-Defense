@@ -180,18 +180,21 @@ export function mergeShotMult(b) {
 }
 
 /**
- * A merged building's Mastery effects (its type's researched Mastery tiers, kept on the building as b.mastery by
- * syncMastery in merge.js): the tiers' fx merged like perks (a later tier's keys join the earlier ones). {} if none.
+ * A merged building's Mastery effects (its type's researched Mastery tiers and path, kept on the building as b.mastery
+ * and b.masteryPath by syncMastery in merge.js): the path's tiers' fx merged, a later tier's value replacing an earlier
+ * one's (v0.19: Path B lowers some numbers, like the time between nets; every Path A number only rises, so it's the
+ * same as before). {} if none.
  */
 export function masteryFxOf(b) {
   const m = mergedConfigOf(b);
   const n = m ? Math.min(b.mastery || 0, m.mastery.tiers.length) : 0;
   if (!n) return NO_FX;
-  const key = `${b.type}|${n}`;
+  const path = b.masteryPath === 'b' && m.mastery.pathB ? 'b' : 'a';
+  const key = `${b.type}|${path}|${n}`;
   let fx = masteryCache.get(key);
   if (!fx) {
     fx = {};
-    for (const t of m.mastery.tiers.slice(0, n)) for (const [k, v] of Object.entries(t.fx)) fx[k] = fx[k] === undefined ? v : Math.max(fx[k], v);
+    for (const t of (path === 'b' ? m.mastery.pathB.tiers : m.mastery.tiers).slice(0, n)) Object.assign(fx, t.fx);
     masteryCache.set(key, Object.freeze(fx));
   }
   return fx;

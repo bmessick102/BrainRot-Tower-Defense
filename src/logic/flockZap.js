@@ -21,8 +21,9 @@ export function zapStats(b) {
   if (!m || !m.zap) return null;
   const Z = m.zap, mfx = masteryFxOf(b);
   return {
-    every: Z.every, range: Z.range, damage: Z.damage * overdriveMult(b), targets: Math.max(Z.targets, mfx.zapTargets || 0),
-    lowMult: mfx.zapLowMult || 1, empEvery: mfx.empEvery || 0, empSeconds: mfx.empSeconds || 0, bossSlow: Z.bossSlow
+    every: mfx.zapEvery || Z.every, range: Z.range, damage: Z.damage * overdriveMult(b) * (mfx.zapMult || 1), targets: Math.max(Z.targets, mfx.zapTargets || 0),
+    lowMult: mfx.zapLowMult || 1, empEvery: mfx.empEvery || 0, empSeconds: mfx.empSeconds || 0, bossSlow: Z.bossSlow,
+    slow: mfx.zapSlow || 0, slowSeconds: Z.slowSeconds ?? 1 // v0.19 Mastery Path B, Power Surge: Static
   };
 }
 
@@ -46,6 +47,7 @@ export function zap(state, b) {
   for (const e of hits) {
     const low = e.hp < (e.maxHp || e.hp) / 2;
     damageEnemy(state, e, st.damage * (low ? st.lowMult : 1)); // (a normal hit: armor and marks apply)
+    if (st.slow && e.alive) applySlow(e, st.slow * (CONFIG.enemies[e.kind].boss ? 0.5 : 1), st.slowSeconds); // Static (bosses half)
   }
   emit(state, 'flockZap', { sourceId: b.id, hits: hits.map((e) => ({ id: e.id, x: e.x, y: e.y })) });
   return hits;

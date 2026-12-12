@@ -25,9 +25,11 @@ export function harpoonStats(b) {
   if (!m || !m.harpoon) return null;
   const H = m.harpoon, mfx = masteryFxOf(b);
   return {
-    every: H.every, pull: H.pull + (mfx.harpoonPullAdd || 0), pullSeconds: H.pullSeconds,
+    every: mfx.harpoonEvery || H.every, pull: H.pull + (mfx.harpoonPullAdd || 0), pullSeconds: H.pullSeconds,
     hooks: Math.max(1, mfx.harpoonHooks || 1), dragShare: mfx.harpoonDrag || 0, dragRadius: H.dragRadius ?? 0.6,
-    bossSlow: H.bossSlow, bossSlowSeconds: H.bossSlowSeconds
+    bossSlow: H.bossSlow, bossSlowSeconds: H.bossSlowSeconds,
+    // v0.19 Mastery Path B, Barbed Harpoon: harder harpoons (x a spear's hit), and Anchor's hold after the drag.
+    mult: mfx.harpoonMult || 1, hold: mfx.harpoonHold || 0
   };
 }
 
@@ -51,7 +53,7 @@ export function throwHarpoons(state, b, mult, extra = {}) {
   const st = harpoonStats(b);
   if (!st) return [];
   return harpoonTargets(state, b, st.hooks).map((t) =>
-    fireDefense(state, b, t, { ...extra, damageMult: mult, harpoon: { ...st, sourceId: b.id, targetId: t.id } }));
+    fireDefense(state, b, t, { ...extra, damageMult: mult * st.mult, harpoon: { ...st, sourceId: b.id, targetId: t.id } }));
 }
 
 /**
@@ -61,7 +63,7 @@ export function throwHarpoons(state, b, mult, extra = {}) {
 export function hookEnemy(state, h, e, hit = 0) {
   if (!e || !e.alive) return false;
   const boss = !!CONFIG.enemies[e.kind].boss;
-  if (boss) applySlow(e, h.bossSlow, h.bossSlowSeconds);
+  if (boss) applySlow(e, h.bossSlow, h.bossSlowSeconds + (h.hold || 0)); // (Anchor: slowed that much longer)
   else {
     // Back the way it came; standing still: away from the tower.
     let dx = -(e.vx || 0), dy = -(e.vy || 0);
@@ -75,7 +77,7 @@ export function hookEnemy(state, h, e, hit = 0) {
       reelT: h.pullSeconds, reelLeft: h.pull, reelRate: h.pull / h.pullSeconds, reelDx: dx / len, reelDy: dy / len,
       reelSourceId: h.sourceId, reelDrag: h.dragShare * hit, reelDragRadius: h.dragRadius, reelHitIds: []
     });
-    applyStun(e, h.pullSeconds); // dragged: no walking or attacking meanwhile (and a dash ends with no impact)
+    applyStun(e, h.pullSeconds + (h.hold || 0)); // dragged: no walking or attacking meanwhile (and a dash ends with no impact); Anchor holds it after
   }
   emit(state, 'harpoonHit', { sourceId: h.sourceId, targetId: e.id, x: e.x, y: e.y, boss });
   return !boss;

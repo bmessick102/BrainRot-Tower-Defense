@@ -21,7 +21,7 @@ import { serializeSpells, validSpells, deserializeSpells } from './spells.js';
 import { validFuelGuide } from './fuelGuide.js';
 import { validOdGuide } from './overdriveGuide.js';
 import { PATHS } from './waves.js';
-import { isMergeable, serializeMastery, validMastery, validFreeRespecs } from './merge.js';
+import { isMergeable, serializeMastery, serializeMasteryPath, validMastery, validMasteryPath, validFreeRespecs } from './merge.js';
 
 // Version 2 adds the day/night clock and nightsAtMaxTownHall (waves come at night).
 // Version 1 saves (waves on Town Hall upgrade) still load: see migrateV1.
@@ -155,6 +155,7 @@ export function serializeGame(state, now = new Date()) {
     debuted: [...(state.debuted || [])], // enemies whose debut wave this village has had (waves.js); missing in older saves
     ...(state.starStreak > 0 ? { streak: state.starStreak } : {}), // v0.19: 3-star waves in a row (waveStars.js); missing in older saves
     mastery: serializeMastery(state),           // merged defenses' Mastery tiers per type ({ cannon: 2 }, merge.js); missing in older saves
+    masteryPath: serializeMasteryPath(state),   // v0.19: types on Mastery Path B ({ cannon: 'b' }); missing in older saves (Path A)
     bell: serializeBell(state),                 // the Village Bell's ring and guide (bell.js); v0.16
     decor: (state.decor || []).map((d) => ({ kind: d.kind, col: d.col, row: d.row })), // trees, groves, fireflies left (decor.js); v0.16
     buildings: state.buildings.map((b) => {
@@ -413,7 +414,7 @@ export function validateSave(obj) {
   if (!validOdGuide(obj.odGuide)) return false;
   // freeRespecs: v0.8.0-0.8.2 saves list the types with a merge's free path reset. Still checked as before, so no save
   // changes validity, but ignored on load (v0.8.3 removed free resets; an unused one is dropped).
-  if (!validMastery(obj.mastery) || !validFreeRespecs(obj.freeRespecs)) return false;
+  if (!validMastery(obj.mastery) || !validMasteryPath(obj.masteryPath) || !validFreeRespecs(obj.freeRespecs)) return false;
   if (obj.decorSeed !== undefined && !validDecorSeed(obj.decorSeed)) return false;
   if (!validBellState(obj.bell) || !validDecorList(obj.decor)) return false; // v0.16
   if (!validStreak(obj.streak)) return false; // v0.19
@@ -464,6 +465,7 @@ export function deserializeGame(obj) {
   let maxId = 0;
   const research = deserializeResearch(obj.research);
   const mastery = obj.mastery && validMastery(obj.mastery) ? { ...obj.mastery } : {};
+  const masteryPath = obj.masteryPath && validMasteryPath(obj.masteryPath) ? { ...obj.masteryPath } : {};
   // Walls all share one level. Saves from before that (no wallLevel) take their walls' most common level
   // (ties: the higher one; commonWallLevel), and every wall is brought to it, up or down.
   const walls = obj.wallLevel !== undefined ? obj.wallLevel : commonWallLevel(obj.buildings);
@@ -480,7 +482,7 @@ export function deserializeGame(obj) {
     if (isDefense(s.type)) { b.cooldown = 0; b.targetId = null; }
     if (hasAbilities(s.type)) b.picks = picksFor(research, s.type);
     if (obj.overdrive?.[s.type]) b.overdrive = obj.overdrive[s.type];
-    if (s.merged) { b.merged = true; if (mastery[s.type]) b.mastery = mastery[s.type]; } // a merged defense, with its type's Mastery
+    if (s.merged) { b.merged = true; if (mastery[s.type]) { b.mastery = mastery[s.type]; if (masteryPath[s.type] === 'b') b.masteryPath = 'b'; } } // a merged defense, with its type's Mastery and path
     if (s.paid) b.paid = { gold: s.paid.gold, rp: s.paid.rp }; // v0.18: what it cost (sell.js)
     if (s.priority) b.priority = s.priority; // v0.19 (targeting.js)
     if (s.dmg) b.dmg = s.dmg;                // v0.19 (battleStats.js)
@@ -501,6 +503,7 @@ export function deserializeGame(obj) {
     tutorialDone: obj.tutorialDone,
     research,
     mastery,
+    masteryPath,
     labGuideStep: obj.labGuide || 0,
     tipsSeen: deserializeTips(obj.tips),
     wavePlan: obj.wavePlan && validWavePlan(obj.wavePlan) ? { number: obj.wavePlan.number, paths: [...new Set(obj.wavePlan.paths)] } : null,

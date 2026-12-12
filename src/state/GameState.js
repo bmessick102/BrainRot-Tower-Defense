@@ -34,7 +34,7 @@ import { advanceLabGuide, startLabGuideIfDue, skipLabGuide } from '../logic/labG
 import { brewSpell, discardSpell, castSpell } from '../logic/spells.js';
 import { fuelGuideEvent, skipFuelGuide } from '../logic/fuelGuide.js';
 import { odGuideEvent, skipOdGuide, startOdGuideIfDue } from '../logic/overdriveGuide.js';
-import { mergeBuildings, checkMastery, syncMastery } from '../logic/merge.js';
+import { mergeBuildings, checkMastery, checkMasteryRespec, masteryLevel, syncMastery } from '../logic/merge.js';
 import { addPaid, sellBuilding } from '../logic/sell.js';
 import { setPriority } from '../logic/targeting.js'; // v0.19
 
@@ -123,6 +123,7 @@ export class GameState {
     this.bossShots = [];         // v0.17 boss: Tropy's bombs in the air (bosses.js; not saved)
     this.research = {};          // RV Lab research: { type: ['a', 'b', ...] }, the pick at each tier
     this.mastery = {};           // merged defenses' Mastery tiers per type ({ cannon: 2 }, merge.js), saved
+    this.masteryPath = {};       // v0.19: the Mastery path per type, { cannon: 'b' } (Path A when missing), saved
     this.labGuideStep = 0;       // RV Lab guide (labGuide.js): 0 = not started
     this.hero = null;            // the Brisket King (hero.js; rebuilt from his altar, not saved)
     this.queen = null;           // the Hatsune Queen (queen.js; rebuilt from her altar, not saved)
@@ -200,6 +201,7 @@ export class GameState {
     this.decor = data.decor || []; // (save.js migrateV9 made an older village's)
     this.research = data.research;
     this.mastery = data.mastery || {};
+    this.masteryPath = data.masteryPath || {};
     this.labGuideStep = data.labGuideStep;
     this.tipsSeen = data.tipsSeen;
     this.wavePlan = data.wavePlan || null;
@@ -565,17 +567,35 @@ export class GameState {
    * RV Lab: research a merged type's Mastery tier `tier` (the next one when left out; merge.js), for Shakes and gold.
    * Every merged building of that type gets it.
    */
-  researchMastery(type, tier = undefined) {
-    const check = checkMastery(this, type, tier);
+  researchMastery(type, tier = undefined, path = undefined) {
+    const check = checkMastery(this, type, tier, path);
     if (!check.ok) return check;
     spendGold(this, check.goldCost);
     spendResearchPoints(this, check.cost);
+    // v0.19: the first tier picks the type's Mastery path (Path B is saved; Path A is the default).
+    if (!masteryLevel(this, type)) {
+      if (!this.masteryPath) this.masteryPath = {};
+      if (check.path === 'b') this.masteryPath[type] = 'b'; else delete this.masteryPath[type];
+    }
     this.mastery[type] = check.tier;
     const ids = syncMastery(this);
     this.emit('goldChanged', { gold: this.gold, capacity: this.capacity });
-    this.emit('masteryResearched', { type, tier: check.tier, ids });
+    this.emit('masteryResearched', { type, tier: check.tier, path: check.path, ids });
     this.save();
-    return { ok: true, reason: '', tier: check.tier };
+    return { ok: true, reason: '', tier: check.tier, path: check.path };
+  }
+
+  /** RV Lab (v0.19): reset a type's Mastery for Shakes (its tiers are not refunded), so either path can be taken. */
+  respecMastery(type) {
+    const check = checkMasteryRespec(this, type);
+    if (!check.ok) return check;
+    spendResearchPoints(this, check.cost);
+    delete this.mastery[type];
+    if (this.masteryPath) delete this.masteryPath[type];
+    const ids = syncMastery(this);
+    this.emit('masteryRespecced', { type, ids });
+    this.save();
+    return { ok: true, reason: '', cost: check.cost };
   }
 
   /**

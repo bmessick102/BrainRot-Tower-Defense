@@ -12,7 +12,7 @@
 import { CONFIG } from '../config.js';
 import { mergedConfigOf, masteryFxOf, typeConfig, mergeShotMult } from './buildings.js';
 import { towerDamageMult } from './abilities.js';
-import { validTargets, applySlow, isBurrowedUnseen, damageEnemy } from './combat.js';
+import { validTargets, applySlow, applyVuln, isBurrowedUnseen, damageEnemy, areaDamage } from './combat.js';
 import { applyStun } from './motion.js';
 import { netSpots } from './skyNet.js';
 import { footprintCenter } from './grid.js';
@@ -28,9 +28,11 @@ export function wallStats(b) {
   const lvl = typeConfig(b.type).levels[b.level - 1];
   const shot = lvl ? lvl.damage * towerDamageMult(b) * mergeShotMult(b) : 0; // one of his fireballs
   return {
-    every: W.every, seconds: W.seconds + (mfx.wallSecondsAdd || 0), length: W.length + (mfx.wallLengthAdd || 0),
+    every: mfx.wallEvery || W.every, seconds: W.seconds + (mfx.wallSecondsAdd || 0), length: W.length + (mfx.wallLengthAdd || 0),
     thickness: W.thickness, ahead: W.ahead, minFromTower: W.minFromTower, linger: W.linger, bossSlow: W.bossSlow,
-    count: Math.max(1, mfx.walls || 1), burnDps: (mfx.wallBurn || 0) * shot
+    count: Math.max(1, mfx.walls || 1), burnDps: (mfx.wallBurn || 0) * shot,
+    // v0.19 Mastery Path B, Arcane Ward: held enemies take more damage, and the wall blasts when it fades.
+    vuln: mfx.wallVuln || 0, blast: (mfx.wallBlast || 0) * shot, blastReach: W.blastReach ?? 1
   };
 }
 
@@ -82,12 +84,26 @@ export function raiseWalls(state, b) {
   const out = [];
   for (const line of wallLines(spot, c, st, heading)) {
     const w = { id: nextId(state, 'wall'), sourceId: b.id, ...line, t: st.seconds, seconds: st.seconds, thickness: st.thickness,
-      linger: st.linger, bossSlow: st.bossSlow, burnDps: st.burnDps, held: [] };
+      linger: st.linger, bossSlow: st.bossSlow, burnDps: st.burnDps, vuln: st.vuln, blast: st.blast, blastReach: st.blastReach, held: [] };
     state.barriers.push(w);
     out.push(w);
   }
   emit(state, 'wallRaised', { sourceId: b.id, walls: out.map((w) => ({ id: w.id, x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2 })), seconds: st.seconds });
   return out;
+}
+
+/**
+ * Arcane Blast (Mastery Path B, v0.19): a fading wall blasts every enemy within blastReach tiles of it, ground or air.
+ * Emits 'wallBlast' with the wall's ends.
+ */
+function arcaneBlast(state, w) {
+  attackBy(state.buildings.find((x) => x.id === w.sourceId));
+  emit(state, 'wallBlast', { sourceId: w.sourceId, x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, reach: w.blastReach });
+  for (const e of state.enemies) {
+    if (!e.alive || isBurrowedUnseen(e) || distToSegment(e.x, e.y, w.x1, w.y1, w.x2, w.y2) > w.blastReach) continue;
+    areaDamage(state, e, w.blast, 'wallBlast');
+    if (state.gameOver) return;
+  }
 }
 
 /** Every step: Gandolfs the Grand charge and raise their walls; standing walls stop the ground troops touching them. */
@@ -97,7 +113,7 @@ export function stepWizardWalls(state, dt) {
     attackBy(b);
     if (b.stunT > 0 || b.dazzleT > 0 || b.silencedT > 0) continue; // (v0.17: dazzled by the Rizzler)
     b.wallT = (b.wallT || 0) + dt;
-    if (b.wallT >= mergedConfigOf(b).wall.every && raiseWalls(state, b).length) b.wallT = 0;
+    if (b.wallT >= wallStats(b).every && raiseWalls(state, b).length) b.wallT = 0;
   }
   if (!state.barriers || !state.barriers.length) return;
   for (const w of state.barriers) {
@@ -108,9 +124,12 @@ export function stepWizardWalls(state, dt) {
       held.push(e.id);
       if (CONFIG.enemies[e.kind].boss) applySlow(e, w.bossSlow, w.linger); // bosses: slowed, never stopped
       else applyStun(e, w.linger);                                          // held at the wall (renewed every step)
+      if (w.vuln) applyVuln(e, w.vuln, w.linger);                          // Sapping Ward (Mastery B)
       if (w.burnDps > 0) damageEnemy(state, e, w.burnDps * dt, 'pool');    // Searing Ward
     }
     w.held = held;
+    if (w.t <= 0 && w.blast > 0) arcaneBlast(state, w);
+    if (state.gameOver) return;
   }
   state.barriers = state.barriers.filter((w) => w.t > 0);
 }

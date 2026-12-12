@@ -36,8 +36,9 @@ import { isWaveActive } from '../logic/util.js';
 import { labGuideHint } from '../logic/labGuide.js';
 import { LAB_NOTE, pickFontSize } from '../logic/guideFit.js';
 import { notifyGuideMessage, playClick } from '../audio.js';
-import { TEX, MASTERY_ICON } from '../assetKeys.js';
-import { isMergeable, hasMergedOf, masteryLevel, masteryTier, masteryTierCount, checkMastery, needsMergeReason, masteryLabLevels, masteryPrice } from '../logic/merge.js';
+import { TEX } from '../assetKeys.js';
+import { isMergeable, hasMergedOf, masteryLevel, masteryTier, masteryTierCount, checkMastery, needsMergeReason, masteryLabLevels, masteryPrice,
+  masteryPathOf, masteryPathName, checkMasteryRespec, MASTERY_PATHS } from '../logic/merge.js';
 import { mergeConfig, maxLevel } from '../logic/buildings.js';
 import { MERGE_GEAR } from './BuildingView.js';
 import { IS_TOUCH } from '../device.js';
@@ -72,6 +73,10 @@ const TABS_W = IS_TOUCH ? 470 : 456;                  // the four tabs over the 
 // Merged defenses' Mastery (merge.js): a gold fourth row under the three paths, for every type that can merge
 // (v0.9.3); greyed out, with no glow, until the village has a merged one.
 const GOLD = 0xffc83a, GOLD_INK = '#8a5a00';
+// v0.19: Mastery has two paths like the perks: Path A gold, Path B amber (each row's color, its button's and its ink).
+const MASTERY_COLOR = { a: GOLD, b: 0xff9440 }, MASTERY_BTN = { a: 0xd9a21b, b: 0xe0712a }, MASTERY_PATH_INK = { a: GOLD_INK, b: '#9a3f08' };
+/** A Mastery tier's icon key: Path A ui_perk_<type>_m<tier>, Path B ui_perk_<type>_n<tier>. */
+const masteryIconKey = (type, path, tier) => perkIconKey(type, path === 'b' ? 'n' : 'm', tier);
 // The RV Lab's limit (v0.18): the padlocks and dashed line on tiers past what the lab researches, and their line's ink.
 const LAB_LIMIT = 0xb5452f, LAB_LIMIT_INK = '#a8402a';
 // The Mastery row's text: tier names, their status line, and not-yet tiers (all gold tones).
@@ -81,7 +86,7 @@ const MASTERY_GREY = 0xb3aa9a; // the row before the type has a merged building
 const INK = { a: '#b8640a', b: '#2a6fb0', c: '#2f8a2f' }; // path colors that read on the light body
 // Events that can change what the windows show.
 const REFRESH_ON = ['abilityResearched', 'abilitiesApplied', 'buildingPlaced', 'buildingUpgraded', 'buildingDestroyed',
-  'buildingRepaired', 'waveStarted', 'waveCleared', 'labGuideChanged', 'researchPointsChanged', 'buildingsMerged', 'masteryResearched', 'abilityRespecced',
+  'buildingRepaired', 'waveStarted', 'waveCleared', 'labGuideChanged', 'researchPointsChanged', 'buildingsMerged', 'masteryResearched', 'masteryRespecced', 'abilityRespecced',
   'overdriveUpgraded', 'buildingSold', 'odGuideChanged'];
 // The Overdrive tab's blue (the Overdrive icon's cobalt) and the heroes' pictures (HeroWindow's).
 const OD_BLUE = 0x3d8fe0, OD_INK = '#2a6fb0';
@@ -93,7 +98,7 @@ export const perkIconKey = (type, path, tier) => `ui_perk_${type}_${path}${tier}
 export function perkIconKeys(type) {
   const keys = [];
   for (const p of PATH_KEYS) for (let t = 1; t <= MAX_TIER; t++) keys.push(perkIconKey(type, p, t));
-  if (isMergeable(type)) for (let t = 1; t <= masteryTierCount(type); t++) keys.push(perkIconKey(type, 'm', t));
+  if (isMergeable(type)) for (const p of ['m', 'n']) for (let t = 1; t <= masteryTierCount(type); t++) keys.push(perkIconKey(type, p, t)); // (n: Mastery Path B, v0.19)
   return keys;
 }
 
@@ -217,10 +222,10 @@ function drawPerkRow(scene, m, x, ry, w, rh, row, onSelect, L) {
   const g = m.add(scene.add.graphics());
   const color = row.color;
   // The open Mastery row glows gold (steady, no flashing: user, v0.8.2).
-  if (row.gold) for (let k = 3; k >= 1; k--) g.fillStyle(GOLD, 0.07 * (4 - k)).fillRoundedRect(x - 3 * k, ry - 3 * k, w + 6 * k, rh + 6 * k, 14 + 3 * k);
+  if (row.gold) for (let k = 3; k >= 1; k--) g.fillStyle(row.color, 0.07 * (4 - k)).fillRoundedRect(x - 3 * k, ry - 3 * k, w + 6 * k, rh + 6 * k, 14 + 3 * k);
   g.fillStyle(COLORS.frame, row.taken ? 0.1 : 0.18).fillRoundedRect(x, ry, w, rh, 14);
   g.fillStyle(mix(0xf6f1e6, color, row.taken ? 0.04 : row.gold ? 0.2 : 0.12), 1).fillRoundedRect(x + 2, ry + 2, w - 4, rh - 5, 13);
-  if (row.gold) g.lineStyle(3, GOLD, 0.95).strokeRoundedRect(x, ry, w, rh, 14);
+  if (row.gold) g.lineStyle(3, row.color, 0.95).strokeRoundedRect(x, ry, w, rh, 14);
   // The label block: the path's letter (Mastery's icon, MASTERY_ICON) over its name.
   const lx = x + 6, ly = ry + 6, lw = PATH_W - 8, lh = rh - 12;
   const face = row.taken ? mix(color, 0x9a958c, 0.7) : color;
@@ -532,7 +537,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
   const masteryOpen = (t) => isMergeable(t) && hasMergedOf(gs, t);
   const masteryGoldCosts = (t) => mergeConfig(t).mastery.goldCosts.map((_, i) => masteryPrice(gs, t, i + 1).goldCost);
   // A merged building's Mastery button opens on the Mastery row (its next tier), when the type has one.
-  const nextMastery = (t) => ({ mastery: true, tier: masteryOpen(t) ? Math.min(masteryTierCount(t), masteryLevel(gs, t) + 1) : 1 });
+  const nextMastery = (t) => ({ mastery: true, path: masteryPathOf(gs, t) || 'a', tier: masteryOpen(t) ? Math.min(masteryTierCount(t), masteryLevel(gs, t) + 1) : 1 });
   if (focusMastery && type && masteryShown(type)) { view = 'merged'; selected = nextMastery(type); }
   /** The merged building's picture (the max-level one, bigger in the village, until its own art streams in). */
   const mergedPicture = (t) => {
@@ -695,13 +700,40 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
     let cy = tagY + 70;
     if (mergedView) {
       // The merged building: its Mastery count, how many the village has, and its ability.
-      drawYellowTag(scene, m, x + 16, tagY, { small: 'Mastered', big: `${masteryLevel(gs, type)} / ${masteryTierCount(type)}` }, { w: w - 32, h: 52 });
-      fitWidth(m.add(scene.add.text(x + w / 2, cy, merged ? `${merged} merged` : 'None merged yet', bodyStyle(16)).setOrigin(0.5)), w - 30);
+      const have = masteryLevel(gs, type), mPath = masteryPathOf(gs, type);
+      drawYellowTag(scene, m, x + 16, tagY, { small: 'Mastered', big: `${have} / ${masteryTierCount(type)}` }, { w: w - 32, h: 52 });
+      fitWidth(m.add(scene.add.text(x + w / 2, cy, merged ? `${merged} merged` : 'None merged yet', bodyStyle(16, COLORS.ink, { fontStyle: 'bold' })).setOrigin(0.5)), w - 30);
       // (v0.18.1: the ability's pill moved to its own box beside the card, drawMergedAbility.)
-      const note = m.add(scene.add.text(x + w / 2, y + h - 36, merged ? `Mastery goes onto every ${M.name} at once.`
-        : `Merge two Level ${maxLevel(type)} ${buildingName(type)}s to make one.`,
-      bodyStyle(IS_TOUCH ? 15 : 14, COLORS.inkDim, { align: 'center', wordWrap: { width: w - 28 } })).setOrigin(0.5));
-      note.setScale(Math.min(1, 60 / note.height));
+      // v0.19: its Mastery path, like the perks' (the first tier picks it), and Reset path when it has tiers.
+      cy += 30;
+      if (mPath) {
+        const pill = m.add(scene.add.graphics());
+        pill.fillStyle(COLORS.frame, 1).fillRoundedRect(x + 12, cy, w - 24, 30, 15);
+        pill.fillStyle(MASTERY_BTN[mPath], 1).fillRoundedRect(x + 14, cy + 2, w - 28, 25, 13);
+        fitWidth(m.add(scene.add.text(x + w / 2, cy + 14, `Mastery ${mPath.toUpperCase()} · ${masteryPathName(type, mPath)}`, textStyle(14)).setOrigin(0.5)), w - 40);
+      } else if (merged) {
+        m.add(scene.add.text(x + w / 2, cy + 15, 'Your first Mastery picks its path.', bodyStyle(14, COLORS.inkDim, { fontStyle: 'bold', align: 'center', wordWrap: { width: w - 28 } })).setOrigin(0.5, 0.5));
+      }
+      const by = y + h - 36;
+      if (have > 0) {
+        const rc = checkMasteryRespec(gs, type);
+        const rb = new Button(scene, x + w / 2, by, w - 20, 56, 'Reset path', () => {
+          confirmDialog(scene, {
+            title: 'Reset Mastery?',
+            lines: [`Reset the ${M.name} Mastery?`,
+              `Its ${have} Mastery tier${have > 1 ? 's are' : ' is'} lost with no refund, and you pick a path again.`],
+            confirmLabel: 'Reset', costs: shakeCost(rc.cost), onConfirm: () => { if (gs.respecMastery(type).ok) { selected = nextMastery(type); refresh(); } }
+          });
+        }, { color: 0x8e5bd6, fontSize: 18, radius: 12, invalidFeedback: true });
+        rb.setCosts(markShort(gs, shakeCost(rc.cost)).costs, 'Reset path', rc.ok ? '' : rc.reason || '').setEnabled(rc.ok);
+        if (rb.sub) rb.sub.setScale(Math.min(1, (w - 34) / Math.max(1, rb.sub.width)));
+        m.add(rb);
+      } else {
+        const note = m.add(scene.add.text(x + w / 2, by, merged ? `Mastery goes onto every ${M.name} at once.`
+          : `Merge two Level ${maxLevel(type)} ${buildingName(type)}s to make one.`,
+        bodyStyle(IS_TOUCH ? 15 : 14, COLORS.inkDim, { align: 'center', fontStyle: 'bold', wordWrap: { width: w - 28 } })).setOrigin(0.5));
+        note.setScale(Math.min(1, 60 / note.height));
+      }
       return;
     }
     const count0 = labTierCount(gs, type);
@@ -766,18 +798,6 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
     return block;
   };
 
-
-  /** Under the Mastery row (the card's Merged side): what Mastery is for, in a few short lines. */
-  const drawMasteryNote = (x, y, w, h, notMerged) => {
-    const M = mergeConfig(type);
-    const lines = [
-      `Mastery is research for your merged ${M.name} only. Your other ${buildingName(type)}s don't get it.`,
-      `Each tier powers up its ability, ${M.ability}. Your path perks stay on it too.`,
-      `Tiers open at RV Lab level ${masteryLabLevels().join(', ')} and cost Shakes and Bitcoin.`
-    ];
-    if (notMerged) lines.unshift(`Merge two Level ${maxLevel(type)} ${buildingName(type)}s to make a ${M.name} and open Mastery.`);
-    noteBox(x, y, w, h, lines, MASTERY_ICON);
-  };
 
   /** A box of short lines, each after `iconKey` (★ without it), all shrunk together to fit (Mastery's and Overdrive's). */
   const noteBox = (x, y, w, h, lines, iconKey) => {
@@ -890,60 +910,71 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
     }));
     const masteryLocked = mastery && !masteryOpen(type);
     if (mastery) {
-      const have = masteryLevel(gs, type);
+      // v0.19 (Brady: pick a Mastery path like the perk paths): Path A and Path B, a row each; the first tier researched
+      // locks the type to its path until Reset path.
+      const have = masteryLevel(gs, type), mPath = masteryPathOf(gs, type);
       const masteryCosts = (info) => [{ currency: 'gold', amount: info.goldCost }, ...shakeCost(info.cost)]; // (info: after Master Class)
-      const mState = (t) => {
+      const mState = (path) => (t) => {
         if (masteryLocked) return { state: 'future', line: t === 1 ? 'Merge to unlock' : `After Mastery ${t - 1}`, nodeLine: t === 1 ? 'Merge to unlock' : '' };
+        if (mPath && mPath !== path) return { state: 'taken', line: `Locked to Mastery ${mPath.toUpperCase()}` };
         if (t <= have) return { state: 'owned', line: '✔ Mastered', nodeLine: 'Mastered' };
-        const info = { ...masteryTier(type, t), ...masteryPrice(gs, type, t) }, labLock = lab < info.labLevel;
+        const info = { ...masteryTier(type, t, path), ...masteryPrice(gs, type, t) }, labLock = lab < info.labLevel;
         if (t > have + 1) return { state: 'future', line: `After Mastery ${t - 1}`, nodeLine: labLock ? `RV Lab lv ${info.labLevel}` : undefined, labLock };
         if (labLock) return { state: 'locked', line: `Locked · RV Lab lv ${info.labLevel}`, nodeLine: `RV Lab lv ${info.labLevel}`, labLock };
         return { state: 'available', costs: masteryCosts(info), short: (gs.researchPoints || 0) < info.cost || gs.gold < info.goldCost };
       };
-      rows.push({
-        color: masteryLocked ? MASTERY_GREY : GOLD, ink: masteryLocked ? '#8c8170' : GOLD_INK, letter: '★', badge: MASTERY_ICON, name: 'Mastery',
-        n: masteryTierCount(type), placeholder, gold: !masteryLocked, grey: masteryLocked,
-        state: mState, title: (t) => masteryTier(type, t).name, icon: (t) => perkIconKey(type, 'm', t),
-        isSel: (t) => !!selected.mastery && selected.tier === t, pick: (t) => ({ mastery: true, tier: t }),
-        limit: lab && !masteryLocked ? maxM : 0
-      });
+      for (const path of MASTERY_PATHS) {
+        const taken = !!mPath && mPath !== path;
+        rows.push({
+          color: masteryLocked ? MASTERY_GREY : MASTERY_COLOR[path], ink: masteryLocked ? '#8c8170' : MASTERY_PATH_INK[path], letter: path.toUpperCase(),
+          name: masteryPathName(type, path), n: masteryTierCount(type), placeholder, gold: !masteryLocked && !taken, grey: masteryLocked, taken,
+          state: mState(path), title: (t) => masteryTier(type, t, path).name, icon: (t) => masteryIconKey(type, path, t),
+          isSel: (t) => !!selected.mastery && (selected.path || 'a') === path && selected.tier === t, pick: (t) => ({ mastery: true, path, tier: t }),
+          limit: lab && !masteryLocked ? maxM : 0
+        });
+      }
       if (selected.mastery) {
-        // The Mastery tier's details: what it does, what it needs, and its Research button (gold).
-        const t = selected.tier, info = { ...masteryTier(type, t), ...masteryPrice(gs, type, t) }, mc = checkMastery(gs, type, t), s = mState(t), M = mergeConfig(type);
+        // The Mastery tier's details: what it does, what it needs, and its Research button (the path's color).
+        const t = selected.tier, path = selected.path || 'a', P = path.toUpperCase();
+        const info = { ...masteryTier(type, t, path), ...masteryPrice(gs, type, t) }, mc = checkMastery(gs, type, t, path), s = mState(path)(t), M = mergeConfig(type);
         const n = gs.buildings.filter((b) => b.type === type && b.merged).length;
-        const facts = [{ label: 'Tier', value: `${t} of ${masteryTierCount(type)}` },
-          { label: 'Goes onto', value: n ? `${n} ${M.name}${n > 1 ? 's' : ''}` : `Every ${M.name}` }];
-        if (s.state !== 'owned') {
+        const facts = [{ label: 'Tier', value: `${t} of ${masteryTierCount(type)}` }];
+        if (s.state === 'taken') facts.push({ label: 'Your path', value: `Mastery ${mPath.toUpperCase()} · ${masteryPathName(type, mPath)}`, ink: MASTERY_PATH_INK[mPath] });
+        else facts.push({ label: 'Goes onto', value: n ? `${n} ${M.name}${n > 1 ? 's' : ''}` : `Every ${M.name}` });
+        if (s.state !== 'owned' && s.state !== 'taken') {
           facts.push({ label: 'Needs RV Lab', value: `Level ${info.labLevel}${lab ? ` (yours ${lab})` : ''}`, ink: good(lab >= info.labLevel) });
           if (t > 1 && !masteryLocked) facts.push({ label: 'Needs', value: `Mastery ${t - 1}`, ink: good(have >= t - 1) });
           facts.push({ label: 'When', value: isWaveActive(gs) ? 'Not during a wave' : 'Between waves', ink: good(!isWaveActive(gs)) });
+          if (!mPath && !masteryLocked) facts.push({ label: 'Path lock', value: `Picks Mastery ${P}` });
         }
+        const color = masteryLocked ? MASTERY_GREY : MASTERY_COLOR[path];
         const detail = {
-          type, path: 'a', tier: t, rp: true, color: GOLD, ink: GOLD_INK, buttonColor: 0xd9a21b, icon: perkIconKey(type, 'm', t),
-          info: { name: info.name, desc: info.desc }, subtitle: `Mastery ${t} · ${M.ability} (${M.name})`, facts, button: null
+          type, path: 'a', tier: t, rp: true, color, ink: masteryLocked ? '#8c8170' : MASTERY_PATH_INK[path], buttonColor: MASTERY_BTN[path],
+          icon: masteryIconKey(type, path, t), info: { name: info.name, desc: info.desc },
+          subtitle: `Mastery ${P} · ${masteryPathName(type, path)} · Tier ${t}`, facts, button: null
         };
         if (masteryLocked) {
-          detail.color = MASTERY_GREY; detail.ink = '#8c8170';
-          facts.splice(1, 1, { label: 'Needs', value: `A ${M.name} (merge two)`, ink: COLORS.inkBad });
+          facts.splice(1, 1, { label: 'Needs', value: `A ${M.name}, merge two`, ink: COLORS.inkBad });
           detail.button = { label: 'Research', costs: masteryCosts(info), ok: false, sub: needsMergeReason(type) };
         } else if (s.state === 'owned') {
           detail.note = have === masteryTierCount(type) ? '✔ Fully mastered' : '✔ Mastered';
           detail.noteGood = true;
+        } else if (s.state === 'taken') {
+          detail.note = `Your ${M.name} is locked to Mastery ${mPath.toUpperCase()}. Reset the path to switch.`;
         } else {
           const target = type;
           const costs = masteryCosts(info);
           detail.button = { label: 'Research', costs, ok: mc.ok, sub: mc.reason,
-            onClick: () => confirmResearch(target, { mastery: true, tier: t }, { mastery: true, tier: Math.min(masteryTierCount(target), t + 1) }) };
+            onClick: () => confirmResearch(target, { mastery: true, path, tier: t }, { mastery: true, path, tier: Math.min(masteryTierCount(target), t + 1) }) };
         }
         drawDetails(scene, m, panelX, by, PANEL_W, bodyH, detail);
       }
     }
     drawPerkRows(scene, m, rowsX, by, rowsW, bodyH, rows, (sel) => { selected = sel; refresh(); });
     if (mastery) {
-      // Thirds (v0.18.1, Brady): the Mastery row, then the ability's box, then the note.
-      const rh = perkRowH(bodyH), top = by + rh + ROW_GAP + 4;
+      // Thirds (v0.19, Brady): Mastery Path A, Mastery Path B, then the merged ability's box.
+      const rh = perkRowH(bodyH), top = by + 2 * (rh + ROW_GAP) + 4;
       drawMergedAbility(rowsX, top, rowsW, rh - 4);
-      drawMasteryNote(rowsX, top + rh + ROW_GAP, rowsW, rh - 4, masteryLocked);
     }
 
     if (!selected.mastery) {

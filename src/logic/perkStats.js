@@ -13,6 +13,7 @@
 // perk's own number (OWN_STATS: the first key of the tier's effects that has a label here), e.g. Booby-Trapped Coins
 // "Damage reflected: 0% +40%". Yes / no perks (Auto-DJ) and timers (every N s) have no own bar.
 // docs/design/building-stats.md lists the categories for new buildings.
+import { CONFIG } from '../config.js';
 import { HERO_TYPES, levelStats, maxHp, maxLevel, mergeShotMult, masteryFxOf } from './buildings.js';
 import { abilityFx, labMaxTier, labPicks, MAX_TIER, towerDamageMult, towerFireInterval, towerRange, tierInfo } from './abilities.js';
 import { heroStatsFor, heroAbilityProgress } from './heroes.js';
@@ -216,9 +217,29 @@ export const OWN_STATS = {
   harpoonPullAdd: ['Harpoon pull', T], harpoonDrag: ['Harpoon drag', F], harpoonHooks: ['Harpoons', N],
   shatterRadiusAdd: ['Shatter radius', T], shatterMult: ['Shatter damage', X], barrelJugs: ['Jugs per barrel', N],
   jugDistance: ['Jug distance', T], jugPoolRadius: ['Jug pool radius', T], tarSlow: ['Tar slow', F], tarSeconds: ['Tar time', SEC],
-  lanceHalfWidth: ['Lance width', T], lanceMult: ['Lance damage', X], lanceSlow: ['Lance slow', F], spinStart: ['Starting spin', N],
-  fullSpinBurn: ['Full-spin burn', F], meltdownBalls: ['Meltdown balls', N]
+  lanceHalfWidth: ['Lance width', T], lanceMult: ['Lance damage', X, null, () => M('ra').lance.mult], lanceSlow: ['Lance slow', F], spinStart: ['Starting spin', N],
+  fullSpinBurn: ['Full-spin burn', F], meltdownBalls: ['Meltdown balls', N],
+  // Mastery Path B (v0.19). A fourth item is the number without the key (the merged ability's own); 'lower' marks a
+  // number that's better smaller, like the time between nets.
+  rollWidthMult: ['Ball width', X, null, () => 1], rollKnock: ['Ball knockback', T], rollVuln: ['Damage to rolled enemies', F],
+  rollBurstRadius: ['Burst radius', T, null, () => M('cannon').roll.burstRadius], rollBurstDamage: ['Burst damage', F, null, () => M('cannon').roll.burstDamage],
+  boltMult: ['Bolt damage', X, null, () => M('archer').bolt.mult], boltSplash: ['Bolt burst radius', T], bolts: ['Bolts at once', N, null, () => 1],
+  tripleShells: ['Shells per volley', N, null, () => M('mortar').triple.shells], tripleShellMult: ['Shell damage', F, null, () => M('mortar').triple.shellMult],
+  shellFire: ['Fire patch burn', F],
+  netEvery: ['Time between nets', SEC, 'lower', () => M('firework').net.every], netBurst: ['Net burst', X], netDps: ['Net damage per second', X],
+  wallEvery: ['Time between walls', SEC, 'lower', () => M('wizard').wall.every], wallVuln: ['Damage to held enemies', F], wallBlast: ['Wall blast', X],
+  zapMult: ['Zap damage', X, null, () => 1], zapEvery: ['Time between zaps', SEC, 'lower', () => M('flock').zap.every], zapSlow: ['Zap slow', F],
+  harpoonEvery: ['Throws per harpoon', N, 'lower', () => M('spear').harpoon.every], harpoonMult: ['Harpoon damage', X, null, () => 1],
+  harpoonHold: ['Hold after the drag', SEC],
+  frostSlowAdd: ['Extra chill slow', F], chillVuln: ['Damage to chilled enemies', F], freezeSeconds: ['Freeze time', SEC],
+  jugMult: ['Jug damage', F, null, () => M('catapult').barrelBurst.mult], jugPoolDps: ['Jug pool damage', X, null, () => 1],
+  jugPoolTime: ['Jug pool time', X, null, () => 1],
+  lanceReachAdd: ['Lance reach', T], lanceVuln: ['Damage to lanced enemies', F],
+  spinPerVolley: ['Spin per volley', N, null, () => 1], spinCoolSeconds: ['Time to cool a step', SEC, null, () => M('multiTurret').spinUp.coolSeconds],
+  spinSteps: ['Spin-Up steps', N, null, () => M('multiTurret').spinUp.steps], fullSpinMult: ['Full-spin damage', X, null, () => 1]
 };
+/** A merged type's config (the base numbers of OWN_STATS above). */
+function M(type) { return CONFIG.merges[type]; }
 const UNITS = { [P]: '%', [F]: '%', [T]: ' tiles', [SEC]: ' s', [N]: '', [X]: 'x' };
 
 /**
@@ -229,9 +250,10 @@ function ownStat(fx, fxOf, covered, before, after) {
   for (const key of Object.keys(fx || {})) {
     const own = OWN_STATS[key];
     if (!own || covered.has(own[0])) continue;
-    const [label, kind, cut] = own;
-    const k = (kind === F ? 100 : 1) * (cut ? -1 : 1);
-    const stat = S(label, (b) => ((fxOf(b)[key] || 0) * k) || 0, UNITS[kind], kind === T || kind === SEC || kind === X ? two : whole);
+    const [label, kind, cut, base] = own;
+    const lower = cut === 'lower';
+    const k = (kind === F ? 100 : 1) * (cut && !lower ? -1 : 1);
+    const stat = S(label, (b) => ((fxOf(b)[key] ?? (base ? base(b) : 0)) * k) || 0, UNITS[kind], kind === T || kind === SEC || kind === X ? two : whole, lower);
     if (stat.measure(after) !== stat.measure(before)) return stat;
   }
   return null;
@@ -274,14 +296,14 @@ export function perkBars(gs, sample, path) {
 }
 
 /** Bars for Mastery tier `tier` on a merged building of the type (`sample`, or a stand-in at its top level). */
-export function masteryBars(gs, sample, tier) {
+export function masteryBars(gs, sample, tier, path = 'a') {
   const type = sample.type;
   const base = { ...sample, merged: true, level: sample.merged ? sample.level : maxLevel(type) };
   const have = masteryLevel(gs, type);
-  const at = (n) => ({ ...base, mastery: n });
+  const at = (n) => ({ ...base, mastery: n, masteryPath: path === 'b' ? 'b' : undefined }); // (v0.19: on the tier's path)
   const before = at(have), after = at(Math.max(have, tier)), full = at(masteryTierCount(type));
   const rows = toBars(standardStats(gs, type), before, after, full);
-  const own = ownStat(masteryTier(type, tier).fx, masteryFxOf, new Set(rows.map((r) => r.label)), before, after);
+  const own = ownStat(masteryTier(type, tier, path).fx, masteryFxOf, new Set(rows.map((r) => r.label)), before, after);
   return [...rows, ...(own ? toBars([own], before, after, full) : [])];
 }
 

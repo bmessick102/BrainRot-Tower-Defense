@@ -12,7 +12,7 @@
 import { CONFIG } from '../config.js';
 import { mergedConfigOf, masteryFxOf } from './buildings.js';
 import { towerRange } from './abilities.js';
-import { damageEnemy, applySlow, isBurrowedUnseen } from './combat.js';
+import { damageEnemy, applySlow, applyVuln, isBurrowedUnseen } from './combat.js';
 import { distToSegment } from './wizardWall.js';
 import { footprintCenter } from './grid.js';
 
@@ -26,7 +26,9 @@ export function lanceStats(b) {
     halfWidth: mfx.lanceHalfWidth || L.halfWidth, // Wide Lance
     mult: mfx.lanceMult || L.mult,
     slow: mfx.lanceSlow || 0,                     // Blinding Light
-    bossShare: L.bossShare, slowLinger: L.slowLinger
+    bossShare: L.bossShare, slowLinger: L.slowLinger,
+    reachAdd: mfx.lanceReachAdd || 0,             // v0.19 Mastery Path B, Sunfire: Long Lance
+    vuln: mfx.lanceVuln || 0, vulnSeconds: mfx.lanceVulnSeconds || 0 // Sunburn
   };
 }
 
@@ -34,11 +36,11 @@ export function lanceStats(b) {
  * The lance's line in tiles, { x1, y1, x2, y2 }: from the tower's center through `target`, as long as the tower's range
  * (or to the target, if a held lock has it just past range). null when the target stands on the tower's center.
  */
-export function lanceLine(b, target) {
+export function lanceLine(b, target, reachAdd = 0) {
   const c = footprintCenter(b);
   const dx = target.x - c.x, dy = target.y - c.y, d = Math.hypot(dx, dy);
   if (d < 1e-6) return null;
-  const reach = Math.max(towerRange(b), d);
+  const reach = Math.max(towerRange(b) + reachAdd, d);
   return { x1: c.x, y1: c.y, x2: c.x + (dx / d) * reach, y2: c.y + (dy / d) * reach };
 }
 
@@ -50,8 +52,8 @@ export function lanceEnemies(state, line, halfWidth, exceptId = null) {
 
 /** Blinding Light: slow what a lance touches for the next slowLinger s (bosses: bossShare of it). */
 export function blindEnemies(enemies, st) {
-  if (!st.slow) return;
-  for (const e of enemies) applySlow(e, st.slow * (CONFIG.enemies[e.kind]?.boss ? st.bossShare : 1), st.slowLinger);
+  if (st.slow) for (const e of enemies) applySlow(e, st.slow * (CONFIG.enemies[e.kind]?.boss ? st.bossShare : 1), st.slowLinger);
+  if (st.vuln) for (const e of enemies) applyVuln(e, st.vuln, st.vulnSeconds); // Sunburn (Mastery B)
 }
 
 /**

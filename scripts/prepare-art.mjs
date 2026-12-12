@@ -121,9 +121,9 @@ const TARGETS = [
   { match: /^ui_merge_arrow$/, width: 128, fit: 'box', trim: true, needsAlpha: true }, // v0.16: the green arrow bobbing over a merge partner
   { match: /^ui_merge_gear$/, width: 128, trim: true, needsAlpha: true },     // v0.8: the badge over merged defenses
   { match: /^ui_ability_[a-z_]+$/, width: 192, fit: 'box', trim: true, needsAlpha: true }, // v0.8.5: merged ability icons (MergeIcons.js)
-  // v0.18: the RV Lab's perk icons, ui_perk_<type>_<path><tier> (Mastery: _m<tier>), shown in round nodes about 50 px
+  // v0.18: the RV Lab's perk icons, ui_perk_<type>_<path><tier> (Mastery: _m<tier>, v0.19 Mastery Path B: _n<tier>), shown in round nodes about 50 px
   // across; optional (until one exists the type's picture stands in), and loaded when the RV Lab shows that type.
-  { match: /^ui_perk_[A-Za-z]+_[abcm][1-5]$/, width: 128, fit: 'box', trim: true, needsAlpha: true },
+  { match: /^ui_perk_[A-Za-z]+_[abcmn][1-5]$/, width: 128, fit: 'box', trim: true, needsAlpha: true },
   { match: /^ui_enemy_ability_[a-z]+$/, width: 192, fit: 'box', trim: true, needsAlpha: true }, // v0.15.8: special enemies' ability icons (How to Play; optional: until one exists the enemy's picture stands in)
   // v0.18: the capacity shields (Defense / Economy / Trap), with the number drawn over their plain middle (uiDraw.js
   // addCapacityBadge); optional: until one exists the game draws the shield. Shown 24-50 px tall.
