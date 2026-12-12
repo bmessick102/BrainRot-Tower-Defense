@@ -75,7 +75,9 @@ device from the villages' `finaleBeaten`, so the leaderboard doesn't show it yet
   a path pill and a Reset path button on the card; the confirm window shows the path. Each Mastery row's label block
   shows Mastery's icon (`MASTERY_ICON`, `row.mark`) over its letter. The building panel's Mastery line reads "Mastery B
   3/5 · ..." in the path's ink, and both Mastery buttons (panel and quick bar, UIScene `paintMastery`) take the path's
-  color: gold on A, emerald on B. The Mastery stars on a building's
+  color: gold on A, emerald on B. A row closed by the one-path lock, perks or Mastery, shows one padlock on its label
+  block's corner (AbilityWindow `drawPerkRow`, `row.taken`: a dark disc with a white `drawLock`), not one per tier; the
+  red padlocks still mean past the RV Lab's level. The Mastery stars on a building's
   hover chip (BuildingView `drawChip`) take the path's color like the perk pips: `MASTERY_COLORS` (abilityConfig.js,
   also the RV Lab's, with `MASTERY_BUTTONS` and `MASTERY_INK`) gold A / emerald B 0x1fc98a, filled per tier, outlined for the rest, grey before any Mastery. Icons `ui_perk_<type>_n1`-`n5`
   (prepare-art's perk pattern takes `n`; the ability icon stands in until they exist), prompts in

@@ -250,6 +250,16 @@ function drawPerkRow(scene, m, x, ry, w, rh, row, onSelect, L) {
   const label = m.add(scene.add.text(lx + lw / 2, ly + lh * (mark ? 0.8 : 0.72), row.name,
     textStyle(IS_TOUCH ? 14 : 13, COLORS.text, { align: 'center', wordWrap: { width: lw - 10 } })).setOrigin(0.5));
   label.setScale(Math.min(1, (lw - 8) / label.width, (lh * (mark ? 0.32 : 0.5)) / label.height));
+  // v0.19 (Brady): a path closed by the one-path lock (perks or Mastery) gets one padlock on its label block's corner,
+  // a dark disc with a white lock, not one per tier (the red padlocks mean "past the RV Lab's level").
+  if (row.taken) {
+    const r = IS_TOUCH ? 16 : 15, px = lx + lw - r + 5, py = ly + r - 5;
+    const pg = m.add(scene.add.graphics());
+    pg.fillStyle(0x000000, 0.25).fillCircle(px + 1, py + 2, r + 1);
+    pg.fillStyle(COLORS.frame, 1).fillCircle(px, py, r + 1);
+    pg.fillStyle(0x5d564c, 1).fillCircle(px, py, r - 1);
+    drawLock(pg, px, py + 1, r * 1.05, 0xffffff);
+  }
   // The nodes: evenly spaced over the rest of the row, their block centered in it.
   const nx = x + PATH_W + 6, nw = w - PATH_W - 14, slot = nw / row.n;
   const cy = ry + L.padTop + SEL_OUT + L.capR;
