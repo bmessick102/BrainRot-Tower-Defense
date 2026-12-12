@@ -763,15 +763,15 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
       const t = m.add(scene.add.text(sx + half / 2 - (ready && !on ? 6 : 0), y + h / 2 - 1, label, textStyle(IS_TOUCH ? 15 : 14, on ? COLORS.text : '#c9cdd4')).setOrigin(0.5));
       fitWidth(t, half - (ready && !on ? 24 : 10));
       if (key === 'merged') {
-        // Mastery's icon before "Merged" (★ without the picture).
-        if (scene.textures.exists(MASTERY_ICON)) {
-          const s = h - 12, ic = m.add(fitIcon(scene.add.image(0, y + h / 2, MASTERY_ICON), s));
+        // The merge gear before "Merged" (the mark merged buildings wear on the map; just the word without the picture).
+        if (scene.textures.exists(MERGE_GEAR)) {
+          const s = h - 12, ic = m.add(fitIcon(scene.add.image(0, y + h / 2, MERGE_GEAR), s));
           fitWidth(t, half - (ready && !on ? 24 : 10) - s - 4);
           const left = t.x - (s + 4 + t.displayWidth) / 2;
           ic.setX(left + s / 2);
           t.setX(left + s + 4 + t.displayWidth / 2);
           if (!on) ic.setAlpha(0.75);
-        } else t.setText(`★ ${label}`);
+        }
       }
       if (ready && !on) {
         drawBadge(g, sx + half - 10, y + h / 2, 6);
