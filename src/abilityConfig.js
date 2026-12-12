@@ -31,6 +31,8 @@ export const PATH_KEYS = ['a', 'b', 'c'];
 /** Path colors: the pips over a building and the ability windows. */
 export const PATH_COLORS = { a: 0xff9a3c, b: 0x4cb8ff, c: 0x5ad35a };
 export const PATH_TEXT_COLORS = { a: '#ffb36b', b: '#7fd0ff', c: '#8fe88f' };
+/** Mastery path colors (v0.19): gold Path A, amber Path B; the RV Lab's Mastery rows and the stars over a merged building. */
+export const MASTERY_COLORS = { a: 0xffc83a, b: 0xff9440 };
 
 /**
  * The tiers every building of this type has: the RV Lab's picks for the type (research[type], e.g.

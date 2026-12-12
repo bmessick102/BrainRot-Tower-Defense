@@ -33,7 +33,7 @@ export const PATCH_NOTES = {
       { version: '0.19.0', icon: { building: 'cannon', level: 12 }, title: 'Target priority and a Battle tab',
         text: 'Every defense has a Battle tab with its damage and defeats this wave and in all, and its rank. Defenses that aim can pick First, Last, Close or Strong.' },
       { version: '0.19.0', icon: { building: 'multiTurret', level: 10 }, title: 'A second Mastery path for every merged defense',
-        text: 'Mastery now has two paths that take the merged ability in different directions. Your first Mastery tier picks the path. Reset path in the RV Lab to switch, for half the Shakes spent.' },
+        text: 'Mastery now has two paths that take the merged ability in different directions. Your first tier picks it, and the stars over the building show its color. Reset path in the RV Lab to switch, for half the Shakes spent.' },
       { version: '0.19.0', icon: { texture: 'ui_achievement' }, title: 'Bonus Shakes for 3-star streaks',
         text: 'Clear waves with 3 stars in a row for bonus Shakes: +10% from the second, up to +50%. A wave with fewer stars just starts the streak again.' },
       { version: '0.19.0', icon: { texture: 'ui_achievement' }, title: 'Open your Profile from the title screen',

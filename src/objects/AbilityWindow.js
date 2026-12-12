@@ -25,7 +25,7 @@ import { odGuideHint, odGuideStep, OD_GUIDE } from '../logic/overdriveGuide.js';
 import { openPerkConfirm } from './PerkConfirmWindow.js';
 import { COLORS, bodyStyle, textStyle, mix, shade, RP_TEXT_COLOR, BODY_OUTLINE } from '../theme.js';
 import { rpText } from '../logic/researchPoints.js';
-import { PATH_COLORS, PATH_TEXT_COLORS } from '../abilityConfig.js';
+import { PATH_COLORS, PATH_TEXT_COLORS, MASTERY_COLORS } from '../abilityConfig.js';
 import {
   ABILITY_TYPES, DEFENSE_ABILITY_TYPES, ECONOMY_ABILITY_TYPES, MAX_TIER, PATH_KEYS, tierInfo, pathName, pathTiers, labLevel, labPicks, labTierCount,
   checkResearch, canResearchFor, researchCost, lockedPath, checkRespec, labMaxTier, labLevelForTier
@@ -74,7 +74,7 @@ const TABS_W = IS_TOUCH ? 470 : 456;                  // the four tabs over the 
 // (v0.9.3); greyed out, with no glow, until the village has a merged one.
 const GOLD = 0xffc83a, GOLD_INK = '#8a5a00';
 // v0.19: Mastery has two paths like the perks: Path A gold, Path B amber (each row's color, its button's and its ink).
-const MASTERY_COLOR = { a: GOLD, b: 0xff9440 }, MASTERY_BTN = { a: 0xd9a21b, b: 0xe0712a }, MASTERY_PATH_INK = { a: GOLD_INK, b: '#9a3f08' };
+const MASTERY_COLOR = MASTERY_COLORS, MASTERY_BTN = { a: 0xd9a21b, b: 0xe0712a }, MASTERY_PATH_INK = { a: GOLD_INK, b: '#9a3f08' };
 /** A Mastery tier's icon key: Path A ui_perk_<type>_m<tier>, Path B ui_perk_<type>_n<tier>. */
 const masteryIconKey = (type, path, tier) => perkIconKey(type, path === 'b' ? 'n' : 'm', tier);
 // The RV Lab's limit (v0.18): the padlocks and dashed line on tiers past what the lab researches, and their line's ink.

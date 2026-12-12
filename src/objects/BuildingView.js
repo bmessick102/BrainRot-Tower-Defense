@@ -15,7 +15,7 @@ import { darkness, lerpColor } from './DayNight.js';
 import { hypeFill } from '../logic/dj.js';
 import { checkRing, isBellRinging, bellStats } from '../logic/bell.js';
 import { hasAbilities, picksOf, MAX_TIER, canResearchSomething } from '../logic/abilities.js';
-import { PATH_COLORS } from '../abilityConfig.js';
+import { PATH_COLORS, MASTERY_COLORS } from '../abilityConfig.js';
 import { facingToward, masteryLevel, masteryTierCount } from '../logic/merge.js';
 import { mergePulseTint } from '../logic/mergeHighlight.js';
 import { requestImages, imageRequested } from '../assetLoader.js';
@@ -30,7 +30,8 @@ const HYPE_W = 40, HYPE_STACK = 20;
 const IDLE_TURN_MS = [2500, 7000];
 // The label chip: level badge radius, ability pip radius and spacing.
 const CHIP_R = 10, PIP_R = 5, PIP_GAP = 12;
-// A merged defense's Mastery pips: gold stars after the five perk pips, past a small divider.
+// A merged defense's Mastery pips: stars after the five perk pips, past a small divider, in its Mastery path's color.
+const STAR_EMPTY = 0x8a8a8a; // (no path yet: grey, like an empty perk pip)
 const MASTERY_SEP = 8, STAR_GAP = 13;
 const FLASH_MIN_GAP_MS = 400;
 const BELL_SWING_MS = 190; // the Village Bell: one half-swing (its swung picture, then the plain one)
@@ -489,10 +490,10 @@ export class BuildingView {
     // scene hides it (GameScene.showPips: not in edit mode). Then pipsW is 0 and the chip is sized as the badge alone.
     const pipsOn = this.scene.showPips ? this.scene.showPips(b.id) : true;
     const hasPips = !b.destroyed && pipsOn && hasAbilities(b.type);
-    // A merged defense adds its Mastery stars (one per tier, gold once researched) to the perk bar.
+    // A merged defense adds its Mastery stars (one per tier) to the perk bar, in its Mastery path's color (v0.19).
     const mTiers = merged && hasPips ? masteryTierCount(b.type) : 0;
     const mHave = mTiers && this.scene.gs ? masteryLevel(this.scene.gs, b.type) : 0;
-    const mastery = mTiers ? { have: mHave, tiers: mTiers } : null;
+    const mastery = mTiers ? { have: mHave, tiers: mTiers, path: mHave ? (b.masteryPath === 'b' ? 'b' : 'a') : null } : null;
     const pipsW = hasPips ? PIP_GAP * MAX_TIER + 4 + (mastery ? MASTERY_SEP + STAR_GAP * mTiers : 0) : 0;
     const rowY = top - 12;
     // Merged: the gear sits left of the level badge, on the health bar or on the label chip, whichever shows.
@@ -622,7 +623,7 @@ export class BuildingView {
   }
 
   drawChip(picks, level, pips, gear = false, mastery = null) {
-    const key = `${picks.join('')}|${level}|${pips}|${gear}|${mastery ? `${mastery.have}/${mastery.tiers}` : ''}`;
+    const key = `${picks.join('')}|${level}|${pips}|${gear}|${mastery ? `${mastery.have}/${mastery.tiers}${mastery.path || ''}` : ''}`;
     if (key === this.chipKey) return;
     this.chipKey = key;
     const g = this.chipGfx;
@@ -661,9 +662,11 @@ export class BuildingView {
       g.lineStyle(1.5, picks[k] ? 0xffffff : 0x8a8a8a, picks[k] ? 0.9 : 0.7).strokePoints(pts, true);
     }
     if (starsW) {
-      // The Mastery stars: a thin gold divider, then one star per tier (filled gold once researched).
+      // The Mastery stars, like the perk pips: a thin divider, then one star per tier, filled in its path's color once
+      // researched (gold A, amber B: MASTERY_COLORS), the ones left outlined in that color; grey before any Mastery.
+      const color = mastery.path ? MASTERY_COLORS[mastery.path] : null;
       const sx = x + 2 + PIP_GAP * MAX_TIER + MASTERY_SEP / 2;
-      g.lineStyle(1.5, 0xffc83a, 0.8).lineBetween(sx, -PIP_R, sx, PIP_R);
+      g.lineStyle(1.5, color ?? MASTERY_COLORS.a, 0.8).lineBetween(sx, -PIP_R, sx, PIP_R);
       for (let k = 0; k < mastery.tiers; k++) {
         const cx = sx + MASTERY_SEP / 2 + STAR_GAP / 2 + k * STAR_GAP, own = k < mastery.have;
         const pts = [];
@@ -671,8 +674,8 @@ export class BuildingView {
           const r = i % 2 ? PIP_R * 0.45 : PIP_R + 1, a = -Math.PI / 2 + (i * Math.PI) / 5;
           pts.push({ x: cx + Math.cos(a) * r, y: Math.sin(a) * r });
         }
-        if (own) g.fillStyle(0xffc83a, 1).fillPoints(pts, true);
-        g.lineStyle(1.2, own ? 0xfff3c0 : 0xb08a3a, own ? 1 : 0.8).strokePoints(pts, true);
+        if (own) g.fillStyle(color, 1).fillPoints(pts, true);
+        g.lineStyle(1.2, own ? 0xffffff : color ?? STAR_EMPTY, own ? 0.9 : 0.7).strokePoints(pts, true);
       }
     }
   }
