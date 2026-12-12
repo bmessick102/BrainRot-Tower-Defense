@@ -219,6 +219,12 @@ How to Play and Credits in the window look, the Mastery icon, tougher enemies an
   slate key chip, the red count badge, framed charge pips in the slot's color (`charges`) or the DJ's hype bar, a
   sleeping hero's seconds left on the slot (`wait`; both new in `hotbarSlots`), and gold rings with a dark edge for
   ready (pulsing) and aiming. `place` keeps the bar's right edge at x 1004 or less, clear of Edit and Shop.
+- **Perk rows in thirds** (Brady: fill the space, bigger icons; every type, one function): `drawPerkRows` gives each
+  row a third of the body (`perkRowH`; a quarter before, with a blank fourth for types without Mastery), `MAX_CAP_R`
+  46 -> 64 so the circles take their slot's width (capstone radius about 49 in the window, up from about 40), and
+  `L.padTop` centers each row's circles, names and prices in its height. The Merged view uses the same thirds: the
+  Mastery row, then `drawMergedAbility` (icon up to 104 px, 112 on touch; title 24, text 18, both centered; the text
+  shrinks if it runs long) and `drawMasteryNote` (fills its third, lines centered, gaps 0.6 of the font size).
 - **Merged ability box in the Research window** (Brady: like the merge window's): the Merged view draws
   `drawMergedAbility` (src/objects/AbilityWindow.js) under the Mastery row: the merge window's gold-edged gradient box
   with `abilityIcon` (76 px, 84 on touch), "Ability: <name>" and the merge's `abilityText` (falls back to

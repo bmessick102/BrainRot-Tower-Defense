@@ -60,7 +60,7 @@ const PILL_W = 200;                                   // the room kept for the S
 const ROW_GAP = 4, ROW_PAD_T = 2, ROW_PAD_B = 3, NAME_GAP = 2, SEL_OUT = 6;
 const NODE_INSET = 3;                                 // the other tiers' radius under the capstone's (it has a gold frame too)
 const NAME_SIZE = 15, LINE_SIZE = 14;
-const MIN_CAP_R = 20, MAX_CAP_R = 46;
+const MIN_CAP_R = 20, MAX_CAP_R = 64;                 // (v0.18.1: 46 before; the circles now fill their slot across)
 const W = IS_TOUCH ? 1264 : 1244;
 const CARD_W = IS_TOUCH ? 204 : 196, PANEL_W = 296, PATH_W = IS_TOUCH ? 96 : 92;
 const TILE_W = IS_TOUCH ? 84 : 66, TILE_GAP = 6;
@@ -189,17 +189,22 @@ function textHeight(scene, key, style) {
  * picture standing in for a missing icon) }. `state(t)` returns { state: 'owned' | 'available' | 'locked' | 'taken' |
  * 'future', line, costs, short, hidden }.
  */
+/** Each perk row's height: a third of the body (v0.18.1, Brady: the three paths fill the space; Mastery's row is the top third). */
+const perkRowH = (h) => (h - ROW_GAP * 2) / 3;
+
 function drawPerkRows(scene, m, x, y, w, h, rows, onSelect) {
-  // Always four rows' room: a type with no Mastery row (traps, heroes, economy) leaves the fourth blank, so its paths
-  // are the same size as every other type's (v0.18, Brady; Mastery may come to them later).
-  const rh = (h - ROW_GAP * 3) / 4;
+  // Always three rows' room (v0.18.1, Brady: each path a third of the space; it was a quarter, with a blank fourth for
+  // types without Mastery). The Mastery view has its one row in the top third, then the ability box and the note.
+  const rh = perkRowH(h);
   // The circles take the room the name and the price line leave (and fit their slot across), so nothing overlaps.
   const nameH = textHeight(scene, 'name', nameStyle('#000000'));
   const lineH = Math.max(textHeight(scene, 'line', lineStyle('#000000')), LINE_SIZE + 4); // (the price's Shake icon)
   const slot = (w - PATH_W - 14) / MAX_TIER;
   const room = (rh - ROW_PAD_T - ROW_PAD_B - 2 * SEL_OUT - NAME_GAP - nameH - lineH) / 2;
   const capR = Math.floor(Math.max(MIN_CAP_R, Math.min(MAX_CAP_R, (slot - 2 * SEL_OUT - 4) / 2, room)));
-  const L = { capR, nodeR: capR - NODE_INSET, nameH, lineH };
+  // What the row's content needs; the rest is split above and below so it sits in the middle of its row.
+  const used = ROW_PAD_T + ROW_PAD_B + 2 * SEL_OUT + NAME_GAP + nameH + lineH + 2 * capR;
+  const L = { capR, nodeR: capR - NODE_INSET, nameH, lineH, padTop: ROW_PAD_T + Math.max(0, Math.floor((rh - used) / 2)) };
   rows.forEach((row, i) => drawPerkRow(scene, m, x, y + i * (rh + ROW_GAP), w, rh, row, onSelect, L));
 }
 
@@ -227,7 +232,7 @@ function drawPerkRow(scene, m, x, ry, w, rh, row, onSelect, L) {
   label.setScale(Math.min(1, (lw - 8) / label.width, (lh * 0.5) / label.height));
   // The nodes: evenly spaced over the rest of the row, their block centered in it.
   const nx = x + PATH_W + 6, nw = w - PATH_W - 14, slot = nw / row.n;
-  const cy = ry + ROW_PAD_T + SEL_OUT + L.capR;
+  const cy = ry + L.padTop + SEL_OUT + L.capR;
   const cxOf = (t) => nx + slot * (t - 0.5);
   const radius = (t) => (t === row.n && row.n > 1 ? L.capR : L.nodeR);
   for (let t = 1; t < row.n; t++) {
@@ -239,7 +244,7 @@ function drawPerkRow(scene, m, x, ry, w, rh, row, onSelect, L) {
   // The RV Lab's limit (v0.18, Brady: show where the lab stops): a dashed red line with a padlock between the last tier
   // the lab can research and the first it can't, over the circles only (never through the names).
   if (row.limit >= 1 && row.limit < row.n && !row.taken) {
-    const lx2 = nx + slot * row.limit, top = ry + ROW_PAD_T + 4, bottom = cy + L.capR;
+    const lx2 = nx + slot * row.limit, top = cy - L.capR - SEL_OUT + 4, bottom = cy + L.capR;
     for (let yy = top; yy < bottom; yy += 9) g.lineStyle(2.5, LAB_LIMIT, 0.7).lineBetween(lx2, yy, lx2, Math.min(bottom, yy + 5));
     const chip = m.add(scene.add.graphics());
     const cr = IS_TOUCH ? 12 : 11;
@@ -713,20 +718,25 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
    * Under the Mastery row (v0.18.1, Brady: like the merge window's ability box): the merged ability in a gold-edged box,
    * its icon, name and what it does (the Mastery tiers are the row above it). Returns its height.
    */
-  const drawMergedAbility = (x, y, w) => {
+  const drawMergedAbility = (x, y, w, h) => {
     const M = mergeConfig(type), g = m.add(scene.add.graphics());
-    const icon = IS_TOUCH ? 84 : 76;
-    const tx = x + icon + 36, tw = w - (tx - x) - 18;
-    const title = m.add(scene.add.text(tx, y + 14, `Ability: ${M.ability}`, textStyle(21, COLORS.textGold)));
+    // The icon as big as the box allows, the name and the text beside it, all centered in the box's height.
+    const icon = Math.min(IS_TOUCH ? 112 : 104, h - 30);
+    const tx = x + icon + 44, tw = w - (tx - x) - 22;
+    const title = m.add(scene.add.text(tx, 0, `Ability: ${M.ability}`, textStyle(IS_TOUCH ? 25 : 24, COLORS.textGold)));
     fitWidth(title, tw);
-    const desc = m.add(scene.add.text(tx, y + 46, M.abilityText || M.abilityShort, bodyStyle(IS_TOUCH ? 17 : 16, COLORS.ink, { wordWrap: { width: tw }, lineSpacing: 2 })));
-    const topH = Math.max(icon + 28, desc.y + desc.height - y + 14);
-    m.add(abilityIcon(scene, M.abilityIcon, x + 18 + icon / 2, y + topH / 2, icon));
-    const h = topH;
+    const desc = m.add(scene.add.text(tx, 0, M.abilityText || M.abilityShort, bodyStyle(IS_TOUCH ? 19 : 18, COLORS.ink, { wordWrap: { width: tw }, lineSpacing: 3 })));
+    const block = title.displayHeight + 6 + desc.height;
+    desc.setScale(Math.min(1, (h - 24 - title.displayHeight - 6) / desc.height));
+    const top = y + Math.max(12, (h - (title.displayHeight + 6 + desc.displayHeight)) / 2);
+    title.setY(top);
+    desc.setY(top + title.displayHeight + 6);
+    m.add(abilityIcon(scene, M.abilityIcon, x + 22 + icon / 2, y + h / 2, icon));
     g.fillStyle(0xc99a2c, 1).fillRoundedRect(x, y, w, h, 14);
     fillGradientRounded(g, x + 3, y + 3, w - 6, h - 6, 12, 0xfff4d2, 0xf3e1b0);
-    return h;
+    return block;
   };
+
 
   /** Under the Mastery row (the card's Merged side): what Mastery is for, in a few short lines. */
   const drawMasteryNote = (x, y, w, h, notMerged) => {
@@ -741,15 +751,16 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
     const size = IS_TOUCH ? 18 : 17, icon = scene.textures.exists(MASTERY_ICON), bw = 30;
     const texts = lines.map((l) => m.add(scene.add.text(0, 0, icon ? l : `★  ${l}`,
       bodyStyle(size, COLORS.ink, { wordWrap: { width: w - 48 - (icon ? bw : 0) }, lineSpacing: 2 }))));
-    const gap = size, total = texts.reduce((s, t) => s + t.height, 0) + gap * (texts.length - 1);
-    const k = Math.min(1, (h - 36) / total);
-    let ty = y + 20;
+    // (v0.18.1: the box fills its third of the body, the lines centered in it.)
+    const gap = Math.round(size * 0.6), total = texts.reduce((s, t) => s + t.height, 0) + gap * (texts.length - 1);
+    const k = Math.min(1, (h - 28) / total);
+    let ty = y + (h - total * k) / 2;
     for (const t of texts) {
       t.setScale(k).setPosition(x + 24 + (icon ? bw * k : 0), ty);
       if (icon) m.add(fitIcon(scene.add.image(x + 24 + (bw * k) / 2 - 2, ty + (size * 0.7) * k, MASTERY_ICON), 24 * k));
       ty += (t.height + gap) * k;
     }
-    g.fillStyle(COLORS.frame, 0.1).fillRoundedRect(x, y, w, total * k + 40, 14);
+    g.fillStyle(COLORS.frame, 0.1).fillRoundedRect(x, y, w, h, 14);
   };
 
   /**
@@ -892,10 +903,10 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
     }
     drawPerkRows(scene, m, rowsX, by, rowsW, bodyH, rows, (sel) => { selected = sel; refresh(); });
     if (mastery) {
-      // Under the Mastery row: the ability's box, then the note in what is left.
-      const top = by + (bodyH - ROW_GAP * 3) / 4 + ROW_GAP + 8, room = (bodyH - ROW_GAP * 3) * 3 / 4 + ROW_GAP * 2 - 8;
-      const abH = drawMergedAbility(rowsX, top, rowsW) + 10;
-      drawMasteryNote(rowsX, top + abH, rowsW, room - abH, masteryLocked);
+      // Thirds (v0.18.1, Brady): the Mastery row, then the ability's box, then the note.
+      const rh = perkRowH(bodyH), top = by + rh + ROW_GAP + 4;
+      drawMergedAbility(rowsX, top, rowsW, rh - 4);
+      drawMasteryNote(rowsX, top + rh + ROW_GAP, rowsW, rh - 4, masteryLocked);
     }
 
     if (!selected.mastery) {
