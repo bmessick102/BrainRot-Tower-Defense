@@ -1,13 +1,13 @@
 // How to Play, in five tabs:
 //   Basics    - controls, waves and the day/night cycle, gold.
 //   Buildings - category tabs (Economy, Defenses, Walls, Heroes), each a grid of building cards; a card opens its page:
-//               picture (level 1 or max), what it is, where it unlocks, its ability paths, and how its stats grow
-//               from level 1 to max (all read from config).
+//               picture (level 1 or max), what it does, its stat bars at that level, its ability paths and its facts
+//               (all read from config).
 //   Upgrades  - leveling buildings and the Village Hall, rebuilding, merging, and the RV Lab abilities
 //               (build the lab -> pick a path per building type; every building of that type gets the perks).
 //   Enemies   - category tabs (Ground, Air, Ranged, Bosses, Spawned), each a grid of enemy cards (picture, name, debut
-//               wave, Space); a card opens its page: picture, description, tags, ability, which defenses can hit it,
-//               and stats.
+//               wave, Space); a card opens its page: picture, description, stat bars, ability and facts, Ground or
+//               Air first. v0.18 (Brady): both pages in the Upgrade and Research windows' look.
 //   Leagues   - every league's badge and the wave it takes, with where you stand when logged in.
 // v0.16.0: the grids (src/howToPlayGrid.js) reflow to the screen (a card is at least 120 screen px wide, 130 on touch
 // screens) and page with arrows, dots, the mouse wheel or a swipe. Which tab an enemy or building goes in comes from
@@ -19,7 +19,7 @@ import Phaser from 'phaser';
 import { CONFIG } from '../config.js';
 import { IS_TOUCH } from '../device.js';
 import {
-  DEFENSE_TYPES, buildingName, typeConfig, maxLevel, levelStats, limitFor, unlockTownHall, footprintDims, buildCost,
+  buildingName, typeConfig, maxLevel, levelStats, limitFor, unlockTownHall, footprintDims, buildCost,
   totalSpent, isDefense, isSupport, ECONOMY_TYPES, RESEARCH_TYPES, UTILITY_TYPES, SPELL_TYPES, WALL_TYPES, HERO_TYPES,
   CAPACITY_GROUPS, CAPACITY_NAMES, capacityGroupOf, capacityWeight, capacityFor
 } from '../logic/buildings.js';
@@ -31,13 +31,13 @@ import { addLeagueRow } from '../objects/LeagueRow.js';
 import { LEAGUES } from '../logic/leagues.js';
 import { session } from '../net/account.js';
 import { buildingTextureKey, artTier, showcaseFooting } from '../objects/BuildingView.js';
-import { standAltar, drawStatBars, drawFacts } from '../objects/PurchasePreview.js';
+import { standAltar, drawStatBars, drawFacts, drawShowcaseTile, drawYellowTag } from '../objects/PurchasePreview.js';
 import { infoBars } from '../objects/UpgradeWindow.js';
 import { TEX, enemyKey, buildingLevelKey, statIconKey } from '../assetKeys.js';
 import { playClick } from '../audio.js';
 import { ASSETS_ADDED } from '../assetLoader.js';
-import { drawWindow, drawShowcaseCard, drawCardStrip, drawStatBar, drawTag, drawGlossy, fitWidth, fitIcon, addHeroBadge, heroKindOf, CAPACITY_COLORS } from '../objects/uiDraw.js';
-import { ENEMY_DESCRIPTIONS, enemyAbility } from '../enemyText.js';
+import { drawWindow, drawShowcaseCard, drawCardStrip, drawTag, drawGlossy, fitWidth, fitIcon, addHeroBadge, heroKindOf, CAPACITY_COLORS } from '../objects/uiDraw.js';
+import { ENEMY_DESCRIPTIONS, enemyAbility, enemyDebutWave } from '../enemyText.js';
 import { BUILDING_DESCRIPTIONS } from '../buildingText.js';
 import { COLORS, bodyStyle, textStyle, RP_COLOR } from '../theme.js';
 import { rpText } from '../logic/researchPoints.js';
@@ -51,7 +51,7 @@ import { MERGE_GEAR } from '../objects/BuildingView.js';
 import { abilityIcon } from '../objects/MergeIcons.js';
 import { VIEW, VIEW_W, renderScale } from '../renderScale.js';
 import {
-  ENEMY_TABS, BUILDING_TABS, enemyTabKinds, buildingTabKinds, enemyCategoryOf, buildingCategoryOf, enemyDebut, enemySpace,
+  ENEMY_TABS, BUILDING_TABS, enemyTabKinds, buildingTabKinds, enemyCategoryOf, buildingCategoryOf, enemySpace,
   enemyCardLine, buildingCardLine, gridLayout, CARD_GAP
 } from '../howToPlayGrid.js';
 
@@ -81,30 +81,25 @@ const GRID = { x: LEFT, y: CONTENT_TOP + 50, w: RIGHT - LEFT, h: CONTENT_BOTTOM 
 const PAGER = { x: 1010, y: 720 - 82, spread: 150, size: 48 };
 const SWIPE_PX = 50;   // view px a drag across the grid must cover to turn the page
 const WHEEL_MS = 260;  // the mouse wheel turns at most one page this often
-const CARD = { x: LEFT + 26, y: CONTENT_TOP + 4, w: 190, h: 214 };
-const RX = CARD.x + CARD.w + 30, RW = RIGHT - RX;
-const STAT_COLS = 3, STAT_ROW = 40;
-// Where a browser's parts go: the picture card, the text column right of it (name, tags, description: taller
-// descriptions than descMax drop to a smaller font) and the stat grid.
-const BUILDING_LAYOUT = { card: CARD, rx: RX, rw: RW, descMax: 128, statX: CARD.x, statW: RIGHT - CARD.x };
-// Enemies: the picked enemy's card and text, its ability, "hit by" row and stats across the whole width under them.
-const DX = LEFT, DW = RIGHT - DX;
-const ENEMY_CARD = { x: DX + 26, y: CONTENT_TOP + 4, w: 196, h: 226 };
-const ENEMY_LAYOUT = {
-  card: ENEMY_CARD, rx: ENEMY_CARD.x + ENEMY_CARD.w + 36, rw: RIGHT - (ENEMY_CARD.x + ENEMY_CARD.w + 36),
-  descMax: 104, statX: DX, statW: DW
-};
+// A detail page (v0.18, Brady: the Upgrade and Research windows' look, PurchasePreview.js): on the left the name over
+// the picture on its grass tile, the browse arrows beside it and a yellow tag at its foot, with the Level buttons or
+// the link to a related enemy under them; on the right the description, the stat bars in two columns, the ability
+// rows and the fact rows.
+const SHOW = { x: LEFT + 4, w: 300, hw: 118, nameY: CONTENT_TOP + 22, topY: CONTENT_TOP + 42, tileY: CONTENT_TOP + 232 };
+SHOW.cx = SHOW.x + SHOW.w / 2;
+SHOW.k = SHOW.hw / 146;                                        // the window's tile is 146 wide each side
+const SHOW_TAG = { y: SHOW.tileY + Math.round(54 * SHOW.k), w: 168, h: 60 };
+const UNDER_TAG = SHOW_TAG.y + SHOW_TAG.h + 14;               // the Level buttons / the enemy link card
+const RX = SHOW.x + SHOW.w + 36, RW = RIGHT - RX;
+// An enemy on its tile (v0.18, Brady): never drawn bigger than its picture (so it stays sharp) and at most this big;
+// a flyer hovers ENEMY_LIFT above the tile over its shadow.
+const ENEMY_PIC = { w: 170, h: 140 };
+const ENEMY_LIFT = Math.round(100 * SHOW.k);
+const DESC_MAX = 84;                                           // a taller description steps down a size
+const FACT_ROW = 32;
 // A color per enemy category (the link cards between an enemy and the troops it brings use the Spawned one).
 const CATEGORY_COLORS = { ground: COLORS.button, air: COLORS.buttonBlue, bosses: 0xb03a2e, spawned: 0x23a99a };
 const SPACE_COLOR = 0x23a99a; // the Space badge
-
-// Defenses that attack (support towers like the F.L.O.C.K Tower never hit anything).
-const ATTACKERS = DEFENSE_TYPES.filter((t) => !typeConfig(t).support);
-
-function defenseHitsEnemy(defType, enemyKind) {
-  const cfg = typeConfig(defType);
-  return CONFIG.enemies[enemyKind].type === 'air' ? cfg.hitsAir : cfg.hitsGround;
-}
 
 const round1 = (n) => Math.round(n * 10) / 10;
 // Stat bars compare against the regular enemies; a raid boss's bars are simply full.
@@ -120,51 +115,66 @@ function rangeText(cfg) {
 /** Longest reach of any enemy: attack range, or blast radius for exploders. */
 const maxReach = () => maxOf((c) => Math.max(c.attackRange, c.blastRadius || 0));
 
-/** Stat tiles for a carrier (Neegy Balloon): it never attacks, it drops troops. */
-function carrierStats(cfg) {
-  const troop = CONFIG.enemies[cfg.drops];
-  return [
-    { label: 'Health', value: formatGold(cfg.hp), frac: cfg.hp / maxOf((c) => c.hp), color: 0x4cd137 },
-    { label: 'Drops', value: `${cfg.perDrop} ${troop.name.replace(/y$/, "ie")}s`, frac: 1, color: 0xff6b3d },
-    { label: 'Drops every', value: `${cfg.dropInterval} s`, frac: 1 / cfg.dropInterval, color: 0xffc93c },
-    { label: 'Attacks', value: 'Never (drops troops)', frac: 0.08, color: 0xe0452f },
-    { label: 'Speed', value: `${cfg.speed} tiles/s`, frac: cfg.speed / maxOf((c) => c.speed), color: 0x3cb8ff },
-    { label: 'On death', value: `Drops ${cfg.deathDrop} more`, frac: 1, color: 0xb36bff }
-  ];
-}
+const tileWord = (n) => `${n} tile${n === 1 ? '' : 's'}`;
+const oneDecimal = (v) => String(round1(v));
 
-/** Enemies that blow themselves up (config `explodes`): one blast, extra damage to what they prefer. */
-function exploderStats(cfg) {
-  const vsWalls = cfg.prefers && cfg.prefers.includes('wall') ? cfg.damage * cfg.preferredDamageMultiplier : null;
-  const stats = [
-    { label: 'Health', value: formatGold(cfg.hp), frac: cfg.hp / maxOf((c) => c.hp), color: 0x4cd137 },
-    { label: 'Blast damage', value: formatGold(cfg.damage), frac: cfg.damage / maxOf((c) => c.damage), color: 0xff6b3d }
-  ];
-  if (vsWalls !== null) stats.push({ label: 'Damage to walls', value: formatGold(vsWalls), frac: 1, color: 0xe0452f });
-  stats.push(
-    { label: 'Attacks', value: 'Once (explodes)', frac: 0.08, color: 0xffc93c },
-    { label: 'Speed', value: `${cfg.speed} tiles/s`, frac: cfg.speed / maxOf((c) => c.speed), color: 0x3cb8ff },
-    { label: 'Blast radius', value: `${cfg.blastRadius} tiles`, frac: cfg.blastRadius / maxReach(), color: 0xb36bff }
-  );
-  return stats.slice(0, 6);
-}
-
-function enemyStats(cfg) {
-  if (cfg.explodes) return exploderStats(cfg);
-  if (cfg.drops) return carrierStats(cfg);
-  // Exploders hit once and carriers never hit, so they're left out of the attack-rate comparisons.
+/**
+ * v0.18 (Brady): an enemy's stat bars in the Upgrade window's look (drawStatBars rows), each out of the most any
+ * regular enemy has, so a raid boss's are simply full. Exploders hit once and carriers never hit, so they get their
+ * own bars and stay out of the attack-rate comparisons.
+ */
+function enemyBars(cfg) {
+  const hp = { label: 'Hit points', icon: 'hp', value: cfg.hp, max: maxOf((c) => c.hp) };
+  const speed = { label: 'Speed', icon: 'speed', value: cfg.speed, max: maxOf((c) => c.speed), unit: ' tiles/s' };
+  if (cfg.explodes) {
+    const rows = [hp, { label: 'Blast damage', icon: 'damage', value: cfg.damage, max: maxOf((c) => c.damage) }];
+    if (cfg.prefers && cfg.prefers.includes('wall') && cfg.preferredDamageMultiplier) {
+      const vsWalls = cfg.damage * cfg.preferredDamageMultiplier;
+      rows.push({ label: 'Damage to walls', icon: 'damage', value: vsWalls, max: vsWalls });
+    }
+    rows.push(speed, { label: 'Blast radius', icon: 'range', value: cfg.blastRadius, max: maxReach(), fmt: tileWord });
+    return rows;
+  }
+  if (cfg.drops) {
+    return [hp, speed,
+      { label: 'Troops per drop', icon: enemyKey(cfg.drops), value: cfg.perDrop, max: cfg.perDrop },
+      { label: 'Drops every', icon: 'time', value: 1, max: 1, fmt: () => `${cfg.dropInterval} s` }];
+  }
   const repeat = ENEMY_KINDS.map((k) => CONFIG.enemies[k]).filter((c) => !c.explodes && !c.drops);
   const dps = (c) => c.damage / c.attackInterval;
   const fastest = Math.min(...repeat.map((c) => c.attackInterval));
-  const maxDps = Math.max(...repeat.map(dps));
   return [
-    { label: 'Health', value: formatGold(cfg.hp), frac: cfg.hp / maxOf((c) => c.hp), color: 0x4cd137 },
-    { label: 'Damage per hit', value: formatGold(cfg.damage), frac: cfg.damage / maxOf((c) => c.damage), color: 0xff6b3d },
-    { label: 'Attacks every', value: `${cfg.attackInterval} s`, frac: fastest / cfg.attackInterval, color: 0xffc93c },
-    { label: 'Damage per second', value: String(round1(dps(cfg))), frac: dps(cfg) / maxDps, color: 0xe0452f },
-    { label: 'Speed', value: `${cfg.speed} tiles/s`, frac: cfg.speed / maxOf((c) => c.speed), color: 0x3cb8ff },
-    { label: 'Attack range', value: rangeText(cfg), frac: Math.max(0.08, cfg.attackRange / maxReach()), color: 0xb36bff }
+    hp,
+    { label: 'Damage', icon: 'damage', value: cfg.damage, max: maxOf((c) => c.damage) },
+    { label: 'Attacks every', icon: 'time', value: fastest / cfg.attackInterval, max: 1, fmt: () => `${cfg.attackInterval} s` },
+    { label: 'Damage per second', icon: 'damage', value: dps(cfg), max: Math.max(...repeat.map(dps)), fmt: oneDecimal },
+    speed,
+    { label: 'Attack range', icon: 'range', value: cfg.attackRange, max: maxReach(), fmt: () => rangeText(cfg) }
   ];
+}
+
+/**
+ * v0.18: an enemy's fact rows (drawFacts): Ground or Air first (Brady: the one thing to know about what can hit it;
+ * this replaced the "Hit by N of M defenses" row), then its role, Space and bounty, and what no bar or ability shows.
+ */
+function enemyFacts(kind) {
+  const cfg = CONFIG.enemies[kind];
+  const space = enemySpace(kind);
+  const facts = [
+    { label: 'Type', value: cfg.type === 'air' ? 'Air' : 'Ground' },
+    { label: 'Role', value: cfg.role },
+    { label: 'Space', value: cfg.droppedBy ? `${space}, not counted in waves` : String(space) },
+    { label: 'Bounty', value: `${formatGold(cfg.bounty)} Bitcoin` }
+  ];
+  if (cfg.explodes) facts.push({ label: 'Attacks', value: 'Once, then explodes' });
+  if (cfg.drops) facts.push({ label: 'Attacks', value: 'Never, drops troops' }, { label: 'When it falls', value: `Drops ${cfg.deathDrop} more` });
+  if (cfg.kamikaze) facts.push({ label: 'Attacks', value: 'One big hit, then gone' });
+  if (cfg.jumpsWalls) facts.push({ label: 'Walls', value: 'Jumps over them' });
+  if (!enemyAbility(kind) && cfg.prefers && cfg.preferredDamageMultiplier) {
+    const what = cfg.prefers.includes('wall') ? 'walls' : cfg.prefers.includes('airDefense') ? 'air defenses' : 'Mines and Storages';
+    facts.push({ label: 'Hits harder', value: `${cfg.preferredDamageMultiplier}x vs ${what}` });
+  }
+  return facts.slice(0, 6);
 }
 
 // ---------- building stats ----------
@@ -193,7 +203,7 @@ function moreAt(type) {
 // stand-in village with nothing researched; the facts under them leave out what a bar already shows.
 const STAND_IN = { buildings: [], research: {}, overdrive: {}, mastery: {} };
 const BAR_SHOWN = new Set(['Range', 'Fires every', 'Range (zap, aura, Aegis)', 'Catch radius']);
-const HTP_BAR_STEP = 38, HTP_BAR_GAP = 24;
+const HTP_BAR_STEP = 38, HTP_BAR_STEP_MAX = 50, HTP_BAR_GAP = 24; // the bars spread out (up to the max) when there's room
 
 /** The standard stat bars for `type` at `level` (no perks), out of its top level; empty bars (0 of 0) left out. */
 function buildingBars(type, level) {
@@ -275,14 +285,14 @@ function buildingStats(type) {
     const opens = [...new Set(SPELL_KINDS.map((k) => spellConfig(k).level))].sort((a, b) => a - b);
     out.push(fixed('New spell at level', opens.join(' · '), opens.length / top, 0x9b59d0));
     const slots = cfg.spellSlots.filter((n) => n > 0);
-    out.push(fixed('Spells per raid', `${slots[0]} → ${slots[slots.length - 1]} (Village Hall)`, 1, 0x3cb8ff));
+    out.push(fixed('Spells per raid', `${slots[0]} → ${slots[slots.length - 1]} by Village Hall`, 1, 0x3cb8ff));
     out.push(fixed('Upgrades cost', `${levelStats(type, 2).cost} → ${rpText(levelStats(type, top).cost)}`, 0.5, RP_COLOR));
-    const evens = Math.floor(top / 2); // (v0.18: every even level makes spells stronger)
-    out.push(fixed('Stronger every even level', `+${Math.round(cfg.powerPerStep * 100)}% (+${Math.round(cfg.powerPerStep * evens * 100)}% at ${top})`, cfg.powerPerStep * 3, 0xff6b3d));
+    const evens = Math.floor(top / 2); // v0.18: every even level makes spells stronger
+    out.push(fixed('Stronger every even level', `+${Math.round(cfg.powerPerStep * 100)}%, +${Math.round(cfg.powerPerStep * evens * 100)}% at ${top}`, cfg.powerPerStep * 3, 0xff6b3d));
   } else if (type === 'rvlab') {
     // v0.18: odd levels open the path tiers, even levels the Mastery tiers.
-    out.push(fixed('Perk tiers (odd levels)', `Tier 1 at Lv 1 → Tier ${labMaxTier(top)} at Lv ${labLevelForTier(labMaxTier(top))}`, 1, 0xff9a3c));
-    out.push(fixed('Mastery tiers (even levels)', `Lv ${masteryLabLevels().join(' / ')}`, 1, 0xd9a21b));
+    out.push(fixed('Perk tiers, odd levels', `Tier 1 at Lv 1 → Tier ${labMaxTier(top)} at Lv ${labLevelForTier(labMaxTier(top))}`, 1, 0xff9a3c));
+    out.push(fixed('Mastery tiers, even levels', `Lv ${masteryLabLevels().join(' / ')}`, 1, 0xd9a21b));
     out.push(fixed('Village Hall needed', `${levelStats('rvlab', 1).townHall} → ${levelStats('rvlab', top).townHall}`, 1, 0x3cb8ff));
   } else if (type === 'wall') {
     const prices = typeConfig('wall').levels.map((l) => l.cost);
@@ -295,7 +305,7 @@ function buildingStats(type) {
   } else if (type === 'flock') {
     out.push(grow(type, 'Range', 'range', 0x4cd6ff, ' tiles'));
     out.push(grow(type, 'Marked damage bonus', 'markBonus', 0xff6b3d, '%'));
-    out.push(fixed('Attacks', 'Never (support)', 0.06, 0xe0452f));
+    out.push(fixed('Attacks', 'Never, it supports', 0.06, 0xe0452f));
   } else if (type === 'ra') {
     out.push(grow(type, 'Beam damage / s', 'dps', 0xff6b3d));
     out.push(fixed('Range', tiles(cfg.range), cfg.range / 16, 0x3cb8ff));
@@ -308,9 +318,10 @@ function buildingStats(type) {
       const lo = levelStats(type, 1).slow, hi = levelStats(type, top).slow;
       out.push({ label: `Chill (${cfg.chill.seconds} s)`, value: `${Math.round(lo * 100)}% → ${Math.round(hi * 100)}% slower`, frac: lo / hi, growth: true, color: 0x8fd8ff });
     }
-    out.push(fixed('Range', `${tiles(cfg.range)}${cfg.minRange ? ` (not within ${cfg.minRange})` : ''}`, cfg.range / 16, 0x3cb8ff));
+    out.push(fixed('Range', tiles(cfg.range), cfg.range / 16, 0x3cb8ff)); // (a Mortar's blind spot: buildingFacts)
     // The MultiTurret (v0.16): a volley of balls, light against huge enemies (instead of a splash row).
-    out.push(fixed('Fires every', `${cfg.fireInterval} s${cfg.volley ? ` (${cfg.volley.balls} balls)` : ''}`, 0.5 / cfg.fireInterval, 0xffc93c));
+    out.push(fixed('Fires every', `${cfg.fireInterval} s`, 0.5 / cfg.fireInterval, 0xffc93c));
+    if (cfg.volley) out.push(fixed('Balls per volley', String(cfg.volley.balls), 1, 0xffc93c));
     if (cfg.lightShot) out.push(fixed('Huge enemies', `${Math.round(cfg.lightShot.mult * 100)}% damage`, cfg.lightShot.mult, 0xb36bff));
     else if (type !== 'catapult') out.push(fixed('Splash', cfg.splashRadius ? tiles(cfg.splashRadius) : 'None', (cfg.splashRadius || 0) / 1.5, 0xb36bff));
   }
@@ -322,36 +333,42 @@ function buildingStats(type) {
   return out;
 }
 
-/** Category tags for a building: what it is, what it hits, where it unlocks, how many, its size. */
-function buildingTags(type) {
+/** What a building is, in a word or two: the Type fact. */
+function buildingKind(type) {
   const cfg = typeConfig(type);
-  const tags = [];
-  if (type === 'townHall') tags.push(['Your base', 0xc98a12]);
-  else if (type === 'wall') tags.push(['Wall', 0x8a6a46]);
-  else if (type === 'rvlab') tags.push(['Research', 0x9b59d0]);
-  else if (type === 'dj') tags.push(['Utility', 0x9b59d0], ['Drop the Beat on the hotbar', 0xc070ff]);
-  else if (type === 'fuelStation') tags.push(['Spells', 0x9b59d0], ['Brewed with Shakes', RP_COLOR], ['Cast from the hotbar', 0xc070ff]);
-  else if (type === 'altar') tags.push(['Hero', 0xc98a12], ['Melee', 0xd0583c], ['Sleeps to heal', 0x6c7a89]);
-  else if (type === 'queenAltar') tags.push(['Hero', 0xc98a12], ['Ranged', 0x23a99a], ['Ground & air', 0x3c8ad0], ['Sleeps to heal', 0x6c7a89]);
-  else if (type === 'mageAltar') tags.push(['Hero', 0xc98a12], ['Never moves', 0x6c7a89], ['Ground & air', 0x3c8ad0], ['Heals', 0x9b4dff]);
-  else if (type === 'caseoAltar') tags.push(['Hero', 0xc98a12], ['Hovers', 0x7a6bff], ['Ground & air', 0x3c8ad0], ['Overheats', 0xd0583c]);
-  else if (!isDefense(type)) tags.push(['Economy', COLORS.buttonGood]);
-  else if (cfg.trap) tags.push(['Hidden trap', 0x6c7a89]);
-  else if (isSupport(type)) tags.push(['Support', 0x23a99a]);
-  else tags.push(['Defense', COLORS.buttonDanger]);
-  if (isDefense(type)) {
-    tags.push(cfg.hitsGround && cfg.hitsAir ? ['Ground & air', COLORS.buttonBlue] : cfg.hitsAir ? ['Air only', COLORS.buttonBlue] : ['Ground only', COLORS.button]);
-  }
+  if (type === 'townHall') return 'Your base';
+  if (type === 'wall') return 'Wall';
+  if (type === 'rvlab') return 'Research';
+  if (HERO_TYPES.includes(type)) return 'Hero';
+  if (type === 'dj' || type === 'bell') return 'Utility';
+  if (type === 'fuelStation') return 'Spells';
+  if (!isDefense(type)) return 'Economy';
+  return cfg.trap ? 'Hidden trap' : isSupport(type) ? 'Support' : 'Defense';
+}
+
+// What a hero hits: the Brisket King swings at ground troops only, the others reach flyers too.
+const HERO_TARGETS = { altar: 'Ground', queenAltar: 'Ground & Air', mageAltar: 'Ground & Air', caseoAltar: 'Ground & Air' };
+
+/**
+ * v0.18 (Brady): a building's fact rows (drawFacts; the page's tags before): what it is and hits, where it unlocks,
+ * what it takes of its capacity or how many you can have, its size, then the fixed stats no bar shows.
+ */
+function buildingFacts(type) {
+  const cfg = typeConfig(type);
+  const facts = [{ label: 'Type', value: buildingKind(type) }];
+  if (HERO_TYPES.includes(type)) facts.push({ label: 'Targets', value: HERO_TARGETS[type] || 'Ground' });
+  else if (isDefense(type) && !isSupport(type)) facts.push({ label: 'Targets', value: cfg.hitsGround && cfg.hitsAir ? 'Ground & Air' : cfg.hitsAir ? 'Air' : 'Ground' });
+  if (cfg.minRange) facts.push({ label: 'Blind spot', value: `Within ${tileWord(cfg.minRange)}` });
   if (type !== 'townHall') {
     const group = capacityGroupOf(type);
-    tags.push([`${group ? 'Opens' : 'Unlocks'} at VH${unlockTownHall(type)}`, COLORS.buttonDark]);
-    // (v0.18) Capacity buildings: how many points one takes; the rest: how many you can have.
-    if (group) tags.push([`Takes ${capacityWeight(type)} ${CAPACITY_NAMES[group]}`, CAPACITY_COLORS[group]]);
-    else tags.push([`Up to ${limitFor(type, CONFIG.rules.maxTownHallLevel)}${type === 'wall' ? ' walls' : ''}`, COLORS.buttonDark]);
+    facts.push({ label: group ? 'Opens at' : 'Unlocks at', value: `Village Hall ${unlockTownHall(type)}` });
+    if (group) facts.push({ label: CAPACITY_NAMES[group], value: `Takes ${capacityWeight(type)}` });
+    else facts.push({ label: 'Up to', value: `${limitFor(type, CONFIG.rules.maxTownHallLevel)}${type === 'wall' ? ' walls' : ''}` });
   }
   const { w, h } = footprintDims(type);
-  tags.push([`${w}x${h} tile${w * h === 1 ? '' : 's'}`, COLORS.buttonDark]);
-  return tags;
+  facts.push({ label: 'Size', value: `${w}x${h} tile${w * h === 1 ? '' : 's'}` });
+  for (const s of buildingStats(type)) if (!s.growth && !BAR_SHOWN.has(s.label)) facts.push({ label: s.label, value: s.value });
+  return facts;
 }
 
 export class HowToPlayScene extends Phaser.Scene {
@@ -481,43 +498,6 @@ export class HowToPlayScene extends Phaser.Scene {
       y += t.height + 8;
     }
     return y;
-  }
-
-  /** Stat tiles in the right column of a browser: STAT_COLS columns of labeled bars from y. */
-  statGrid(g, box, stats, y) {
-    const L = this.lay, gap = 22, colW = (L.statW - gap * (STAT_COLS - 1)) / STAT_COLS;
-    stats.forEach((s, i) => {
-      const x = L.statX + (i % STAT_COLS) * (colW + gap), sy = y + Math.floor(i / STAT_COLS) * STAT_ROW;
-      const label = this.add.text(x, sy, s.label, bodyStyle(13, COLORS.inkDim));
-      const v = this.add.text(x + colW, sy, s.value, bodyStyle(13, COLORS.ink, { fontStyle: 'bold' })).setOrigin(1, 0);
-      if (v.width > colW * 0.62) v.setFontSize(12);
-      // Label (left) and value (right) share one line: a long pair shrinks (the value first) so they never touch.
-      const room = colW - 8;
-      if (label.width + v.width > room) {
-        fitWidth(v, Math.max(colW * 0.45, room - label.width));
-        fitWidth(label, room - v.displayWidth);
-      }
-      box.add([label, v]);
-      if (s.growth) {
-        // Growth bar: the faint part is the top level, the solid part level 1.
-        drawStatBar(g, x, sy + 20, colW, 1, s.color);
-        g.fillStyle(0x2c261f, 0.55).fillRoundedRect(x + 2, sy + 22, colW - 4, 8, 4);
-        g.fillStyle(s.color, 1).fillRoundedRect(x + 2, sy + 22, Math.max(8, (colW - 4) * Math.max(0, Math.min(1, s.frac))), 8, 4);
-      } else drawStatBar(g, x, sy + 20, colW, s.frac, s.color);
-    });
-  }
-
-  /** Tags in a row from (x, y), wrapping inside the right column. Returns the y below them. */
-  tagRow(box, x, y, tags) {
-    let tx = x, ty = y;
-    for (const [label, color] of tags) {
-      const probe = this.add.text(0, 0, label, textStyle(14));
-      const w = probe.width + 22;
-      probe.destroy();
-      if (tx + w > RIGHT) { tx = x; ty += 32; }
-      tx += drawTag(this, box, tx, ty, label, color, textStyle(14)) + 8;
-    }
-    return ty + 32;
   }
 
   // ---------- Leagues ----------
@@ -708,17 +688,16 @@ export class HowToPlayScene extends Phaser.Scene {
   /** The shown browser's grid (its category tabs, cards and pager) or its detail page. */
   buildBrowser(key) {
     const b = this.browsers[key];
-    this.lay = key === 'buildings' ? BUILDING_LAYOUT : ENEMY_LAYOUT;
     this.gridCards = [];
     if (b.mode === 'grid') { this.buildGrid(key); return; }
-    // The detail page: the picture card's arrows (the card and details are rebuilt per entry in this.detail) and a
-    // button back to the grid, bottom left.
+    // The detail page: the arrows beside the picture (the page is rebuilt per entry in this.detail) and a button back
+    // to the grid, bottom left.
     this.detail = this.add.container(0, 0);
     this.page.add(this.detail);
-    const card = this.lay.card, midY = card.y + card.h / 2;
+    const midY = SHOW.tileY - 70;
     const step = (d) => b.show((b.index + d + b.count) % b.count);
-    const prev = new Button(this, card.x, midY, 44, 44, '', () => step(-1), { color: COLORS.buttonBlue, circle: true, icon: 'left' });
-    const next = new Button(this, card.x + card.w, midY, 44, 44, '', () => step(1), { color: COLORS.buttonBlue, circle: true, icon: 'right' });
+    const prev = new Button(this, SHOW.x + 20, midY, 44, 44, '', () => step(-1), { color: COLORS.buttonBlue, circle: true, icon: 'left' });
+    const next = new Button(this, SHOW.x + SHOW.w - 20, midY, 44, 44, '', () => step(1), { color: COLORS.buttonBlue, circle: true, icon: 'right' });
     this.backBtn = new Button(this, LEFT + 125, VIEW.height - 78, 250, 48, '', () => this.backToGrid(), { color: COLORS.buttonBlue, fontSize: 20 });
     this.page.add([prev, next, this.backBtn]);
     b.show(b.index, false);
@@ -932,68 +911,62 @@ export class HowToPlayScene extends Phaser.Scene {
     if (this.backBtn) this.backBtn.setLabel(`‹ All ${label}`);
     const p = this.detail;
     p.removeAll(true);
+    this.target = { x: 0, y: 0, add: (o) => { p.add(o); return o; } }; // the stand-in Modal for PurchasePreview's drawing
     const g = this.add.graphics();
     p.add(g);
     return g;
   }
 
-  /** Picture card: the picture on the spotlight tile, "n / total", and a strip at the bottom. */
-  pictureCard(g, key, index, total, strip, coinStrip, animate, altar = null) {
-    const p = this.detail, CARD = this.lay.card;
-    const tileY = CARD.y + CARD.h - 66;
-    drawShowcaseCard(g, CARD.x, CARD.y, CARD.w, CARD.h, { tileY, tileW: 64 });
-    // A hero's altar shows its hero standing on it (v0.18, Brady).
-    const pic = altar ? this.altarInBox(p, altar.type, altar.level, CARD.x + CARD.w / 2, tileY + 18 - 150, tileY + 18, CARD.w - 50)
-      : this.add.image(CARD.x + CARD.w / 2, tileY + 18, key).setOrigin(0.5, 1);
-    if (!altar) {
-      pic.setScale(Math.min((CARD.w - 50) / pic.frame.width, 150 / pic.frame.height));
-      p.add(pic);
-    }
-    p.add(this.add.text(CARD.x + 12, CARD.y + 8, `${index + 1} / ${total}`, textStyle(15)));
-    drawCardStrip(g, CARD.x + 6, CARD.y + CARD.h - 36, CARD.w - 12);
-    const label = this.add.text(0, CARD.y + CARD.h - 22, strip, textStyle(17)).setOrigin(0.5);
-    p.add(label);
-    if (coinStrip) {
-      const coin = this.add.image(0, CARD.y + CARD.h - 21, TEX.coin);
-      coin.setScale(24 / coin.frame.height);
-      const bw = label.width + 6 + 24;
-      label.setX(CARD.x + CARD.w / 2 - bw / 2 + label.width / 2);
-      coin.setX(CARD.x + CARD.w / 2 + bw / 2 - 12);
-      p.add(coin);
-    } else label.setX(CARD.x + CARD.w / 2);
+  /**
+   * The left column (v0.18, the Upgrade window's showcase): the name, the picture on its grass tile (popping in), the
+   * yellow tag at its foot and "n / total" beside the tag. `picture`: { key, footing } (footing: a hero's altar).
+   */
+  showcase(g, { name, picture, tag, index, total, animate, place }) {
+    const t = this.target, S = SHOW;
+    const pic = drawShowcaseTile(this, t, g, { cx: S.cx, tileY: S.tileY, hw: S.hw, picture, box: [260 * S.k, 186 * S.k], topY: S.topY });
+    if (place) place(pic);
+    fitWidth(t.add(this.add.text(S.cx, S.nameY, name, textStyle(28)).setOrigin(0.5)), S.w);
+    drawYellowTag(this, t, S.x - 2, SHOW_TAG.y, tag, SHOW_TAG);
+    t.add(this.add.text(S.x + S.w, SHOW_TAG.y + SHOW_TAG.h / 2, `${index + 1} / ${total}`, textStyle(16)).setOrigin(1, 0.5));
     if (animate) {
       // Pop in: each picture (an altar and its hero too) grows from 80% of its size.
       for (const o of [pic, pic.heroImage].filter(Boolean)) {
-        const fit = o.scaleX;
-        o.setScale(fit * 0.8);
-        this.tweens.add({ targets: o, scale: fit, duration: 220, ease: 'Back.easeOut' });
+        const fit = o.scaleX, fitY = o.scaleY;
+        o.setScale(fit * 0.8, fitY * 0.8);
+        this.tweens.add({ targets: o, scaleX: fit, scaleY: fitY, duration: 220, ease: 'Back.easeOut' });
       }
     }
     return pic;
   }
 
-  /** Name (shrunk to fit) with a subtitle under it. Returns the y below. */
-  nameBlock(name, sub) {
-    const p = this.detail, { rx, rw, card } = this.lay;
-    const t = this.add.text(rx, card.y - 6, name, textStyle(30));
-    if (t.width > rw) t.setStyle(textStyle(Math.floor(30 * rw / t.width)));
-    p.add(t);
-    let y = t.y + t.height;
-    if (sub) {
-      const s = this.add.text(rx + 2, y - 2, sub.toUpperCase(), bodyStyle(14, COLORS.inkAccent, { letterSpacing: 2 }));
-      p.add(s);
-      y = s.y + s.height;
-    }
-    return y;
-  }
-
-  description(text, y) {
-    const { rx, rw, descMax } = this.lay;
-    const d = this.add.text(rx, y, text || '', bodyStyle(15, COLORS.ink, { wordWrap: { width: rw }, lineSpacing: 3 }));
-    // Long descriptions step down in size until they fit their box.
-    for (let size = 14; d.height > descMax && size >= 11; size--) d.setFontSize(size).setLineSpacing(1);
+  /** The description at the top of the right column (a long one steps down in size). Returns the y under it. */
+  description(text) {
+    const d = this.add.text(RX, CONTENT_TOP + 4, text || '', bodyStyle(18, COLORS.ink, { fontStyle: 'bold', wordWrap: { width: RW }, lineSpacing: 3 }));
+    for (let size = 17; d.height > DESC_MAX && size >= 13; size--) d.setFontSize(size).setLineSpacing(2);
     this.detail.add(d);
     return d.y + d.height;
+  }
+
+  /**
+   * Stat bars (drawStatBars rows) in two columns across the right column from y, spread out over the room left when
+   * `rest` px stay free under them (bigger text too). Returns the y under them.
+   */
+  barColumns(g, bars, y, rest) {
+    const half = Math.ceil(bars.length / 2), colW = (RW - HTP_BAR_GAP) / 2;
+    const step = Math.max(HTP_BAR_STEP, Math.min(HTP_BAR_STEP_MAX, Math.floor((CONTENT_BOTTOM - y - rest) / Math.max(1, half))));
+    const font = step >= 46 ? 16 : step >= 42 ? 15 : 14;
+    [bars.slice(0, half), bars.slice(half)].forEach((rows, i) => {
+      if (rows.length) drawStatBars(this, this.target, g, rows, { y, x: RX + i * (colW + HTP_BAR_GAP), width: colW, step, font });
+    });
+    return y + half * step;
+  }
+
+  /** Fact rows (drawFacts) in `cols` columns across the right column from y. Returns the y under them. */
+  factGrid(g, facts, y, cols) {
+    const gap = 28, fw = (RW - gap * (cols - 1)) / cols;
+    facts.forEach((f, i) => drawFacts(this, this.target, g, [f], y + Math.floor(i / cols) * FACT_ROW,
+      { x: RX + (i % cols) * (fw + gap), width: fw, size: 16, rowH: FACT_ROW }));
+    return y + Math.ceil(facts.length / cols) * FACT_ROW;
   }
 
   // ---------- Buildings ----------
@@ -1002,79 +975,67 @@ export class HowToPlayScene extends Phaser.Scene {
     b.index = index;
     const type = b.list[index];
     const g = this.beginDetail(index);
+    const p = this.detail;
     const top = maxLevel(type);
     const level = b.artMax ? top : 1;
     this.wantedArt = buildingLevelKey(type, artTier(level, type));
-    const strip = type === 'townHall' ? 'Your base' : formatGold(buildCost(type));
-    this.pictureCard(g, buildingTextureKey(this, type, level), index, b.count, strip, type !== 'townHall', animate,
-      showcaseFooting(type, level) ? { type, level } : null);
-    if (HERO_TYPES.includes(type)) this.detail.add(addHeroBadge(this, CARD.x + CARD.w - 30, CARD.y + 32, 42, heroKindOf(type))); // the hero's portrait
-    // Level 1 / Max level picture toggle under the card.
-    const p = this.detail;
-    const tw = (CARD.w - 8) / 2, ty = CARD.y + CARD.h + 26;
+    const tag = type === 'townHall' ? { small: 'Your base', big: `Level ${level}` } : { small: type === 'wall' ? 'Per wall' : 'Costs', big: `${formatGold(buildCost(type))} Bitcoin` };
+    this.showcase(g, { name: buildingName(type), picture: { key: buildingTextureKey(this, type, level), footing: showcaseFooting(type, level) },
+      tag, index, total: b.count, animate });
+    if (HERO_TYPES.includes(type)) p.add(addHeroBadge(this, SHOW.x + SHOW.w - 24, SHOW.topY + 34, 42, heroKindOf(type))); // the hero's portrait
+    // Level 1 / top level: the picture and the bars at that level.
+    const tw = (SHOW.w - 8) / 2;
     [['Level 1', false], [`Level ${top}`, true]].forEach(([label, max], i) => {
-      const btn = new Button(this, CARD.x + tw / 2 + i * (tw + 8), ty, tw, 50, label, () => { b.artMax = max; this.showBuilding(index, false); },
-        { fontSize: 15, radius: 9, color: b.artMax === max ? COLORS.buttonGood : COLORS.buttonDark });
-      p.add(btn);
+      p.add(new Button(this, SHOW.x + tw / 2 + i * (tw + 8), UNDER_TAG + 24, tw, 48, label, () => { b.artMax = max; this.showBuilding(index, false); },
+        { fontSize: 15, radius: 9, color: b.artMax === max ? COLORS.buttonGood : COLORS.buttonDark }));
     });
 
-    const cfg = typeConfig(type);
-    const sub = type === 'townHall' ? 'The heart of your village' : isDefense(type) ? (cfg.trap ? 'Trap' : isSupport(type) ? 'Support tower' : 'Defense') : type === 'wall' ? 'Wall' : type === 'rvlab' ? 'Research' : HERO_TYPES.includes(type) ? 'Hero' : type === 'dj' || type === 'bell' ? 'Utility' : type === 'fuelStation' ? 'Spells' : 'Economy';
-    let y = this.nameBlock(buildingName(type), sub);
-    y = this.tagRow(p, RX, y + 6, buildingTags(type));
-    y = this.description(BUILDING_DESCRIPTIONS[type], y + 4) + 10;
-    const detailX = CARD.x, detailW = RIGHT - detailX;
-    // v0.18 (Brady): the standard stat bars, at the level the picture shows (the Level 1 / top level buttons), in two
-    // columns under the description.
-    const bars = buildingBars(type, level);
-    const t = { x: 0, y: 0, add: (o) => { p.add(o); return o; } };
-    const half = Math.ceil(bars.length / 2), colW = (RW - HTP_BAR_GAP) / 2;
-    [bars.slice(0, half), bars.slice(half)].forEach((rows, i) => {
-      if (rows.length) drawStatBars(this, t, g, rows, { y, x: RX + i * (colW + HTP_BAR_GAP), width: colW, step: HTP_BAR_STEP, font: 14 });
-    });
-    y += half * HTP_BAR_STEP;
-    y = Math.max(y, ty + 27);
+    let y = this.description(BUILDING_DESCRIPTIONS[type]) + 12;
+    // The standard stat bars (perkStats.js), at the level the picture shows, leaving room for the rows under them
+    // and up to four rows of facts.
+    const merge = CONFIG.merges && CONFIG.merges[type];
+    const facts = buildingFacts(type);
+    const under = (ABILITIES[type] ? 34 : 0) + (merge ? 34 : 0) + (type === 'bell' ? 34 : 0) + (type === 'fuelStation' ? 82 : 0)
+      + (type === 'rvlab' ? 28 : 0) + Math.min(4, Math.ceil(facts.length / 2)) * FACT_ROW;
+    y = this.barColumns(g, buildingBars(type, level), y, under) + 2;
 
     // Defenses: their two RV Lab ability paths.
     if (ABILITIES[type]) {
-      const label = this.add.text(detailX, y + 5, 'RV Lab ability paths', bodyStyle(14, COLORS.inkDim, { fontStyle: 'bold' }));
+      const label = this.add.text(RX, y + 5, 'RV Lab paths', bodyStyle(14, COLORS.inkDim, { fontStyle: 'bold' }));
       p.add(label);
-      let tx = detailX + label.width + 10;
+      let tx = RX + label.width + 10;
       for (const path of PATH_KEYS) {
         tx += drawTag(this, p, tx, y, `${path.toUpperCase()} · ${ABILITIES[type][path].name}`, PATH_COLORS[path], textStyle(14)) + 8;
       }
-      y += 32;
+      y += 34;
     }
     // Mergeable defenses: what two top-level ones become (the gear, its name, its ability in one line).
-    const merge = CONFIG.merges && CONFIG.merges[type];
-    if (merge) y = this.abilityRow(p, detailX, y, { gear: true, tag: `Merge 2 x Level ${top}: ${merge.name}`, icon: merge.abilityIcon, line: `${merge.ability}: ${merge.abilityShort}` });
+    if (merge) y = this.abilityRow(p, RX, y, { gear: true, tag: `Merge 2 x Level ${top}: ${merge.name}`, icon: merge.abilityIcon, line: `${merge.ability}: ${merge.abilityShort}` }) + 2;
     // The Village Bell (v0.16): its Ring the Bell boost, with the button's icon.
     if (type === 'bell') {
       const L = CONFIG.bell.levels, a = L[0], z = L[L.length - 1];
-      y = this.abilityRow(p, detailX, y, { tag: 'Ring the Bell', icon: TEX.ringBell,
-        line: `Mines and Shake Collectors x${a.ringBoost}-x${z.ringBoost} for ${a.ringSeconds}-${z.ringSeconds} s, once per break` });
+      y = this.abilityRow(p, RX, y, { tag: 'Ring the Bell', icon: TEX.ringBell,
+        line: `Mines and Shake Collectors x${a.ringBoost}-x${z.ringBoost} for ${a.ringSeconds}-${z.ringSeconds} s, once per break` }) + 2;
     }
     if (type === 'fuelStation') {
-      // Its six spells, in even columns: the item's picture, its name and (under it) its effect.
-      const colW = detailW / SPELL_KINDS.length, textW = colW - 44;
+      // Its spells, three to a row: the item's picture, its name and its effect under it.
+      const cols = 3, colW = RW / cols, textW = colW - 48;
       SPELL_KINDS.forEach((k, i) => {
-        const sx = detailX + i * colW;
-        const icon = addSpellIcon(this, sx + 17, y + 17, k, 36);
-        const name = this.add.text(sx + 40, y + 9, spellName(k), bodyStyle(13, COLORS.ink, { fontStyle: 'bold' })).setOrigin(0, 0.5);
-        const eff = this.add.text(sx + 40, y + 26, spellEffect(k), bodyStyle(11.5, COLORS.inkDim, { fontStyle: 'bold' })).setOrigin(0, 0.5);
-        for (const t of [name, eff]) fitWidth(t, textW);
+        const sx = RX + (i % cols) * colW, sy = y + Math.floor(i / cols) * 40;
+        const icon = addSpellIcon(this, sx + 17, sy + 17, k, 36);
+        const name = this.add.text(sx + 42, sy + 9, spellName(k), bodyStyle(14, COLORS.ink, { fontStyle: 'bold' })).setOrigin(0, 0.5);
+        const eff = this.add.text(sx + 42, sy + 26, spellEffect(k), bodyStyle(12, COLORS.inkDim, { fontStyle: 'bold' })).setOrigin(0, 0.5);
+        for (const o of [name, eff]) fitWidth(o, textW);
         p.add([icon, name, eff]);
       });
-      y += 42;
+      y += Math.ceil(SPELL_KINDS.length / cols) * 40 + 2;
     } else if (type === 'rvlab') {
-      p.add(this.add.text(detailX, y, `Researches perks for all ${Object.keys(ABILITIES).length} buildings that have them. See the Upgrades tab.`, bodyStyle(14, COLORS.inkDim, { fontStyle: 'bold' })));
-      y += 26;
+      p.add(this.add.text(RX, y + 2, `Researches perks for all ${Object.keys(ABILITIES).length} buildings that have them. See the Upgrades tab.`, bodyStyle(14, COLORS.inkDim, { fontStyle: 'bold' })));
+      y += 28;
     }
-    // What the bars don't show, as the windows' fact rows: three to a row.
-    const facts = buildingStats(type).filter((s) => !s.growth && !BAR_SHOWN.has(s.label)).slice(0, 6);
-    const fw = (detailW - 2 * 28) / 3;
-    facts.forEach((f, i) => drawFacts(this, t, g, [{ label: f.label, value: f.value }], y + Math.floor(i / 3) * 30,
-      { x: detailX + (i % 3) * (fw + 28), width: fw, size: 14, rowH: 30 }));
+    // What it is, where it unlocks and what the bars don't show: two to a row, as many as fit above the Back button.
+    const rows = Math.max(1, Math.floor((CONTENT_BOTTOM - y) / FACT_ROW));
+    this.factGrid(g, facts.slice(0, rows * 2), y, 2);
   }
 
   /**
@@ -1095,10 +1056,29 @@ export class HowToPlayScene extends Phaser.Scene {
   }
 
   // ---------- Enemies ----------
-  /** A clickable card in the enemy detail's right column: `kind`'s picture, a label and a › arrow; opens that enemy's page. */
-  linkCard(kind, label, y) {
-    const { rx, rw } = ENEMY_LAYOUT, h = 46, w = Math.min(rw, 330);
-    const btn = new Button(this, rx + w / 2, y + h / 2, w, h, '', () => this.browsers.enemies.show(this.browsers.enemies.list.indexOf(kind)),
+  /**
+   * Stand an enemy's picture on the tile (its pictures are trimmed to the body, so the bottom edge is its feet or
+   * wheels): at most ENEMY_PIC and never above its own size, feet a little in front of the tile's center over a soft
+   * shadow; a flyer ENEMY_LIFT up, its shadow on the grass under it.
+   */
+  standEnemy(image, cfg) {
+    const S = SHOW, f = image.frame, ratio = f.height / f.width;
+    const fly = cfg.type === 'air';
+    const ground = S.tileY + (fly ? 0 : Math.round(S.hw * 0.12));
+    const bottom = ground - (fly ? ENEMY_LIFT : 0);
+    const w = Math.min(f.width, ENEMY_PIC.w, ENEMY_PIC.h / ratio, (bottom - S.topY) / ratio);
+    image.setDisplaySize(w, w * ratio).setPosition(S.cx, bottom);
+    const shadow = this.add.graphics();
+    const sw = Math.max(40, w * (fly ? 0.55 : 0.7));
+    shadow.fillStyle(0x000000, fly ? 0.2 : 0.22).fillEllipse(S.cx, ground - 2, sw, sw * 0.28);
+    this.detail.add(shadow);
+    this.detail.bringToTop(image);
+  }
+
+  /** A clickable card under an enemy's tag: `kind`'s picture, a label and a › arrow; opens that enemy's page. */
+  linkCard(kind, label) {
+    const x = SHOW.x, y = UNDER_TAG, h = 46, w = SHOW.w;
+    const btn = new Button(this, x + w / 2, y + h / 2, w, h, '', () => this.browsers.enemies.show(this.browsers.enemies.list.indexOf(kind)),
       { radius: 11, color: CATEGORY_COLORS.spawned, onRelease: true });
     const pic = this.add.image(-w / 2 + 32, h / 2 - 8, enemyKey(kind)).setOrigin(0.5, 1);
     fitIcon(pic, 44, h - 10);
@@ -1116,82 +1096,23 @@ export class HowToPlayScene extends Phaser.Scene {
     const cfg = CONFIG.enemies[kind];
     const g = this.beginDetail(index);
     const p = this.detail;
-    this.pictureCard(g, enemyKey(kind), index, b.count, `Bounty ${cfg.bounty}`, true, animate);
-    // v0.16.0: its Space (how much of a wave's capacity it takes), on the card's top right.
-    p.add(this.spaceBadge(ENEMY_CARD.x + ENEMY_CARD.w - 8, ENEMY_CARD.y + 8, enemySpace(kind), 15, true));
-
-    let y = this.nameBlock(cfg.name, cfg.role);
-    const tags = [cfg.type === 'air' ? ['Flying', COLORS.buttonBlue] : ['Ground', COLORS.button]];
-    if (cfg.type === 'ranged') tags.push(['Ranged', 0x9b59d0]);
-    if (cfg.jumpsWalls) tags.push(['Jumps walls', 0x23a99a]);
-    if (cfg.invisibleUntilJump) tags.push(['Invisible', 0x6c7a89]);
-    if (cfg.drops) tags.push(['Drops troops', 0xd0583c]);
-    if (cfg.boss) tags.push(['Raid boss', 0xb03a2e]);
-    if (cfg.ramsToHall) tags.push(['Rams through walls', 0xc98a12], ['Bursts into troops', 0xd0583c]);
-    // v0.17 boss (Tropy).
-    if (cfg.fliesToHall) tags.push(['Flies straight to your hall', 0xc98a12], [`Crash: ${cfg.crash.damage} in ${cfg.crash.radius} tiles`, 0xb03a2e], ['Drops an army', 0xd0583c]);
-    if (cfg.burrows) tags.push(['Tunnels underground', 0x8f673d], ['F.L.O.C.K sees it', 0x6c7a89]);
-    // v0.6 abilities.
-    if (cfg.call) tags.push([`Silences F.L.O.C.K Towers (${cfg.call.seconds} s)`, 0xd0583c]);
-    if (cfg.summon) tags.push([`Summons ${cfg.summon.count} Skeletons every ${cfg.summon.cooldown} s`, 0xb03a2e]);
-    if (cfg.bounce) tags.push(['Ranged', 0x9b59d0], [`Boulders bounce ${cfg.bounce.count}x`, 0xc98a12]);
-    if (cfg.missileStrike) tags.push(['Missiles hit one building', 0xb03a2e]);
-    if (cfg.quake) tags.push(['Earthquakes', 0x8f673d], [`${cfg.quake.wallMult}x quake damage to walls`, 0xc98a12]);
-    // v0.7.
-    if (cfg.spawn) tags.push([`Drops a ${CONFIG.enemies[cfg.spawn.kind].name} every ${cfg.spawn.every} s`, 0xd0583c]);
-    if (cfg.kamikaze) tags.push(['One big hit, then gone', 0xb03a2e]);
-    if (cfg.armor) tags.push([`Armor ${cfg.armor}${cfg.armorReduction ? ` (-${Math.round(cfg.armorReduction * 100)}% damage)` : ''}`, 0x5b7a99]);
-    if (cfg.chillAura) tags.push([`Slows defenses ${cfg.chillAura.slowPct}% (${cfg.chillAura.radius} tiles)`, 0x3d9bff]);
-    if (cfg.breath) tags.push(['Fire breath', 0xd0583c], [`${cfg.breath.splashPct}% to buildings next to it`, 0xc98a12]);
-    if (cfg.prefers && cfg.preferredDamageMultiplier) tags.push([`${cfg.preferredDamageMultiplier}x vs ${cfg.prefers.includes('wall') ? 'walls' : cfg.prefers.includes('airDefense') ? 'air defenses' : 'gold buildings'}`, 0xc98a12]);
-    // v0.8.
-    if (cfg.dash) tags.push(['Dashes to buildings', 0xd0583c], [`Impact hit ${cfg.dash.impactMult}x + stun ${cfg.dash.stunSeconds} s`, 0xb03a2e], ['Walls stop the dash', 0x5b7a99]);
-    if (cfg.goo) tags.push([`Goo trail: enrages troops +${Math.round((cfg.goo.damageMult - 1) * 100)}%`, 0x8a3fd1], ['Big puddle when he falls', 0xc98a12]);
-    const fw = enemyDebut(kind);
-    const dropper = cfg.droppedBy && CONFIG.enemies[cfg.droppedBy];
-    tags.push([dropper ? `From ${dropper.name}s` : fw ? `From wave ${fw}` : 'Endless waves', COLORS.buttonDark]);
-    tags.push([`Space ${enemySpace(kind)}${cfg.droppedBy ? ' (not counted in waves)' : ''}`, SPACE_COLOR]);
-    y = this.tagRow(p, ENEMY_LAYOUT.rx, y + 6, tags);
-    y = this.description(ENEMY_DESCRIPTIONS[kind], y + 4);
+    const debut = enemyDebutWave(kind); // a troop another enemy brings: that enemy's debut
+    this.showcase(g, { name: cfg.name, picture: { key: enemyKey(kind) }, tag: debut ? { small: 'From wave', big: String(debut) } : { small: 'Comes in', big: 'Endless' },
+      index, total: b.count, animate, place: (pic) => this.standEnemy(pic, cfg) });
     // A carrier links to the troop it brings, and that troop links back: a small picture card that opens its page.
     const subKind = cfg.summon?.kind || cfg.spawn?.kind || cfg.drops;
-    if (subKind && CONFIG.enemies[subKind]) {
-      this.linkCard(subKind, `${cfg.drops ? 'Drops' : 'Summons'}: ${CONFIG.enemies[subKind].name}`, y + 8);
-    } else if (cfg.droppedBy && CONFIG.enemies[cfg.droppedBy]) {
-      this.linkCard(cfg.droppedBy, `Brought by: ${CONFIG.enemies[cfg.droppedBy].name}`, y + 8);
-    }
+    if (subKind && CONFIG.enemies[subKind]) this.linkCard(subKind, `${cfg.drops ? 'Drops' : 'Summons'}: ${CONFIG.enemies[subKind].name}`);
+    else if (cfg.droppedBy && CONFIG.enemies[cfg.droppedBy]) this.linkCard(cfg.droppedBy, `Brought by: ${CONFIG.enemies[cfg.droppedBy].name}`);
 
-    // Under the card, across the whole detail area: which defenses can hit it (building icons with a green check
-    // or red cross; hover shows the name), then the stats.
-    y = ENEMY_CARD.y + ENEMY_CARD.h + 16;
-    // The 16 special enemies (v0.15.8): their ability, drawn like a merged defense's (abilityRow). Its icon is
+    let y = this.description(ENEMY_DESCRIPTIONS[kind]) + 12;
+    const ability = enemyAbility(kind), facts = enemyFacts(kind);
+    y = this.barColumns(g, enemyBars(cfg), y, (ability ? 40 : 0) + Math.ceil(facts.length / 3) * FACT_ROW + 10) + 2;
+    // The special enemies (v0.15.8): their ability, drawn like a merged defense's (abilityRow). Its icon is
     // ui_enemy_ability_<kind> once that picture is installed (README), else the enemy's own picture in the same box.
-    const ability = enemyAbility(kind);
     if (ability) {
       const icon = this.textures.exists(ability.icon) ? ability.icon : enemyKey(kind);
-      y = this.abilityRow(p, DX, y - 4, { tag: 'Special ability', icon, line: `${ability.name}: ${ability.text}` }) + 4;
+      y = this.abilityRow(p, RX, y, { tag: 'Special ability', icon, line: `${ability.name}: ${ability.text}` }) + 6;
     }
-    const hits = ATTACKERS.filter((d) => defenseHitsEnemy(d, kind)).length;
-    const baseLabel = `Hit by ${hits} of ${ATTACKERS.length} defenses${cfg.invisibleUntilJump ? ' once revealed' : ''}`;
-    const hitLabel = this.add.text(DX, y, baseLabel, bodyStyle(14, COLORS.inkDim));
-    p.add(hitLabel);
-    const iconGap = 8, iconH = 44;
-    const iconW = Math.min(72, Math.floor((DW - iconGap * (ATTACKERS.length - 1)) / ATTACKERS.length));
-    ATTACKERS.forEach((def, i) => {
-      const x = DX + i * (iconW + iconGap), iy = y + 22;
-      const ok = defenseHitsEnemy(def, kind);
-      drawGlossy(g, x, iy, iconW, iconH, ok ? 0xbfe8a0 : 0xc9c3b8, { radius: 9, lip: 3, shadow: false });
-      const icon = this.add.image(x + iconW / 2, iy + iconH / 2 - 1, buildingTextureKey(this, def, 1));
-      fitIcon(icon, iconW - 12, iconH - 10);
-      if (!ok) { icon.setTint(0x8a8a8a); icon.setAlpha(0.6); }
-      const mark = this.add.text(x + iconW - 4, iy + 2, ok ? '✔' : '✘', textStyle(16, ok ? COLORS.textGood : COLORS.textBad)).setOrigin(0.5);
-      const zone = this.add.zone(x, iy, iconW, iconH).setOrigin(0).setInteractive();
-      zone.on('pointerover', () => hitLabel.setText(`${buildingName(def)}: ${ok ? 'can hit it' : "can't hit it"}`).setColor(ok ? COLORS.inkGood : COLORS.inkBad));
-      zone.on('pointerout', () => hitLabel.setText(baseLabel).setColor(COLORS.inkDim));
-      p.add([icon, mark, zone]);
-    });
-    y += 22 + iconH + 16;
-    this.statGrid(g, p, enemyStats(cfg), Math.min(y, CONTENT_BOTTOM - STAT_ROW * 2 + 6));
+    this.factGrid(g, facts, y + 4, 3);
   }
 }
-

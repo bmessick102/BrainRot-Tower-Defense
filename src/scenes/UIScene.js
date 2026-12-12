@@ -128,6 +128,15 @@ const INFO_TILE = { hw: 62, y: INFO_PIC_Y + PIC.h - 44 };
 const INFO_BARS = { step: 38, font: 14 };                    // stat bars (drawStatBars)
 const INFO_FACTS = { size: 14, rowH: 22 };                   // label / value rows (drawFacts)
 const INFO_NOTES = { size: 15, rowH: 22, wrap: true };       // a line of text each (drawFacts, wrapped)
+// v0.18: a panel too tall for the screen (a merged defense's Stats tab: bars, notes, three path lines and Mastery over
+// three button rows; a hero's Hero tab) redraws its body tighter, one step at a time: the three path lines share a row,
+// the hero tab's closing tip (what the description says) goes, then the bars move closer and the notes get smaller.
+const INFO_TIGHT = [
+  { barStep: 38, notes: INFO_NOTES, pathSize: 14, pathGap: 2, pathRow: false, heroTip: true },
+  { barStep: 38, notes: INFO_NOTES, pathSize: 14, pathGap: 2, pathRow: true, heroTip: false },
+  { barStep: 34, notes: { size: 14, rowH: 19, wrap: true }, pathSize: 13, pathGap: 1, pathRow: true, heroTip: false },
+  { barStep: 32, notes: { size: 13, rowH: 17, wrap: true }, pathSize: 12, pathGap: 0, pathRow: true, heroTip: false }
+];
 /** A container as the PurchasePreview helpers' drawing target (they draw into a Modal: m.x, m.y, m.add). */
 const panelTarget = (box) => ({ x: 0, y: 0, add: (...objs) => { const list = objs.flat(); box.add(list); return list[0]; } });
 const BANNER_MS = 2500;
@@ -1778,8 +1787,14 @@ export class UIScene extends Phaser.Scene {
     y = queen ? this.drawEncoreCard(box, st, Math.max(y + 4, INFO_PIC_Y + PIC.h + 12)) : this.drawFeastCard(box, st, Math.max(y + 4, INFO_PIC_Y + PIC.h + 12));
     drawHeroAbilityProgress(this, box, g, b, PIC.x, y + 5, INFO_W - PIC.x * 2, queen ? ENCORE_COLOR : COLORS.button);
     y += 36;
-    const tip = this.add.text(INFO_W / 2, y + 8, queen ? 'She naps after a wave to heal. Knocked out in a raid, she stays down until it ends.'
-      : 'He naps after a wave to heal. Knocked out in a raid, he stays down until it ends.',
+    return this.heroTip(box, y, queen ? 'She naps after a wave to heal. Knocked out in a raid, she stays down until it ends.'
+      : 'He naps after a wave to heal. Knocked out in a raid, he stays down until it ends.');
+  }
+
+  /** The grey tip that closes a Hero tab, centered across the panel; left out when the panel is tight. Returns the y below. */
+  heroTip(box, y, text) {
+    if (this.infoTight && !this.infoTight.heroTip) return y + 4;
+    const tip = this.add.text(INFO_W / 2, y + 8, text,
       bodyStyle(13, COLORS.inkDim, { align: 'center', wordWrap: { width: INFO_W - PIC.x * 2 - 16 } })).setOrigin(0.5, 0);
     box.add(tip);
     return tip.y + tip.height + 10;
@@ -1889,10 +1904,7 @@ export class UIScene extends Phaser.Scene {
     y = this.drawAegisCard(box, st, Math.max(y + 4, INFO_PIC_Y + PIC.h + 12));
     drawHeroAbilityProgress(this, box, g, b, PIC.x, y + 5, INFO_W - PIC.x * 2, AEGIS_COLOR);
     y += 36;
-    const tip = this.add.text(INFO_W / 2, y + 8, 'He never leaves his pedestal. Sanctuary Aura heals the buildings and heroes around him in a raid. He naps after every raid; destroyed in one, he stays knocked out until it ends.',
-      bodyStyle(13, COLORS.inkDim, { align: 'center', wordWrap: { width: INFO_W - PIC.x * 2 - 16 } })).setOrigin(0.5, 0);
-    box.add(tip);
-    return tip.y + tip.height + 10;
+    return this.heroTip(box, y, 'He never leaves his pedestal. Sanctuary Aura heals the buildings and heroes around him in a raid. He naps after every raid; destroyed in one, he stays knocked out until it ends.');
   }
 
   /**
@@ -1927,10 +1939,7 @@ export class UIScene extends Phaser.Scene {
     y = this.drawZeroGCard(box, st, Math.max(y + 4, INFO_PIC_Y + PIC.h + 12));
     drawHeroAbilityProgress(this, box, g, b, PIC.x, y + 5, INFO_W - PIC.x * 2, EFFECT_COLORS.zeroG);
     y += 36;
-    const tip = this.add.text(INFO_W / 2, y + 8, 'His minigun fires faster the longer it spins, but overheats if it never stops. He naps after a wave to heal; knocked out in a raid, he stays down until it ends.',
-      bodyStyle(13, COLORS.inkDim, { align: 'center', wordWrap: { width: INFO_W - PIC.x * 2 - 16 } })).setOrigin(0.5, 0);
-    box.add(tip);
-    return tip.y + tip.height + 10;
+    return this.heroTip(box, y, 'His minigun fires faster the longer it spins, but overheats if it never stops. He naps after a wave to heal; knocked out in a raid, he stays down until it ends.');
   }
 
   /** Zero-G's card on Captain Case-O's Hero tab, like Encore Cloak's. Returns the y below. */
@@ -1993,8 +2002,10 @@ export class UIScene extends Phaser.Scene {
     return y + Math.max(S + 4, t.height + 6) + 6;
   }
 
-  /** Draw the Info, Stats or Hero tab body starting at y; returns the y below it. */
-  drawInfoContent(b, y) {
+  /** Draw the Info, Stats or Hero tab body starting at y (`tight`: an INFO_TIGHT step); returns the y below it. */
+  drawInfoContent(b, y, tight = 0) {
+    const T = INFO_TIGHT[tight];
+    this.infoTight = T; // (the hero tabs read heroTip)
     const box = this.infoContent;
     box.removeAll(true);
     if (this.infoTab === 'overdrive') return drawOverdriveSummary(this, box, this.gs, b, INFO_COL, y, INFO_COL_W, () => this.openOverdrive(b.type));
@@ -2011,23 +2022,29 @@ export class UIScene extends Phaser.Scene {
       y += t.height + 12;
       return mergeInfo ? this.drawMergeAbility(box, mergeInfo, y) : y;
     }
-    y = this.drawInfoStats(box, b, y);
+    y = this.drawInfoStats(box, b, y, T);
     // (A merged defense's ability is already in the traits above; its icon row is on the Info tab.)
     // Its ability paths: "Heavy Shot 2/5 · Piercing Shot" in each path's color (across the panel, under the facts).
     if (hasAbilities(b.type)) {
       const ink = { a: '#b8640a', b: '#2a6fb0', c: '#2f8a2f' };
+      // Tight (INFO_TIGHT): side by side, onto a new row only when the next one doesn't fit.
+      let x = PIC.x, rowH = 0;
       for (const line of abilitySummary(b)) {
-        const t = this.add.text(PIC.x, y, line.text, bodyStyle(14, ink[line.path], { fontStyle: 'bold', wordWrap: { width: INFO_W - PIC.x * 2 } }));
+        const t = this.add.text(x, y, line.text, bodyStyle(T.pathSize, ink[line.path], { fontStyle: 'bold', wordWrap: { width: INFO_W - PIC.x * 2 } }));
         box.add(t);
-        y += t.height + 2;
+        if (!T.pathRow) { y += t.height + T.pathGap; continue; }
+        if (x > PIC.x && x + t.width > INFO_W - PIC.x) { y += rowH + T.pathGap; x = PIC.x; rowH = 0; t.setPosition(x, y); }
+        x += t.width + 16;
+        rowH = Math.max(rowH, t.height);
       }
+      if (T.pathRow) y += rowH + T.pathGap;
       // A merged defense's Mastery: "★ Mastery 2/3 · Wider Net, Tangled" in gold (or what's left to research).
       if (mergedConfigOf(b) && !b.destroyed) {
         const have = masteryLevel(this.gs, b.type), n = masteryTierCount(b.type);
         const names = Array.from({ length: have }, (_, k) => masteryTier(b.type, k + 1).name).join(', ');
-        const t = this.add.text(PIC.x, y, `★ Mastery ${have}/${n} · ${have ? names : 'research it in the RV Lab'}`, bodyStyle(14, '#a86f00', { fontStyle: 'bold', wordWrap: { width: INFO_W - PIC.x * 2 } }));
+        const t = this.add.text(PIC.x, y, `★ Mastery ${have}/${n} · ${have ? names : 'research it in the RV Lab'}`, bodyStyle(T.pathSize, '#a86f00', { fontStyle: 'bold', wordWrap: { width: INFO_W - PIC.x * 2 } }));
         box.add(t);
-        y += t.height + 2;
+        y += t.height + T.pathGap;
       }
       y += 6;
     }
@@ -2039,15 +2056,15 @@ export class UIScene extends Phaser.Scene {
    * column beside the picture (the health bar live: what's lost darker, the next level's gain lighter), then the facts
    * as the window's fact rows across the panel under the picture. Returns the y below.
    */
-  drawInfoStats(box, b, y) {
+  drawInfoStats(box, b, y, T = INFO_TIGHT[0]) {
     const t = panelTarget(box), g = this.add.graphics();
     box.add(g);
     // v0.18 (Brady): the category's standard stats, as in the Upgrade and Research windows (perkStats.js), with the
     // next level's gain lighter and the health bar live.
     const rows = infoBars(this.gs, b, { nextLevel: Math.min(b.level + 1, maxLevel(b.type)), live: true });
-    y = drawStatBars(this, t, g, rows, { y, x: INFO_COL, width: INFO_COL_W, ...INFO_BARS }) - INFO_BARS.step + 30 + 10;
+    y = drawStatBars(this, t, g, rows, { y, x: INFO_COL, width: INFO_COL_W, ...INFO_BARS, step: T.barStep }) - T.barStep + 30 + 10;
     const notes = this.statNotes(b);
-    if (notes.length) y = drawFacts(this, t, g, notes.map((text) => ({ text })), Math.max(y, INFO_PIC_Y + PIC.h + 4), { x: PIC.x, width: INFO_W - PIC.x * 2, ...INFO_NOTES });
+    if (notes.length) y = drawFacts(this, t, g, notes.map((text) => ({ text })), Math.max(y, INFO_PIC_Y + PIC.h + 4), { x: PIC.x, width: INFO_W - PIC.x * 2, ...T.notes });
     return y + 8;
   }
 
@@ -2338,8 +2355,11 @@ export class UIScene extends Phaser.Scene {
       btn.redraw();
     }
     this.syncInfoPic(b);
-    let y = Math.max(this.drawInfoContent(b, INFO_TABS_Y + 26), INFO_PIC_Y + PIC.h + 12);
-    if (b.type === 'house' && this.infoTab === 'info') y = this.drawGnomeCard(this.infoContent, b, y);
+    const body = (tight) => {
+      const by = Math.max(this.drawInfoContent(b, INFO_TABS_Y + 26, tight), INFO_PIC_Y + PIC.h + 12);
+      return b.type === 'house' && this.infoTab === 'info' ? this.drawGnomeCard(this.infoContent, b, by) : by;
+    };
+    let y = body(0);
 
     const btn = this.infoButtons;
     const waveActive = isWaveActive(gs);
@@ -2403,6 +2423,9 @@ export class UIScene extends Phaser.Scene {
       const chk = checkSell(gs, b);
       btn.sell.setEnabled(chk.ok);
     }
+    // Taller than the screen with its button rows: the body again, tighter (INFO_TIGHT), until it fits.
+    const rowsH = Math.max(visible.length, sellOn ? 1 : 0) * (INFO_BTN_H + 6) + 8;
+    for (let tight = 1; tight < INFO_TIGHT.length && y + rowsH > SCREEN.h - 8 - INFO_TOP_MIN; tight++) y = body(tight);
     for (const bt of Object.values(btn)) if (!visible.includes(bt) && !(bt === btn.sell && sellOn)) bt.setY(-1000);
     for (const bt of visible) { bt.setY(y + INFO_BTN_H / 2).setVisible(true); y += INFO_BTN_H + 6; }
     if (preview) btn.mergePreview.setY(btn.upgrade.y); // (beside Upgrade, on its row)

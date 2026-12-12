@@ -58,8 +58,10 @@ export const PATCH_NOTES = {
         text: 'Descriptions, tips and these notes were rewritten to be short and plain. Dark text on light windows has a white outline, like the perk names in the RV Lab.' },
       { version: '0.18.0', icon: { building: 'rvlab', level: 7 }, title: 'Upgrade and Research show the same stats',
         text: 'Every building shows its main stats as bars, the same for each kind of building. Upgrade shows what the next level adds, Research what the perk adds, plus its own number.' },
-      { version: '0.18.0', icon: { building: 'cannon', level: 5 }, title: 'Every building page shows the same stats',
+      { version: '0.18.0', icon: { building: 'cannon', level: 1 }, title: 'Every building page shows the same stats',
         text: 'The shop info, the Stats tab, other players\' villages and How to Play show the same stat bars as Upgrade. The shop info has a Build button.' },
+      { version: '0.18.0', icon: { enemy: 'bicus' }, title: 'How to Play pages in the new look',
+        text: 'Building and enemy pages look like the Upgrade window, with stat bars and fact rows. Enemies stand on their tile and flyers hover over it. Each enemy says Ground or Air instead of listing every defense.' },
       { version: '0.18.0', icon: { texture: 'ui_start_button' }, title: 'Human check above Log In',
         text: 'The "I\'m human" check now sits centered above the Log In and Create Account buttons, on computers and phones.' },
       { version: '0.18.0', icon: { texture: 'ui_settings_button' }, title: 'Every button clicks',
@@ -78,6 +80,8 @@ export const PATCH_NOTES = {
         text: 'Bitcoin Storage upgrades cost as much as a Bitcoin Mine of the same level, up to 192,000 at Level 20. Shake Storage upgrades went up the same way.' }
     ] },
     { type: 'fix', entries: [
+      { version: '0.18.0', icon: { building: 'multiTurret', level: 10 }, title: 'Tall info panels ran off the screen',
+        text: 'The Stats tab of a merged defense like the Barrage Bastion and some Hero tabs ran past the bottom of the screen and hid their buttons. Tall panels now fit.' },
       { version: '0.18.0', icon: { building: 'fuelStation', level: 12 }, title: 'Spell stats over the Brew button',
         text: 'With every spell slot full, the last spell stat was drawn over the red note above the Brew button. Each stat now stays above it.' }
     ] }

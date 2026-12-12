@@ -252,6 +252,26 @@ tutorial step past the new step 8; `migrateV13` (14) moves RV Lab Level L to 2L 
   out) all read it. Text: defense notes drop Range and Fires every (bars), DJ notes drop what its bars show, the RV
   Lab note says "perk tier 1" and loses its parentheses, `defenseKind` says "Splash, 1 tile".
   tests/v018-buildingInfo.test.js.
+- **How to Play's building and enemy pages in the window look** (Brady): src/scenes/HowToPlayScene.js drops the
+  spotlight `pictureCard`, `nameBlock`, `tagRow` and `statGrid`. Left column (`SHOW`, `showcase`): the name over
+  `drawShowcaseTile` (hw 118), the browse arrows beside the picture, a `drawYellowTag` (a building's price, the Village
+  Hall's level, an enemy's `enemyDebutWave`) and "n / total"; under it the Level 1 / top level buttons or the enemy
+  link card. Right column: the description, `barColumns` (two columns, step 38-50 by the room left, font 14-16), the
+  paths / merge / ability rows and `factGrid` (`drawFacts`). Buildings: `buildingFacts` turns the old tags into Type,
+  Targets, Opens at / Unlocks at, capacity or Up to, Size, then `buildingStats`' fixed rows (as many as fit, two to a
+  row; MultiTurret "Balls per volley", Mortar "Blind spot"; the RV Lab and Fuel Station rows lose their
+  parentheses). Enemies: `enemyBars` (Hit points, Damage, Attacks every, Damage per second, Speed, Attack range out of
+  the regular enemies' most; exploder and carrier sets) and `enemyFacts` (**Type: Ground or Air**, Role, Space,
+  Bounty, plus Attacks / When it falls / Walls / Hits harder where no ability row says it). The "Hit by N of M
+  defenses" row and its `ATTACKERS` / `defenseHitsEnemy` are gone, and so are the trait tags, which the ability row
+  and the facts cover. The loading tip says "whether it walks or flies". Every page ends above the Back button
+  (lowest row y 587 of 600) on desktop and at 844x390. Enemies stand on the tile by `standEnemy`: the pictures are
+  trimmed to the body, so the bottom edge is the feet or wheels, set 12% of the tile's half width in front of its center
+  over a soft shadow (drawShowcaseTile's building rule put Da Baby Car's wheels on the tile's front edge), never drawn
+  above their own size and at most 170 x 140 (`ENEMY_PIC`; the Bomber and Sneaker Shark were upscaled 1.2-1.3x);
+  flyers (`type: 'air'`) hover `ENEMY_LIFT` (81 px) up with their shadow on the tile (`SHOW.tileY` is CONTENT_TOP +
+  232 to leave them room). The "same stats" What's New entry's icon is the Level 1
+  Cannon: a Level 5 one was loaded up front and broke tests/assetPlan.test.js's sample village.
 
 ### Balance
 
@@ -271,6 +291,13 @@ tutorial step past the new step 8; `migrateV13` (14) moves RV Lab Level L to 2L 
 
 ### Bug Fixes
 
+- **Tall info panels ran off the screen** (Brady): a merged defense's Stats tab at its top level (bars, four notes,
+  three path lines, Mastery, then Max level / Abilities / Mastery + Sell) ran past the bottom of the 720 view, and
+  with perks and Mastery the Hatsune Queen's and Captain Case-O's Hero tabs ended at y 726 and 745. UIScene `refreshInfoPanel` now redraws the body
+  through `INFO_TIGHT` until the panel fits under `INFO_TOP_MIN`: step 1 puts the path lines on one row and drops the
+  Hero tab's closing tip (`heroTip`, it repeats the description), step 2 bar step 34 and notes 14 px, step 3 bar step
+  32 and notes 13 px. Measured with every type at its top level, merged where it can be, every perk and Mastery: the
+  lowest panel ends at y 712.
 - **Spell stats over the Brew button** (Brady): with every slot full, Energy Drink's five rows didn't fit above the red
   "Note!" band even at the smallest size, and `drawInfoPanel` (AbilityWindow.js) drew them over it. The Fuel Station
   leaves out the Spell slots row when the note says the slots are full and the When row when it says "Not during a

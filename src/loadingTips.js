@@ -32,7 +32,7 @@ export const LOADING_TIPS = [
   'Cappuccino Assasino attacks from a distance. Make sure your defenses can outrange it.',
   'Tripi Tropi Tropi Tripa soaks up a huge amount of damage. Focus fire to bring it down fast.',
   'Mr. Least sneaks in unseen, heads straight for your Mines and Storages and hits them three times as hard.',
-  'Check How to Play to see every enemy\'s stats and which defenses can hit it.',
+  'Check How to Play to see every enemy\'s stats and whether it walks or flies.',
 
   // Day and night
   'There\'s no rush: the next wave only comes when you press Start Wave. Each wave is a little tougher than the last.',

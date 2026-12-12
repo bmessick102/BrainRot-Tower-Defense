@@ -14,7 +14,8 @@ as the others. Written for v0.18.0. If the code disagrees with this sheet, the c
 | Shop "i" window | src/objects/BuildingInfoWindow.js `openBuildingInfo` | "Build a Cannon?": the standard stats at the level it's built at (with the village's perks and Overdrive), what it takes of its capacity, how many are built, the type's facts, and a Build button |
 | Info panel Stats tab | `UIScene.drawInfoStats`, through `infoBars` (src/objects/UpgradeWindow.js) | The standard stats at its level with the next level's gain, Hit points live (lost health darker); `statNotes` lines under them never repeat a bar |
 | A visited village's card | src/scenes/VisitHudScene.js `showBuilding`, through `infoBars` / `infoFacts` | The standard stats at its level, then the Upgrade window's facts |
-| How to Play building page | src/scenes/HowToPlayScene.js `showBuilding` (`buildingBars`) | The standard stats at Level 1 or the top level, following the picture buttons, then the fixed facts no bar shows |
+| How to Play building page | src/scenes/HowToPlayScene.js `showBuilding` (`buildingBars`, `buildingFacts`) | The window's look: name and picture on the grass tile, the standard stats at Level 1 or the top level, following the Level buttons, then Type, Targets, unlock hall, capacity, size and the fixed facts no bar shows |
+| How to Play enemy page | src/scenes/HowToPlayScene.js `showEnemy` (`enemyBars`, `enemyFacts`) | Not a building, but the same look: Hit points, Damage, Attacks every, Damage per second, Speed, Attack range, then Type: Ground or Air, Role, Space, Bounty |
 | Merge window | src/objects/MergeWindow.js | Hit points and damage before and after merging |
 | Bar icons | `statIconFor(label, type)` in src/objects/UpgradeWindow.js | Picks the icon from the label text, so reuse existing labels |
 
