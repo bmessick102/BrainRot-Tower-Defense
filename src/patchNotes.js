@@ -66,6 +66,8 @@ export const PATCH_NOTES = {
         text: 'A gold laurel with a ruby now marks Mastery in the Research window, the info panel and Upgrade. A merged building\'s ability shows its own icon next to its name.' },
       { version: '0.18.1', icon: { texture: 'ui_ability_rolling_thunder' }, title: 'Bigger ability box in the RV Lab',
         text: 'A merged building\'s Mastery page shows its ability in a big box with its icon and what it does, like the merge window.' },
+      { version: '0.18.1', icon: { texture: 'ui_feast_ready' }, title: 'A new look for the wave hotbar',
+        text: 'Hero abilities and spells sit in their own groups on matching tiles. Ready ones glow gold, dots show charges left, and a resting hero shows the seconds until it is back.' },
       { version: '0.18.1', icon: { texture: 'ui_settings_button' }, title: 'Credits in the new look',
         text: 'The Credits tab in Settings shows each group on its own card, with names on the left and what they did on the right. The Settings window is bigger.' },
       { version: '0.18.1', icon: { texture: 'ui_start_button' }, title: 'Human check above Log In',

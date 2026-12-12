@@ -212,6 +212,13 @@ How to Play and Credits in the window look, the Mastery icon, tougher enemies an
   (`statIconFor` in UpgradeWindow.js) and the Mastery tip in How to Play. The Merged card's ability pill shows the
   merge's own `abilityIcon` (the hotbar art, Brady) instead, and the Tower | Merged switch the map's merge gear
   (`MERGE_GEAR`, Brady: one icon, one meaning). Each Mastery spot keeps the ★ text if the picture is missing.
+- **Wave hotbar in the window look** (Brady: consistent with the rest of the game; src/objects/AbilityHotbar.js): the
+  edit-mode hotbar's cream window and tray, slots split into Abilities (heroes, DJ booths) and Spells by a divider
+  (`GROUP_GAP` 22) with glossy name pills across the top edge (`TOP` 12 px above the panel), every slot the RV Lab
+  strip's tile (frame, cream face, white shine; `FACE_READY` gold when ready or aiming, `FACE_OFF` grey when not), a
+  slate key chip, the red count badge, framed charge pips in the slot's color (`charges`) or the DJ's hype bar, a
+  sleeping hero's seconds left on the slot (`wait`; both new in `hotbarSlots`), and gold rings with a dark edge for
+  ready (pulsing) and aiming. `place` keeps the bar's right edge at x 1004 or less, clear of Edit and Shop.
 - **Merged ability box in the Research window** (Brady: like the merge window's): the Merged view draws
   `drawMergedAbility` (src/objects/AbilityWindow.js) under the Mastery row: the merge window's gold-edged gradient box
   with `abilityIcon` (76 px, 84 on touch), "Ability: <name>" and the merge's `abilityText` (falls back to

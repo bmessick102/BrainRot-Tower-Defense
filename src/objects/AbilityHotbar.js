@@ -1,10 +1,13 @@
 // The ability hotbar (UIScene, bottom middle): one slot per ability the player triggers by hand, from
 // src/logic/hotbar.js: Brisket Feast, the Hatsune Queen's Encore Cloak, DJ Babyface's Drop the Beat, and the brewed Fuel Station spells. It shows
-// while a wave is coming or on (and there is something to put on it). Each slot: its icon, its number key (1-9),
-// a meter (Feast / Encore charges left, the DJ's hype), a count badge, a pulsing glow when ready (greyed out when not), and a
+// while a wave is coming or on (and there is something to put on it). v0.18.1 (Brady: in the game's look): the cream
+// window and tray of the edit-mode hotbar, the slots in two groups (Abilities: heroes and DJ booths; Spells) under
+// glossy name pills like What's New's sections, and every slot the same tile as the RV Lab's type strip: a framed cream
+// face with its icon, a slate key chip, the red count badge, charge pips (or the DJ's hype bar) in the slot's color,
+// warm gold with a pulsing gold ring when ready, grey when not, and a sleeping hero's seconds left over it. A
 // tooltip on hover. Clicking a slot (or pressing its number) uses it; a spell starts aiming on the map
 // (GameScene.beginSpellAim: click the map to cast, right click / Esc / the slot again to cancel).
-import { drawWindow, drawGlossy, drawBadge, drawStatBar, fitIcon, drawGuideRing, drawGuideArrow } from './uiDraw.js';
+import { drawWindow, drawGlossy, drawBadge, fitIcon, drawGuideRing, drawGuideArrow } from './uiDraw.js';
 import { spellIconTexture, SPELL_COLORS } from './SpellIcons.js';
 import { Modal } from './Modal.js';
 import { COLORS, bodyStyle, textStyle } from '../theme.js';
@@ -16,9 +19,11 @@ import { ensureAegisTexture, AEGIS_COLOR } from './AegisIcon.js';
 import { EFFECT_COLORS } from '../effectColors.js';
 
 const S = 60, GAP = 8, PAD = 10;          // slot size, gap, panel padding
+const GROUP_GAP = 22, TOP = 12;           // room between the two groups (a divider), and above the panel for the name pills
+const FACE = 0xf3ecdd, FACE_READY = 0xffe39a, FACE_OFF = 0xd6cfc0, GOLD_RING = 0xffc83a;
+const GROUPS = { abilities: { label: 'Abilities', color: 0xe0a21a }, spells: { label: 'Spells', color: 0x8a5cc8 } };
 const BOTTOM = 712;                       // the panel's bottom edge on screen
 const DEPTH = 450;                        // over the quick bar / info panel (400), under the shop (500) and guide (700)
-const SLOT_COLOR = { feast: COLORS.button, encore: 0x1f9e98, aegis: 0x6a2fc0, zerog: 0x4a3fb8, beat: 0xa25cff, spell: 0x4a5159 };
 const TIP_W = 270;
 
 export class AbilityHotbar {
@@ -83,7 +88,8 @@ export class AbilityHotbar {
    */
   place(w, h, withExtra = true) {
     const list = [...this.avoid, ...(withExtra && this.extraAvoid ? [this.extraAvoid] : [])];
-    let x = Math.round(640 - w / 2), y = BOTTOM - h;
+    // Centered, but never under the Edit / Shop buttons on the right (v0.18.1: the groups made it wider).
+    let x = Math.max(16, Math.min(Math.round(640 - w / 2), 1004 - w)), y = BOTTOM - h;
     const hit = (r, px, py) => r && px < r.x + r.w + 8 && px + w > r.x - 8 && py < r.y + r.h + 8 && py + h > r.y - 8;
     for (const r of list) {
       if (!hit(r, x, y)) continue;
@@ -113,7 +119,7 @@ export class AbilityHotbar {
       return;
     }
     const sig = slots.map((s) => s.id).join('|');
-    const w = slots.length * S + (slots.length - 1) * GAP + PAD * 2, h = S + PAD * 2;
+    const xs = slotXs(slots), w = xs[xs.length - 1] + S + PAD, h = S + PAD * 2 + TOP;
     const r = this.place(w, h);
     if (sig !== this.sig || !this.c.visible) this.build(slots, w, h);
     if (!this.shownRect || r.x !== this.shownRect.x || r.y !== this.shownRect.y) this.c.setPosition(r.x, r.y);
@@ -128,29 +134,51 @@ export class AbilityHotbar {
   }
 
   build(slots, w, h) {
+    const sc = this.scene;
     this.sig = slots.map((s) => s.id).join('|');
     for (const v of this.slotViews) v.c.destroy();
+    for (const o of this.groupParts || []) o.destroy();
     this.slotViews = [];
     this.hideTip();
+    const xs = this.xs = slotXs(slots);
     this.bg.clear();
-    drawWindow(this.bg, 0, 0, w, h, { radius: 14 });
-    this.bg.fillStyle(COLORS.frame, 0.25).fillRoundedRect(6, 6, w - 12, h - 12, 10);
-    this.bg.fillStyle(COLORS.tray, 1).fillRoundedRect(7, 8, w - 14, h - 15, 9);
+    drawWindow(this.bg, 0, TOP, w, h - TOP, { radius: 14 });
+    this.bg.fillStyle(COLORS.frame, 0.25).fillRoundedRect(6, TOP + 6, w - 12, h - TOP - 12, 10);
+    this.bg.fillStyle(COLORS.tray, 1).fillRoundedRect(7, TOP + 8, w - 14, h - TOP - 15, 9);
     this.blocker.setSize(w, h);
     if (this.blocker.input) this.blocker.input.hitArea.setSize(w, h);
+    // The groups: a divider between them and each one's name on a glossy pill across the panel's top edge.
+    this.groupParts = [];
+    const pills = sc.add.graphics();
+    this.groupParts.push(pills);
+    const split = slots.findIndex((s) => s.type === 'spell');
+    if (split > 0) this.bg.fillStyle(COLORS.frame, 0.22).fillRoundedRect(xs[split] - GROUP_GAP / 2 - GAP / 2 - 1, TOP + 14, 3, h - TOP - 26, 1.5);
+    const groups = [['abilities', 0, split < 0 ? slots.length : split], ['spells', Math.max(0, split), split < 0 ? 0 : slots.length]];
+    for (const [key, from, to] of groups) {
+      if (to <= from) continue;
+      const G = GROUPS[key], mid = (xs[from] + xs[to - 1] + S) / 2;
+      const label = sc.add.text(0, TOP - 1, G.label, textStyle(13)).setOrigin(0.5);
+      const pw = Math.round(label.width + 20);
+      drawGlossy(pills, Math.round(mid - pw / 2), TOP - 12, pw, 22, G.color, { radius: 8, lip: 3, shadow: false });
+      label.setX(mid);
+      this.groupParts.push(label);
+    }
+    this.c.add(this.groupParts);
     slots.forEach((s, i) => {
-      const x = PAD + i * (S + GAP), y = PAD;
-      const c = this.scene.add.container(x, y);
-      const glow = this.scene.add.graphics();
-      const face = this.scene.add.graphics();
-      drawGlossy(face, 0, 0, S, S, SLOT_COLOR[s.type], { radius: 11, lip: 3, shadow: false });
+      const c = sc.add.container(xs[i], TOP + PAD);
+      const glow = sc.add.graphics();
+      const face = sc.add.graphics();
       const icon = this.iconFor(s);
-      const meter = this.scene.add.graphics();
-      const key = this.scene.add.text(5, 2, String(i + 1), textStyle(13)).setOrigin(0, 0);
-      const badge = this.scene.add.graphics();
-      const count = this.scene.add.text(S - 6, 5, '', textStyle(12)).setOrigin(0.5);
-      const ring = this.scene.add.graphics();
-      const zone = this.scene.add.zone(0, 0, S, S).setOrigin(0).setInteractive({ useHandCursor: true });
+      const meter = sc.add.graphics();
+      const chip = sc.add.graphics();
+      chip.fillStyle(COLORS.frame, 1).fillRoundedRect(-3, -3, 19, 18, 6);
+      chip.fillStyle(COLORS.header, 1).fillRoundedRect(-2, -2, 17, 16, 5);
+      const key = sc.add.text(6.5, 5.5, String(i + 1), textStyle(12)).setOrigin(0.5);
+      const badge = sc.add.graphics();
+      const count = sc.add.text(S - 4, 3, '', textStyle(12)).setOrigin(0.5);
+      const wait = sc.add.text(S / 2, S / 2 - 4, '', textStyle(20)).setOrigin(0.5);
+      const ring = sc.add.graphics();
+      const zone = sc.add.zone(0, 0, S, S).setOrigin(0).setInteractive({ useHandCursor: true });
       zone.on('pointerover', () => { this.hoverId = s.id; this.showTip(this.slots.find((x) => x.id === s.id) || s, i); });
       zone.on('pointerout', () => { if (this.hoverId === s.id) { this.hoverId = null; this.hideTip(); } });
       zone.on('pointerdown', (p, lx, ly, ev) => {
@@ -158,9 +186,9 @@ export class AbilityHotbar {
         const cur = this.slots.find((x) => x.id === s.id);
         if (cur) this.activate(cur);
       });
-      c.add([glow, face, icon, meter, ring, key, badge, count, zone]);
+      c.add([glow, face, icon, meter, wait, ring, chip, key, badge, count, zone]);
       this.c.add(c);
-      this.slotViews.push({ c, glow, face, icon, meter, key, badge, count, ring, lastBadge: null });
+      this.slotViews.push({ c, glow, face, icon, meter, wait, key, badge, count, ring, lastBadge: null, lastFace: null });
     });
   }
 
@@ -174,37 +202,58 @@ export class AbilityHotbar {
 
   drawSlot(v, s, time, aiming) {
     if (!v) return;
-    const ready = s.ready;
-    if (v.icon.setTint) { if (ready || aiming) v.icon.clearTint(); else v.icon.setTint(0x777777); }
-    v.icon.setAlpha(ready || aiming ? 1 : 0.65);
-    v.face.setAlpha(ready || aiming ? 1 : 0.7);
-    // Meter along the bottom (Feast charges left, hype), filled in the slot's color.
+    const ready = s.ready, lit = ready || aiming;
+    const color = slotColor(s);
+    // The tile: dark frame, then the face (warm gold when ready or aiming, cream when waiting, grey when it can't be
+    // used), with the white shine of the RV Lab's tiles.
+    const faceKey = lit ? 'lit' : s.wait ? 'wait' : 'off';
+    if (faceKey !== v.lastFace) {
+      v.lastFace = faceKey;
+      v.face.clear();
+      v.face.fillStyle(COLORS.frame, 1).fillRoundedRect(0, 0, S, S, 11);
+      v.face.fillStyle(lit ? FACE_READY : s.wait ? FACE : FACE_OFF, 1).fillRoundedRect(2, 2, S - 4, S - 5, 10);
+      v.face.fillStyle(0xffffff, lit ? 0.35 : 0.25).fillRoundedRect(5, 4, S - 10, 9, 4);
+    }
+    if (v.icon.setTint) { if (lit) v.icon.clearTint(); else v.icon.setTint(0x8a8a8a); }
+    v.icon.setAlpha(lit ? 1 : s.wait ? 0.45 : 0.6);
+    v.wait.setText(s.wait ? `${s.wait}s` : '');
+    // Along the bottom: a pip per charge (left ones in the slot's color), or the DJ's hype as a bar.
     v.meter.clear();
-    if (s.meter !== null && s.meter !== undefined) drawStatBar(v.meter, 5, S - 12, S - 10, s.meter, s.type === 'beat' ? 0xe0a8ff : s.type === 'encore' ? 0x7ff0e8 : s.type === 'aegis' ? 0xd7a8ff : s.type === 'zerog' ? 0xb3aaff : 0xffd34a, 8);
-    // Count badge (spells brewed, Feast charges).
+    if (s.charges) {
+      const n = s.charges, left = Math.round((s.meter || 0) * n), pw = (S - 14 - (n - 1) * 3) / n;
+      for (let d = 0; d < n; d++) {
+        v.meter.fillStyle(COLORS.frame, 0.55).fillRoundedRect(6 + d * (pw + 3), S - 11, pw + 2, 7, 3.5);
+        v.meter.fillStyle(d < left ? color : 0xa89f8c, 1).fillRoundedRect(7 + d * (pw + 3), S - 10, pw, 5, 2.5);
+      }
+    } else if (s.meter !== null && s.meter !== undefined) {
+      v.meter.fillStyle(COLORS.frame, 0.55).fillRoundedRect(6, S - 11, S - 12, 7, 3.5);
+      v.meter.fillStyle(0xa89f8c, 1).fillRoundedRect(7, S - 10, S - 14, 5, 2.5);
+      if (s.meter > 0) v.meter.fillStyle(color, 1).fillRoundedRect(7, S - 10, Math.max(5, (S - 14) * Math.min(1, s.meter)), 5, 2.5);
+    }
+    // Count badge (spells brewed, charges left).
     const n = s.count;
     if (n !== v.lastBadge) {
       v.lastBadge = n;
       v.badge.clear();
-      if (n !== null && n !== undefined) { drawBadge(v.badge, S - 6, 5, 10); v.count.setText(String(n)).setVisible(true); } else v.count.setVisible(false);
+      if (n !== null && n !== undefined) { drawBadge(v.badge, S - 4, 3, 10); v.count.setText(String(n)).setVisible(true); } else v.count.setVisible(false);
     }
-    // Ready: a pulsing glow in the slot's color. Aiming: a steady gold ring.
+    // Aiming: a steady gold ring. The guide's free Karuba Coffee: the guides' ring and arrow. Ready: a pulsing gold
+    // ring with a soft glow in the slot's color.
     v.glow.clear();
     v.ring.clear();
-    const color = s.type === 'spell' ? SPELL_COLORS[s.kind] : s.type === 'beat' ? 0xc070ff : s.type === 'encore' ? ENCORE_COLOR : s.type === 'aegis' ? AEGIS_COLOR : s.type === 'zerog' ? EFFECT_COLORS.zeroG : 0xffd34a;
     if (aiming) {
-      v.ring.lineStyle(4, 0xffe066, 1).strokeRoundedRect(-3, -3, S + 6, S + 6, 13);
+      v.ring.lineStyle(7, COLORS.frame, 1).strokeRoundedRect(-4, -4, S + 8, S + 8, 14);
+      v.ring.lineStyle(4, GOLD_RING, 1).strokeRoundedRect(-4, -4, S + 8, S + 8, 14);
+      v.ring.lineStyle(1.5, 0xffffff, 0.9).strokeRoundedRect(-1.5, -1.5, S + 3, S + 3, 12);
     } else if (s.guide) {
-      // The Fuel Station guide's free Karuba Coffee (Rage): the guides' gold ring and a bouncing arrow until it's cast
-      // (v0.18: in the game's look, uiDraw.js).
       const k = 0.5 + 0.5 * Math.sin(time * 0.01);
       drawGuideRing(v.ring, 0, 0, S, S, k, { radius: 12, pad: 5 });
       drawGuideArrow(v.ring, S / 2, -14 - Math.abs(Math.sin(time * 0.006)) * 10, 'down', 0.75);
     } else if (ready) {
       const k = 0.5 + 0.5 * Math.sin(time * 0.006);
-      v.glow.fillStyle(color, 0.35 + 0.35 * k).fillRoundedRect(-4 - 2 * k, -4 - 2 * k, S + 8 + 4 * k, S + 8 + 4 * k, 14);
-      v.ring.lineStyle(3, color, 0.7 + 0.3 * k).strokeRoundedRect(-2, -2, S + 4, S + 4, 12);
-      v.ring.lineStyle(1.5, 0xffffff, 0.5 + 0.5 * k).strokeRoundedRect(1, 1, S - 2, S - 2, 10);
+      v.glow.fillStyle(color, 0.25 + 0.25 * k).fillRoundedRect(-4 - 2 * k, -4 - 2 * k, S + 8 + 4 * k, S + 8 + 4 * k, 14);
+      v.ring.lineStyle(5, COLORS.frame, 0.35 + 0.35 * k).strokeRoundedRect(-3, -3, S + 6, S + 6, 13);
+      v.ring.lineStyle(3, GOLD_RING, 0.75 + 0.25 * k).strokeRoundedRect(-3, -3, S + 6, S + 6, 13);
     }
   }
 
@@ -228,8 +277,8 @@ export class AbilityHotbar {
     g.fillStyle(COLORS.header, 1).fillRoundedRect(4, 4, TIP_W - 8, 30, { tl: 9, tr: 9, bl: 0, br: 0 });
     c.add([g, title, hint, desc, st]);
     const r = this.shownRect || { x: 0, y: BOTTOM };
-    const sx = r.x + PAD + i * (S + GAP) + S / 2;
-    c.setPosition(Math.max(8, Math.min(1280 - 8 - TIP_W, Math.round(sx - TIP_W / 2))), r.y - h - 8);
+    const sx = r.x + (this.xs ? this.xs[i] : PAD + i * (S + GAP)) + S / 2;
+    c.setPosition(Math.max(8, Math.min(1280 - 8 - TIP_W, Math.round(sx - TIP_W / 2))), r.y + TOP - h - 18);
     this.tip = { c, key };
   }
 
@@ -238,3 +287,14 @@ export class AbilityHotbar {
   }
 }
 
+/** Each slot's x in the panel: one row, with a wider gap (the divider) where the spells start. */
+function slotXs(slots) {
+  const split = slots.findIndex((s) => s.type === 'spell');
+  return slots.map((s, i) => PAD + i * (S + GAP) + (split > 0 && i >= split ? GROUP_GAP : 0));
+}
+
+/** The slot's own color: its spell's, or its hero's / the DJ's. */
+function slotColor(s) {
+  return s.type === 'spell' ? SPELL_COLORS[s.kind] : s.type === 'beat' ? 0xc070ff : s.type === 'encore' ? ENCORE_COLOR
+    : s.type === 'aegis' ? AEGIS_COLOR : s.type === 'zerog' ? EFFECT_COLORS.zeroG : 0xffb52e;
+}

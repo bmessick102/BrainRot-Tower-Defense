@@ -11,6 +11,11 @@ import { checkDropBeat, hypeFill, hypeNeeded, djStats } from './dj.js';
 import { SPELL_KINDS, spellCount, checkCast, spellName, spellSubtext } from './spells.js';
 import { CONFIG } from '../config.js';
 
+/** Whole seconds until a sleeping hero is back (the hotbar shows them over the slot), else null. */
+function recoverLeft(hero) {
+  return hero.status === 'asleep' ? Math.ceil(hero.sleepT) : null;
+}
+
 function heroAbilityReason(hero, check) {
   if (hero.status === 'asleep') return `Recovering · ${Math.ceil(hero.sleepT)}s left`;
   if (hero.status === 'waking') return 'Waking up';
@@ -19,7 +24,7 @@ function heroAbilityReason(hero, check) {
 
 /**
  * The hotbar's slots right now. Each: { id, type: 'feast' | 'encore' | 'aegis' | 'zerog' | 'beat' | 'spell', name, ready, reason, meter (0..1 or
- * null), count (or null), kind (spell kind), buildingId (DJ booth), desc, guide (pulse it: the guide's first Karuba Coffee) }. `ready` = pressing it now does
+ * null), charges (a hero's uses per wave, drawn as pips), wait (seconds until a sleeping hero is back, or null), count (or null), kind (spell kind), buildingId (DJ booth), desc, guide (pulse it: the guide's first Karuba Coffee) }. `ready` = pressing it now does
  * something (a spell slot then starts aiming).
  */
 export function hotbarSlots(state) {
@@ -33,7 +38,7 @@ export function hotbarSlots(state) {
     const F = CONFIG.altar.hero.feast;
     slots.push({
       id: 'feast', type: 'feast', name: 'Brisket Feast', ready: c.ok, reason: heroAbilityReason(state.hero, c),
-      meter: st.feastCharges ? left / st.feastCharges : 0, count: st.feastCharges > 1 ? left : null,
+      meter: st.feastCharges ? left / st.feastCharges : 0, charges: st.feastCharges, wait: recoverLeft(state.hero), count: st.feastCharges > 1 ? left : null,
         desc: `The Brisket King heals ${st.feastHealPct}%, rages for ${F.boostSeconds} s and slams the enemies around him. ${st.feastCharges} per wave.`
     });
   }
@@ -46,7 +51,7 @@ export function hotbarSlots(state) {
     const E = CONFIG.queenAltar.hero.encore;
     slots.push({
       id: 'encore', type: 'encore', name: 'Encore Cloak', ready: c.ok, reason: heroAbilityReason(state.queen, c),
-      meter: st.encoreCharges ? left / st.encoreCharges : 0, count: st.encoreCharges > 1 ? left : null,
+      meter: st.encoreCharges ? left / st.encoreCharges : 0, charges: st.encoreCharges, wait: recoverLeft(state.queen), count: st.encoreCharges > 1 ? left : null,
       desc: `The Hatsune Queen vanishes for ${st.encoreSeconds} s: enemies lose track of her, her bolts deal +${E.damagePct}% and pierce ${E.pierce} enemies, and she heals ${E.healPct}%. ${st.encoreCharges} per wave.`
     });
   }
@@ -58,7 +63,7 @@ export function hotbarSlots(state) {
     const c = checkAegis(state);
     slots.push({
       id: 'aegis', type: 'aegis', name: 'Arcane Aegis', ready: c.ok, reason: heroAbilityReason(state.mage, c),
-      meter: st.aegisCharges ? left / st.aegisCharges : 0, count: st.aegisCharges > 1 ? left : null,
+      meter: st.aegisCharges ? left / st.aegisCharges : 0, charges: st.aegisCharges, wait: recoverLeft(state.mage), count: st.aegisCharges > 1 ? left : null,
       desc: `Every building within ${st.auraRadius} tiles of the Locklair Mage can't be damaged for ${st.aegisSeconds} s. ${st.aegisCharges} per wave.`
     });
   }
@@ -71,7 +76,7 @@ export function hotbarSlots(state) {
     const Z = CONFIG.caseoAltar.hero.zeroG;
     slots.push({
       id: 'zerog', type: 'zerog', name: 'Zero-G', ready: c.ok, reason: heroAbilityReason(state.caseo, c),
-      meter: st.zeroGCharges ? left / st.zeroGCharges : 0, count: st.zeroGCharges > 1 ? left : null,
+      meter: st.zeroGCharges ? left / st.zeroGCharges : 0, charges: st.zeroGCharges, wait: recoverLeft(state.caseo), count: st.zeroGCharges > 1 ? left : null,
       desc: `Every enemy within ${st.zeroGRadius} tiles of Captain Case-O floats for ${st.zeroGSeconds} s, unable to move or attack, and takes +${Z.vulnPct}% damage. It also cools his minigun. ${st.zeroGCharges} per wave.`
     });
   }
