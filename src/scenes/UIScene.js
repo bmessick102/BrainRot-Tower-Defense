@@ -39,7 +39,7 @@ import { MAP } from '../mapTiles.js';
 import { BUILDING_DESCRIPTIONS } from '../buildingText.js';
 import { buildingTextureKey, buildingPictureKey, MERGE_GEAR, showcaseFooting, plotWidthShare } from '../objects/BuildingView.js';
 import { drawShowcaseTile, drawStatBars, drawFacts } from '../objects/PurchasePreview.js';
-import { TEX, SFX } from '../assetKeys.js';
+import { TEX, SFX, MASTERY_ICON } from '../assetKeys.js';
 import { playSfx, playSfxCapped, notifyGuideMessage } from '../audio.js';
 import { COLORS, bodyStyle, textStyle, RP_BAR_COLORS } from '../theme.js';
 import { achievementById } from '../logic/achievements.js';
@@ -2038,12 +2038,14 @@ export class UIScene extends Phaser.Scene {
         rowH = Math.max(rowH, t.height);
       }
       if (T.pathRow) y += rowH + T.pathGap;
-      // A merged defense's Mastery: "★ Mastery 2/3 · Wider Net, Tangled" in gold (or what's left to research).
+      // A merged defense's Mastery: "Mastery 2/3 · Wider Net, Tangled" in gold after Mastery's icon (★ without it).
       if (mergedConfigOf(b) && !b.destroyed) {
         const have = masteryLevel(this.gs, b.type), n = masteryTierCount(b.type);
         const names = Array.from({ length: have }, (_, k) => masteryTier(b.type, k + 1).name).join(', ');
-        const t = this.add.text(PIC.x, y, `★ Mastery ${have}/${n} · ${have ? names : 'research it in the RV Lab'}`, bodyStyle(T.pathSize, '#a86f00', { fontStyle: 'bold', wordWrap: { width: INFO_W - PIC.x * 2 } }));
+        const icon = this.textures.exists(MASTERY_ICON), iw = icon ? T.pathSize + 6 : 0;
+        const t = this.add.text(PIC.x + iw, y, `${icon ? '' : '★ '}Mastery ${have}/${n} · ${have ? names : 'research it in the RV Lab'}`, bodyStyle(T.pathSize, '#a86f00', { fontStyle: 'bold', wordWrap: { width: INFO_W - PIC.x * 2 - iw } }));
         box.add(t);
+        if (icon) box.add(fitIcon(this.add.image(PIC.x + (iw - 4) / 2, y + T.pathSize * 0.7, MASTERY_ICON), T.pathSize + 4));
         y += t.height + T.pathGap;
       }
       y += 6;

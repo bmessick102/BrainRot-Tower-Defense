@@ -39,7 +39,7 @@ export function statIconFor(label, type) {
   if (/^Pulses per/.test(label)) return 'speed';
   if (/^Spell strength/.test(label)) return 'damage'; // the Fuel Station's even levels (v0.18)
   if (/^Perk tiers/.test(label)) return 'research'; // the RV Lab's odd levels (v0.18)
-  if (/^Mastery tiers/.test(label)) return 'star'; // the RV Lab's even levels (v0.18)
+  if (/^Mastery tiers/.test(label)) return 'mastery'; // the RV Lab's even levels (v0.18)
   // How much it holds (a chest of Bitcoin / a cooler of Shakes); what it makes (the coin / the Shake).
   if (/^Bitcoin capacity/.test(label)) return 'gold_capacity';
   if (/^Shake capacity/.test(label) || (type === 'shakeCollector' && /^Stock/.test(label))) return 'shake_capacity';

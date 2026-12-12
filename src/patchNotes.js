@@ -62,6 +62,8 @@ export const PATCH_NOTES = {
         text: 'The shop info, the Stats tab, other players\' villages and How to Play show the same stat bars as Upgrade. The shop info has a Build button.' },
       { version: '0.18.0', icon: { enemy: 'bicus' }, title: 'How to Play pages in the new look',
         text: 'Building and enemy pages look like the Upgrade window, with stat bars and fact rows. Enemies stand on their tile and flyers hover over it. Each enemy says Ground or Air instead of listing every defense.' },
+      { version: '0.18.0', icon: { texture: 'ui_stat_mastery' }, title: 'Mastery has its own icon',
+        text: 'A gold laurel with a ruby now marks Mastery in the Research window, the info panel and Upgrade. A merged building\'s ability shows its own icon next to its name.' },
       { version: '0.18.0', icon: { texture: 'ui_start_button' }, title: 'Human check above Log In',
         text: 'The "I\'m human" check now sits centered above the Log In and Create Account buttons, on computers and phones.' },
       { version: '0.18.0', icon: { texture: 'ui_settings_button' }, title: 'Every button clicks',

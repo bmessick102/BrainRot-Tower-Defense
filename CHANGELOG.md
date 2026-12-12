@@ -284,6 +284,12 @@ tutorial step past the new step 8; `migrateV13` (14) moves RV Lab Level L to 2L 
   flyers (`type: 'air'`) hover `ENEMY_LIFT` (81 px) up with their shadow on the tile (`SHOW.tileY` is CONTENT_TOP +
   232 to leave them room). The "same stats" What's New entry's icon is the Level 1
   Cannon: a Level 5 one was loaded up front and broke tests/assetPlan.test.js's sample village.
+- **Mastery icon** (Brady's art, `art-source/ui/ui_stat_mastery.png`, `MASTERY_ICON` in src/assetKeys.js) replaces the
+  ★ wherever Mastery shows: the Mastery row's label, the Tower | Merged switch and the Mastery note's bullets in the
+  Research window (src/objects/AbilityWindow.js), the perk confirm's medallion for a Mastery tier with no perk icon
+  (PerkConfirmWindow.js), the info panel's Mastery line (UIScene.js), the RV Lab's "Mastery tiers" bar
+  (`statIconFor` in UpgradeWindow.js) and the Mastery tip in How to Play. The Merged card's ability pill shows the
+  merge's own `abilityIcon` (the hotbar art, Brady) instead. Each spot keeps the ★ text if the picture is missing.
 
 ### Balance
 

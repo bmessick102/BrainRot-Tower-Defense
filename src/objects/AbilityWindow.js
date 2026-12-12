@@ -31,7 +31,7 @@ import { isWaveActive } from '../logic/util.js';
 import { labGuideHint } from '../logic/labGuide.js';
 import { LAB_NOTE, pickFontSize } from '../logic/guideFit.js';
 import { notifyGuideMessage, playClick } from '../audio.js';
-import { TEX } from '../assetKeys.js';
+import { TEX, MASTERY_ICON } from '../assetKeys.js';
 import { isMergeable, hasMergedOf, masteryLevel, masteryTier, masteryTierCount, checkMastery, needsMergeReason, masteryLabLevels, masteryPrice } from '../logic/merge.js';
 import { mergeConfig, maxLevel } from '../logic/buildings.js';
 import { MERGE_GEAR } from './BuildingView.js';
@@ -210,14 +210,17 @@ function drawPerkRow(scene, m, x, ry, w, rh, row, onSelect, L) {
   g.fillStyle(COLORS.frame, row.taken ? 0.1 : 0.18).fillRoundedRect(x, ry, w, rh, 14);
   g.fillStyle(mix(0xf6f1e6, color, row.taken ? 0.04 : row.gold ? 0.2 : 0.12), 1).fillRoundedRect(x + 2, ry + 2, w - 4, rh - 5, 13);
   if (row.gold) g.lineStyle(3, GOLD, 0.95).strokeRoundedRect(x, ry, w, rh, 14);
-  // The label block: the path's letter (★ for Mastery) over its name.
+  // The label block: the path's letter (Mastery's icon, MASTERY_ICON) over its name.
   const lx = x + 6, ly = ry + 6, lw = PATH_W - 8, lh = rh - 12;
   const face = row.taken ? mix(color, 0x9a958c, 0.7) : color;
   g.fillStyle(COLORS.frame, 1).fillRoundedRect(lx, ly, lw, lh, 11);
   g.fillStyle(shade(face, 0.72), 1).fillRoundedRect(lx + 2, ly + 2, lw - 4, lh - 4, 10);
   g.fillStyle(face, 1).fillRoundedRect(lx + 2, ly + 2, lw - 4, lh - 8, 10);
   g.fillStyle(0xffffff, 0.22).fillRoundedRect(lx + 6, ly + 5, lw - 12, 8, 4);
-  m.add(scene.add.text(lx + lw / 2, ly + lh * 0.34, row.letter, textStyle(IS_TOUCH ? 32 : 30)).setOrigin(0.5));
+  if (row.badge && scene.textures.exists(row.badge)) {
+    const b = m.add(fitIcon(scene.add.image(lx + lw / 2, ly + lh * 0.34, row.badge), Math.min(lw - 16, lh * 0.5)));
+    if (row.taken) b.setAlpha(0.6);
+  } else m.add(scene.add.text(lx + lw / 2, ly + lh * 0.34, row.letter, textStyle(IS_TOUCH ? 32 : 30)).setOrigin(0.5));
   const label = m.add(scene.add.text(lx + lw / 2, ly + lh * 0.72, row.name,
     textStyle(IS_TOUCH ? 14 : 13, COLORS.text, { align: 'center', wordWrap: { width: lw - 10 } })).setOrigin(0.5));
   label.setScale(Math.min(1, (lw - 8) / label.width, (lh * 0.5) / label.height));
@@ -663,7 +666,16 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
       const pill = m.add(scene.add.graphics());
       pill.fillStyle(COLORS.frame, 1).fillRoundedRect(x + 12, cy, w - 24, 30, 15);
       pill.fillStyle(merged ? 0xd9a21b : MASTERY_GREY, 1).fillRoundedRect(x + 14, cy + 2, w - 28, 25, 13);
-      fitWidth(m.add(scene.add.text(x + w / 2, cy + 14, `★ ${M.ability}`, textStyle(14)).setOrigin(0.5)), w - 40);
+      // The merged ability, after its own icon (the hotbar's art; centered together in the pill).
+      const at = m.add(scene.add.text(x + w / 2, cy + 14, M.ability, textStyle(14)).setOrigin(0.5));
+      fitWidth(at, w - 40 - 26);
+      const pillIcon = [M.abilityIcon, MASTERY_ICON].find((key) => key && scene.textures.exists(key));
+      if (pillIcon) {
+        const ic = m.add(fitIcon(scene.add.image(0, cy + 14, pillIcon), 24));
+        const left = x + w / 2 - (24 + 4 + at.displayWidth) / 2;
+        ic.setX(left + 12);
+        at.setX(left + 28 + at.displayWidth / 2);
+      } else at.setText(`★ ${M.ability}`);
       const note = m.add(scene.add.text(x + w / 2, y + h - 36, merged ? `Mastery goes onto every ${M.name} at once.`
         : `Merge two Level ${maxLevel(type)} ${buildingName(type)}s to make one.`,
       bodyStyle(IS_TOUCH ? 15 : 14, COLORS.inkDim, { align: 'center', wordWrap: { width: w - 28 } })).setOrigin(0.5));
@@ -718,11 +730,19 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
       `Tiers open at RV Lab level ${masteryLabLevels().join(', ')} and cost Shakes and Bitcoin.`
     ];
     if (notMerged) lines.unshift(`Merge two Level ${maxLevel(type)} ${buildingName(type)}s to make a ${M.name} and open Mastery.`);
-    const size = IS_TOUCH ? 18 : 17;
-    const text = m.add(scene.add.text(x + 24, y + 20, lines.map((l) => `★  ${l}`).join('\n\n'),
-      bodyStyle(size, COLORS.ink, { wordWrap: { width: w - 48 }, lineSpacing: 2 })));
-    text.setScale(Math.min(1, (h - 36) / text.height));
-    g.fillStyle(COLORS.frame, 0.1).fillRoundedRect(x, y, w, text.height * text.scaleY + 40, 14);
+    // One line each, after Mastery's icon (★ without it); all of them shrink together to fit h.
+    const size = IS_TOUCH ? 18 : 17, icon = scene.textures.exists(MASTERY_ICON), bw = 30;
+    const texts = lines.map((l) => m.add(scene.add.text(0, 0, icon ? l : `★  ${l}`,
+      bodyStyle(size, COLORS.ink, { wordWrap: { width: w - 48 - (icon ? bw : 0) }, lineSpacing: 2 }))));
+    const gap = size, total = texts.reduce((s, t) => s + t.height, 0) + gap * (texts.length - 1);
+    const k = Math.min(1, (h - 36) / total);
+    let ty = y + 20;
+    for (const t of texts) {
+      t.setScale(k).setPosition(x + 24 + (icon ? bw * k : 0), ty);
+      if (icon) m.add(fitIcon(scene.add.image(x + 24 + (bw * k) / 2 - 2, ty + (size * 0.7) * k, MASTERY_ICON), 24 * k));
+      ty += (t.height + gap) * k;
+    }
+    g.fillStyle(COLORS.frame, 0.1).fillRoundedRect(x, y, w, total * k + 40, 14);
   };
 
   /**
@@ -736,12 +756,23 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
     const have = masteryLevel(gs, type);
     const masteryReady = masteryOpen(type) && have < masteryTierCount(type) && checkMastery(gs, type, have + 1).ok;
     const pathsReady = labPicks(gs, type).length < MAX_TIER && PATH_KEYS.some((p) => checkResearch(gs, type, p, labPicks(gs, type).length + 1).ok);
-    [['tower', 'Tower', 0x6cbf2c, pathsReady], ['merged', '★ Merged', 0xd9a21b, masteryReady]].forEach(([key, label, color, ready], i) => {
+    [['tower', 'Tower', 0x6cbf2c, pathsReady], ['merged', 'Merged', 0xd9a21b, masteryReady]].forEach(([key, label, color, ready], i) => {
       const sx = x + 2 + i * half, on = view === key;
       g.fillStyle(on ? color : 0x4a4f5a, 1).fillRoundedRect(sx, y + 2, half, h - 4, (h - 4) / 2);
       if (on) g.fillStyle(0xffffff, 0.2).fillRoundedRect(sx + 6, y + 4, half - 12, 6, 3);
       const t = m.add(scene.add.text(sx + half / 2 - (ready && !on ? 6 : 0), y + h / 2 - 1, label, textStyle(IS_TOUCH ? 15 : 14, on ? COLORS.text : '#c9cdd4')).setOrigin(0.5));
       fitWidth(t, half - (ready && !on ? 24 : 10));
+      if (key === 'merged') {
+        // Mastery's icon before "Merged" (★ without the picture).
+        if (scene.textures.exists(MASTERY_ICON)) {
+          const s = h - 12, ic = m.add(fitIcon(scene.add.image(0, y + h / 2, MASTERY_ICON), s));
+          fitWidth(t, half - (ready && !on ? 24 : 10) - s - 4);
+          const left = t.x - (s + 4 + t.displayWidth) / 2;
+          ic.setX(left + s / 2);
+          t.setX(left + s + 4 + t.displayWidth / 2);
+          if (!on) ic.setAlpha(0.75);
+        } else t.setText(`★ ${label}`);
+      }
       if (ready && !on) {
         drawBadge(g, sx + half - 10, y + h / 2, 6);
         m.add(scene.add.text(sx + half - 10, y + h / 2, '!', textStyle(10)).setOrigin(0.5));
@@ -815,7 +846,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
         return { state: 'available', costs: masteryCosts(info), short: (gs.researchPoints || 0) < info.cost || gs.gold < info.goldCost };
       };
       rows.push({
-        color: masteryLocked ? MASTERY_GREY : GOLD, ink: masteryLocked ? '#8c8170' : GOLD_INK, letter: '★', name: 'Mastery',
+        color: masteryLocked ? MASTERY_GREY : GOLD, ink: masteryLocked ? '#8c8170' : GOLD_INK, letter: '★', badge: MASTERY_ICON, name: 'Mastery',
         n: masteryTierCount(type), placeholder, gold: !masteryLocked, grey: masteryLocked,
         state: mState, title: (t) => masteryTier(type, t).name, icon: (t) => perkIconKey(type, 'm', t),
         isSel: (t) => !!selected.mastery && selected.tier === t, pick: (t) => ({ mastery: true, tier: t }),

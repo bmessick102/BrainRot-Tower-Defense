@@ -516,6 +516,7 @@ export const IMAGE_FILES = [
   { key: 'ui_stat_heal', path: 'assets/images/ui/ui_stat_heal.webp' },
   { key: 'ui_stat_hp', path: 'assets/images/ui/ui_stat_hp.webp' },
   { key: 'ui_stat_mark', path: 'assets/images/ui/ui_stat_mark.webp' },
+  { key: 'ui_stat_mastery', path: 'assets/images/ui/ui_stat_mastery.webp' },
   { key: 'ui_stat_pool', path: 'assets/images/ui/ui_stat_pool.webp' },
   { key: 'ui_stat_range', path: 'assets/images/ui/ui_stat_range.webp' },
   { key: 'ui_stat_research', path: 'assets/images/ui/ui_stat_research.webp' },

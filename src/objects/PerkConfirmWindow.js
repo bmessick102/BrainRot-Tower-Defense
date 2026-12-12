@@ -13,7 +13,7 @@ import { statIconFor } from './UpgradeWindow.js';
 import { markShort } from './CurrencyCost.js';
 import { fitIcon } from './uiDraw.js';
 import { COLORS, bodyStyle, textStyle } from '../theme.js';
-import { SFX } from '../assetKeys.js';
+import { SFX, MASTERY_ICON } from '../assetKeys.js';
 import { playSfxCapped } from '../audio.js';
 import { PATH_COLORS } from '../abilityConfig.js';
 import { MAX_TIER, tierInfo, pathName, labPicks, checkResearch, lockedPath } from '../logic/abilities.js';
@@ -74,7 +74,7 @@ export function openPerkConfirm(scene, gs, type, pick, { onDone = null } = {}) {
       picture: { key: sample ? buildingPictureKey(scene, sample) : buildingTextureKey(scene, type, 1), footing: sample?.merged ? null : showcaseFooting(type, level) },
       tag: mastery ? { small: 'Mastery', big: `${have} → ${tier}` } : { small: `Path ${path.toUpperCase()} · tiers`, big: `${count} → ${count + 1}` }
     });
-    // The perk's medallion at the tile's top right: its icon, or the path's letter (★ for Mastery) until it exists.
+    // The perk's medallion at the tile's top right: its icon, or until it exists the path's letter (Mastery's icon).
     const mx = m.x + 296, my = m.y + 150, r = 36;
     const color = mastery ? MASTERY_GOLD : PATH_COLORS[path];
     const mg = m.add(scene.add.graphics());
@@ -84,6 +84,7 @@ export function openPerkConfirm(scene, gs, type, pick, { onDone = null } = {}) {
     mg.fillStyle(0xfffaf0, 1).fillCircle(mx, my, r - 6);
     const iconKey = `ui_perk_${type}_${mastery ? 'm' : path}${tier}`;
     if (scene.textures.exists(iconKey)) m.add(fitIcon(scene.add.image(mx, my, iconKey), (r - 6) * 1.6));
+    else if (mastery && scene.textures.exists(MASTERY_ICON)) m.add(fitIcon(scene.add.image(mx, my, MASTERY_ICON), (r - 6) * 1.6));
     else m.add(scene.add.text(mx, my, mastery ? '★' : path.toUpperCase(), textStyle(30)).setOrigin(0.5));
 
     // Right: what it does, then the numbers it changes.

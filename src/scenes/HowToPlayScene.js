@@ -33,7 +33,7 @@ import { session } from '../net/account.js';
 import { buildingTextureKey, artTier, showcaseFooting } from '../objects/BuildingView.js';
 import { standAltar, drawStatBars, drawFacts, drawShowcaseTile, drawYellowTag } from '../objects/PurchasePreview.js';
 import { infoBars } from '../objects/UpgradeWindow.js';
-import { TEX, enemyKey, buildingLevelKey, statIconKey } from '../assetKeys.js';
+import { TEX, enemyKey, buildingLevelKey, statIconKey, MASTERY_ICON } from '../assetKeys.js';
 import { playClick } from '../audio.js';
 import { ASSETS_ADDED } from '../assetLoader.js';
 import { drawWindow, drawShowcaseCard, drawCardStrip, drawTag, drawGlossy, fitWidth, fitIcon, addHeroBadge, heroKindOf, CAPACITY_COLORS } from '../objects/uiDraw.js';
@@ -674,7 +674,7 @@ export class HowToPlayScene extends Phaser.Scene {
           text: 'Two top-level copies of a defense become one stronger building with its own ability.' },
         { icon: { keys: ['ui_capacity_defense'], color: COLORS.button, letter: '2' }, title: 'Counts twice',
           text: 'A merged building uses the capacity of both copies.' },
-        { icon: { keys: [statIconKey('star')], color: 0xd9a21b, letter: '★' }, title: 'Mastery',
+        { icon: { keys: [MASTERY_ICON], color: 0xd9a21b, letter: '★' }, title: 'Mastery',
           text: 'Research just for merged buildings. In the RV Lab, switch the card to Merged.' },
         { icon: { keys: [TEX.researchReady], color: 0xd9a21b, letter: '★' }, title: 'Mastery tiers',
           text: `Even RV Lab levels open them, ${masteryLabLevels().join(', ')}. They cost Shakes and Bitcoin.` },
