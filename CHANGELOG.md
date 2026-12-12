@@ -215,12 +215,11 @@ How to Play and Credits in the window look, the Mastery icon, tougher enemies an
 - **Merged ability box in the Research window** (Brady: like the merge window's): the Merged view draws
   `drawMergedAbility` (src/objects/AbilityWindow.js) under the Mastery row: the merge window's gold-edged gradient box
   with `abilityIcon` (76 px, 84 on touch), "Ability: <name>" and the merge's `abilityText` (falls back to
-  `abilityShort`), then a strip of the type's Mastery tiers (perk icon or `MASTERY_ICON`, name; researched ones in
-  color, the rest at 35%). The Mastery note takes the height left and shrinks to fit. The card's ability pill is gone.
+  `abilityShort`); no strip of Mastery tiers in it (Brady: the Mastery row above already lists them). The Mastery note takes the height left and shrinks to fit. The card's ability pill is gone.
 - **Credits in the window look** (Brady): SettingsWindow.buildCredits draws each `CREDITS_SECTIONS` entry as a
   card (`creditCard`: cream face, its `color` strip and a glossy title pill like What's New's sections), people as fact
-  rows (name in the Upgrade window's blue on the left, role on the right, wrapping) and `lines` as plain rows; cards go
-  to the shorter of two columns, "Italian Brainrot Tower Defense v<VERSION>" and the Supercell notice sit under them,
+  rows (name in the Upgrade window's blue on the left, role on the right, wrapping) and `lines` as plain rows; cards sit two
+  to a row, both as tall as the taller one (Brady: level boxes), "Italian Brainrot Tower Defense v<VERSION>" and the Supercell notice sit under them,
   and the text steps down from 1 to 0.76 if they would overlap. The Settings window is 720 x 540 (560 x 490); the
   Options sliders are centered on the window (`cx - 80`) and its rows moved down 12-32 px into the extra height.
 

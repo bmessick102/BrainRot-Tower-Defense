@@ -148,8 +148,8 @@ export class SettingsWindow {
   /**
    * The credits (src/credits.js) in the game's window look (v0.18.1): each section is a cream card with its color strip
    * and a glossy name pill like What's New's sections, people as fact rows (name in blue on the left, what they did on
-   * the right, as in the Upgrade window) and notes as plain rows. The cards fill two columns, each card going to the
-   * shorter one; the game's name and version and the fan-content notice sit under them. If the cards run past the
+   * the right, as in the Upgrade window) and notes as plain rows. The cards sit two to a row, level with each other
+   * (both as tall as the taller); the game's name and version and the fan-content notice sit under them. If the cards run past the
    * notice, the text shrinks a step at a time until they fit.
    */
   buildCredits() {
@@ -160,22 +160,25 @@ export class SettingsWindow {
     objs.push(fine, name);
     const limit = name.y - name.height - 8;
     for (const f of [1, 0.94, 0.88, 0.82, 0.76]) {
-      // Measure each card, then send it to the shorter column.
+      // Measure each card, then lay them out two to a row, both cards of a row as tall as the taller one (Brady: every
+      // box level with its neighbor).
       const heights = CREDITS_SECTIONS.map((sec) => { const c = this.creditCard(sec, 0, 0, colW, f); c.objs.forEach((o) => o.destroy()); return c.h; });
-      const colY = [top, top], placed = heights.map((h) => {
-        const col = colY[1] < colY[0] ? 1 : 0, y = colY[col];
-        colY[col] += h + 10;
-        return { col, y };
-      });
-      if (Math.max(...colY) - 10 > limit && f > 0.76) continue;
-      CREDITS_SECTIONS.forEach((sec, i) => objs.push(...this.creditCard(sec, this.px + 20 + placed[i].col * (colW + colGap), placed[i].y, colW, f).objs));
+      const placed = [];
+      let y = top;
+      for (let i = 0; i < heights.length; i += 2) {
+        const rowH = Math.max(heights[i], heights[i + 1] || 0);
+        placed.push({ col: 0, y, h: rowH }, { col: 1, y, h: rowH });
+        y += rowH + 10;
+      }
+      if (y - 10 > limit && f > 0.76) continue;
+      CREDITS_SECTIONS.forEach((sec, i) => objs.push(...this.creditCard(sec, this.px + 20 + placed[i].col * (colW + colGap), placed[i].y, colW, f, placed[i].h).objs));
       break;
     }
     this.add(objs);
   }
 
-  /** One credits card at (x, y), w wide, its text scaled by f. Returns its objects and height. */
-  creditCard(sec, x, y, w, f) {
+  /** One credits card at (x, y), w wide (at least minH tall), its text scaled by f. Returns its objects and height. */
+  creditCard(sec, x, y, w, f, minH = 0) {
     const s = this.scene, objs = [], color = sec.color || COLORS.buttonBlue;
     const g = s.add.graphics();
     objs.push(g);
@@ -199,7 +202,7 @@ export class SettingsWindow {
       if (i < rows.length - 1) g.fillStyle(COLORS.frame, 0.16).fillRect(ix, cy + h - 2, iw, 2);
       cy += h;
     });
-    const h = cy - y + 8;
+    const h = Math.max(cy - y + 8, minH);
     // The card under its text: a faint frame, the cream face, the color strip on top and the name pill.
     g.fillStyle(COLORS.frame, 0.12).fillRoundedRect(x, y, w, h, 14);
     g.fillStyle(0xf6f1e6, 1).fillRoundedRect(x + 2, y + 2, w - 4, h - 4, 13);

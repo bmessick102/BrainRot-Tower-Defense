@@ -1,7 +1,7 @@
 // Shown on the Credits tab of the home screen's Settings window (SettingsWindow.buildCredits). Edit freely: each
 // section is a card in its `color` with its title on a pill; `people` rows show the name on the left and what they did
-// on the right (a role can be a list of lines, one under the other), `lines` are plain rows. The cards fill two
-// columns, and the text shrinks if they don't fit.
+// on the right (a role can be a list of lines, one under the other), `lines` are plain rows. The cards sit two
+// to a row, level with each other, and the text shrinks if they don't fit.
 export const CREDITS_TEAM = [
   { name: 'Brady Messick', role: ['Creator: concept and design', 'Front-end and back-end design', 'Building and enemy ideas'] },
   { name: 'Robert', role: 'Gameplay ideas, playtesting and balancing' },
