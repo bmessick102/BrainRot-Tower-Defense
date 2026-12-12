@@ -2967,7 +2967,10 @@ export class UIScene extends Phaser.Scene {
       this.refreshEditButton();
     });
     on(['waveCleared'], (d) => {
-      if (d.victory) { victoryWindow(this, this.gs); this.refreshAll(); return; }
+      if (d.victory) {
+        this.gs.prestige = session.prestigeLevel(this.gs); // v0.19: this win may add a Prestige
+        victoryWindow(this, this.gs); this.refreshAll(); return;
+      }
       const ruins = d.ruins ? ` · ${d.ruins} to rebuild` : '';
       const sp = themeInfo(d.special);
       const bonus = (d.bonus || 0) + (d.starGold || 0) ? ` (+${formatGold((d.bonus || 0) + (d.starGold || 0))} bonus)` : '';

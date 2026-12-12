@@ -5,6 +5,8 @@ import { buildingName, HERO_TYPES, typeConfig } from '../logic/buildings.js';
 import { Modal } from './Modal.js';
 import { Button } from './Button.js';
 import { fitIcon, fitWidth } from './uiDraw.js';
+import { ensurePrestigeTexture } from './PrestigeIcon.js';
+import { prestigeBonusPct } from '../logic/prestige.js';
 
 // Overdrive is bought in the RV Lab (its Overdrive tab, AbilityWindow.js); this file has the victory window and the
 // info panel's Overdrive summary, which links there.
@@ -20,12 +22,19 @@ export function overdriveBonusText(level) {
 export const overdriveCosts = c => [{ currency: 'gold', amount: c.bitcoin }, { currency: 'rp', amount: c.shakes }];
 
 export function victoryWindow(scene, state) {
-  const m = new Modal(scene, { width: 592, height: 390, title: 'Village Saved!', closable: false });
+  const m = new Modal(scene, { width: 592, height: 434, title: 'Village Saved!', closable: false });
   fitIcon(m.add(scene.add.image(m.cx, m.y + 142, TEX.siegeTrophy)), 126);
   m.add(scene.add.text(m.cx, m.y + 230, 'The Final Siege is over', textStyle(30, COLORS.textGold)).setOrigin(0.5));
   m.add(scene.add.text(m.cx, m.y + 274, `Overdrive unlocked · Endless starts at wave ${state.wavesCleared + 1}`,
     bodyStyle(19, COLORS.ink)).setOrigin(0.5));
-  m.add(new Button(scene, m.cx, m.y + 337, 292, 54, 'Continue to Endless', () => m.close(), { color: COLORS.buttonGood, fontSize: 21 }));
+  // v0.19: the Prestige this win gave the account (UIScene works it out again before this opens).
+  const level = state.prestige || 0;
+  if (level) {
+    const t = m.add(scene.add.text(m.cx + 20, m.y + 318, `Prestige ${level} · +${prestigeBonusPct(level)}% Bitcoin and Shakes`,
+      textStyle(20, COLORS.textGold)).setOrigin(0.5));
+    fitIcon(m.add(scene.add.image(t.x - t.width / 2 - 22, t.y, ensurePrestigeTexture(scene, level))), 36);
+  }
+  m.add(new Button(scene, m.cx, m.y + 381, 292, 54, 'Continue to Endless', () => m.close(), { color: COLORS.buttonGood, fontSize: 21 }));
   return m;
 }
 

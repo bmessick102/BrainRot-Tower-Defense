@@ -28,6 +28,9 @@ export const CONFIG = {
   startingGold: 250, // 100 rebuilds the ruined Village Hall (level 0 -> 1), 150 buys the first Mine
   heroAbilityLevelInterval: 5,
   // v0.17 late game
+  // v0.19 (Brady): Prestige (src/logic/prestige.js): one for each village that beats the Final Siege, up to `max`; each
+  // adds pctPerLevel% to the Bitcoin and Shakes every village of the account earns.
+  prestige: { max: 5, pctPerLevel: 5 },
   overdrive: { bonusCap: 0.5, decay: 0.97, growth: 1.1, bitcoin: 50000, shakes: 1500, bitcoinCap: 900000, shakesCap: 25000 },
 
   rules: {

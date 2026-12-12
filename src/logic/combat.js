@@ -27,6 +27,7 @@ import { stepMultiTurret, chainFeedKill, isHugeEnemy } from './multiTurret.js';
 import { MISS_FLOAT_GAP } from './specialEnemies.js';
 import { priorityOf, priorityScore } from './targeting.js';
 import { attackBy, attacker, credit } from './battleStats.js';
+import { prestigeMult } from './prestige.js';
 
 export { applySlow, applyStun };
 
@@ -657,7 +658,7 @@ export function damageEnemy(state, e, amount, source = null, { single = false } 
     e.hp = 0;
     e.alive = false;
     queueShatter(state, e); // KSI Frost Fortress: chilled by it -> bursts into ice shards (shatter.js)
-    const loot = nightLootMult(state) * (e.pack || 1); // restless nights pay more; a packed enemy pays for all it stands for
+    const loot = nightLootMult(state) * (e.pack || 1) * prestigeMult(state); // restless nights pay more; a packed enemy pays for all it stands for; v0.19: x Prestige
     const goldPerk = economyBountyMult(state, e); // Central Bank (Storage), Bounty Vault (Mine near it)
     addHype(state, e.pack || 1); // DJ Babyface's meter
     // v0.17 late game: track discounted income so themes and stars use the actual payout.

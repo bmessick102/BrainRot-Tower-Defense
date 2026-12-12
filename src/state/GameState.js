@@ -141,6 +141,7 @@ export class GameState {
     this.wavePlan = null;        // the next wave's spawn corners ({ number, paths }, waves.js), saved
     this.debuted = [];           // enemies whose debut wave this village has had (waves.js themed waves), saved
     this.starStreak = 0;         // v0.19: 3-star waves in a row (waveStars.js), saved
+    this.prestige = this.prestige || 0; // v0.19: the account's Prestige (prestige.js; set by GameScene from the account), not saved
     this.finaleBeaten = false;
     this.endless = emptyEndless();
     this.endlessBase = null;

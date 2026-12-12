@@ -28,6 +28,7 @@
 //   this device (and didn't log out) can play its device copies. Its progress stays unsent until that account
 //   logs in again; nothing is sent, and achievement rewards can't be claimed, until then.
 import { parseSave, isNewerSave } from '../logic/save.js';
+import { prestigeFrom } from '../logic/prestige.js'; // v0.19
 import { COUNTERS, estimateBestWave, mergeVillageCounters } from '../logic/achievements.js';
 import { isConflictError, isSessionReplaced, sessionReplacedError } from './errors.js';
 
@@ -180,6 +181,18 @@ export class Session {
   get canSend() { return !!this.backend && !!this.user && !this.offline && !(this.lock && this.lock.reason === 'device'); } // (the account's other device has it now)
   get activeBase() { return this.bases.find((b) => b.id === this.activeId) || null; }
   baseById(id) { return this.bases.find((b) => b.id === id) || null; }
+
+  /**
+   * v0.19: the account's Prestige (logic/prestige.js): its villages that beat the Final Siege. `gs`, the village being
+   * played, counts as it is now (it may have just won); without an account, that village alone.
+   */
+  prestigeLevel(gs = null) {
+    const saved = (b) => { try { return typeof b.save === 'string' ? JSON.parse(b.save) : b.save; } catch { return null; } };
+    const won = (b) => (gs && b.id === this.activeId ? !!gs.finaleBeaten : !!(b.finaleBeaten || saved(b)?.finaleBeaten));
+    const list = (this.bases || []).filter((b) => !b.lost).map((b) => ({ finaleBeaten: won(b) }));
+    if (gs && !list.length) list.push({ finaleBeaten: !!gs.finaleBeaten });
+    return prestigeFrom(list);
+  }
 
   /** Called with no arguments whenever the account, villages, achievements or sync state change. */
   subscribe(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }

@@ -12,6 +12,7 @@ import { ABILITIES, PATH_KEYS } from '../abilityConfig.js';
 import { levelStats, maxHp } from './buildings.js';
 import { emit, isWaveActive } from './util.js';
 import { bellBoost } from './bell.js';
+import { prestigeMult } from './prestige.js'; // v0.19
 import { addResearchPoints, researchPoints, rpCap, rpRoom, shakeStorageCapacity } from './researchPoints.js';
 
 // ---------- Shake Collectors ----------
@@ -28,7 +29,7 @@ export function maxCollectorStock(level) {
 
 /** Shakes per second a Shake Collector makes (`state`: with the Village Bell's ring boost, v0.16). */
 export function collectorProduction(b, state = null) {
-  return levelStats('shakeCollector', b.level).production * (1 + (abilityFx(b).productionPct || 0) / 100) * bellBoost(state);
+  return levelStats('shakeCollector', b.level).production * (1 + (abilityFx(b).productionPct || 0) / 100) * bellBoost(state) * prestigeMult(state);
 }
 
 /** Shake Collectors fill their stock up to its cap, day and night, waves too. Destroyed ones don't. */
@@ -95,7 +96,7 @@ export function produceHallShakes(state, dt) {
   if (rate <= 0) return;
   if (rpRoom(state) <= 0) { state.hallShakeCarry = 0; return; }
   const batch = CONFIG.rules.hallShakeIncome.batch;
-  state.hallShakeCarry = (state.hallShakeCarry || 0) + rate * dt;
+  state.hallShakeCarry = (state.hallShakeCarry || 0) + rate * prestigeMult(state) * dt;
   while (state.hallShakeCarry >= batch) {
     state.hallShakeCarry -= batch;
     const added = addResearchPoints(state, batch, 'hall');

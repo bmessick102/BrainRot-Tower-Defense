@@ -20,6 +20,7 @@ import { countedBuildings, starsFor, starBonus, streakShare } from './waveStars.
 import { bossesForWave, bossSpace, bossKinds } from './bossSchedule.js'; // v0.17 bosses
 import { warChestPay } from './hallPerks.js'; // v0.17: the Village Hall's War Chest
 import { resetWaveStats } from './battleStats.js'; // v0.19: each defense's damage this wave
+import { prestigeMult } from './prestige.js'; // v0.19
 
 // The ways in (the map's eight entrances, clockwise from the top): gridConfig.js PATHS.
 export const PATHS = ['top', 'cave', 'right', 'stairsRight', 'bottom', 'stoneBridge', 'left', 'stairsLeft'];
@@ -732,7 +733,7 @@ export function checkWaveCleared(state) {
   if (queuedCount(state) > 0 || state.enemies.some((e) => e.alive)) return false;
   state.wavesCleared += 1; // nights survived (the next wave is wavesCleared + 1)
   state.sinceWaveCleared = 0; // starting the next one soon counts as a quick start (dayNight.js)
-  const waveRp = addResearchPoints(state, Math.round(waveResearchPoints(w.number) * nightLootMult(state) * (w.rewardRate ?? 1))); // beating the wave pays research points (more at night)
+  const waveRp = addResearchPoints(state, Math.round(waveResearchPoints(w.number) * nightLootMult(state) * (w.rewardRate ?? 1) * prestigeMult(state))); // beating the wave pays research points (more at night)
   // Wave stars: how much of the village came through, and the bonus on the wave's gold and RP.
   const stars = starsFor(w.startBuildings || 0, w.lost || 0);
   const share = starBonus(stars);

@@ -13,6 +13,9 @@ import { leagueFor, nextLeague, LEAGUES, leagueBadgeSize } from '../logic/league
 import { ACHIEVEMENTS } from '../logic/achievements.js';
 import { formatGold } from '../logic/economy.js';
 import { animateDots } from './waitingDots.js';
+import { ensurePrestigeTexture } from './PrestigeIcon.js';
+import { prestigeBonusPct } from '../logic/prestige.js';
+import { CONFIG } from '../config.js';
 
 const W = 760;
 // Lifetime stats: [label, value from session.stats].
@@ -104,10 +107,16 @@ export class ProfileWindow {
     }
     const tx = left + 140;
     m.add(s.add.text(tx, y + 16, ses.user.username, textStyle(30)));
+    // v0.19: the account's Prestige, top right: its badge, level and bonus. Below it this village's Overdrive Power.
+    const right = left + inner - 20, prestige = ses.prestigeLevel(this.gs);
+    const ptx = right - (prestige ? 56 : 0);
+    if (prestige) fitIcon(m.add(s.add.image(right - 22, y + 32, ensurePrestigeTexture(s, prestige))), 48);
+    m.add(s.add.text(ptx, y + 12, `Prestige ${prestige} / ${CONFIG.prestige.max}`, textStyle(18, prestige ? COLORS.textGold : COLORS.textDim)).setOrigin(1, 0));
+    m.add(s.add.text(ptx, y + 36, prestige ? `+${prestigeBonusPct(prestige)}% Bitcoin and Shakes` : 'Beat wave 150 to earn one',
+      bodyStyle(13, prestige ? COLORS.inkAccent : COLORS.inkDim, { fontStyle: 'bold' })).setOrigin(1, 0));
     if (this.village?.overdrivePower != null) {
-      const right = left + inner - 20;
-      if (this.village.finaleBeaten) fitIcon(m.add(s.add.image(right - 20, y + 27, 'ui_final_siege_trophy')), 38);
-      m.add(s.add.text(right, y + 53, `Overdrive Power ${this.village.overdrivePower}`, bodyStyle(15, COLORS.ink, { fontStyle: 'bold' })).setOrigin(1, 0));
+      const od = m.add(s.add.text(right, y + 60, `Overdrive Power ${this.village.overdrivePower}`, bodyStyle(14, COLORS.ink, { fontStyle: 'bold' })).setOrigin(1, 0));
+      if (this.village.finaleBeaten) fitIcon(m.add(s.add.image(od.x - od.width - 16, y + 68, 'ui_final_siege_trophy')), 22);
     }
     const lt = m.add(s.add.text(tx, y + 54, league ? `${league.name} League` : 'No league yet', textStyle(19, league ? COLORS.textGold : COLORS.textDim)));
     if (this.news.newLeague) this.newTag(lt.x + lt.width + 10, lt.y, 'NEW!');

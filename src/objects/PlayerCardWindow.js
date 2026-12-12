@@ -8,6 +8,8 @@ import { leagueFor, leagueBadgeSize } from '../logic/leagues.js';
 import { ACHIEVEMENTS } from '../logic/achievements.js';
 import { fitIcon, fitWidth } from './uiDraw.js';
 import { animateDots } from './waitingDots.js';
+import { ensurePrestigeTexture } from './PrestigeIcon.js';
+import { prestigeFrom } from '../logic/prestige.js';
 
 const W = 760, H = 620;
 
@@ -79,7 +81,9 @@ export class PlayerCardWindow {
     const tiles = [
       ['Furthest wave', p.bestWave > 0 ? String(p.bestWave) : '-'],
       ['Village Hall', p.bestTownHall > 0 ? String(p.bestTownHall) : '-'],
-      ['Best rank', p.bestWave > 0 && p.rank ? `#${p.rank}` : '-']
+      ['Best rank', p.bestWave > 0 && p.rank ? `#${p.rank}` : '-'],
+      // v0.19: Prestige, one per village that beat the Final Siege (only known when the villages are shown).
+      ['Prestige', p.bases.length ? String(prestigeFrom(p.bases)) : '-']
     ];
     const tw = (w - 2 * 10) / tiles.length;
     const g = m.add(s.add.graphics());
@@ -87,7 +91,11 @@ export class PlayerCardWindow {
       const tx = left + i * (tw + 10);
       g.fillStyle(COLORS.frame, 0.25).fillRoundedRect(tx, y, tw, 70, 12);
       g.fillStyle(COLORS.tray, 1).fillRoundedRect(tx + 2, y + 3, tw - 4, 65, 11);
-      m.add(s.add.text(tx + tw / 2, y + 26, value, textStyle(26, COLORS.textGold)).setOrigin(0.5));
+      const val = m.add(s.add.text(tx + tw / 2, y + 26, value, textStyle(26, COLORS.textGold)).setOrigin(0.5));
+      if (label === 'Prestige' && +value > 0) {
+        val.x += 16;
+        fitIcon(m.add(s.add.image(val.x - val.width / 2 - 20, y + 26, ensurePrestigeTexture(s, +value))), 34);
+      }
       m.add(s.add.text(tx + tw / 2, y + 54, label, bodyStyle(14, COLORS.inkDim)).setOrigin(0.5));
     });
 

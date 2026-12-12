@@ -7,6 +7,7 @@ import { isDark } from './clockLight.js';
 import { bellBoost } from './bell.js';
 import { footprintCenter, distanceToFootprint } from './grid.js';
 import { villageCapMult } from './hallPerks.js';
+import { prestigeMult } from './prestige.js'; // v0.19
 
 // ---------- economy perks (RV Lab trees of the Mine, Storage and House; see abilityConfig.js) ----------
 /** A Storage's capacity with its perks (Extra Shelves, Expansion Wing, Mega Vault; with `state`, the hall's Vault Annex). */
@@ -38,7 +39,7 @@ export function mineProduction(state, b) {
       pct += abilityFx(o).pridePct || 0;
     }
   }
-  return levelStats('mine', b.level).production * (1 + pct / 100) * bellBoost(state); // (v0.16: x the Village Bell's ring)
+  return levelStats('mine', b.level).production * (1 + pct / 100) * bellBoost(state) * prestigeMult(state); // (v0.16: x the Village Bell's ring; v0.19: x Prestige)
 }
 
 /** Town hall built-in capacity + every storage the player owns (destroyed or not). */
@@ -96,7 +97,7 @@ export function produceHallIncome(state, dt) {
   const rate = hallIncomeRate(th.level, th);
   if (rate <= 0) return;
   const batch = CONFIG.rules.hallIncome.batch;
-  state.hallIncomeCarry = (state.hallIncomeCarry || 0) + rate * dt;
+  state.hallIncomeCarry = (state.hallIncomeCarry || 0) + rate * prestigeMult(state) * dt;
   while (state.hallIncomeCarry >= batch) {
     state.hallIncomeCarry -= batch;
     const added = addGold(state, batch);

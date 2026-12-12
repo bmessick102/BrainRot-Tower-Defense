@@ -228,6 +228,8 @@ export class GameScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => gs.offContext(this));
 
     // Logged in with a village open: count stats, record the furthest wave and award achievements.
+    // v0.19: the account's Prestige (its villages that beat the Final Siege) raises this village's income.
+    gs.prestige = session.prestigeLevel(gs);
     if (session.loggedIn && session.activeBase) {
       this.tracker = new AchievementTracker(gs, session);
       this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.tracker.destroy(); this.tracker = null; session.flush(); });
