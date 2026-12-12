@@ -399,7 +399,7 @@ describe('capacity waves', () => {
     expect(out).toEqual([]);
   });
 
-  it('in order play (waves 1-60): Boss Waves at 10, 20, 30, 40 (50: The First Siege), and every enemy gets its debut wave', () => {
+  it('in order play (waves 1-60): Boss Waves at 10 and 40 (25: The Vanguard, so none at 20 or 30; 50: The First Siege), and every enemy gets its debut wave', () => {
     const s = makeStateWithTownHall({ tutorialDone: true, tutorialStep: 10, clock: { phase: 'day', t: 0 } }, 10);
     s.debuted = [];
     const themes = {};
@@ -408,7 +408,8 @@ describe('capacity waves', () => {
       themes[n] = nextWaveInfo(s).theme;
       triggerWave(s);
     }
-    for (const n of [10, 20, 30, 40]) expect([n, themes[n]]).toEqual([n, 'boss']);
+    for (const n of [10, 40]) expect([n, themes[n]]).toEqual([n, 'boss']);
+    for (const n of [20, 30]) expect([n, themes[n]]).not.toEqual([n, 'boss']); // v0.18: The Vanguard is at 25
     expect(themes[50]).toBe('siege1'); // (v0.18: The First Siege takes wave 50's Boss Wave)
     const debutAt = Object.fromEntries(Object.entries(themes).filter(([, t]) => t && t.startsWith('debut:')).map(([n, t]) => [t.slice(6), Number(n)]));
     expect(debutAt).toMatchObject({ ballerina: 8, fruli: 9, pork: 11, bobrini: 16, glurbo: 31, patapim: 41 });

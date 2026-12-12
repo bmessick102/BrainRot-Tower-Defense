@@ -3,7 +3,7 @@
 // wave (scripted for stages 1-5, the endless formula above that), every wave survived ramps it up (waveRamp), and each
 // later enemy kind joins at its own wave (fromWave).
 // v0.17 late game
-import { finaleDue, siegeInfo, siegeComposition, siegeAt, isSiegeKey, siegeTheme } from './finale.js';
+import { finaleDue, siegeInfo, siegeComposition, siegeAt, isSiegeKey, siegeTheme, nearSiege } from './finale.js';
 import { endlessHealth, rewardRate, recordLateClear } from './endless.js';
 import { CONFIG } from '../config.js';
 import { ENEMY_KINDS, spawnEnemy, hallWaveGrowth, waveStage } from './enemies.js';
@@ -321,7 +321,7 @@ export function nextDebut(state) {
 export function waveThemeKey(stage, n, debutKind = null) {
   if (n < WT().fromWave) return null;
   if (debutKind) return `debut:${debutKind}`;
-  if (WT().boss.every && n % WT().boss.every === 0) return 'boss';
+  if (WT().boss.every && n % WT().boss.every === 0 && !nearSiege(n)) return 'boss'; // (v0.18: none next to a small Siege)
   const list = themesAt(stage, n);
   return list.length ? list[(n - WT().fromWave) % list.length] : null;
 }

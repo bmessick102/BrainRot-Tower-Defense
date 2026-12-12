@@ -617,7 +617,7 @@ export class HowToPlayScene extends Phaser.Scene {
         { icon: { keys: [statIconKey('speed')], color: COLORS.buttonBlue, letter: '»' }, title: 'Speed',
           text: `The 1x button switches between 1x, 2x and 4x speed.${IS_TOUCH ? '' : ' T does the same.'}` },
         { icon: { keys: [TEX.siegeTrophy], color: 0xb03a2e, letter: '☠' }, title: 'Bosses and Sieges',
-          text: `Every ${CONFIG.waveThemes.boss.every}th wave is a Boss Wave. Sieges hit at waves ${sieges.slice(0, -1).join(', ')} and ${sieges[sieges.length - 1]}.` },
+          text: `Most ${CONFIG.waveThemes.boss.every}th waves are Boss Waves. Sieges hit at waves ${sieges.slice(0, -1).join(', ')} and ${sieges[sieges.length - 1]}.` },
         { icon: { keys: [statIconKey('time')], color: 0x34495e, letter: '☾' }, title: 'Night',
           text: `About every 8 minutes. Enemies hit ${pct(night.damage - 1)} harder, but you earn ${pct(night.lootBonus)} more.` },
         { icon: { keys: [statIconKey('star')], color: 0xd9a21b, letter: '★' }, title: 'Stars',

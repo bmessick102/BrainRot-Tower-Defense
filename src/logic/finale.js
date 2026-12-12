@@ -5,8 +5,8 @@ export const finaleDue = (state, n) => !state.finaleBeaten && n >= CONFIG.rules.
 export const finaleTheme = () => ({ name: 'The Final Siege', hint: 'Defend your Village Hall against the final boss assault.',
   pure: false, bonus: CONFIG.waveThemes.boss.bonusBounty });
 
-// v0.18 (Brady): two hard boss waves before the Final Siege, The First Siege (wave 50) and The Second Siege (wave 100),
-// built the same way (featured bosses on top of a bigger army; CONFIG.rules.sieges), each harder than the one before.
+// v0.18 (Brady): hard boss waves before the Final Siege, one every 25 waves: The Vanguard (25), The First Siege (50),
+// The Onslaught (75), The Second Siege (100) and The Warpath (125), built the same way (featured bosses on top of a bigger army; CONFIG.rules.sieges), each harder than the one before.
 // They come on their own wave number only: a lost one is fought again on the same number, and a village already past
 // it never meets it. Winning one is a normal wave clear plus its bonus (and the wave50 / wave100 achievements).
 const miniSieges = () => CONFIG.rules.sieges || [];
@@ -15,6 +15,10 @@ export function siegeAt(state, n) {
   if (state && state.finaleBeaten) return null;
   return miniSieges().find((s) => s.wave === n) || null;
 }
+/** v0.18: no Boss Wave within a Siege's noBossWaveWithin waves (the smaller Sieges at 25, 75 and 125, Brady). */
+export const nearSiege = (n) => miniSieges().some((s) => s.noBossWaveWithin && s.wave !== n && Math.abs(s.wave - n) <= s.noBossWaveWithin);
+/** A mini Siege's config by its key, or null. */
+export const siegeByKey = (key) => miniSieges().find((s) => s.key === key) || null;
 /** Is a wave theme key a Siege's (the Final Siege, 'finale', or a mini Siege)? */
 export const isSiegeKey = (key) => key === 'finale' || miniSieges().some((s) => s.key === key);
 /** A Siege's theme info { name, hint, pure, bonus } by its key, or null. */

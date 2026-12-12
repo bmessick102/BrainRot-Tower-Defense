@@ -35,15 +35,23 @@ export const CONFIG = {
       // Every enemy in How to Play's Bosses tab (v0.17, Brady): the raid bosses and the four giants, 2 each, as featured
       // bosses: on top of the army (which keeps its own giants), never packed, at the front of their entrance.
       bosses: { babycar: 2, tropy: 2, grimace: 2, glurbo: 2, patapim: 2, lirili: 2 } },
-    // v0.18 (Brady): two hard boss waves before the Final Siege, built like it (finale.js siegeAt): the bosses and giants
+    // v0.18 (Brady): hard boss waves before the Final Siege, built like it (finale.js siegeAt): the bosses and giants
     // (`bosses`, featured: on top of the army, never packed) and an army escortMultiplier x the wave's. Each is harder
     // than the one before (the Final Siege's escort is 3x); a lost one is a normal retry. bonusBounty: x the wave's
-    // bounty paid on top when it's won (a Boss Wave pays 1x). Tropy joins at wave 60, so only the Second Siege has one.
+    // bounty paid on top when it's won (a Boss Wave pays 1x). Tropy joins at wave 60 and the giants from wave 31, so
+    // The Vanguard has only Da Baby Cars. Brady also asked for one every 25 waves: the smaller ones at 25, 75 and 125
+    // sit between the big ones, and no Boss Wave comes within noBossWaveWithin waves of them (waves.js waveThemeKey).
     sieges: [
+      { key: 'vanguard', wave: 25, name: 'The Vanguard', hint: 'Two Da Baby Cars lead a bigger army. Your first Siege!',
+        escortMultiplier: 1.25, bonusBounty: 1.5, noBossWaveWithin: 5, bosses: { babycar: 2 } },
       { key: 'siege1', wave: 50, name: 'The First Siege', hint: 'Da Baby Car and every giant, with a bigger army. Hold your Village Hall!',
         escortMultiplier: 1.5, bonusBounty: 2, bosses: { babycar: 1, glurbo: 1, lirili: 1, patapim: 1, grimace: 1 } },
+      { key: 'onslaught', wave: 75, name: 'The Onslaught', hint: 'Tropy, Da Baby Car and every giant, with a bigger army.',
+        escortMultiplier: 1.75, bonusBounty: 1.5, noBossWaveWithin: 5, bosses: { babycar: 1, tropy: 1, glurbo: 1, lirili: 1, patapim: 1, grimace: 1 } },
       { key: 'siege2', wave: 100, name: 'The Second Siege', hint: 'Tropy, two Da Baby Cars and every giant, with an army twice the size.',
-        escortMultiplier: 2, bonusBounty: 2, bosses: { babycar: 2, tropy: 1, glurbo: 1, lirili: 1, patapim: 1, grimace: 1 } }
+        escortMultiplier: 2, bonusBounty: 2, bosses: { babycar: 2, tropy: 1, glurbo: 1, lirili: 1, patapim: 1, grimace: 1 } },
+      { key: 'warpath', wave: 125, name: 'The Warpath', hint: 'Two Tropies, two Da Baby Cars and every giant, with a huge army.',
+        escortMultiplier: 2.5, bonusBounty: 1.5, noBossWaveWithin: 5, bosses: { babycar: 2, tropy: 2, glurbo: 1, lirili: 1, patapim: 1, grimace: 1 } }
     ],
     endless: { hpGrowth: 1.03, checkpointEvery: 10, repeatPay: 0.25 },
     // Everything destroyed in a night is rebuilt for free when the wave is beaten. During a wave a destroyed

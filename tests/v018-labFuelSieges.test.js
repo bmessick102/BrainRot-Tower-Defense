@@ -10,7 +10,8 @@ import { serializeGame, parseSave, migrateV13, levelAllowance, SAVE_VERSION } fr
 import { checkResearch, labMaxTier } from '../src/logic/abilities.js';
 import { masteryTier } from '../src/logic/merge.js';
 import { SPELL_KINDS, spellUnlocked } from '../src/logic/spells.js';
-import { nextWaveInfo, nextWaveComposition, themeInfo } from '../src/logic/waves.js';
+import { nextWaveInfo, nextWaveComposition, themeInfo, waveThemeKey } from '../src/logic/waves.js';
+import { waveStage } from '../src/logic/enemies.js';
 import { siegeAt, isSiegeKey } from '../src/logic/finale.js';
 import { tipEvent, TIPS } from '../src/logic/tips.js';
 import { achievementById } from '../src/logic/achievements.js';
@@ -144,5 +145,39 @@ describe('The First Siege (wave 50) and The Second Siege (wave 100)', () => {
     expect(typeof TIPS.siege1()).toBe('string');
     expect(achievementById('wave50').desc).toContain('The First Siege');
     expect(achievementById('wave100')).toMatchObject({ stat: 'bestWave', goal: 100 });
+  });
+});
+
+describe('A Siege every 25 waves: The Vanguard (25), The Onslaught (75) and The Warpath (125)', () => {
+  const at = (n, extra = {}) => makeStateWithTownHall({ wavesCleared: n - 1, debuted: ['tropy'], ...extra }, 12);
+  const ladder = [[25, 'vanguard'], [50, 'siege1'], [75, 'onslaught'], [100, 'siege2'], [125, 'warpath'], [150, 'finale']];
+
+  it('every 25th wave is a Siege, each bigger than the last and a bigger step over the wave before it', () => {
+    let last = 0, lastStep = 0;
+    for (const [n, key] of ladder) {
+      const info = nextWaveInfo(at(n)), before = nextWaveInfo(at(n - 1)).capacity;
+      expect(info.theme, String(n)).toBe(key);
+      expect(info.capacity, String(n)).toBeGreaterThan(last);
+      expect(info.capacity / before, String(n)).toBeGreaterThan(lastStep);
+      last = info.capacity; lastStep = info.capacity / before;
+    }
+    expect(nextWaveInfo(at(25)).bosses).toEqual({ babycar: 2 });
+    expect(nextWaveInfo(at(125)).bosses).toMatchObject({ babycar: 2, tropy: 2 });
+  });
+
+  it('no Boss Wave within 5 waves of a small Siege; the other 10th waves keep theirs', () => {
+    for (const n of [20, 30, 70, 80, 120, 130]) expect(waveThemeKey(waveStage(n), n), String(n)).not.toBe('boss');
+    for (const n of [10, 40, 60, 90, 110, 140]) expect(waveThemeKey(waveStage(n), n), String(n)).toBe('boss');
+  });
+
+  it('warns the wave before and pays bonus Bitcoin when won', () => {
+    for (const [n, key] of [[25, 'vanguard'], [75, 'onslaught'], [125, 'warpath']]) {
+      const s = at(n, { tutorialDone: true });
+      tipEvent(s, 'waveCleared', {});
+      expect(s.tipQueue, key).toContain(key);
+      expect(TIPS[key]()).toContain(`wave ${n}`);
+      expect(themeInfo(key).bonus).toBe(1.5);
+    }
+    expect(TIPS.siege1()).toContain('wave 50');
   });
 });

@@ -9,21 +9,25 @@ import { emit } from './util.js';
 import { nextWaveInfo, nextWaveComposition } from './waves.js';
 import { isFuelGuideActive } from './fuelGuide.js';
 import { capacityGroupOf, capacityFree } from './buildings.js';
+import { siegeByKey, isSiegeKey } from './finale.js';
 
 const pct = (v) => `${Math.round(v * 100)}%`;
 const hallLevel = (state) => { const th = (state.buildings || []).find((b) => b.type === 'townHall'); return th ? th.level : 0; };
 
 /** Every tip: key (saved) and text. The event that brings each one up is in tipsForEvent. */
 export const TIPS = {
-  // v0.18: the First and Second Sieges (waves 50 and 100), the wave before each.
-  siege1: () => `The First Siege is next, wave ${CONFIG.rules.sieges[0].wave}: Da Baby Car and every giant come at once with a bigger army. Ready your heroes and spells. A win pays double its bounty, and a loss can be retried.`,
-  siege2: () => `The Second Siege is next, wave ${CONFIG.rules.sieges[1].wave}: Tropy, two Da Baby Cars and every giant, with twice the usual army. A win pays double its bounty, and a loss can be retried.`,
+  // v0.18: the Sieges before the Final one, the wave before each.
+  vanguard: () => `${siegeByKey('vanguard').name} is next, wave ${siegeByKey('vanguard').wave}: two Da Baby Cars lead a bigger army. Keep defenses near your Village Hall. A win pays bonus Bitcoin, and a loss can be retried.`,
+  onslaught: () => `${siegeByKey('onslaught').name} is next, wave ${siegeByKey('onslaught').wave}: Tropy, Da Baby Car and every giant with a bigger army. A win pays bonus Bitcoin, and a loss can be retried.`,
+  warpath: () => `${siegeByKey('warpath').name} is next, wave ${siegeByKey('warpath').wave}: two Tropies, two Da Baby Cars and every giant with a huge army. A win pays bonus Bitcoin, and a loss can be retried.`,
+  siege1: () => `The First Siege is next, wave ${siegeByKey('siege1').wave}: Da Baby Car and every giant come at once with a bigger army. Ready your heroes and spells. A win pays double its bounty, and a loss can be retried.`,
+  siege2: () => `The Second Siege is next, wave ${siegeByKey('siege2').wave}: Tropy, two Da Baby Cars and every giant, with twice the usual army. A win pays double its bounty, and a loss can be retried.`,
   finalSiege: () => 'The Final Siege is near. Ready your heroes, brew spells and protect your Village Hall. Victory opens Endless and Overdrive.',
   rp: () => 'Shakes! The purple bar next to your Bitcoin. Defeated enemies and beaten waves give them, up to your cap, and extra is lost. Spend them on perks in the RV Lab, hero levels and spells.',
   // v0.14: the first time a Shake Collector can be built (Village Hall 3).
   shakeCollector: () => `Village Hall ${CONFIG.shakeCollector.unlockTownHall} unlocked the Shake Collector and Shake Storage in the Shop! A Collector makes Shakes over time, so click it when its Shake shows. A Storage lets you hold more.`,
   stars: () => `Wave stars rate how much of your village is still standing when a wave ends. 3 stars pays +${pct(CONFIG.rules.waveStars.bonus[2])} Bitcoin and Shakes, 2 stars +${pct(CONFIG.rules.waveStars.bonus[1])}.`,
-  themes: () => `Every wave now has a theme, named in the top bar. Air Raid is flyers only, all-in themes like Swarm and Heist pay bonus Bitcoin, and every ${CONFIG.waveThemes.boss.every}th wave is a Boss Wave.`,
+  themes: () => `Every wave now has a theme, named in the top bar. Air Raid is flyers only, all-in themes like Swarm and Heist pay bonus Bitcoin, and most ${CONFIG.waveThemes.boss.every}th waves are Boss Waves.`,
   restless: () => `Night attack! In the dark, enemies are restless: they hit harder and move faster, but pay +${pct(CONFIG.rules.night.lootBonus)} Bitcoin and Shakes. Start waves by day for an easier fight, or at night for more loot.`,
   boss: () => `${CONFIG.enemies.babycar.name} comes next wave! This raid boss drives straight at your Village Hall and smashes through walls. Keep strong defenses near your hall, and be ready for the troops it bursts into.`,
   toilet: () => `${CONFIG.enemies.toilet.name}s come next wave! They tunnel under your walls to the nearest building and pop up to attack. Underground, only a F.L.O.C.K Tower's sight lets your defenses hit them.`,
@@ -84,7 +88,7 @@ function tipsForEvent(state, name, data) {
   if (['waveCleared', 'townHallUpgraded', 'baseReset', 'tipsChecked'].includes(name)) {
     const info = nextWaveInfo(state);
     if (!state.finaleBeaten && info.number >= CONFIG.rules.finale.wave - 1) out.unshift('finalSiege'); // v0.17 late game
-    if (info.theme === 'siege1' || info.theme === 'siege2') out.unshift(info.theme); // v0.18: the next wave is a Siege
+    if (info.theme !== 'finale' && isSiegeKey(info.theme) && TIPS[info.theme]) out.unshift(info.theme); // v0.18: the next wave is a Siege
     if (info.theme) out.push('themes');
     if (info.babyCars) out.push('boss');
     const comp = nextWaveComposition(state);

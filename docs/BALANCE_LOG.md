@@ -64,16 +64,24 @@ it needs spells and hero abilities.
 Deviation: spells and tiers now open later by Village Hall (Freeze VH4 -> VH6, Lightning VH8 -> VH12; Tier 5 VH8 ->
 VH12). Villages from v0.17 keep what they had (save 14 moves their levels up).
 
-### Waves: The First Siege (50) and The Second Siege (100) (Brady)
+### Waves: a Siege every 25 waves (Brady)
 
 | Wave | Before | Now | Capacity (Space, VH12) |
 | --- | --- | --- | --- |
+| 20, 30 | Boss Wave | a rotating theme, next to The Vanguard | |
+| 25 | themed wave | The Vanguard: 2 Da Baby Cars featured, escort 1.25x, bonus 1.5x bounty | 900 (wave 24: 683) |
 | 50 | Boss Wave | The First Siege: Da Baby Car + 4 giants featured, escort 1.5x, bonus 2x bounty | 3,176 (wave 49: 2,033) |
+| 70, 80 | Boss Wave | a rotating theme, next to The Onslaught | |
+| 75 | themed wave | The Onslaught: Da Baby Car, Tropy + 4 giants, escort 1.75x, bonus 1.5x bounty | 5,913 (wave 74: 3,252) |
 | 100 | Boss Wave | The Second Siege: 2 Da Baby Cars, Tropy + 4 giants, escort 2x, bonus 2x bounty | 8,954 (wave 99: 4,367) |
-| 150 | The Final Siege (3x) | unchanged | 19,370 |
+| 120, 130 | Boss Wave | a rotating theme, next to The Warpath | |
+| 125 | themed wave | The Warpath: 2 Da Baby Cars, 2 Tropies + 4 giants, escort 2.5x, bonus 1.5x bounty | 13,662 (wave 124: 5,420) |
+| 150 | The Final Siege (3x) | unchanged | 19,370 (wave 149: 6,343) |
 
-Hands-off live sim on the top-level village cleared both with no building lost; a wave-50 village is far weaker, so
-they're meant as hard checks before the Final Siege, retried like any lost wave.
+Each Siege is bigger than the last and a bigger step over the wave before it: 1.3x, 1.6x, 1.8x, 2.0x, 2.5x, 3.1x.
+Hands-off live sim on the top-level village cleared 25, 50, 75 and 100 with no building lost, 125 with 3 and 150 with 4;
+a village at those waves is far weaker, so they're meant as hard checks before the Final Siege, retried like any lost
+wave.
 
 ### Buildings: capacity replaces per-type limits
 

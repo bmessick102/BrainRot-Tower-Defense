@@ -5,8 +5,8 @@ The version shows in the bottom-left corner of every screen (`package.json` `ver
 ## 0.18.0
 
 Defense, Economy and Trap Capacity replace the per-type building limits, selling returns, a fourth hero (Captain
-Case-O, from Village Hall 15), a reworked RV Lab window with 10 lab levels, a 12-level Fuel Station and two new Sieges
-(waves 50 and 100). **Save version 14** (both run on load, all progress kept): `migrateV12` (13) stamps
+Case-O, from Village Hall 15), a reworked RV Lab window with 10 lab levels, a 12-level Fuel Station and a Siege every 25
+waves before the Final one (25, 50, 75, 100, 125). **Save version 14** (both run on load, all progress kept): `migrateV12` (13) stamps
 `paid: { gold, rp }` on every capacity building from v0.17's prices in `src/logic/legacyPrices.js` and moves the
 tutorial step past the new step 8; `migrateV13` (14) moves RV Lab Level L to 2L - 1 and Fuel Station Levels 1-8 to
 1 / 3 / 5 / 7 / 9 / 10 / 11 / 12. No database migration (the server checks neither level).
@@ -24,6 +24,18 @@ tutorial step past the new step 8; `migrateV13` (14) moves RV Lab Level L to 2L 
   the wave before; achievement `wave50` now says "The First Siege", new `wave100` "Siege Breaker" (bestWave 100,
   100,000; Builder tab, the Village tab is full). Hands-off live sim, top-level village (`--mode=live
   --waves=49,50,99,100,150 --seeds=7 --hands-off`): all cleared, 0 / 0 / 0 / 0 / 4 buildings lost.
+- **A Siege every 25 waves** (Brady): three smaller Sieges between the big ones, in the same list (`CONFIG.rules.sieges`
+  is now in wave order, so `TIPS.siege1` / `siege2` read their wave by key, `siegeByKey`): `vanguard` 25 "The
+  Vanguard" (babycar x2, escort 1.25x), `onslaught` 75 "The Onslaught" (babycar, tropy and the four giants x1, 1.75x)
+  and `warpath` 125 "The Warpath" (babycar x2, tropy x2, giants x1, 2.5x), `bonusBounty` 1.5. Capacity at VH12 over
+  the wave before: 25 900 / 683, 50 3,176 / 2,033, 75 5,913 / 3,252, 100 8,954 / 4,367, 125 13,662 / 5,420, 150
+  19,370 / 6,343, so each Siege is bigger than the last and a bigger step over its wave (1.3x up to 3.1x). Their
+  `noBossWaveWithin: 5` turns off the Boss Wave at 20 / 30, 70 / 80 and 120 / 130 (`nearSiege` in finale.js, read by
+  `waveThemeKey`); those waves take the next rotating theme. Tips `vanguard` / `onslaught` / `warpath` the wave
+  before (the tip check now takes any mini Siege key). How to Play and the `themes` tip say "most 10th waves" are
+  Boss Waves. Hands-off live sim, top-level village (`--mode=live --waves=25,75,125 --seeds=7 --hands-off`): all
+  cleared, 0 / 0 / 3 buildings lost. tests/v018-labFuelSieges.test.js; tests/v016enemies.test.js expects Boss Waves
+  at 10 and 40 only.
 - **Captain Case-O** (`caseoAltar`, "Captain Case-O's Launch Pad"; [src/logic/caseo.js](src/logic/caseo.js), `CASEO_VIEW`
   in HeroView.js, [src/objects/ZeroGFx.js](src/objects/ZeroGFx.js); spec docs/design/astronaut-hero-draft.md): 2x2, 1
   from VH15 (`CONFIG.limits.caseoAltar`), 20 levels. Level 1 300,000 Bitcoin; Levels 2-15 4,000-15,000 Shakes at VH15,
