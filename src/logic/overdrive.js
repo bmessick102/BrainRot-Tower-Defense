@@ -43,6 +43,12 @@ export function overdriveBuilding(state, type) {
   const all = state.buildings.filter(b => b.type === type);
   return all.find(b => !b.destroyed) || all[0] || null;
 }
+/** The track's highest level building (standing ones first): the one the RV Lab pictures and measures (v0.19). */
+export function overdriveShowcase(state, type) {
+  const all = state.buildings.filter(b => b.type === type);
+  const pool = all.some(b => !b.destroyed) ? all.filter(b => !b.destroyed) : all;
+  return pool.reduce((top, b) => (!top || (b.level || 1) > (top.level || 1) ? b : top), null);
+}
 /**
  * One track as the RV Lab shows it: overdriveOffer for its building plus `building`; with none built, its level and
  * next price and the reason it can't be bought yet. Null before the Final Siege is beaten.

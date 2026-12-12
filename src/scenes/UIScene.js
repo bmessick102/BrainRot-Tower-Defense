@@ -63,6 +63,7 @@ import { openResearchWindow, abilitySummary } from '../objects/AbilityWindow.js'
 import { currentTip, tipEvent } from '../logic/tips.js';
 import { isLabGuideVisible, isLabGuideActive, labGuideStep, labGuideText } from '../logic/labGuide.js';
 import { isFuelGuideVisible, fuelGuideCurrent, fuelGuideText } from '../logic/fuelGuide.js';
+import { isOdGuideVisible, odGuideCurrent, odGuideText } from '../logic/overdriveGuide.js';
 import { GUIDE_BUBBLE, TUTORIAL_SIZES, GUIDE_SIZES, layoutGuide } from '../logic/guideFit.js';
 import { getBell, checkRing, bellStats, isBellRinging, isBellGuideVisible, bellGuideCurrent, bellGuideText } from '../logic/bell.js';
 import { checkRemoveDecor, decorKind } from '../logic/decor.js';
@@ -2639,6 +2640,7 @@ export class UIScene extends Phaser.Scene {
       else if (this.sideGuide() === 'lab') this.gs.labGuideNext();
       else if (this.sideGuide() === 'fuel') this.gs.fuelGuideNext();
       else if (this.sideGuide() === 'bell') this.gs.bellGuideNext();
+      else if (this.sideGuide() === 'overdrive') this.gs.odGuideNext();
       else this.gs.tutorialEvent('next');
     }, { fontSize: 19, color: COLORS.buttonGood });
     // v0.17 (Brady): every message has a close button at the bubble's top right corner, so nobody has to click through:
@@ -2660,6 +2662,7 @@ export class UIScene extends Phaser.Scene {
     else if (this.sideGuide() === 'lab') gs.skipLabGuide();
     else if (this.sideGuide() === 'fuel') gs.skipFuelGuide();
     else if (this.sideGuide() === 'bell') gs.skipBellGuide();
+    else if (this.sideGuide() === 'overdrive') gs.skipOdGuide();
     else if (!gs.skipTutorial()) this.guideClosedStep = gs.tutorialStep;
     this.refreshGuide();
   }
@@ -2679,6 +2682,7 @@ export class UIScene extends Phaser.Scene {
     if (isFuelGuideVisible(this.gs)) return 'fuel';
     if (isLabGuideVisible(this.gs)) return 'lab';
     if (isBellGuideVisible(this.gs)) return 'bell'; // v0.16: the Village Bell's (v0.16.1: from "rebuild it")
+    if (isOdGuideVisible(this.gs)) return 'overdrive'; // v0.19: the Overdrive guide, after the Final Siege
     return null;
   }
 
@@ -2688,6 +2692,7 @@ export class UIScene extends Phaser.Scene {
     if (kind === 'lab') return { kind, step: labGuideStep(gs), text: labGuideText(gs), msg: `lab-${gs.labGuideStep}` };
     if (kind === 'fuel') return { kind, step: fuelGuideCurrent(gs), text: fuelGuideText(gs), msg: `fuel-${gs.fuelGuide}` };
     if (kind === 'bell') return { kind, step: bellGuideCurrent(gs), text: bellGuideText(gs), msg: `bell-${gs.bell.guide}` };
+    if (kind === 'overdrive') return { kind, step: odGuideCurrent(gs), text: odGuideText(gs), msg: `od-${gs.odGuide}` };
     return null;
   }
 
@@ -2826,6 +2831,19 @@ export class UIScene extends Phaser.Scene {
     return a ? { x: a.x - a.width / 2, y: a.y, w: a.width, h: a.bottom - a.y } : null;
   }
 
+  /** What the Overdrive guide points at (v0.19): its first step, the RV Lab, then its Research button. */
+  odGuideFocus() {
+    if (odGuideCurrent(this.gs)?.key !== 'open') return null;
+    const selected = this.selectedId ? this.gs.getBuilding(this.selectedId) : null;
+    if (selected && selected.type === 'rvlab') {
+      const b = this.infoOpen ? this.infoButtons.research : this.qbButtons.research;
+      const m = b.getWorldTransformMatrix();
+      return { x: m.tx - b.btnW / 2, y: m.ty - b.btnH / 2, w: b.btnW, h: b.btnH };
+    }
+    const a = this.world.buildingScreenAnchor('rvlab');
+    return a ? { x: a.x - a.width / 2, y: a.y, w: a.width, h: a.bottom - a.y } : null;
+  }
+
   /** Screen rect the guide currently points at, or null. */
   focusTarget() {
     const gs = this.gs;
@@ -2833,6 +2851,7 @@ export class UIScene extends Phaser.Scene {
     if (side === 'lab') return this.labGuideFocus();
     if (side === 'fuel') return this.fuelGuideFocus();
     if (side === 'bell') return this.bellGuideFocus();
+    if (side === 'overdrive') return this.odGuideFocus();
     if (!isGuideVisible(gs)) return null;
     const step = currentStep(gs);
     const n = gs.tutorialStep;
@@ -3037,7 +3056,7 @@ export class UIScene extends Phaser.Scene {
     on(['tutorialChanged'], () => this.refreshAll());
     // The RV Lab guide's bubble: hidden during attacks, back when the wave is beaten.
     on(['labGuideChanged', 'fuelGuideChanged', 'waveStarted', 'waveCleared', 'tipsChanged'], () => this.refreshGuide());
-    on(['bellGuideChanged'], () => this.refreshGuide());
+    on(['bellGuideChanged', 'odGuideChanged'], () => this.refreshGuide());
   }
 
   // ---------- achievement toasts ----------

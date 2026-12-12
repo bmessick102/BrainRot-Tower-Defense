@@ -19,6 +19,7 @@ import { serializeTips, validTips, deserializeTips } from './tips.js';
 import { validResearchPoints } from './researchPoints.js';
 import { serializeSpells, validSpells, deserializeSpells } from './spells.js';
 import { validFuelGuide } from './fuelGuide.js';
+import { validOdGuide } from './overdriveGuide.js';
 import { PATHS } from './waves.js';
 import { isMergeable, serializeMastery, validMastery, validFreeRespecs } from './merge.js';
 
@@ -148,6 +149,7 @@ export function serializeGame(state, now = new Date()) {
     researchPoints: Math.floor(state.researchPoints || 0), // RP for RV Lab abilities; missing in older saves
     spells: serializeSpells(state),    // Fuel Station spells brewed and waiting ("rage,heal"); missing in older saves
     fuelGuide: state.fuelGuide || 0,   // Fuel Station guide step (fuelGuide.js); missing in older saves
+    odGuide: state.odGuide || 0,       // v0.19: Overdrive guide step (overdriveGuide.js); missing in older saves
     wallLevel: wallLevel(state), // every wall's level (walls upgrade all at once); missing in older saves
     ...(validDecorSeed(state.decorSeed) ? { decorSeed: state.decorSeed } : {}), // where its grass tufts grow (decor.js); v0.9.1
     debuted: [...(state.debuted || [])], // enemies whose debut wave this village has had (waves.js); missing in older saves
@@ -408,6 +410,7 @@ export function validateSave(obj) {
   if (!validResearchPoints(obj.researchPoints)) return false;
   if (!validSpells(obj.spells)) return false;
   if (!validFuelGuide(obj.fuelGuide)) return false;
+  if (!validOdGuide(obj.odGuide)) return false;
   // freeRespecs: v0.8.0-0.8.2 saves list the types with a merge's free path reset. Still checked as before, so no save
   // changes validity, but ignored on load (v0.8.3 removed free resets; an unused one is dropped).
   if (!validMastery(obj.mastery) || !validFreeRespecs(obj.freeRespecs)) return false;
@@ -504,6 +507,7 @@ export function deserializeGame(obj) {
     researchPoints: obj.researchPoints || 0,
     spells: deserializeSpells(obj.spells),
     fuelGuide: obj.fuelGuide || 0,
+    odGuide: obj.odGuide || 0,
     bell: deserializeBell(obj.bell), // v0.16: the Village Bell's ring and guide
     decor: Array.isArray(obj.decor) ? cleanDecor(obj.decor, buildings) : null, // v0.16 (null: GameState makes it)
     wallLevel: walls,

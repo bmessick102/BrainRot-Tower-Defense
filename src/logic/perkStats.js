@@ -295,6 +295,18 @@ export function upgradeBars(gs, b, level, nextLevel) {
 }
 
 /**
+ * Bars for buying Overdrive up to `level` on `sample` (v0.19: the RV Lab's Overdrive tab and its confirm window): the
+ * stats Overdrive changes (hit points and damage), now and at that level, each out of the most Overdrive can add.
+ */
+export function overdriveBars(gs, sample, level) {
+  const at = (n) => ({ ...sample, overdrive: n });
+  const rows = toBars(standardStats(gs, sample.type), at(sample.overdrive || 0), at(level), at(OD_FULL));
+  const changed = rows.filter((r) => r.changed);
+  return changed.length ? changed : rows.slice(0, 2);
+}
+const OD_FULL = 10000; // (a level whose bonus is as near the cap as it gets: the bars' whole length)
+
+/**
  * A building's standard stat bars as it stands (v0.18, Brady: every building info page shows the Upgrade and Research
  * windows' stats): at its level, out of the top level, with what `nextLevel` adds (none when it's the same). `live`:
  * the Hit points bar reads the building's current health (the info panel; a hero's are the hero's, never live).

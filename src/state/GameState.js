@@ -33,6 +33,7 @@ import { collectShakes, collectorShowsIcon } from '../logic/shakes.js';
 import { advanceLabGuide, startLabGuideIfDue, skipLabGuide } from '../logic/labGuide.js';
 import { brewSpell, discardSpell, castSpell } from '../logic/spells.js';
 import { fuelGuideEvent, skipFuelGuide } from '../logic/fuelGuide.js';
+import { odGuideEvent, skipOdGuide, startOdGuideIfDue } from '../logic/overdriveGuide.js';
 import { mergeBuildings, checkMastery, syncMastery } from '../logic/merge.js';
 import { addPaid, sellBuilding } from '../logic/sell.js';
 import { setPriority } from '../logic/targeting.js'; // v0.19
@@ -93,13 +94,14 @@ export class GameState {
     for (const l of [...(this.listeners.get(name) || [])]) l.fn.call(l.ctx, data);
     if (name !== 'tipsChanged' && name !== 'fuelGuideChanged') fuelGuideEvent(this, name, data || {}); // Fuel Station guide, before its tips
     if (name !== 'tipsChanged' && name !== 'bellGuideChanged') bellGuideEvent(this, name, data || {}); // the Village Bell's guide (v0.16)
+    if (name !== 'tipsChanged' && name !== 'odGuideChanged') odGuideEvent(this, name); // the Overdrive guide (v0.19)
     if (name !== 'tipsChanged') tipEvent(this, name, data || {}); // first-time tips (tips.js)
     if (TUTORIAL_EVENTS.includes(name)) this.tutorialEvent(name, data || {});
     if (LAB_GUIDE_EVENTS.includes(name)) advanceLabGuide(this, name, data || {});
     if (name === 'townHallUpgraded') startLabGuideIfDue(this); // Village Hall 4 unlocks the RV Lab
     // v0.16.1: Village Hall 3 unlocks rebuilding the Village Bell's ruin (also once the first tutorial is over).
     if (name === 'townHallUpgraded' || (name === 'tutorialChanged' && data && data.done)) startBellGuideIfDue(this);
-    if (name === 'labGuideChanged' || name === 'fuelGuideChanged' || name === 'bellGuideChanged') this.save();
+    if (name === 'labGuideChanged' || name === 'fuelGuideChanged' || name === 'bellGuideChanged' || name === 'odGuideChanged') this.save();
     if (name === 'waveStarted') heroesWaveStarted(this);
     if (name === 'waveCleared' && !this.finaleBeaten) { heroesAfterWave(this); this.save(); }
     // Each night's wave: the checkpoint (for Retry) is the base as dusk falls.
@@ -131,6 +133,7 @@ export class GameState {
     this.tipQueue = [];          // tips waiting to show (not saved: they come up again if still due)
     this.researchPoints = 0;     // RP: the currency for RV Lab abilities (researchPoints.js)
     this.spells = [];            // Fuel Station spells brewed and waiting for a raid (spells.js), saved
+    this.odGuide = 0;            // v0.19: Overdrive guide step (overdriveGuide.js), saved
     this.fuelGuide = 0;          // Fuel Station guide step (fuelGuide.js FUEL_GUIDE: build, open, free Rage, cast it), saved
     this.activeSpells = [];      // spell zones in play during a wave (not saved)
     this.wallLevel = 1;          // every wall's level (Upgrade Walls raises them all; new walls start at it), saved
@@ -204,6 +207,7 @@ export class GameState {
     this.researchPoints = Math.min(data.researchPoints, rpCap(this));
     this.spells = data.spells || [];
     this.fuelGuide = data.fuelGuide || 0;
+    this.odGuide = data.odGuide || 0;
     this.wavesCleared = data.wavesCleared;
     this.finaleBeaten = data.finaleBeaten;
     this.endless = data.endless;
@@ -226,6 +230,8 @@ export class GameState {
     startLabGuideIfDue(this);
     // v0.16.1: a village at Village Hall 3+ whose bell is still a ruin (players from before v0.16) gets its "rebuild it" guide.
     startBellGuideIfDue(this);
+    // v0.19: a village that beat the Final Siege before the Overdrive guide, and hasn't bought Overdrive, gets it now.
+    startOdGuideIfDue(this);
     if (this.finaleBeaten && this.wavesCleared === this.endless.checkpoint) this.save(); // complete an interrupted boundary write
     tipEvent(this, 'tipsChecked'); // e.g. a special wave or Da Baby Car already next
   }
@@ -326,6 +332,18 @@ export class GameState {
   /** The Bell guide's Next button (its last two steps). */
   bellGuideNext() {
     return bellGuideEvent(this, 'next');
+  }
+
+  /** The Overdrive guide's Next button (its last step). */
+  odGuideNext() {
+    return odGuideEvent(this, 'next');
+  }
+
+  /** The Overdrive guide's close button. */
+  skipOdGuide() {
+    const r = skipOdGuide(this);
+    if (r) this.save();
+    return r;
   }
 
   /** The Bell guide's Skip button. */
