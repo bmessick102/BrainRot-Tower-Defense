@@ -45,12 +45,12 @@ export const CONFIG = {
       { key: 'vanguard', wave: 25, name: 'The Vanguard', hint: 'Two Da Baby Cars lead a bigger army. Your first Siege!',
         escortMultiplier: 1.25, bonusBounty: 1.5, noBossWaveWithin: 5, bosses: { babycar: 2 } },
       { key: 'siege1', wave: 50, name: 'The First Siege', hint: 'Da Baby Car and every giant, with a bigger army. Hold your Village Hall!',
-        escortMultiplier: 1.5, bonusBounty: 2, bosses: { babycar: 1, glurbo: 1, lirili: 1, patapim: 1, grimace: 1 } },
+        escortMultiplier: 1.5, bonusBounty: 2, bosses: { babycar: 1, glurbo: 1, lirili: 1, grimace: 1 } }, // (v0.19: Brr Brr Patapim is a boss from wave 90)
       { key: 'onslaught', wave: 75, name: 'The Onslaught', hint: 'Tropy, Da Baby Car and every giant, with a bigger army.',
-        escortMultiplier: 1.75, bonusBounty: 1.5, noBossWaveWithin: 5, bosses: { babycar: 1, tropy: 1, glurbo: 1, lirili: 1, patapim: 1, grimace: 1 } },
-      { key: 'siege2', wave: 100, name: 'The Second Siege', hint: 'Tropy, two Da Baby Cars and every giant, with an army twice the size.',
+        escortMultiplier: 1.75, bonusBounty: 1.5, noBossWaveWithin: 5, bosses: { babycar: 1, tropy: 1, glurbo: 1, lirili: 1, grimace: 1 } },
+      { key: 'siege2', wave: 100, name: 'The Second Siege', hint: 'Tropy, Brr Brr Patapim, two Da Baby Cars and every giant, with an army twice the size.',
         escortMultiplier: 2, bonusBounty: 2, bosses: { babycar: 2, tropy: 1, glurbo: 1, lirili: 1, patapim: 1, grimace: 1 } },
-      { key: 'warpath', wave: 125, name: 'The Warpath', hint: 'Two Tropies, two Da Baby Cars and every giant, with a huge army.',
+      { key: 'warpath', wave: 125, name: 'The Warpath', hint: 'Two Tropies, Brr Brr Patapim, two Da Baby Cars and every giant, with a huge army.',
         escortMultiplier: 2.5, bonusBounty: 1.5, noBossWaveWithin: 5, bosses: { babycar: 2, tropy: 2, glurbo: 1, lirili: 1, patapim: 1, grimace: 1 } }
     ],
     endless: { hpGrowth: 1.03, checkpointEvery: 10, repeatPay: 0.25 },
@@ -1707,23 +1707,27 @@ export const CONFIG = {
       bounty: 60
     },
     // v0.7: a big, slow summoner. While he walks in (not while he's attacking, nor on the path in from the map edge)
-    // he drops a Chimpanzini Bananini (spawn.kind) every spawn.every s, as long as fewer than spawn.maxAlive of his
-    // are left. They're as tough as he is for the wave (his health multiplier and crowd-cap pack).
+    // he drops Chimpanzini Bananinis (spawn.kind, spawn.count at a time) every spawn.every s, as long as fewer than
+    // spawn.maxAlive of his are left. They're as tough as he is for the wave (his health multiplier).
+    // v0.19 (Brady): the third boss, after Da Baby Car and Tropy. He left the normal waves (he joined them at wave 41) and
+    // debuts leading the Boss Wave at wave 90 (fromWave, bossSchedule.js), then joins the boss rotation and the Sieges
+    // from wave 100. Tougher, with more and stronger Chimpanzinis, and a Jungle Roar (spawn.roar): each time his health
+    // falls below one of `at` (shares of it), he calls roar.count of them at once, over his limit.
     patapim: {
       name: "Brr Brr Patapim",
-      role: "Jungle Caller",
-      space: 10,
-      radius: 0.5,
+      role: "Jungle Boss",
+      space: 40,
+      radius: 0.6,
       type: "ground",
-      spawn: { kind: "chimp", every: 3, count: 1, maxAlive: 8 },
-      fromWave: 41, // (v0.16: 40 -> 41, so wave 40 is a Boss Wave)
-      baseCount: 1,
-      hp: 2400,
-      speed: 0.45,
-      damage: 60,
+      boss: true,
+      spawn: { kind: "chimp", every: 2.5, count: 2, maxAlive: 12, roar: { at: [0.66, 0.33], count: 6 } },
+      fromWave: 90,
+      hp: 10000,
+      speed: 0.42,
+      damage: 150,
       attackInterval: 2,
       attackRange: 0.6,
-      bounty: 60
+      bounty: 300
     },
     // Dropped by Brr Brr Patapim (never in a wave's queue): runs at the nearest building (never walls), leaping over
     // walls on the way, and hits the first building it reaches once (`kamikaze`: damage, then it's gone, no bounty).
@@ -1736,9 +1740,9 @@ export const CONFIG = {
       droppedBy: "patapim",
       jumpsWalls: true,
       kamikaze: true,
-      hp: 110,
-      speed: 1.5,
-      damage: 90,
+      hp: 200,    // (v0.19: 110 -> 200, 90 -> 140 damage and a little faster, now that a boss drops them)
+      speed: 1.7,
+      damage: 140,
       attackInterval: 1,
       attackRange: 0.5,
       bounty: 3
@@ -2019,13 +2023,13 @@ export const CONFIG = {
     // Enemies with abilities that pile up badly (auras, summoners, artillery...): a theme never brings more than
     // `mult` x the normal wave's count of one (or `extra` more, whichever is higher); the health budget it would have
     // had goes to the wave's other troops instead, so the strength stays the same.
-    headlinerCap: { mult: 3, extra: 2, kinds: ['toilet', 'pork', 'skeleton', 'vaca', 'yahu', 'patapim', 'lirili', 'bicus', 'frigo', 'bombo', 'quandale', 'grimace', 'ballerina', 'bobrini', 'glurbo', 'steve', 'rizzler'] },
+    headlinerCap: { mult: 3, extra: 2, kinds: ['toilet', 'pork', 'skeleton', 'vaca', 'yahu', 'lirili', 'bicus', 'frigo', 'bombo', 'quandale', 'grimace', 'ballerina', 'bobrini', 'glurbo', 'steve', 'rizzler'] },
     boss: { every: 10, name: 'Boss Wave', hint: 'The toughest enemies you have met, led by the raid boss', headliners: 4, share: 0.6, strength: 1.15, bonusBounty: 1,
       // v0.16 (kept within 10% of v0.15's strength: tests/v016enemies.test.js): Glurbo Fruttodrillo (120 damage per
       // second) is never a headliner, and a Boss Wave's headliner cap is capMult x (headlinerCap.mult for the others).
       skip: ['glurbo'], capMult: 3.5 },
     order: ['swarm', 'sneak', 'ironLegion', 'air', 'boneMarch', 'heist', 'frozenFront', 'bombSquad', 'skyFire', 'ground',
-      'signalLost', 'earthshaker', 'underground', 'artillery', 'jungle', 'siege', 'dashGang', 'gooParade'],
+      'signalLost', 'earthshaker', 'underground', 'artillery', 'siege', 'dashGang', 'gooParade'], // (v0.19: Jungle Stampede went with Patapim's move to a boss)
     types: {
       swarm: { name: 'Swarm', hint: 'Hordes of weak enemies', pure: true, mix: { grunt: 0.6, thief: 0.4 }, needs: ['thief'], strength: 0.8 },
       sneak: { name: 'Sneak Attack', hint: 'Sharks and thieves leap your walls', mix: { shark: 0.6, thief: 0.4 }, needs: ['shark'], share: 0.55 },
@@ -2041,7 +2045,6 @@ export const CONFIG = {
       earthshaker: { name: 'Earthshaker', hint: 'Earthquakes crack your walls for Wall Breakers and Tanks', mix: { lirili: 0.5, tank: 0.3, breaker: 0.2 }, needs: ['lirili'], share: 0.55 },
       underground: { name: 'Underground', hint: 'Skibidi Toilets tunnel under everything', mix: { toilet: 0.7, grunt: 0.3 }, needs: ['toilet'], share: 0.55 },
       artillery: { name: 'Artillery', hint: 'Missiles and stones from long range', mix: { yahu: 0.5, slinger: 0.5 }, needs: ['yahu'], share: 0.55 },
-      jungle: { name: 'Jungle Stampede', hint: 'Brr Brr Patapim drops diving Chimpanzinis while Sharks run ahead', mix: { patapim: 0.6, shark: 0.4 }, needs: ['patapim'], share: 0.55 },
       dashGang: { name: 'Dash Gang', hint: 'Quandale Dingles dash from building to building as Sharks leap your walls', mix: { quandale: 0.6, shark: 0.4 }, needs: ['quandale'], share: 0.55 },
       gooParade: { name: 'Goo Parade', hint: 'Grimace Golems leave goo that enrages the troops behind them', mix: { grimace: 0.45, glurbo: 0.15, grunt: 0.25, tank: 0.15 }, needs: ['grimace'], share: 0.55 },
       siege: { name: 'Siege', hint: 'Tanks and Wall Breakers', pure: true, mix: { tank: 0.7, lirili: 0.1, glurbo: 0.12, breaker: 0.065 }, needs: ['tank'], strength: 1 }

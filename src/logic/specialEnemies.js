@@ -229,6 +229,14 @@ export function summonSkeletons(state, e, summon, dropTroopsAt) {
  * spawn.every s, as long as fewer than spawn.maxAlive of his are left. They hop out right beside him.
  */
 function stepSpawner(state, e, spawn, dt, dropTroopsAt) {
+  // v0.19 Jungle Roar (Patapim as a boss): each health threshold he falls below calls a pack at once, over his limit.
+  const roar = spawn.roar;
+  if (roar && (e.roars || 0) < roar.at.length && e.hp / (e.maxHp || e.hp || 1) <= roar.at[e.roars || 0]) {
+    e.roars = (e.roars || 0) + 1;
+    const pack = dropTroopsAt(state, e, spawn.kind, roar.count, e.x, e.y, { landing: 0.25 });
+    for (const t of pack) t.summonerId = e.id;
+    emit(state, 'jungleRoar', { id: e.id, x: e.x, y: e.y, troops: pack.map((t) => t.id) });
+  }
   if (e.entry || e.attacking) return;
   e.spawnT = (e.spawnT || 0) + dt;
   if (e.spawnT < spawn.every) return;

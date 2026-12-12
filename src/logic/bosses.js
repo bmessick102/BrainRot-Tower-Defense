@@ -21,14 +21,15 @@ const hittable = (b) => b && !b.destroyed && !isTrap(b) && !isBellRuin(b);
 
 // ---------- spawning ----------
 /**
- * A boss just spawned. Every boss's facing is set here once, from the side of the screen it came from (left of the
- * Village Hall's center: it faces right; right of it: left), and never changes (EnemyView reads e.faceLeft).
+ * A boss just spawned. A boss that heads straight for the Village Hall (Da Baby Car, Tropy) gets its facing here once,
+ * from the side of the screen it came from (left of the Village Hall's center: it faces right; right of it: left), and
+ * it never changes (EnemyView reads e.faceLeft). v0.19: Brr Brr Patapim walks from building to building, so he turns.
  */
 export function bossOnSpawn(state, e) {
   const cfg = CONFIG.enemies[e.kind];
   const hall = state.buildings.find((b) => b.type === 'townHall');
   const c = hall ? footprintCenter(hall) : { x: MAP.cols / 2, y: MAP.rows / 2 };
-  e.faceLeft = gridToScreen(e.x, e.y).x > gridToScreen(c.x, c.y).x;
+  if (cfg.ramsToHall || cfg.fliesToHall) e.faceLeft = gridToScreen(e.x, e.y).x > gridToScreen(c.x, c.y).x;
   if (cfg.fliesToHall) e.routeT = cfg.routeSeconds;
   emit(state, 'bossArrived', { id: e.id, kind: e.kind, x: e.x, y: e.y });
 }

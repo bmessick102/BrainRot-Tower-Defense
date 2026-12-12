@@ -55,14 +55,14 @@ describe('the four new enemies (config)', () => {
       expect(E[k].space).toBeGreaterThanOrEqual(1);
       expect(enemySpace(k)).toBe(E[k].space);
     }
-    const want = { grunt: 1, slinger: 2, thief: 1, bomber: 3, shark: 2, breaker: 2, balloon: 6, tank: 5, pork: 4, toilet: 3, bicus: 4, skeleton: 5, frigo: 6, babycar: 30, vaca: 8, quandale: 4, yahu: 6, bombo: 8, lirili: 10, patapim: 10, grimace: 12, neegy: 2, bones: 1, chimp: 1, ballerina: 2, fruli: 1, glurbo: 15, bobrini: 5,
+    const want = { grunt: 1, slinger: 2, thief: 1, bomber: 3, shark: 2, breaker: 2, balloon: 6, tank: 5, pork: 4, toilet: 3, bicus: 4, skeleton: 5, frigo: 6, babycar: 30, vaca: 8, quandale: 4, yahu: 6, bombo: 8, lirili: 10, patapim: 40, grimace: 12, neegy: 2, bones: 1, chimp: 1, ballerina: 2, fruli: 1, glurbo: 15, bobrini: 5,
       tropy: 35, steve: 3, rizzler: 3 }; // (v0.17 boss; v0.17 supports)
     expect(Object.fromEntries(ENEMY_KINDS.map((k) => [k, E[k].space]))).toEqual(want);
   });
 
   it('debut waves and How to Play categories (enemyDebutWave / enemyCategory)', () => {
     expect(NEW.map(enemyDebutWave)).toEqual([8, 9, 31, 16]);
-    expect([enemyDebutWave('pork'), enemyDebutWave('patapim')]).toEqual([11, 41]);
+    expect([enemyDebutWave('pork'), enemyDebutWave('patapim')]).toEqual([11, 90]); // (v0.19: a boss from wave 90)
     expect(NEW.map(enemyCategory)).toEqual(['ground', 'air', 'bosses', 'ground']);
     for (const k of ENEMY_KINDS) expect(['ground', 'air', 'spawned', 'bosses']).toContain(enemyCategory(k));
   });
@@ -390,7 +390,9 @@ describe('capacity waves', () => {
         const info = themeInfo(key);
         const cars = key === 'boss' ? bossWaveCars(n) : info && info.pure ? 0 : babyCarCount(n);
         const a = strength(applyCrowdCap({ ...(key ? themedComposition(normal, key) : normal), babycar: cars }));
-        const tol = n === 10 && !key ? { hp: 0.1, dps: 0.15 } : { hp: 0.1, dps: 0.1 };
+        // (v0.19: from wave 41 Brr Brr Patapim left the mix to become a boss; harder-hitting troops took his share, so DPS may
+        // be up to 15% higher there.)
+        const tol = (n === 10 && !key) || n >= 41 ? { hp: 0.1, dps: 0.15 } : { hp: 0.1, dps: 0.1 };
         checked++;
         if (Math.abs(a.hp / b.hp - 1) > tol.hp || Math.abs(a.dps / b.dps - 1) > tol.dps) out.push(`${n} ${key || 'plain'} hp ${(a.hp / b.hp).toFixed(3)} dps ${(a.dps / b.dps).toFixed(3)}`);
       }
@@ -412,7 +414,8 @@ describe('capacity waves', () => {
     for (const n of [20, 30]) expect([n, themes[n]]).not.toEqual([n, 'boss']); // v0.18: The Vanguard is at 25
     expect(themes[50]).toBe('siege1'); // (v0.18: The First Siege takes wave 50's Boss Wave)
     const debutAt = Object.fromEntries(Object.entries(themes).filter(([, t]) => t && t.startsWith('debut:')).map(([n, t]) => [t.slice(6), Number(n)]));
-    expect(debutAt).toMatchObject({ ballerina: 8, fruli: 9, pork: 11, bobrini: 16, glurbo: 31, patapim: 41 });
+    expect(debutAt).toMatchObject({ ballerina: 8, fruli: 9, pork: 11, bobrini: 16, glurbo: 31 }); // (v0.19: no Patapim: a boss from 90)
+    expect(debutAt.patapim).toBeUndefined();
     for (const k of ENEMY_KINDS) if (E[k].fromWave && E[k].baseCount && E[k].fromWave <= 60) expect(debutAt[k]).toBeGreaterThanOrEqual(E[k].fromWave);
   });
 });

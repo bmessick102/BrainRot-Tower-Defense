@@ -39,8 +39,9 @@ describe('waves.js', () => {
     }
   });
 
-  it('the later enemies join at their own wave, not by Village Hall (v0.16: Ballerina 8, Fruli 9, John Pork 11 ... Brr Brr Patapim 41, Grimace Golem 48)', () => {
-    const from = { ballerina: 8, fruli: 9, pork: 11, toilet: 14, bicus: 14, bobrini: 16, skeleton: 18, frigo: 18, vaca: 23, quandale: 23, yahu: 28, bombo: 28, glurbo: 31, lirili: 34, patapim: 41, grimace: 48 };
+  it('the later enemies join at their own wave, not by Village Hall (v0.16: Ballerina 8, Fruli 9, John Pork 11 ... Grimace Golem 48)', () => {
+    // (v0.19: Brr Brr Patapim, 41 before, left the waves to become a boss.)
+    const from = { ballerina: 8, fruli: 9, pork: 11, toilet: 14, bicus: 14, bobrini: 16, skeleton: 18, frigo: 18, vaca: 23, quandale: 23, yahu: 28, bombo: 28, glurbo: 31, lirili: 34, grimace: 48 };
     const at = (n) => scaledWaveComposition(waveStage(n), n);
     for (const [k, n] of Object.entries(from)) {
       expect(CONFIG.enemies[k].fromWave).toBe(n);
@@ -346,7 +347,7 @@ describe('waves.js', () => {
       const C = T.headlinerCap;
       for (const [th, n] of [[10, 40], [10, 47], [6, 18]]) {
         const normal = scaledWaveComposition(th, n);
-        for (const key of ['debut:patapim', 'debut:frigo', 'debut:bicus', 'frozenFront', 'jungle', 'skyFire', 'boss']) {
+        for (const key of ['debut:lirili', 'debut:frigo', 'debut:bicus', 'frozenFront', 'earthshaker', 'skyFire', 'boss']) { // (v0.19: Patapim is a boss)
           const c = themedComposition(normal, key);
           const mult = key === 'boss' ? T.boss.capMult || C.mult : C.mult; // (v0.16: a Boss Wave's own cap)
           for (const k of C.kinds) if (normal[k] > 0) expect(c[k]).toBeLessThanOrEqual(Math.max(Math.round(normal[k] * mult), normal[k] + C.extra));

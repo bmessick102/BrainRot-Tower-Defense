@@ -40,7 +40,8 @@ import { validBattleNumber } from './battleStats.js';
 // Version 12 (v0.17): the late game (finaleBeaten, endless, overdrive); see migrateV11.
 // Version 13 (v0.18): capacity buildings record what they cost (`paid`, for selling); see migrateV12.
 // Version 14 (v0.18): the RV Lab went from 5 levels to 10 and the Fuel Station from 8 to 12; see migrateV13.
-export const SAVE_VERSION = 14;
+// Version 15 (v0.19): Brr Brr Patapim became a boss, met afresh when he leads a Boss Wave; see migrateV14.
+export const SAVE_VERSION = 15;
 
 // v0.18 (save 14): where older RV Lab and Fuel Station levels land, so a village keeps every perk tier and spell it
 // could use. The lab's Level L (it researched tier L) becomes 2L - 1 (tier L opens there); the station's Level L becomes
@@ -63,6 +64,15 @@ export function levelAllowance(type, hall) {
 }
 
 /** Version 13 -> 14 (v0.18): RV Lab and Fuel Station levels move up (LAB_V14, FUEL_V14). Nothing else changes. */
+/**
+ * Version 14 -> 15 (v0.19): Brr Brr Patapim left the normal waves to become a boss. A village that met him in a wave
+ * forgets him (`debuted`), so he debuts leading its next Boss Wave from wave 90 like a new boss.
+ */
+export function migrateV14(obj) {
+  const debuted = Array.isArray(obj.debuted) ? obj.debuted.filter((k) => k !== 'patapim') : obj.debuted;
+  return { ...obj, version: 15, ...(debuted !== undefined ? { debuted } : {}) };
+}
+
 export function migrateV13(obj) {
   const buildings = Array.isArray(obj.buildings) ? obj.buildings.map((b) => {
     if (!b || typeof b !== 'object' || !isInt(b.level) || b.level < 1) return b;
@@ -526,6 +536,7 @@ export function parseSave(text) {
   if (obj && obj.version === 11) obj = migrateV11(obj);
   if (obj && typeof obj === 'object' && obj.version === 12) obj = migrateV12(obj); // v0.18: `paid` from v0.17's prices
   if (obj && typeof obj === 'object' && obj.version === 13) obj = migrateV13(obj); // v0.18: 10 lab levels, 12 station levels
+  if (obj && typeof obj === 'object' && obj.version === 14) obj = migrateV14(obj); // v0.19: Brr Brr Patapim is a boss
   // A planned wave from an entrance the map no longer has (v0.9.1 dropped the left waterfall): plan it again on load.
   if (obj && typeof obj === 'object' && obj.wavePlan && Array.isArray(obj.wavePlan.paths) && !obj.wavePlan.paths.every((x) => PATHS.includes(x))) obj = { ...obj, wavePlan: null };
   if (!validateSave(obj)) return { status: 'invalid', data: null };

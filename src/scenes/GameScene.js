@@ -2599,6 +2599,15 @@ export class GameScene extends Phaser.Scene {
     const sfx = (key, max = ENEMY_HIT_MAX) => playSfxCapped(this, withStandIn(key), max);
     on('bossArrived', (d) => {
       if (d.kind === 'tropy') { sfx(SFX.tropyArrive, 1); this.cameras.main.shake(200, 0.002); }
+      if (d.kind === 'patapim') this.cameras.main.shake(200, 0.002); // v0.19
+    });
+    // v0.19: Brr Brr Patapim's Jungle Roar, a big puff of leaves and a shake as the pack hops out.
+    on('jungleRoar', (d) => {
+      const s = at(d);
+      splashRing(this, s.x, s.y, 1.8, 0x7ab84a, { duration: 560, depth: 2710 });
+      floatText(this, s.x, s.y - 90, 'JUNGLE ROAR!', '#9bf07a', 22);
+      this.cameras.main.shake(240, 0.006);
+      playSfxCapped(this, SFX.enemyHitBig, 2);
     });
     on('tropyBomb', (d) => { const view = this.views.enemies.get(d.id); if (view) view.attackPose(this.time.now); }); // its attack picture
     on('tropyBombHit', (d) => {

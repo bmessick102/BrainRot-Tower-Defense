@@ -30,8 +30,8 @@ const events = (s, name) => s.events.filter((x) => x.name === name);
 
 describe('the v0.17 boss (config and the Bosses tab)', () => {
   it('exist as boss: true with the agreed keys, debut waves and stats', () => {
-    expect(bossKinds()).toEqual(['babycar', ...NEW.filter((k) => ENEMY_KINDS.includes(k))].sort((a, b) => bossKinds().indexOf(a) - bossKinds().indexOf(b)));
-    expect(newBossKinds()).toEqual(['tropy']);
+    expect(bossKinds()).toEqual(['babycar', 'patapim', 'tropy']); // (config order; v0.19: Brr Brr Patapim became a boss)
+    expect(newBossKinds()).toEqual(['tropy', 'patapim']); // (v0.19: Brr Brr Patapim became the third boss, wave 90)
     expect(E.tropy.fromWave).toBe(60);
     expect(E.tropy.name).toBe('Tropy');
     for (const cut of ['drill', 'tronco', 'glurbocat', 'blimp']) expect(E[cut]).toBeUndefined(); // cut (or renamed) before release
@@ -128,18 +128,18 @@ describe('boss schedule', () => {
   it('Tropy leads its first Boss Wave (an old save past wave 60 meets it at its next Boss Wave)', () => {
     expect(bossDebutAt({ debuted: [] }, 60)).toBe('tropy');
     expect(bossDebutAt({ debuted: [] }, 59)).toBe(null);
-    expect(bossDebutAt({ debuted: ['tropy'] }, 100)).toBe(null); // met: no more debuts
+    expect(bossDebutAt({ debuted: ['tropy', 'patapim'] }, 100)).toBe(null); // met: no more debuts (v0.19: Patapim too)
     expect(bossDebutAt({ debuted: [] }, 80)).toBe('tropy'); // an old save at wave 75 meets it at 80
     const w60 = bossesForWave(60, { debuted: [] }, 'boss');
     expect(w60).toEqual({ babycar: bossWaveCars(60), tropy: 1 });
-    const w100 = bossesForWave(100, { debuted: ['tropy'] }, 'boss');
-    expect(w100).toEqual({ babycar: bossWaveCars(100), tropy: 1 });
+    const w100 = bossesForWave(100, { debuted: ['tropy', 'patapim'] }, 'boss');
+    expect(w100).toEqual({ babycar: bossWaveCars(100), tropy: 1, patapim: 1 });
   });
 
   it('regular slots: Da Baby Car first, the 2nd is Tropy once it is met', () => {
     const debuted = ['tropy'];
     expect(metBosses({ debuted })).toEqual(['tropy']);
-    for (let n = 62; n < 120; n += 2) {
+    for (let n = 62; n < 90; n += 2) { // (v0.19: from wave 90 Brr Brr Patapim debuts and joins the rotation)
       if (babyCarCount(n) < 2) continue;
       const b = bossesForWave(n, { debuted }, null);
       expect(b).toEqual({ babycar: 1, tropy: 1 });

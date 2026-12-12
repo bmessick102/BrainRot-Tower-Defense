@@ -72,7 +72,7 @@ describe('older saves (save 13 -> 14)', () => {
   const lv = (data, type) => data.buildings.find((b) => b.type === type).level;
 
   it('the lab keeps its tiers (Level L -> 2L - 1) and the station its spells, with at least the same strength', () => {
-    expect(SAVE_VERSION).toBe(14);
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(14); // (v0.19: 15)
     const out = migrateV13(v13(10, 3, 4));
     expect(out.version).toBe(14);
     expect([lv(out, 'rvlab'), lv(out, 'fuelStation')]).toEqual([5, 7]);
@@ -113,7 +113,7 @@ describe('The First Siege (wave 50) and The Second Siege (wave 100)', () => {
     expect([s50.theme, s100.theme, f150.theme]).toEqual(['siege1', 'siege2', 'finale']);
     expect(s50.specialInfo.name).toBe('The First Siege');
     expect(themeInfo('siege2').name).toBe('The Second Siege');
-    expect(s50.bosses).toEqual({ babycar: 1, glurbo: 1, lirili: 1, patapim: 1, grimace: 1 });
+    expect(s50.bosses).toEqual({ babycar: 1, glurbo: 1, lirili: 1, grimace: 1 }); // (v0.19: Brr Brr Patapim is a boss from wave 90)
     expect(s100.bosses).toEqual({ babycar: 2, tropy: 1, glurbo: 1, lirili: 1, patapim: 1, grimace: 1 });
     expect(s50.capacity).toBeLessThan(s100.capacity);
     expect(s100.capacity).toBeLessThan(f150.capacity);
@@ -124,7 +124,7 @@ describe('The First Siege (wave 50) and The Second Siege (wave 100)', () => {
     const comp = nextWaveComposition(at(50));
     expect(comp.special).toBe('siege1');
     expect(comp.featured).toEqual(s50.bosses);
-    for (const k of ['glurbo', 'lirili', 'patapim', 'grimace']) expect(comp[k], k).toBeGreaterThanOrEqual(1);
+    for (const k of ['glurbo', 'lirili', 'grimace']) expect(comp[k], k).toBeGreaterThanOrEqual(1);
   });
 
   it('a lost Siege is fought again on the same number; a village past it, or after the Final Siege, never meets it', () => {
