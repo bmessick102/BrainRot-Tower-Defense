@@ -16,6 +16,7 @@ import { playClick, playInvalid } from '../audio.js';
 import { hotbarSlots, slotForKey } from '../logic/hotbar.js';
 import { ensureEncoreTextures, ENCORE_COLOR } from './EncoreIcon.js';
 import { ensureAegisTexture, AEGIS_COLOR } from './AegisIcon.js';
+import { ensurePoundTexture, POUND_COLOR } from './PoundIcon.js'; // v0.19
 import { EFFECT_COLORS } from '../effectColors.js';
 
 const S = 60, GAP = 8, PAD = 10;          // slot size, gap, panel padding
@@ -75,6 +76,7 @@ export class AbilityHotbar {
     if (slot.type === 'spell' && aiming === slot.kind) { playClick(this.scene); this.world.cancelSpellAim(); return; }
     if (!slot.ready) { playInvalid(this.scene); return; }
     if (slot.type === 'feast') this.gs.useFeast(); // its sound and effects play from the heroFeast event
+    else if (slot.type === 'pound') this.gs.usePound(); // ...and Ground Pound's from heroPound (v0.19)
     else if (slot.type === 'encore') this.gs.useEncore(); // ...and Encore Cloak's from queenEncore
     else if (slot.type === 'aegis') this.gs.useAegis(); // ...and Arcane Aegis's from mageAegis
     else if (slot.type === 'zerog') this.gs.useZeroG(); // ...and Zero-G's from caseoZeroG
@@ -195,9 +197,9 @@ export class AbilityHotbar {
   /** The slot's picture: the Feast crown and beat art when loaded, the spell's picture (or its drawn icon). */
   iconFor(s) {
     const sc = this.scene;
-    const key = s.type === 'spell' ? spellIconTexture(sc, s.kind) : s.type === 'feast' ? TEX.feastReady : s.type === 'encore' ? ensureEncoreTextures(sc) : s.type === 'aegis' ? ensureAegisTexture(sc) : s.type === 'zerog' ? TEX.zeroGReady : TEX.beatReady;
+    const key = s.type === 'spell' ? spellIconTexture(sc, s.kind) : s.type === 'feast' ? TEX.feastReady : s.type === 'pound' ? ensurePoundTexture(sc) : s.type === 'encore' ? ensureEncoreTextures(sc) : s.type === 'aegis' ? ensureAegisTexture(sc) : s.type === 'zerog' ? TEX.zeroGReady : TEX.beatReady;
     if (sc.textures.exists(key)) return fitIcon(sc.add.image(S / 2, S / 2 - 2, key), s.type === 'spell' ? 48 : 44);
-    return sc.add.text(S / 2, S / 2 - 3, s.type === 'feast' ? 'FEAST' : s.type === 'encore' ? 'ENCORE' : s.type === 'aegis' ? 'AEGIS' : s.type === 'zerog' ? 'ZERO-G' : 'DROP', textStyle(13, '#ffe2ff')).setOrigin(0.5);
+    return sc.add.text(S / 2, S / 2 - 3, s.type === 'feast' ? 'FEAST' : s.type === 'pound' ? 'POUND' : s.type === 'encore' ? 'ENCORE' : s.type === 'aegis' ? 'AEGIS' : s.type === 'zerog' ? 'ZERO-G' : 'DROP', textStyle(13, '#ffe2ff')).setOrigin(0.5);
   }
 
   drawSlot(v, s, time, aiming) {
@@ -296,5 +298,5 @@ function slotXs(slots) {
 /** The slot's own color: its spell's, or its hero's / the DJ's. */
 function slotColor(s) {
   return s.type === 'spell' ? SPELL_COLORS[s.kind] : s.type === 'beat' ? 0xc070ff : s.type === 'encore' ? ENCORE_COLOR
-    : s.type === 'aegis' ? AEGIS_COLOR : s.type === 'zerog' ? EFFECT_COLORS.zeroG : 0xffb52e;
+    : s.type === 'aegis' ? AEGIS_COLOR : s.type === 'zerog' ? EFFECT_COLORS.zeroG : s.type === 'pound' ? POUND_COLOR : 0xffb52e;
 }

@@ -18,7 +18,7 @@ describe('ability hotbar', () => {
     const { s, dj } = village();
     s.spells = ['heal', 'rage', 'heal'];
     const slots = hotbarSlots(s);
-    expect(slots.map((x) => x.id)).toEqual(['feast', `beat:${dj.id}`, 'spell:rage', 'spell:heal']);
+    expect(slots.map((x) => x.id)).toEqual(['feast', 'pound', `beat:${dj.id}`, 'spell:rage', 'spell:heal']); // (v0.19: Ground Pound after the Feast)
     expect(slots.find((x) => x.kind === 'heal').count).toBe(2);
     expect(slots.every((x) => x.desc && x.name)).toBe(true);
   });
@@ -44,8 +44,9 @@ describe('ability hotbar', () => {
     const { s } = village();
     const slots = hotbarSlots(s);
     expect(slotForKey(slots, '1').id).toBe('feast');
-    expect(slotForKey(slots, '2').type).toBe('beat');
-    expect(slotForKey(slots, '3')).toBeNull();
+    expect(slotForKey(slots, '2').type).toBe('pound');
+    expect(slotForKey(slots, '3').type).toBe('beat');
+    expect(slotForKey(slots, '4')).toBeNull();
     expect(slotForKey(slots, 'x')).toBeNull();
     expect(slotForKey(slots, '0')).toBeNull();
   });

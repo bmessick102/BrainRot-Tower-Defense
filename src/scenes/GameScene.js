@@ -1797,6 +1797,16 @@ export class GameScene extends Phaser.Scene {
       this.cameras.main.shake(160, 0.005);
       playSfx(this, this.cache.audio.exists(SFX.heroFeast) ? SFX.heroFeast : SFX.upgrade);
     });
+    // v0.19: Ground Pound, a bigger stomp than the Feast's slam, and its meter filling up.
+    on('heroPound', (d) => {
+      const s = gridToScreen(d.x, d.y);
+      splashRing(this, s.x, s.y, d.radius, 0xd9822b, { duration: 620, depth: 2710 });
+      splashRing(this, s.x, s.y, d.radius * 0.6, 0xffe08a, { duration: 420, depth: 2711 });
+      floatText(this, s.x, s.y - 90, 'GROUND POUND!', '#ffb36b', 22);
+      this.cameras.main.shake(260, 0.009);
+      playSfx(this, SFX.enemyHitBig);
+    });
+    on('poundReady', () => { const s = heroAt(); if (s) floatText(this, s.x, s.y - 80, 'Pound ready!', '#ffb36b', 16); });
     on('heroKnockedOut', () => { const s = heroAt(); if (s) floatText(this, s.x, s.y - 80, 'Knocked out! Zzz', '#d9e4ff', 18); playSfx(this, SFX.heroKnockedOut); });
     on('heroSecondWind', (d) => { const s = gridToScreen(d.x, d.y); floatText(this, s.x, s.y - 80, 'Second Wind!', '#9bf07a', 18); playSfx(this, SFX.heroReady); });
     on('heroReady', () => { const s = heroAt(); if (s) floatText(this, s.x, s.y - 80, 'Ready!', '#ffd34a', 16); playSfx(this, SFX.heroReady); });

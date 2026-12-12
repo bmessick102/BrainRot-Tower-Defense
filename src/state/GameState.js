@@ -1,7 +1,7 @@
 // The one game-state object plus a small event emitter.
 // Scenes call the action methods here; each action runs the pure rules in src/logic/,
 // feeds the tutorial, and autosaves. Logic emits events through state.emit(); views listen.
-import { useFeast } from '../logic/hero.js';
+import { useFeast, usePound } from '../logic/hero.js';
 import { useEncore } from '../logic/queen.js';
 import { useAegis } from '../logic/mage.js';
 import { useZeroG } from '../logic/caseo.js';
@@ -232,6 +232,11 @@ export class GameState {
   /** The Brisket King's Brisket Feast (during a wave). */
   useFeast() {
     return useFeast(this);
+  }
+
+  /** v0.19: the Brisket King's Ground Pound (during a wave, once its meter is full). */
+  usePound() {
+    return usePound(this);
   }
 
   /** The Hatsune Queen's Encore Cloak (during a wave). */

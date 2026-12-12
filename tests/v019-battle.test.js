@@ -126,3 +126,28 @@ describe('3-star streak', () => {
     expect([0, 1, 2, 3, 6, 9].map(streakShare)).toEqual([0, 0, 0.1, 0.2, 0.5, 0.5]);
   });
 });
+
+describe('Ground Pound', () => {
+  it('fills from his hits in a wave, then stomps, stuns and empties', async () => {
+    const { ensureHero, checkPound, usePound, poundFill, heroStats, getAltar, heroWaveStarted } = await import('../src/logic/hero.js');
+    const state = makeStateWithTownHall({}, 5);
+    addBuilding(state, 'altar', 25, 20, 10);
+    const h = ensureHero(state);
+    h.status = 'ready';
+    expect(checkPound(state).ok).toBe(false);
+    state.wave = { ...state.wave, phase: 'active' };
+    expect(checkPound(state).reason).toMatch(/Charging/);
+    h.pound = heroStats(getAltar(state)).poundNeeded;
+    expect(poundFill(state)).toBe(1);
+    const near = addEnemy(state, 'grunt', h.x + 1, h.y, { hp: 1e6, maxHp: 1e6 });
+    const far = addEnemy(state, 'grunt', h.x + 6, h.y, { hp: 1e6, maxHp: 1e6 });
+    expect(usePound(state).ok).toBe(true);
+    expect(near.hp).toBeLessThan(1e6);
+    expect(near.held).toBeGreaterThan(0);
+    expect(far.hp).toBe(1e6);
+    expect(h.pound).toBe(0);
+    h.pound = 5;
+    heroWaveStarted(state);
+    expect(h.pound).toBe(0);
+  });
+});

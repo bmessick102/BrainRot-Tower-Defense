@@ -50,7 +50,7 @@ import { openFuelStationWindow } from '../objects/FuelStationWindow.js';
 import { SPELL_KINDS, spellConfig, spellFullName, spellSlots, brewedSpells } from '../logic/spells.js';
 import { rpCap, rpText, RP_NAME, hallShakeCapacity, shakeStorageCapacity } from '../logic/researchPoints.js';
 import { collectorProduction, collectorStockCap, hallShakeRate } from '../logic/shakes.js';
-import { heroStats } from '../logic/hero.js';
+import { heroStats, poundFill } from '../logic/hero.js';
 import { drawHeroAbilityProgress } from '../objects/HeroWindow.js';
 import { ensureAegisTexture, AEGIS_COLOR } from '../objects/AegisIcon.js';
 import { heroStatsFor, heroOfAltar } from '../logic/heroes.js';
@@ -79,6 +79,7 @@ import { session } from '../net/account.js';
 import { leagueFor, leagueBadgeSize } from '../logic/leagues.js';
 import { PRIORITIES, PRIORITY_LABEL, PRIORITY_HINT, hasPriority, priorityOf } from '../logic/targeting.js'; // v0.19
 import { hasBattleStats, waveRank } from '../logic/battleStats.js'; // v0.19
+import { ensurePoundTexture, POUND_COLOR } from '../objects/PoundIcon.js'; // v0.19
 
 // Shop window: slate header (title + category tabs), recessed card tray, green gold strip.
 const SHOP_W = 1100;
@@ -1803,6 +1804,7 @@ export class UIScene extends Phaser.Scene {
     y = queen ? this.drawEncoreCard(box, st, Math.max(y + 4, INFO_PIC_Y + PIC.h + 12)) : this.drawFeastCard(box, st, Math.max(y + 4, INFO_PIC_Y + PIC.h + 12));
     drawHeroAbilityProgress(this, box, g, b, PIC.x, y + 5, INFO_W - PIC.x * 2, queen ? ENCORE_COLOR : COLORS.button);
     y += 36;
+    if (!queen) y = this.drawPoundCard(box, y); // v0.19: his second ability
     return this.heroTip(box, y, queen ? 'She naps after a wave to heal. Knocked out in a raid, she stays down until it ends.'
       : 'He naps after a wave to heal. Knocked out in a raid, he stays down until it ends.');
   }
@@ -1860,6 +1862,32 @@ export class UIScene extends Phaser.Scene {
     else box.add(this.add.text(x + 10 + slot / 2, sy + slot / 2 - 2, 'FEAST', textStyle(13)).setOrigin(0.5));
     box.add([title, kind, charges, text]);
     return y + hgt;
+  }
+
+  /**
+   * v0.19: Ground Pound's card under Brisket Feast's, smaller: its icon in an orange slot, how full its meter is (in a
+   * wave) and what it does. Returns the y below.
+   */
+  drawPoundCard(box, y) {
+    const P = CONFIG.altar.hero.pound;
+    const x = PIC.x, w = INFO_W - PIC.x * 2, slot = 48;
+    const tx = x + 10 + slot + 12, tw = x + w - 12 - tx;
+    const title = this.add.text(tx, y + 8, 'Ground Pound', textStyle(17));
+    const kind = this.add.text(title.x + title.width + 8, y + 11, 'Charged', textStyle(13, COLORS.textGold));
+    const fill = Math.round(poundFill(this.gs) * 100);
+    const meter = this.add.text(x + w - 12, y + 10, isWaveActive(this.gs) ? (fill >= 100 ? 'Ready!' : `${fill}%`) : 'Fills in a wave', textStyle(14, COLORS.textGold)).setOrigin(1, 0);
+    const text = this.add.text(tx, y + 32, `His hits fill it. Full, he stomps every ground enemy within ${P.radius} tiles for ${P.damageMult}x his damage, stuns them ${P.stunSeconds} s and throws them back.`,
+      bodyStyle(13, COLORS.ink, { wordWrap: { width: tw }, lineSpacing: 2 }));
+    const hgt = Math.max(slot + 12, text.height + 40);
+    const g = this.add.graphics();
+    g.fillStyle(COLORS.frame, 0.25).fillRoundedRect(x, y, w, hgt, 12);
+    g.fillStyle(COLORS.tray, 1).fillRoundedRect(x + 2, y + 3, w - 4, hgt - 5, 11);
+    const sy = y + (hgt - slot) / 2;
+    drawGlossy(g, x + 10, sy, slot, slot, POUND_COLOR, { radius: 10, lip: 3 });
+    box.add(g);
+    box.add(fitIcon(this.add.image(x + 10 + slot / 2, sy + slot / 2 - 2, ensurePoundTexture(this)), slot - 10));
+    box.add([title, kind, meter, text]);
+    return y + hgt + 6;
   }
 
   /**

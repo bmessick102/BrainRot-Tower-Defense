@@ -1,9 +1,9 @@
 // The ability hotbar (bottom middle of the HUD, UIScene): every ability the player triggers by hand, in one row.
-// Slot order: the Brisket King's Brisket Feast, the Hatsune Queen's Encore Cloak, the Locklair Mage's Arcane Aegis, Captain Case-O's Zero-G (v0.18), DJ Babyface's Drop the Beat (one per booth), then the brewed Fuel
+// Slot order: the Brisket King's Brisket Feast and Ground Pound (v0.19), the Hatsune Queen's Encore Cloak, the Locklair Mage's Arcane Aegis, Captain Case-O's Zero-G (v0.18), DJ Babyface's Drop the Beat (one per booth), then the brewed Fuel
 // Station spells (one slot per spell type, with how many are brewed). Number keys 1-9 trigger the slots. Clicking
 // the hero or the DJ booth on the map never triggers anything: these slots are the only way. Pure: no Phaser.
 import { fuelGuidePulses } from './fuelGuide.js';
-import { checkFeast, getAltar, heroStats } from './hero.js';
+import { checkFeast, checkPound, poundFill, getAltar, heroStats } from './hero.js';
 import { checkEncore, getQueenAltar, queenStats } from './queen.js';
 import { checkAegis, getMageAltar, mageStats } from './mage.js';
 import { checkZeroG, getCaseoAltar, caseoStats } from './caseo.js';
@@ -23,7 +23,7 @@ function heroAbilityReason(hero, check) {
 }
 
 /**
- * The hotbar's slots right now. Each: { id, type: 'feast' | 'encore' | 'aegis' | 'zerog' | 'beat' | 'spell', name, ready, reason, meter (0..1 or
+ * The hotbar's slots right now. Each: { id, type: 'feast' | 'pound' | 'encore' | 'aegis' | 'zerog' | 'beat' | 'spell', name, ready, reason, meter (0..1 or
  * null), charges (a hero's uses per wave, drawn as pips), wait (seconds until a sleeping hero is back, or null), count (or null), kind (spell kind), buildingId (DJ booth), desc, guide (pulse it: the guide's first Karuba Coffee) }. `ready` = pressing it now does
  * something (a spell slot then starts aiming).
  */
@@ -40,6 +40,13 @@ export function hotbarSlots(state) {
       id: 'feast', type: 'feast', name: 'Brisket Feast', ready: c.ok, reason: heroAbilityReason(state.hero, c),
       meter: st.feastCharges ? left / st.feastCharges : 0, charges: st.feastCharges, wait: recoverLeft(state.hero), count: st.feastCharges > 1 ? left : null,
         desc: `The Brisket King heals ${st.feastHealPct}%, rages for ${F.boostSeconds} s and slams the enemies around him. ${st.feastCharges} per wave.`
+    });
+    // v0.19: Ground Pound, right after the Feast: a meter his hits fill, like DJ Babyface's hype.
+    const P = CONFIG.altar.hero.pound, pc = checkPound(state);
+    slots.push({
+      id: 'pound', type: 'pound', name: 'Ground Pound', ready: pc.ok, reason: heroAbilityReason(state.hero, pc),
+      meter: poundFill(state), count: null, wait: recoverLeft(state.hero),
+      desc: `The Brisket King stomps the ground: enemies within ${P.radius} tiles take ${P.damageMult}x his damage, are stunned for ${P.stunSeconds} s and thrown back. His hits fill it.`
     });
   }
   const qAltar = getQueenAltar(state);

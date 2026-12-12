@@ -474,7 +474,12 @@ export const CONFIG = {
     unlockTownHall: 4,
     hero: {
       speed: 1.3, attackInterval: 1, attackRange: 0.75, guardRange: 6, maxSleepSeconds: 120, wakeSeconds: 1.5,
-      feast: { healPct: 40, healPctPerMilestone: 2.5, boostSeconds: 6, damagePct: 50, speedPct: 40, slamRadius: 1.5, slamMult: 2, stunSeconds: 1 }
+      feast: { healPct: 40, healPctPerMilestone: 2.5, boostSeconds: 6, damagePct: 50, speedPct: 40, slamRadius: 1.5, slamMult: 2, stunSeconds: 1 },
+      // v0.19 (Brady): Ground Pound, a second ability that charges during a wave like DJ Babyface's hype. The damage he
+      // deals fills it (full at `fillHits` of his swings' damage); full, the hotbar slot stomps every ground enemy within
+      // `radius` tiles for `damageMult` x his damage, stuns them `stunSeconds` and throws them `knock` tiles back. It
+      // empties when used and at the start of every wave, and can be used as often as it fills.
+      pound: { fillHits: 10, radius: 3, damageMult: 4, stunSeconds: 2, knock: 1.5 }
     },
     levels: [
       { cost: 3000, hp: 900, heroHp: 1100, heroDamage: 80 },

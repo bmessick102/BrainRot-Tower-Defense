@@ -401,12 +401,12 @@ describe('both heroes at once', () => {
     expect(s.hero.hp).toBe(bhp);
   });
 
-  it('the hotbar has Brisket Feast and Encore Cloak, side by side', () => {
+  it('the hotbar has Brisket Feast, Ground Pound and Encore Cloak, side by side', () => {
     const { s } = both();
     wave(s);
     const slots = hotbarSlots(s);
-    expect(slots.slice(0, 2).map((x) => x.id)).toEqual(['feast', 'encore']);
-    expect(slots[1].ready).toBe(true);
+    expect(slots.slice(0, 3).map((x) => x.id)).toEqual(['feast', 'pound', 'encore']);
+    expect(slots[2].ready).toBe(true);
   });
 
   it('after a wave each naps on its own altar', () => {

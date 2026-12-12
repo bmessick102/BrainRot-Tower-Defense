@@ -199,6 +199,7 @@ export function heroStats(altar) {
     guardRange: H().guardRange + (fx.guardRangeAdd || 0),
     maxSleep: H().maxSleepSeconds * (1 - (fx.heroSleepFasterPct || 0) / 100),
     feastCharges: Math.max(1, fx.feastCharges || 1),
+    poundNeeded: H().pound.fillHits * l.heroDamage * overdriveMult(altar) * (1 + (fx.heroDamagePct || 0) / 100), // v0.19: Ground Pound's meter
     feastHealPct: heroAbilityLevelValue('altar', altar.level),
     fx
   };
@@ -216,7 +217,7 @@ export function ensureHero(state) {
     h = state.hero = {
       altarId: altar.id, x: c.x, y: c.y, hp: sleep > 0 ? Math.round(st.maxHp * 0.5) : st.maxHp, hpMax: st.maxHp,
       status: sleep > 0 ? 'asleep' : 'ready', sleepT: sleep, sleepTotal: Math.max(sleep, 1), wakeT: 0,
-      targetId: null, cooldown: 0, attacking: false, hits: 0, boostT: 0, feastsUsed: 0, downT: 0
+      targetId: null, cooldown: 0, attacking: false, hits: 0, boostT: 0, feastsUsed: 0, downT: 0, pound: 0
     };
   }
   return h;
@@ -360,6 +361,7 @@ function heroHit(state, h, st, target, boost) {
     }
   }
   if (fx.heroLifesteal) h.hp = Math.min(st.maxHp, h.hp + dealt * fx.heroLifesteal);
+  chargePound(state, h, st, dealt);
   emit(state, 'heroHit', { targetId: target.id, x: target.x, y: target.y, hog: !!hog });
 }
 
@@ -376,6 +378,52 @@ export function damageHero(state, amount) {
   h.status = 'down'; h.knockedOut = true; h.downT = 0;
   h.targetId = null; h.attacking = false; h.boostT = 0; h.roamTo = null; h.waypoint = null; h.overWall = false; h.moving = false;
   emit(state, 'heroKnockedOut', { x: h.x, y: h.y });
+}
+
+// ---------- v0.19: Ground Pound ----------
+/** How full Ground Pound's meter is, 0..1 (0 without a hero). */
+export function poundFill(state) {
+  const h = state.hero, altar = getAltar(state);
+  if (!h || !altar) return 0;
+  return Math.min(1, (h.pound || 0) / heroStats(altar).poundNeeded);
+}
+
+/** The damage he deals during a wave fills the meter ('poundReady' once, when it fills up). */
+function chargePound(state, h, st, dealt) {
+  if (!isWaveActive(state) || !(dealt > 0) || (h.pound || 0) >= st.poundNeeded) return;
+  h.pound = Math.min(st.poundNeeded, (h.pound || 0) + dealt);
+  if (h.pound >= st.poundNeeded) emit(state, 'poundReady', { x: h.x, y: h.y });
+}
+
+/** Can the player use Ground Pound now? { ok, reason } */
+export function checkPound(state) {
+  const h = state.hero;
+  if (!h) return { ok: false, reason: 'No Brisket King' };
+  if (!isWaveActive(state)) return { ok: false, reason: 'Only during a wave' };
+  if (h.status === 'down') return { ok: false, reason: "He's knocked out" };
+  if (h.status !== 'ready') return { ok: false, reason: 'He\'s asleep' };
+  if (poundFill(state) < 1) return { ok: false, reason: 'Charging: he fills it by fighting' };
+  return { ok: true, reason: '' };
+}
+
+/** Ground Pound: a stomp that hits, stuns and throws back every ground enemy around him; the meter empties. */
+export function usePound(state) {
+  const check = checkPound(state);
+  if (!check.ok) return check;
+  const h = state.hero, st = heroStats(getAltar(state)), P = H().pound;
+  h.pound = 0;
+  for (const e of state.enemies) {
+    if (!e.alive || enemyIsAir(e) || isBurrowedUnseen(e)) continue;
+    const d = distance(h.x, h.y, e.x, e.y);
+    if (d > P.radius) continue;
+    damageEnemy(state, e, st.damage * P.damageMult, 'hero');
+    if (!e.alive) continue;
+    applyStun(e, P.stunSeconds);
+    const dx = e.x - h.x, dy = e.y - h.y, dd = Math.hypot(dx, dy) || 1;
+    knockback(state, e, dx / dd, dy / dd, P.knock);
+  }
+  emit(state, 'heroPound', { x: h.x, y: h.y, radius: P.radius });
+  return { ok: true, reason: '' };
 }
 
 /** Can the player use Brisket Feast now? { ok, reason } */
@@ -422,6 +470,7 @@ export function heroWaveStarted(state) {
   const h = ensureHero(state);
   if (!h) return;
   h.feastsUsed = 0;
+  h.pound = 0; // v0.19: Ground Pound charges from zero every wave
 }
 
 /** The wave is beaten: he goes home and sleeps off the damage he took (none taken: no nap). */
