@@ -11,9 +11,15 @@ as the others. Written for v0.18.0. If the code disagrees with this sheet, the c
 | Upgrade window bars | src/logic/perkStats.js `upgradeBars`, drawn by src/objects/UpgradeWindow.js `upgradeContent` | The category's standard stats, now and at the next level, out of the top level; at most 5 (`trimBars` drops unchanged ones first) |
 | Upgrade window facts | src/objects/UpgradeWindow.js (Blind spot, Damage type, Targets, hero reach and ability uses, Drop the Beat) | Plain rows under the bars; never repeat a bar |
 | Research window bars | src/logic/perkStats.js `perkBars` / `masteryBars`, drawn by src/objects/PerkConfirmWindow.js | The same standard stats, now and with the perk, out of the top level with the whole path, then the perk's own number; up to 6 |
-| Info panel bars | `UIScene.statRows(b)` in src/scenes/UIScene.js | The building's numbers at its level, with HP lost shown dimmed (its own list, not yet the standard sets) |
+| Shop "i" window | src/objects/BuildingInfoWindow.js `openBuildingInfo` | "Build a Cannon?": the standard stats at the level it's built at (with the village's perks and Overdrive), what it takes of its capacity, how many are built, the type's facts, and a Build button |
+| Info panel Stats tab | `UIScene.drawInfoStats`, through `infoBars` (src/objects/UpgradeWindow.js) | The standard stats at its level with the next level's gain, Hit points live (lost health darker); `statNotes` lines under them never repeat a bar |
+| A visited village's card | src/scenes/VisitHudScene.js `showBuilding`, through `infoBars` / `infoFacts` | The standard stats at its level, then the Upgrade window's facts |
+| How to Play building page | src/scenes/HowToPlayScene.js `showBuilding` (`buildingBars`) | The standard stats at Level 1 or the top level, following the picture buttons, then the fixed facts no bar shows |
 | Merge window | src/objects/MergeWindow.js | Hit points and damage before and after merging |
 | Bar icons | `statIconFor(label, type)` in src/objects/UpgradeWindow.js | Picks the icon from the label text, so reuse existing labels |
+
+`infoStatBars(gs, b, { nextLevel, live, count })` in src/logic/perkStats.js is the one list every info page reads
+(`infoBars` adds the icons); `infoFacts(scene, b)` in UpgradeWindow.js is the facts under them.
 
 ## Categories
 
@@ -136,15 +142,15 @@ label, so those tiers show only the standard bars.
    `maxHp`, `damage`, `attackInterval`, `attackRange`; an economy or village building in `ECONOMY_STAT_TYPES` or
    `VILLAGE_STAT_TYPES` with a `case` in `standardStats` for its own numbers.
 3. **Stat functions**: read numbers through one function per stat that applies level, perks, merge and boosts (like
-   `mineProduction`), and use it in the game logic, `statRows` and `standardStats` alike, so every screen agrees.
-   `standardStats` feeds both the Upgrade and Research windows.
-4. **Info panel**: add rows to `UIScene.statRows`, reusing the labels above. A new label may need an icon rule in
-   `statIconFor`.
+   `mineProduction`), and use it in the game logic and `standardStats` alike, so every screen agrees.
+   `standardStats` feeds every page in the table above.
+4. **Notes**: a line for the info panel goes in `UIScene.statNotes`, never repeating a bar. A new bar label may need an
+   icon rule in `statIconFor`.
 5. **Perks**: name new `fx` keys with the suffixes above. Add an `OWN_STATS` label for any key with a number a player
    cares about. tests/v018-perkStats.test.js fails if a label names a key no tier uses, has parentheses or says
    "gold", and checks every tier's bars are finite and include the category's standard stats.
 6. **Player text**: labels follow README "Writing player text": short, no parentheses, Bitcoin and Shakes (never gold
    or Burgers).
-7. **Check**: `npm test`, then open the Upgrade and Research windows for the new type on desktop and at 844x390 and
-   confirm the bars fit. Upgrade shows up to five bars and Research six; with more, a stat that doesn't change is
+7. **Check**: `npm test`, then open the Upgrade and Research windows, the shop's "i", the info panel's Stats tab and
+   How to Play for the new type on desktop and at 844x390 and confirm the bars fit. Upgrade shows up to five bars and Research six; with more, a stat that doesn't change is
    dropped first. Keep a category's standard set to five or fewer so Upgrade never drops one that grows.

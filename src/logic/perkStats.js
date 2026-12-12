@@ -294,6 +294,16 @@ export function upgradeBars(gs, b, level, nextLevel) {
   return toBars(standardStats(gs, b.type), { ...b, level }, { ...b, level: nextLevel }, { ...b, level: top });
 }
 
+/**
+ * A building's standard stat bars as it stands (v0.18, Brady: every building info page shows the Upgrade and Research
+ * windows' stats): at its level, out of the top level, with what `nextLevel` adds (none when it's the same). `live`:
+ * the Hit points bar reads the building's current health (the info panel; a hero's are the hero's, never live).
+ */
+export function infoStatBars(gs, b, { nextLevel = b.level, live = false, count = 5 } = {}) {
+  return trimBars(upgradeBars(gs, b, b.level, nextLevel), count).map((r) =>
+    (live && r.label === 'Hit points' && !HERO_TYPES.includes(b.type) ? { ...r, current: b.destroyed ? 0 : b.hp } : r));
+}
+
 /** Keep at most `count` bars: a stat that doesn't change goes first, from the end (never the first bar). */
 export function trimBars(bars, count) {
   const out = [...bars];

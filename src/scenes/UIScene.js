@@ -2,13 +2,13 @@
 // Runs in parallel with GameScene. Text only changes in response to GameState events.
 // v0.17 late game
 import { drawOverdriveSummary, victoryWindow } from '../objects/LateGameWindow.js';
-import { overdriveOffer, overdriveMult } from '../logic/overdrive.js';
+import { overdriveOffer } from '../logic/overdrive.js';
 import Phaser from 'phaser';
 import { CONFIG } from '../config.js';
 import { IS_TOUCH } from '../device.js';
 import {
   DEFENSE_TYPES, ECONOMY_TYPES, WALL_TYPES, buildableCount, buildCost, buildingName, checkBuy, checkUpgrade, countOwned, isDefense,
-  levelStats, limitFor, maxHp, maxLevel, typeConfig, footprintDims, wallLevel, overCap, hallUnlocks, displayName, mergedConfigOf,
+  levelStats, limitFor, maxHp, maxLevel, typeConfig, wallLevel, hallUnlocks, displayName, mergedConfigOf,
   capacityGroupOf, capacityWeight, capacityUsed, capacityFor, capacityFree, CAPACITY_NAMES, unlockTownHall
 } from '../logic/buildings.js';
 import { checkMerge, plainName } from '../logic/merge.js';
@@ -27,7 +27,7 @@ import { isWaveActive } from '../logic/util.js';
 import { canFastForward, getWaveSpeed, setWaveSpeed, nextWaveSpeed } from '../logic/fastForward.js';
 import { loadWaveSpeed, saveFastSetting } from '../logic/save.js';
 import { gnomeStats, gnomeTier } from '../logic/villagers.js';
-import { currencyCost, markShort } from '../objects/CurrencyCost.js';
+import { markShort } from '../objects/CurrencyCost.js';
 import { Button } from '../objects/Button.js';
 import { ResourceBar, formatSpaced } from '../objects/ResourceBar.js';
 import { drawWindow, drawGlossy, drawHudPill, drawRibbon, drawBadge, drawShowcaseCard, drawCardStrip, drawAngledArrow, drawGuideRing, drawGuideArrow, fitWidth, fitIcon, addHeroBadge, heroKindOf, addCapacityBadge, addCapacityMeter } from '../objects/uiDraw.js';
@@ -41,7 +41,7 @@ import { buildingTextureKey, buildingPictureKey, MERGE_GEAR, showcaseFooting, pl
 import { drawShowcaseTile, drawStatBars, drawFacts } from '../objects/PurchasePreview.js';
 import { TEX, SFX } from '../assetKeys.js';
 import { playSfx, playSfxCapped, notifyGuideMessage } from '../audio.js';
-import { COLORS, bodyStyle, textStyle, RP_BAR_COLORS, RP_COLOR } from '../theme.js';
+import { COLORS, bodyStyle, textStyle, RP_BAR_COLORS } from '../theme.js';
 import { achievementById } from '../logic/achievements.js';
 import { LEAGUES } from '../logic/leagues.js';
 import { RESEARCH_TYPES, UTILITY_TYPES, HERO_TYPES, SPELL_TYPES } from '../logic/buildings.js';
@@ -51,14 +51,14 @@ import { SPELL_KINDS, spellConfig, spellFullName, spellSlots, brewedSpells } fro
 import { rpCap, rpText, RP_NAME, hallShakeCapacity, shakeStorageCapacity } from '../logic/researchPoints.js';
 import { collectorProduction, collectorStockCap, hallShakeRate } from '../logic/shakes.js';
 import { heroStats } from '../logic/hero.js';
-import { openHeroWindow, drawHeroAbilityProgress } from '../objects/HeroWindow.js';
+import { drawHeroAbilityProgress } from '../objects/HeroWindow.js';
 import { ensureAegisTexture, AEGIS_COLOR } from '../objects/AegisIcon.js';
 import { heroStatsFor, heroOfAltar } from '../logic/heroes.js';
 import { ensureEncoreTextures, ENCORE_COLOR } from '../objects/EncoreIcon.js';
 import { EFFECT_COLORS } from '../effectColors.js';
-import { djStats, hypeNeeded } from '../logic/dj.js';
+import { hypeNeeded } from '../logic/dj.js';
 import { hotbarGroups, isStored as isStoredIn } from '../logic/layout.js';
-import { abilityFx, hasAbilities, canResearchFor, labLevel, labMaxTier, towerRange, towerMinRange, towerFireInterval } from '../logic/abilities.js';
+import { abilityFx, hasAbilities, canResearchFor, labLevel, labMaxTier, towerMinRange } from '../logic/abilities.js';
 import { openResearchWindow, abilitySummary } from '../objects/AbilityWindow.js';
 import { currentTip, tipEvent } from '../logic/tips.js';
 import { isLabGuideVisible, isLabGuideActive, labGuideStep, labGuideText } from '../logic/labGuide.js';
@@ -70,7 +70,8 @@ import { isBellRuin } from '../logic/buildings.js';
 import { Modal } from '../objects/Modal.js';
 import { openSellWindow } from '../objects/SellWindow.js';
 import { checkSell } from '../logic/sell.js';
-import { openUpgradeWindow, statIconFor } from '../objects/UpgradeWindow.js';
+import { openUpgradeWindow, infoBars } from '../objects/UpgradeWindow.js';
+import { openBuildingInfo } from '../objects/BuildingInfoWindow.js';
 import { openMergeWindow } from '../objects/MergeWindow.js';
 import { ProfileWindow } from '../objects/ProfileWindow.js';
 import { profileNews, markProfileSeen } from '../net/profileNews.js';
@@ -120,7 +121,6 @@ const PIC = { x: 18, w: 128, h: 150 };
 const INFO_PIC_Y = INFO_HEADER + 12;
 const INFO_COL = PIC.x + PIC.w + 16;
 const INFO_COL_W = INFO_W - INFO_COL - 18;
-const SHOP_INFO_W = 480;
 const INFO_BTN_H = 48; // keeps the tallest panel (Upgrade + abilities + Repair) clear of the Settings icon
 // The panel in the upgrade window's look (v0.15.4, PurchasePreview.js): the picture on its grass tile (a smaller tile,
 // INFO_TILE.hw half wide, its top face centered at INFO_TILE.y), the same stat bars and fact rows, sized for the panel.
@@ -1138,7 +1138,6 @@ export class UIScene extends Phaser.Scene {
   }
 
   closeShop() {
-    this.hideShopInfo();
     if (!this.shopOpen) return;
     this.shopOpen = false;
     this.tweens.killTweensOf(this.shopPanel);
@@ -1334,76 +1333,17 @@ export class UIScene extends Phaser.Scene {
     return card;
   }
 
-  // ---------- shop info popup (the "i" on each shop card) ----------
-  /** Name, unlock and limits, description, and Level 1 stat bars for a building type, above the shop. */
+  // ---------- shop info (the "i" on each shop card) ----------
+  /**
+   * The building's info window in the Upgrade and Research windows' look (v0.18, Brady; BuildingInfoWindow.js): its
+   * picture, standard stat bars, facts and a Build button that does what tapping the card does.
+   */
   showShopInfo(type) {
-    this.hideShopInfo();
-    const W = SHOP_INFO_W, x = 650, header = 50; // x: just right of the guide bubble
-    const c = this.add.container(x, 0).setDepth(560);
-    const bg = this.add.graphics();
-    const blocker = this.add.zone(0, 0, W, 10).setOrigin(0).setInteractive();
-    c.add([bg, blocker]);
-    c.add(this.add.text(18, 4 + header / 2, buildingName(type), textStyle(22)).setOrigin(0, 0.5));
-    const th = this.gs.townHallLevel;
-    const unlock = typeConfig(type).unlockTownHall ?? 1;
-    const limitNow = limitFor(type, th);
-    const group = capacityGroupOf(type); // v0.18: a capacity building says what it takes and how full that capacity is
-    const allowed = th < unlock ? `Opens at VH${unlock}`
-      : group ? `Takes ${capacityWeight(type)} of ${capacityUsed(this.gs, group)} / ${capacityFor(group, th)} ${CAPACITY_NAMES[group]}`
-      : `${type === 'wall' ? 'Walls' : 'Built'} ${countOwned(this.gs.buildings, type)} / ${limitNow} at VH${th}`;
-    const price = currencyCost(this, [{ currency: 'gold', amount: buildCost(type, this.gs) }], bodyStyle(14, COLORS.inkAccent), 'Cost', 19);
-    c.add(price.setPosition(18, header + 23));
-    const level = type === 'wall' ? ` (Level ${wallLevel(this.gs)})` : '';
-    c.add(this.add.text(28 + price.width, header + 16, `${level} · ${allowed}`, bodyStyle(14, COLORS.inkAccent)));
-    // Over the cap (built with v0.6.1-v0.7's Bonus Slots): they stay, but no more until the village is back under it.
-    const over = th >= unlock && type !== 'wall' ? overCap(this.gs, type) : 0;
-    const poolNote = over > 0 && group
-      ? `
-Your buildings take ${over} more ${CAPACITY_NAMES[group]} than Village Hall ${th} has. They all keep working and can be upgraded and moved; sell some or upgrade your Village Hall to build more.`
-      : over > 0
-      ? `
-You have ${over} more than Village Hall ${th} allows (built with Bonus Slots). They all keep working and can be upgraded and moved; you can build another once you have fewer than ${limitNow}.`
-      // Walls: why a new one comes in at a high level and price.
-      : type === 'wall' && wallLevel(this.gs) > 1 ? `
-New walls are built at your wall level (${wallLevel(this.gs)}), so one costs what a Level 1 wall and its upgrades would.` : '';
-    const desc = this.add.text(18, header + 40, (BUILDING_DESCRIPTIONS[type] || '') + poolNote, bodyStyle(14, COLORS.ink, { wordWrap: { width: W - 36 }, lineSpacing: 3 }));
-    c.add(desc);
-    const top = desc.y + desc.height + 14;
-    // The level it's built at on the left (labelled on the card, which saves a title row), that level's stats beside
-    // it: Level 1, except walls, which are built at the village's wall level (and priced for it).
-    const lvl = type === 'wall' ? wallLevel(this.gs) : 1;
-    const picG = this.add.graphics();
-    c.add(picG);
-    c.add(this.drawBuildingPic(picG, PIC.x, top, buildingTextureKey(this, type, lvl)));
-    if (HERO_TYPES.includes(type)) c.add(addHeroBadge(this, PIC.x + PIC.w - 24, top + 24, 36, heroKindOf(type))); // the hero's portrait
-    c.add(this.add.text(PIC.x + 10, top + 6, `Level ${lvl}`, textStyle(15)));
-    const col = PIC.x + PIC.w + 16;
-    const preview = { type, level: lvl, hp: levelStats(type, lvl).hp, destroyed: false, stock: 0, ...footprintDims(type) };
-    let y = Math.max(this.drawStats(c, preview, col, top, W - col - 18, true), top + PIC.h) + 14;
-    if (HERO_TYPES.includes(type)) {   // a hero: his or her profile (stats by level, ability, perks), built or not (v0.12.1)
-      const bw = W - 36, bh = 46;
-      const open = new Button(this, W / 2, y + bh / 2, bw, bh, `${typeConfig(type).heroName}: stats & ability`, () => {
-        openHeroWindow(this, this.gs, type);
-      }, { color: COLORS.buttonBlue, fontSize: 19 });
-      open.add(addHeroBadge(this, -bw / 2 + 28, -2, 32, heroKindOf(type))); // the portrait at the button's left end
-      c.add(open);
-      y += bh + 16;
-    }
-    const close = new Button(this, W - 10, 10, 40, 40, '', () => this.hideShopInfo(), { color: COLORS.buttonDanger, icon: 'x', radius: 9 });
-    c.add(close);
-    drawWindow(bg, 0, 0, W, y, { header });
-    blocker.setSize(W, y);
-    // Above the shop, left of the day/night pill; a tall one (the altar's) stops just under the top row and
-    // overlaps the shop's header instead of the top row.
-    const popTop = Math.max(INFO_TOP_MIN, SHOP_OPEN_Y - y - 8);
-    const clock = this.clockRect || clockRect(130);
-    c.setPosition(popTop < clock.y + clock.h + 8 ? Math.min(x, clock.x - 8 - W) : x, popTop);
-    this.shopInfo = c;
-    this.shopInfoH = y;
-  }
-
-  hideShopInfo() {
-    if (this.shopInfo) { this.shopInfo.destroy(); this.shopInfo = null; }
+    return openBuildingInfo(this, this.gs, type, {
+      state: () => this.cardState(type),
+      reasonText: (r) => this.lockedText(r, type),
+      onBuild: () => { this.closeShop(); this.world.beginPlacement(type); }
+    });
   }
 
   /**
@@ -1649,89 +1589,12 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     openUpgradeWindow(this, this.gs, b);
   }
 
-  /**
-   * Stat bars for the Stats tab. Each bar is full at the building's top level; `next` is the value
-   * after the next upgrade (drawn as a lighter segment). `current` (HP only) dims what's been lost.
-   */
-  statRows(b) {
-    const levels = typeConfig(b.type).levels;
-    const top = levels[levels.length - 1];
-    const lvl = levelStats(b.type, b.level);
-    const nxt = b.level < maxLevel(b.type) ? levelStats(b.type, b.level + 1) : null;
-    // v0.17 late game: base-level bars include the village's damage and health multiplier.
-    const scaleStat = (stats, key) => ['damage', 'dps', 'poolDps'].includes(key) || (key === 'hp' && (isDefense(b.type) || b.type === 'mageAltar'))
-      ? stats[key] * overdriveMult(b) : stats[key];
-    const row = (label, key, color, opts = {}) => ({
-      label, color,
-      value: scaleStat(lvl, key), max: scaleStat(top, key), next: nxt ? scaleStat(nxt, key) : null,
-      unit: opts.unit || '', current: opts.current, fmt: opts.fmt
-    });
-    const rows = [row('HP', 'hp', 0x4cd137, { current: b.destroyed ? 0 : b.hp })];
-    if (b.type === 'ra') {
-      rows.push(row('Beam damage', 'dps', 0xff6b3d, { unit: ' / s' }));
-      return rows;
-    }
-    if (b.type === 'mousetrap') {
-      rows.push(row('Damage', 'damage', 0xff6b3d));
-      rows.push(row('Hold time', 'hold', 0xffc93c, { unit: ' s', fmt: (v) => String(v) }));
-      return rows;
-    }
-    if (b.type === 'flock') {
-      // A F.L.O.C.K Mothership (merged): its range and mark bonus include the merge's, and its zaps get a bar.
-      const fm = mergedConfigOf(b);
-      const add = (r, extra) => (extra ? { ...r, value: r.value + extra, max: r.value + extra, next: null } : r); // (past the top level: full bars)
-      rows.push(add(row('Range', 'range', 0x4cd6ff, { unit: ' tiles', fmt: (v) => String(v) }), fm ? fm.rangeAdd : 0));
-      rows.push(add(row('Marked damage bonus', 'markBonus', 0xff6b3d, { unit: '%' }), fm ? fm.markAdd : 0));
-      if (fm && fm.zap) rows.push({ label: `Zap damage (${fm.zap.targets} at once)`, color: 0x58c6ff, value: fm.zap.damage * overdriveMult(b), max: fm.zap.damage * overdriveMult(b), next: null, unit: '' });
-    } else if (isDefense(b.type)) rows.push(row(b.type === 'catapult' ? 'Impact damage' : typeConfig(b.type).volley ? 'Damage per ball' : 'Damage', 'damage', 0xff6b3d));
-    if (b.type === 'catapult') rows.push(row('Pool damage', 'poolDps', 0xff4fa3, { unit: ' / s' }));
-    if (b.type === 'ksi') rows.push(row('Chill (slow)', 'slow', 0x8fd8ff, { unit: '%', fmt: (v) => String(Math.round(v * 100)) }));
-    if (b.type === 'mine') {
-      rows.push(row('Bitcoin production', 'production', 0xffc93c, { unit: ' / s' }));
-      rows.push(row('Bitcoin capacity', 'stockCap', 0x3cb8ff)); // what it holds before it's collected
-    }
-    if (b.type === 'storage' || b.type === 'townHall') rows.push(row('Bitcoin capacity', 'capacity', 0xffc93c));
-    // v0.14: the Shake buildings, and the Village Hall's own Shake store (purple, like the Shakes bar).
-    if (b.type === 'townHall') rows.push(row('Shake capacity', 'shakeCapacity', RP_COLOR));
-    if (b.type === 'shakeCollector') {
-      rows.push(row('Production', 'production', RP_COLOR, { unit: ' / min', fmt: (v) => String(Math.round(v * 600) / 10) }));
-      rows.push(row('Stock capacity', 'stockCap', 0x3cb8ff));
-    }
-    if (b.type === 'shakeStorage') rows.push(row('Shake capacity', 'capacity', RP_COLOR));
-    if (b.type === 'house') rows.push(row('Gnomes', 'gnomes', 0xe85d4a));
-    // The Village Bell (v0.16.1: every stat it has, with its RV Lab perks): the ring's boost and time, how often it
-    // pulses in a wave, how far, and how far a pulse pushes. The ruin reads 0 (nothing rings yet) with Level 1's gain.
-    if (b.type === 'bell') {
-      const at = (level) => (level >= 1 ? bellStats({ ...b, level }) : null);
-      const cur = at(b.level), nx = nxt ? at(b.level + 1) : null, mx = at(maxLevel('bell'));
-      const one = (v) => String(Math.round(v * 100) / 100);
-      const bell = (label, f, color, unit, fmt = one) => ({ label, color, value: cur ? f(cur) : 0, max: f(mx), next: nx ? f(nx) : null, unit, fmt });
-      rows.push(bell('Ring boost', (s) => s.boost, 0xffc93c, 'x'));
-      rows.push(bell('Ring time', (s) => s.seconds, RP_COLOR, ' s'));
-      rows.push(bell('Pulses per minute', (s) => Math.round((60 / s.every) * 10) / 10, 0xff9a3c, ''));
-      rows.push(bell('Pulse radius', (s) => s.radius, 0x4cd6ff, ' tiles'));
-      rows.push(bell('Push distance', (s) => s.push, 0xcd8a3a, '', (v) => `${one(v)} tile${v === 1 ? '' : 's'}`));
-    }
-    // A merged defense: its own health and damage per shot (bars full: it's past the top level).
-    const merge = mergedConfigOf(b);
-    if (merge) {
-      const scale = (r, k, round) => { r.value = round(r.value * k); r.max = r.value; r.next = null; };
-      scale(rows[0], merge.hpMult, Math.round);
-      const dmg = rows.find((r) => r.label === 'Damage' || r.label === 'Damage per ball');
-      if (dmg) {
-        scale(dmg, merge.triple ? merge.triple.shellMult : merge.damageMult, Math.round);
-        if (merge.triple) dmg.label = `Damage per shell (${merge.triple.shells} shells)`;
-      }
-    }
-    return rows;
-  }
-
   /** Fixed facts shown as text under the bars. */
   statNotes(b, preview = false) {
     if (b.type === 'ra') {
       const cfg = CONFIG.defenses.ra;
       const heat = cfg.stages.slice(1).map((s) => `x${s.mult} after ${s.after} s`).join(', ');
-      return [`Range ${cfg.range} tiles · hits ground & air`, 'Locks onto the toughest enemy in range', `Heats up on one enemy: ${heat}`];
+      return ['Hits ground & air', 'Locks onto the toughest enemy in range', `Heats up on one enemy: ${heat}`]; // (range: a bar, v0.18)
     }
     if (b.type === 'mousetrap') {
       const r = CONFIG.defenses.mousetrap.range;
@@ -1749,11 +1612,11 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
       const tiles = (n) => `${n} tile${n === 1 ? '' : 's'}`;
       // With this building's ability tiers (and a Commander aura) applied; the shop preview shows the base.
       const r2 = (v) => Math.round(v * 100) / 100;
-      const range = preview ? cfg.range : r2(towerRange(b)), minRange = preview ? cfg.minRange : r2(towerMinRange(b));
-      const every = preview ? cfg.fireInterval : r2(towerFireInterval(b));
+      const minRange = preview ? cfg.minRange : r2(towerMinRange(b));
       // The MultiTurret (v0.16): a volley of balls every so often, and its light balls against huge enemies.
       const balls = cfg.volley ? (preview ? cfg.volley.balls : volleyStats(b).balls) : 0;
-      const notes = [`Range ${tiles(range)}${minRange ? ` (not within ${minRange})` : ''}`, balls ? `Fires ${balls} balls every ${every} s, one after another` : `Fires every ${every} s`];
+      // (v0.18: range and attack speed are bars, perkStats.js; the blind spot and a volley stay as lines.)
+      const notes = [...(minRange ? [`Blind spot: ${tiles(minRange)}`] : []), ...(balls ? [`Fires ${balls} balls a volley, one after another`] : [])];
       notes.push(`Hits ${cfg.hitsGround && cfg.hitsAir ? 'ground & air' : cfg.hitsAir ? 'air only' : 'ground only'}${cfg.splashRadius ? ` · splash ${tiles(cfg.splashRadius)}` : ''}`);
       if (cfg.pool) notes.push(`Pink pool ${tiles(cfg.pool.radius * 2)} wide for ${cfg.pool.duration} s · slows ${Math.round(cfg.pool.slow * 100)}%`);
       if (cfg.chill) notes.push(`Chills everything splashed for ${cfg.chill.seconds} s · bosses take half`);
@@ -1823,9 +1686,8 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
         `In a wave: every ${s.every} s an enemy is within ${s.radius} tiles, it pushes them back ${s.push} tile${s.push === 1 ? '' : 's'}`];
     }
     if (b.type === 'dj') {
-      const s = djStats(b);
-      return [`Gnomes in range work +${s.gnomeBoostPct}% faster · range ${s.range} tiles`,
-        `Hype ${Math.floor(b.hype || 0)} / ${hypeNeeded(b)}. When full, Drop the Beat on the hotbar: +${s.beatPct}% fire rate for ${s.beatSeconds} s`];
+      // (v0.18: its range, gnome boost and Drop the Beat numbers are bars)
+      return [`Hype ${Math.floor(b.hype || 0)} / ${hypeNeeded(b)}. When full, Drop the Beat on the hotbar`];
     }
     if (b.type === 'fuelStation') {
       const names = (lvl) => SPELL_KINDS.filter((k) => spellConfig(k).level === lvl).map((k) => spellFullName(k));
@@ -1841,8 +1703,8 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
       const n = b.level + 1, next = b.level < maxLevel('rvlab') ? levelStats('rvlab', n) : null;
       const tiers = labMaxTier(b.level), mastery = masteryLabLevels().filter((l) => l <= b.level).length;
       const opens = n % 2 ? `perk tier ${labMaxTier(n)}` : `Mastery tier ${masteryLabLevels().filter((l) => l <= n).length}`;
-      return [`Researches perk tiers 1-${tiers}${mastery ? ` and Mastery 1-${mastery}` : ''}`,
-        next ? `Level ${n} (${opens}) needs Village Hall ${next.townHall}` : 'Every tier unlocked'];
+      return [`Researches ${tiers > 1 ? `perk tiers 1-${tiers}` : 'perk tier 1'}${mastery ? ` and Mastery ${mastery > 1 ? `1-${mastery}` : '1'}` : ''}`,
+        next ? `Level ${n} opens ${opens} and needs Village Hall ${next.townHall}` : 'Every tier unlocked'];
     }
     if (b.type === 'townHall') {
       const rate = Math.round(hallIncomeRate(b.level, b) * 10) / 10;
@@ -2180,45 +2042,13 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
   drawInfoStats(box, b, y) {
     const t = panelTarget(box), g = this.add.graphics();
     box.add(g);
-    const rows = this.statRows(b).map((r) => ({ ...r, label: r.label === 'HP' ? 'Hit points' : r.label, icon: statIconFor(r.label, b.type) }));
+    // v0.18 (Brady): the category's standard stats, as in the Upgrade and Research windows (perkStats.js), with the
+    // next level's gain lighter and the health bar live.
+    const rows = infoBars(this.gs, b, { nextLevel: Math.min(b.level + 1, maxLevel(b.type)), live: true });
     y = drawStatBars(this, t, g, rows, { y, x: INFO_COL, width: INFO_COL_W, ...INFO_BARS }) - INFO_BARS.step + 30 + 10;
     const notes = this.statNotes(b);
     if (notes.length) y = drawFacts(this, t, g, notes.map((text) => ({ text })), Math.max(y, INFO_PIC_Y + PIC.h + 4), { x: PIC.x, width: INFO_W - PIC.x * 2, ...INFO_NOTES });
     return y + 8;
-  }
-
-  /** Stat bars + notes (the shop's building card) for building b into container box at (x, y), `width` wide. Returns the y below. */
-  drawStats(box, b, x, y, width, preview = false) {
-    const g = this.add.graphics();
-    box.add(g);
-    for (const r of this.statRows(b)) {
-      box.add(this.add.text(x, y, r.label, bodyStyle(14, COLORS.inkDim)));
-      const fmt = r.fmt || formatGold;
-      const valueText = r.current !== undefined && !preview ? `${fmt(r.current)} / ${fmt(r.value)}` : `${fmt(r.value)}${r.unit}`;
-      const v = this.add.text(x + width, y, valueText, bodyStyle(14)).setOrigin(1, 0);
-      box.add(v);
-      if (r.next !== null && r.next !== r.value) {
-        box.add(this.add.text(v.x - v.width - 4, y, `+${fmt(Math.round((r.next - r.value) * 100) / 100)}`, bodyStyle(13, COLORS.inkGood)).setOrigin(1, 0));
-      }
-      const by = y + 20, bh = 12;
-      const frac = (n) => Math.max(0, Math.min(1, n / r.max));
-      g.fillStyle(COLORS.frame, 1).fillRoundedRect(x, by, width, bh, bh / 2);
-      g.fillStyle(0x2c261f, 1).fillRoundedRect(x + 2, by + 2, width - 4, bh - 4, (bh - 4) / 2);
-      const iw = width - 4, seg = (f, color, a) => { if (f > 0) g.fillStyle(color, a).fillRoundedRect(x + 2, by + 2, Math.max(bh - 4, iw * f), bh - 4, (bh - 4) / 2); };
-      if (r.next !== null) seg(frac(r.next), r.color, 0.35);              // next upgrade
-      seg(frac(r.value), r.color, 0.5);                                   // this level
-      const shown = r.current !== undefined ? r.current : r.value;
-      seg(frac(shown), r.color, 1);                                       // current
-      if (frac(shown) > 0) g.fillStyle(0xffffff, 0.35).fillRect(x + 6, by + 3, Math.max(0, iw * frac(shown) - 8), 2); // shine
-      y += 38;
-    }
-    const notes = this.statNotes(b, preview);
-    if (notes.length) {
-      const t = this.add.text(x, y + 2, notes.join('\n'), bodyStyle(14, COLORS.ink, { lineSpacing: 3, wordWrap: { width } }));
-      box.add(t);
-      y += t.height + 6;
-    }
-    return y;
   }
 
   /**
@@ -2655,9 +2485,6 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
     if (this.clockRect && rectsOverlap(row, this.clockRect)) hi = Math.min(hi, this.clockRect.x - 8);
     if (this.infoPanel && this.infoPanel.visible && rectsOverlap(row, { x: this.infoPanel.x, y: this.infoPanel.y, w: INFO_W, h: this.infoH || 0 })) {
       hi = Math.min(hi, this.infoPanel.x - 8);
-    }
-    if (this.shopInfo && rectsOverlap(row, { x: this.shopInfo.x, y: this.shopInfo.y, w: SHOP_INFO_W, h: this.shopInfoH || 0 })) {
-      hi = Math.min(hi, this.shopInfo.x - 8);
     }
     return { lo: 16, hi };
   }
@@ -3177,8 +3004,7 @@ New walls are built at your wall level (${wallLevel(this.gs)}), so one costs wha
       quickBar: on(this.quickBar) ? { x: this.quickBar.x, y: this.quickBar.y, w: this.qbW || 0, h: QB.h } : null,
       abilityBar: this.abilityBar ? this.abilityBar.rect() : null,
       guide: this.guideRect(),
-      rotate: btn(this.rotateBtn), place: btn(this.placeBtn), cancelPlace: btn(this.cancelPlaceBtn), store: btn(this.storeBtn),
-      shopInfo: this.shopInfo ? { x: this.shopInfo.x, y: this.shopInfo.y, w: SHOP_INFO_W, h: this.shopInfoH || 0 } : null
+      rotate: btn(this.rotateBtn), place: btn(this.placeBtn), cancelPlace: btn(this.cancelPlaceBtn), store: btn(this.storeBtn)
     };
     if (this.world.editMode && this.hotbar.visible) {
       r.layoutHotbar = { ...HOTBAR };

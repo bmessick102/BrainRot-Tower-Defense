@@ -240,6 +240,18 @@ tutorial step past the new step 8; `migrateV13` (14) moves RV Lab Level L to 2L 
 - **Achievements show only this village** (Brady): AchievementsWindow drops the left / right arrows that paged through
   `session.bases`; it always shows the village being played (`session.activeId`), the only one whose rewards can be
   claimed there. Player cards still open one village each.
+- **Every building info page uses the standard stats** (Brady): one list, `infoStatBars(gs, b, { nextLevel, live,
+  count })` in src/logic/perkStats.js (`infoBars` in UpgradeWindow.js adds the icons; `infoFacts` the fact rows), in
+  the Upgrade and Research windows' look. The shop card's "i" opens src/objects/BuildingInfoWindow.js, "Build a
+  Cannon?" (`withArticle` in buildingText.js): picture on its tile, "Built at Level 1" tag, description, bars with the
+  village's perks and Overdrive, capacity / built / damage-type rows and a Build button that calls
+  `world.beginPlacement` like the card (grey with the card's reason otherwise; heroes get a Hero button). The popup it
+  replaces (`showShopInfo`'s container, `SHOP_INFO_W`, `drawStats`) and `UIScene.statRows` are gone. The info panel's
+  Stats tab, a visited village's card (VisitHudScene, which drops its `statRows`) and How to Play's building pages
+  (`buildingBars`, two columns, Level 1 or the top level with the picture buttons; facts that a bar covers are left
+  out) all read it. Text: defense notes drop Range and Fires every (bars), DJ notes drop what its bars show, the RV
+  Lab note says "perk tier 1" and loses its parentheses, `defenseKind` says "Splash, 1 tile".
+  tests/v018-buildingInfo.test.js.
 
 ### Balance
 

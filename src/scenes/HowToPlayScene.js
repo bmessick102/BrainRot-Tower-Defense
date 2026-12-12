@@ -31,7 +31,8 @@ import { addLeagueRow } from '../objects/LeagueRow.js';
 import { LEAGUES } from '../logic/leagues.js';
 import { session } from '../net/account.js';
 import { buildingTextureKey, artTier, showcaseFooting } from '../objects/BuildingView.js';
-import { standAltar } from '../objects/PurchasePreview.js';
+import { standAltar, drawStatBars, drawFacts } from '../objects/PurchasePreview.js';
+import { infoBars } from '../objects/UpgradeWindow.js';
 import { TEX, enemyKey, buildingLevelKey, statIconKey } from '../assetKeys.js';
 import { playClick } from '../audio.js';
 import { ASSETS_ADDED } from '../assetLoader.js';
@@ -188,7 +189,18 @@ function moreAt(type) {
   return steps.join(' · ');
 }
 
-/** Up to six stats for a building type (level 1 → max where they grow). */
+// The Building page's bars (v0.18, Brady: the Upgrade and Research windows' standard stats, perkStats.js), read on a
+// stand-in village with nothing researched; the facts under them leave out what a bar already shows.
+const STAND_IN = { buildings: [], research: {}, overdrive: {}, mastery: {} };
+const BAR_SHOWN = new Set(['Range', 'Fires every', 'Range (zap, aura, Aegis)', 'Catch radius']);
+const HTP_BAR_STEP = 38, HTP_BAR_GAP = 24;
+
+/** The standard stat bars for `type` at `level` (no perks), out of its top level; empty bars (0 of 0) left out. */
+function buildingBars(type, level) {
+  return infoBars(STAND_IN, { type, level, picks: [] }, { count: 6 }).filter((r) => r.max > 0);
+}
+
+/** A building type's stats (level 1 → max where they grow); v0.18: the page's fact rows read the fixed ones. */
 function buildingStats(type) {
   const cfg = typeConfig(type);
   const top = maxLevel(type);
@@ -303,11 +315,11 @@ function buildingStats(type) {
     else if (type !== 'catapult') out.push(fixed('Splash', cfg.splashRadius ? tiles(cfg.splashRadius) : 'None', (cfg.splashRadius || 0) / 1.5, 0xb36bff));
   }
   out.push(levels);
-  if (type !== 'townHall' && out.length < 6) {
+  if (type !== 'townHall') {
     const total = totalSpent(type, top);
     out.push(fixed('Total to max level', formatGold(total), total / totalSpent('ra', maxLevel('ra')), 0xc98a12));
   }
-  return out.slice(0, 6);
+  return out;
 }
 
 /** Category tags for a building: what it is, what it hits, where it unlocks, how many, its size. */
@@ -1012,6 +1024,15 @@ export class HowToPlayScene extends Phaser.Scene {
     y = this.tagRow(p, RX, y + 6, buildingTags(type));
     y = this.description(BUILDING_DESCRIPTIONS[type], y + 4) + 10;
     const detailX = CARD.x, detailW = RIGHT - detailX;
+    // v0.18 (Brady): the standard stat bars, at the level the picture shows (the Level 1 / top level buttons), in two
+    // columns under the description.
+    const bars = buildingBars(type, level);
+    const t = { x: 0, y: 0, add: (o) => { p.add(o); return o; } };
+    const half = Math.ceil(bars.length / 2), colW = (RW - HTP_BAR_GAP) / 2;
+    [bars.slice(0, half), bars.slice(half)].forEach((rows, i) => {
+      if (rows.length) drawStatBars(this, t, g, rows, { y, x: RX + i * (colW + HTP_BAR_GAP), width: colW, step: HTP_BAR_STEP, font: 14 });
+    });
+    y += half * HTP_BAR_STEP;
     y = Math.max(y, ty + 27);
 
     // Defenses: their two RV Lab ability paths.
@@ -1049,8 +1070,11 @@ export class HowToPlayScene extends Phaser.Scene {
       p.add(this.add.text(detailX, y, `Researches perks for all ${Object.keys(ABILITIES).length} buildings that have them. See the Upgrades tab.`, bodyStyle(14, COLORS.inkDim, { fontStyle: 'bold' })));
       y += 26;
     }
-    p.add(this.add.text(detailX, y, `Stats · Level 1 → Level ${top}`, bodyStyle(14, COLORS.inkDim)));
-    this.statGrid(g, p, buildingStats(type), y + 20);
+    // What the bars don't show, as the windows' fact rows: three to a row.
+    const facts = buildingStats(type).filter((s) => !s.growth && !BAR_SHOWN.has(s.label)).slice(0, 6);
+    const fw = (detailW - 2 * 28) / 3;
+    facts.forEach((f, i) => drawFacts(this, t, g, [{ label: f.label, value: f.value }], y + Math.floor(i / 3) * 30,
+      { x: detailX + (i % 3) * (fw + 28), width: fw, size: 14, rowH: 30 }));
   }
 
   /**

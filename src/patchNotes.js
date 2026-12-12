@@ -58,6 +58,8 @@ export const PATCH_NOTES = {
         text: 'Descriptions, tips and these notes were rewritten to be short and plain. Dark text on light windows has a white outline, like the perk names in the RV Lab.' },
       { version: '0.18.0', icon: { building: 'rvlab', level: 7 }, title: 'Upgrade and Research show the same stats',
         text: 'Every building shows its main stats as bars, the same for each kind of building. Upgrade shows what the next level adds, Research what the perk adds, plus its own number.' },
+      { version: '0.18.0', icon: { building: 'cannon', level: 5 }, title: 'Every building page shows the same stats',
+        text: 'The shop info, the Stats tab, other players\' villages and How to Play show the same stat bars as Upgrade. The shop info has a Build button.' },
       { version: '0.18.0', icon: { texture: 'ui_start_button' }, title: 'Human check above Log In',
         text: 'The "I\'m human" check now sits centered above the Log In and Create Account buttons, on computers and phones.' },
       { version: '0.18.0', icon: { texture: 'ui_settings_button' }, title: 'Every button clicks',

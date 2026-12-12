@@ -28,3 +28,9 @@ export const BUILDING_DESCRIPTIONS = {
   rvlab: "A research lab in an RV. Spend Shakes on perks that go onto every building of a type. Your first perk picks that type's path. Odd lab levels open perk tiers and even levels open Mastery tiers.",
   wall: "Joins to the walls it touches. All walls share one level, so Upgrade Walls raises them all at once. Ground enemies walk around or smash through, and flyers go over.",
 };
+
+/** "a Cannon", "an RV Lab"; no article for a name of its own ("The Diddypult", "Captain Case-O's Launch Pad", "DJ Babyface"). */
+export function withArticle(name) {
+  if (/^The |'s |^DJ /.test(name)) return name;
+  return `${/^([AEIOU]|RV )/.test(name) ? 'an' : 'a'} ${name}`;
+}

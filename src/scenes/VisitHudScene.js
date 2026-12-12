@@ -8,13 +8,12 @@ import { Button } from '../objects/Button.js';
 import { drawHudPill, drawWindow, drawShowcaseCard, drawGlossy, fitWidth, fitIcon, addHeroBadge, heroKindOf } from '../objects/uiDraw.js';
 import { buildingTextureKey, buildingPictureKey, MERGE_GEAR } from '../objects/BuildingView.js';
 import { COLORS, bodyStyle, textStyle } from '../theme.js';
-import { buildingName, maxLevel, maxHp, levelStats, typeConfig, isDefense, displayName, mergedConfigOf, HERO_TYPES } from '../logic/buildings.js';
-import { formatGold } from '../logic/economy.js';
-import { fpW, fpH } from '../logic/grid.js';
+import { buildingName, maxLevel, displayName, mergedConfigOf, HERO_TYPES } from '../logic/buildings.js';
 import { picksOf, hasAbilities } from '../logic/abilities.js';
 import { ABILITIES, PATH_COLORS } from '../abilityConfig.js';
 import { VIEW } from '../renderScale.js';
-import { inspectionRange } from '../objects/RangeCircle.js';
+import { drawStatBars, drawFacts } from '../objects/PurchasePreview.js';
+import { infoBars, infoFacts } from '../objects/UpgradeWindow.js';
 import { masteryLevel, masteryTier } from '../logic/merge.js';
 import { abilityIcon } from '../objects/MergeIcons.js';
 import { animateDots } from '../objects/waitingDots.js';
@@ -125,18 +124,15 @@ export class VisitHudScene extends Phaser.Scene {
     }
     if (HERO_TYPES.includes(b.type)) c.add(addHeroBadge(this, pad + PIC.w - 22, top + 22, 32, heroKindOf(b.type))); // the hero's portrait
     if (merge && this.textures.exists(MERGE_GEAR)) c.add(fitIcon(this.add.image(pad + PIC.w - 20, top + 20, MERGE_GEAR), 32)); // merged: the gear
+    // v0.18 (Brady): the standard stat bars of the Upgrade and Research windows (perkStats.js), then its facts.
     const col = pad + PIC.w + 16, colW = W - col - pad;
-    let sy = top + 2;
-    for (const [label, value] of this.statRows(b)) {
-      const row = this.add.graphics();
-      row.fillStyle(0xe6e0d2, 1).fillRoundedRect(col, sy, colW, 24, 8);
-      const l = this.add.text(col + 10, sy + 12, label, bodyStyle(14, COLORS.inkDim, { fontStyle: 'bold' })).setOrigin(0, 0.5);
-      const v = this.add.text(col + colW - 10, sy + 12, value, bodyStyle(15, COLORS.ink, { fontStyle: 'bold' })).setOrigin(1, 0.5);
-      fitWidth(v, colW - l.width - 26);
-      c.add([row, l, v]);
-      sy += 27;
-    }
-    let y = Math.max(top + PIC.h, sy) + 14;
+    const t = { x: 0, y: 0, add: (o) => { c.add(o); return o; } }, sg = this.add.graphics();
+    c.add(sg);
+    const bars = ruin ? [] : infoBars(this.visit.gs, b);
+    let sy = bars.length ? drawStatBars(this, t, sg, bars, { y: top + 2, x: col, width: colW, step: 36, font: 14 }) - 6 : top;
+    let y = Math.max(top + PIC.h, sy) + 10;
+    const facts = ruin ? [] : infoFacts(this, b);
+    if (facts.length) y = drawFacts(this, t, sg, facts, y, { x: pad, width: W - pad * 2, size: 15, rowH: 27 }) + 10;
     // A merged defense: its ability in one line, in gold.
     if (merge) {
       const ab = this.add.text(pad, y, `${mastery ? 'Base ' : ''}${merge.ability} · ${merge.abilityShort}`, bodyStyle(14, '#8a5a00', { fontStyle: 'bold', wordWrap: { width: W - pad * 2 } }));
@@ -197,20 +193,5 @@ export class VisitHudScene extends Phaser.Scene {
     c.setScale(scale).setPosition(16, VIEW.height - 34 - y * scale);
     c.cardW = W; c.cardH = y;
     this.card = c;
-  }
-
-  /** [label, value] rows for the card: health, and for defenses their damage, range and targets. */
-  statRows(b) {
-    if (b.type === 'townHall' && b.level === 0) return [['Health', formatGold(levelStats(b.type, 0).hp || 0)]];
-    const rows = [['Health', formatGold(maxHp(b))], ['Size', `${fpW(b)} x ${fpH(b)} tiles`]];
-    if (isDefense(b.type)) {
-      const cfg = typeConfig(b.type), st = levelStats(b.type, b.level) || {};
-      const m = mergedConfigOf(b); // merged: its damage per shot (per shell) and its extra range
-      if (st.damage) rows.push(['Damage', m && m.triple ? `${m.triple.shells} x ${formatGold(Math.round(st.damage * m.triple.shellMult))}` : formatGold(Math.round(st.damage * (m ? m.damageMult : 1)))]);
-      if (cfg.hitsGround || cfg.hitsAir) rows.push(['Targets', cfg.hitsGround && cfg.hitsAir ? 'Ground & Air' : cfg.hitsAir ? 'Air' : 'Ground']);
-    }
-    const range = inspectionRange(b);
-    if (range > 0) rows.push(['Range', `${Math.round(range * 10) / 10} tiles`]);
-    return rows;
   }
 }

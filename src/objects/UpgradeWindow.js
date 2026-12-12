@@ -19,7 +19,7 @@ import { levelArtKey } from '../assetPlan.js';
 import { COLORS, bodyStyle, textStyle } from '../theme.js';
 import { buildingName, isDefense, typeConfig, HERO_TYPES } from '../logic/buildings.js';
 import { towerMinRange } from '../logic/abilities.js';
-import { upgradeBars, trimBars } from '../logic/perkStats.js';
+import { upgradeBars, trimBars, infoStatBars } from '../logic/perkStats.js';
 import { previewUpgrade, hallUpgradeUnlocks } from '../logic/upgradePreview.js';
 import { heroStatsFor } from '../logic/heroes.js';
 import { formatGold } from '../logic/economy.js';
@@ -59,14 +59,14 @@ export function statIconFor(label, type) {
   return 'star';
 }
 
-/** "Single target" / "Splash (1.5 tiles)" and "Ground & Air" for a defense. */
+/** "Single target" / "Splash, 1.5 tiles" and "Ground & Air" for a defense. */
 export function defenseKind(type) {
   const cfg = typeConfig(type);
   const damage = type === 'ra' ? 'Beam that heats up on one enemy'
     : type === 'flock' ? 'None (marks enemies)'
       : type === 'mousetrap' ? 'Snaps every enemy nearby'
           : cfg.volley ? `Volleys of ${cfg.volley.balls} single shots` // the MultiTurret (v0.16)
-            : cfg.splashRadius ? `Splash (${cfg.splashRadius} tiles)` : 'Single target';
+            : cfg.splashRadius ? `Splash, ${cfg.splashRadius} tile${cfg.splashRadius === 1 ? '' : 's'}` : 'Single target';
   const targets = cfg.hitsGround && cfg.hitsAir ? 'Ground & Air' : cfg.hitsAir ? 'Air' : 'Ground';
   return { damage, targets };
 }
@@ -100,6 +100,20 @@ function heroFacts(next) {
 function djFacts(b, next) {
   const from = hypeNeeded(b), to = hypeNeeded(next); // (the gnome boost is a bar, v0.18)
   return [{ label: 'Drop the Beat', value: `ready after ${to} enemies defeated`, gain: to < from ? `${to - from}` : '' }];
+}
+
+/** A building's standard stat bars as it stands (perkStats.js infoStatBars), each with its icon. */
+export function infoBars(gs, b, { nextLevel = b.level, live = false, count = MAX_BARS } = {}) {
+  return infoStatBars(gs, b, { nextLevel, live, count }).map((r) => ({ ...r, icon: statIconFor(r.label, b.type) }));
+}
+
+/** The fact rows under a building's bars as it stands (the Upgrade window's, at its own level). */
+export function infoFacts(scene, b) {
+  if (b.type === 'wall') return [];
+  if (isDefense(b.type)) return defenseFacts(b, b);
+  if (HERO_TYPES.includes(b.type)) return heroFacts(b);
+  if (b.type === 'dj') return djFacts(b, b);
+  return scene.statNotes ? scene.statNotes(b, true).slice(0, 4).map((text) => ({ text })) : []; // (a visited village: none)
 }
 
 /** Bars and facts for the next level: { bars, facts }. */
