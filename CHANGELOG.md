@@ -62,7 +62,10 @@ device from the villages' `finaleBeaten`, so the leaderboard doesn't show it yet
   Firebarrel (`jugMult`, `jugPoolDps`, `jugPoolTime`), Great Pyramid of Rah Sunfire (`lanceMult`, `lanceReachAdd`,
   `lanceVuln`) and Barrage Bastion Gatling (`spinPerVolley`, `spinCoolSeconds`, `spinSteps`, `spinCut`,
   `fullSpinMult`). Read in combat.js, skyNet.js, wizardWall.js, flockZap.js, harpoon.js, barrelBurst.js, solarLance.js,
-  multiTurret.js and abilities.js; new events `boltBurst` and `wallBlast`. `masteryFxOf` (buildings.js) is path-aware
+  multiTurret.js and abilities.js; new events `boltBurst` and `wallBlast`, drawn by GameScene: `boltBurstFx`
+  (Effects.js: a gold flash, wood and steel splinters, a gold ring to the burst's radius; Siege Bolt shakes the camera)
+  and `wallBlastFx` (WallFx.js: the wall's light shoots up, its blast area flashes on the ground, sparks along it).
+  Low graphics quality skips the particles. `masteryFxOf` (buildings.js) is path-aware
   and a later tier's value now wins (`Object.assign`; Path A gives the same numbers, a test checks). merge.js:
   `masteryPathOf`, `masteryPathName`, `masteryTier(type, tier, path)`, `checkMastery(..., path)` (a mismatch: "Locked
   to Mastery A. Reset Mastery to switch"), `masteryRespecCost` (`CONFIG.rules.respecShare` 0.5 of the tiers' Shakes,

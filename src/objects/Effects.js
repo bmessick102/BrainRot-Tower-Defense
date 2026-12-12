@@ -157,6 +157,53 @@ export function fireballImpact(scene, x, y, radiusTiles, lightKey) {
   scene.tweens.add({ targets: ring, scale: 1.15, alpha: 0, duration: 420, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
 }
 
+// ---------- Locklair Citadel bolt burst (Mastery Path B, v0.19) ----------
+const BOLT_FLASH = 0xfff1c4, BOLT_RING = 0xffc94a, BOLT_STEEL = 0xcfe3f2;
+const SPLINTER_COLORS = [0x8a6a46, 0xb08a5a, 0x6b4a2f, 0xcfd6dc, 0x9aa4ad];
+
+/**
+ * A Splitting Bolt bursting where it hit: a gold-white flash, wood and steel splinters thrown out across the burst,
+ * and a gold shockwave ring racing out to its radius (tiles), with the splash area held a moment so it reads.
+ * Low graphics quality: the flash and the ring only.
+ */
+export function boltBurstFx(scene, x, y, radiusTiles, lightKey) {
+  const { rx, ry } = rangeEllipse(radiusTiles);
+  const flash = scene.add.image(x, y - 10, lightKey).setBlendMode('ADD').setTint(BOLT_FLASH).setDepth(FX_DEPTH)
+    .setDisplaySize(rx * 1.6, ry * 1.6);
+  scene.tweens.add({ targets: flash, alpha: 0, scaleX: flash.scaleX * 1.5, scaleY: flash.scaleY * 1.5, duration: 260, ease: 'Cubic.easeOut', onComplete: () => flash.destroy() });
+  // The shockwave: a gold ring with a steel inner line, out to the burst's edge.
+  const ring = scene.add.graphics().setDepth(FX_DEPTH - 1).setPosition(x, y).setScale(0.25);
+  ring.lineStyle(5, BOLT_RING, 1).strokeEllipse(0, 0, rx * 2, ry * 2);
+  ring.lineStyle(2, BOLT_STEEL, 0.9).strokeEllipse(0, 0, rx * 1.6, ry * 1.6);
+  ring.fillStyle(BOLT_RING, 0.16).fillEllipse(0, 0, rx * 2, ry * 2);
+  scene.tweens.add({ targets: ring, scale: 1, alpha: 0, duration: 480, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
+  if (isLowQuality()) return;
+  // Splinters: chunks of shaft and steel flung out flat across the ground, falling as they go.
+  const splinters = scene.add.particles(x, y - 8, chunkTexture(scene), {
+    speed: { min: 90, max: 90 + 70 * radiusTiles },
+    angle: { min: 0, max: 360 },
+    lifespan: { min: 340, max: 600 },
+    scale: { start: 1.4, end: 0.5 },
+    rotate: { min: 0, max: 360 },
+    alpha: { start: 1, end: 0 },
+    tint: SPLINTER_COLORS,
+    gravityY: 260,
+    emitting: false
+  }).setDepth(FX_DEPTH + 1);
+  splinters.explode(10 + 4 * Math.round(radiusTiles));
+  const sparks = scene.add.particles(x, y - 8, lightKey, {
+    speed: { min: 60, max: 180 },
+    angle: { min: 0, max: 360 },
+    lifespan: { min: 180, max: 380 },
+    scale: { start: 0.06, end: 0 },
+    tint: [0xffffff, BOLT_FLASH, BOLT_RING],
+    blendMode: 'ADD',
+    emitting: false
+  }).setDepth(FX_DEPTH + 2);
+  sparks.explode(14);
+  scene.time.delayedCall(700, () => { splinters.destroy(); sparks.destroy(); });
+}
+
 // ---------- KSI Tower bottle (v0.6.3: ice effects in the style of the Gandolf fireball) ----------
 // Ice palette for sparkles and glows (white -> pale ice -> ice blue -> deep blue).
 export const ICE_COLORS = [0xffffff, 0xe4f8ff, 0xa8e6ff, 0x6fd0ff, 0x3d9bff];

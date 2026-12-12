@@ -192,6 +192,7 @@ describe('Mastery Path B effects', () => {
     for (const p of bolts) expect(p.damage).toBeCloseTo(shot * 7 * CONFIG.merges.archer.damageMult / CONFIG.merges.archer.fireIntervalMult, 0);
     for (let i = 0; i < 100; i++) stepProjectiles(s, 0.02);
     expect(near.hp).toBeLessThan(1e7);         // Siege Bolt's burst, 2 tiles
+    expect(s.events.some((e) => e.name === 'boltBurst' && e.data.radius === 2)).toBe(true); // (GameScene draws it)
   });
 
   it('Litman Triple Mortar, Carpet Bomb: five shells at 75%, each leaving a fire patch', () => {

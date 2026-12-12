@@ -40,7 +40,7 @@ import { GrassTufts, drawGroundPlots, groundColor } from '../objects/Ground.js';
 import { Villagers } from '../objects/Villagers.js';
 import { AirHum } from '../objects/AirHum.js';
 import { BeamHum } from '../objects/BeamHum.js';
-import { floatText, rpGainText, artClearTop, splashRing, fireballImpact, frostImpact, fireworkBurst, breakerExplosion, fireBreathFx, upgradeBurst, levelUpText } from '../objects/Effects.js';
+import { floatText, rpGainText, artClearTop, splashRing, fireballImpact, boltBurstFx, frostImpact, fireworkBurst, breakerExplosion, fireBreathFx, upgradeBurst, levelUpText } from '../objects/Effects.js';
 import { TEX, SFX, MUSIC, FIRE_SFX, ENEMY_ATTACK_SFX, ENEMY_VOICE, SPELL_SFX, PROJECTILE_KEYS } from '../assetKeys.js';
 import { missileWarningFx, quakeFx, ICE_BLUE } from '../objects/EnemyFx.js';
 import { playSfxClip, playSfx, playSfxCapped, playSfxEndingIn, playVoiceLine, playMusic, pauseMusic, resumeMusic, stopMusic, crossfadeMusic, fadeOutMusic, hasAmbience, startAmbience, updateAmbience, stopAmbience, soundDuration, prefetchMusic, hasMusicFile, releaseMusic, keepAudioAlive, playBuildingSelect, playQueenEncore, withStandIn } from '../audio.js';
@@ -57,7 +57,7 @@ import { checkCast, checkCastSpot, spellStats } from '../logic/spells.js';
 import { checkMerge } from '../logic/merge.js';
 import { MERGE_TILE, MERGE_ARROW, mergeArrowPose, mergeArrowDiff } from '../logic/mergeHighlight.js';
 import { NetFx } from '../objects/NetFx.js';
-import { WallFx } from '../objects/WallFx.js';
+import { WallFx, wallBlastFx } from '../objects/WallFx.js';
 import { HarpoonFx } from '../objects/HarpoonFx.js';
 import { ZapFx, MAGE_ZAP_COLORS } from '../objects/ZapFx.js';
 import { MageFx } from '../objects/MageFx.js';
@@ -1878,6 +1878,18 @@ export class GameScene extends Phaser.Scene {
     on('mageReady', () => playSfx(this, SFX.heroReady));
     // A Locklair arrow lands (the Queen's bolts share the sound, above).
     on('arrowHit', () => playSfxCapped(this, SFX.arrowHit, 3, { volume: 0.7 }));
+    // v0.19 Mastery Path B: the Locklair Citadel's Splitting Bolt bursting, and Gandolf's wall blasting as it fades.
+    on('boltBurst', (d) => {
+      const s = gridToScreen(d.x, d.y);
+      boltBurstFx(this, s.x, s.y, d.radius, TEX.light);
+      playSfxCapped(this, SFX.catapultImpact, 2, { volume: 0.45 });
+      if (d.radius >= 2) this.cameras.main.shake(120, 0.002); // Siege Bolt
+    });
+    on('wallBlast', (d) => {
+      wallBlastFx(this, d, TEX.light);
+      playSfxCapped(this, SFX.wizardImpact, 2);
+      this.cameras.main.shake(160, 0.003);
+    });
     // ...and when it's wrecked it bursts open and its troops pour out.
     on('babyCarBurst', (d) => {
       const s = gridToScreen(d.x, d.y);
