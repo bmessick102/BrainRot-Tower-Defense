@@ -2,17 +2,20 @@
 // v0.17 late game
 import { overdriveMult } from './overdrive.js';
 import { CONFIG } from '../config.js';
+import { orderedKeys } from './registry.js';
 import { FOOTPRINTS } from '../gridConfig.js';
 import { isWaveActive, nextId } from './util.js';
 import { canPlaceRect, footprintsOverlap, fpW, fpH } from './grid.js';
 import { ABILITIES, picksFor } from '../abilityConfig.js';
 import { researchPoints, needRpReason } from './researchPoints.js';
 
-// Every building type (saves only accept these). New types must be added here too; a test checks that the
-// defense / economy / wall lists are all covered.
-export const BUILDING_TYPES = ['townHall', 'mine', 'storage', 'house', 'shakeCollector', 'shakeStorage', 'cannon', 'archer', 'mortar', 'wizard', 'firework', 'spear', 'multiTurret', 'ksi', 'mousetrap', 'flock', 'catapult', 'ra', 'rvlab', 'dj', 'altar', 'queenAltar', 'mageAltar', 'caseoAltar', 'fuelStation', 'wall', 'bell'];
+// Every building type (saves only accept these). A new defense in CONFIG.defenses joins on its own; another new type
+// is added here too. tests/v0199-registry.test.js checks every type has a category, picture and text.
+const LISTED_BUILDINGS = ['townHall', 'mine', 'storage', 'house', 'shakeCollector', 'shakeStorage', 'cannon', 'archer', 'mortar', 'wizard', 'firework', 'spear', 'multiTurret', 'ksi', 'mousetrap', 'flock', 'catapult', 'ra', 'rvlab', 'dj', 'altar', 'queenAltar', 'mageAltar', 'caseoAltar', 'fuelStation', 'wall', 'bell'];
+// (v0.19.9) plus any defense only the config has, at the end (registry.js).
+export const BUILDING_TYPES = orderedKeys(LISTED_BUILDINGS, [...LISTED_BUILDINGS, ...Object.keys(CONFIG.defenses)]);
 // Shop order = unlock order (v0.18's: Cannon and Locklair Tower at VH1 ... the Diddypult at VH14, always last).
-export const DEFENSE_TYPES = ['cannon', 'archer', 'mortar', 'flock', 'firework', 'mousetrap', 'wizard', 'spear', 'multiTurret', 'ksi', 'ra', 'catapult'];
+export const DEFENSE_TYPES = orderedKeys(['cannon', 'archer', 'mortar', 'flock', 'firework', 'mousetrap', 'wizard', 'spear', 'multiTurret', 'ksi', 'ra', 'catapult'], CONFIG.defenses); // (v0.19.9: a defense only the config has joins at the end)
 // (v0.14: the Shake Collector and Shake Storage, Village Hall 3, after the gold buildings: see shakes.js.)
 export const ECONOMY_TYPES = ['mine', 'storage', 'house', 'shakeCollector', 'shakeStorage'];
 /** Buildings that fill a stock to be clicked and collected: the Bitcoin Mine (gold) and the Shake Collector (Shakes). */

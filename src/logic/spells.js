@@ -20,6 +20,7 @@
 // never change, so saves keep working.
 // Brewed spells are saved with the village (state.spells, a list of kinds); zones in play are not.
 import { CONFIG } from '../config.js';
+import { orderedKeys } from './registry.js';
 import { isDefense, townHallLevel, maxHp as maxHpOf } from './buildings.js';
 import { abilityFx } from './abilities.js';
 import { hallFx, startHallRally } from './hallPerks.js';
@@ -33,7 +34,7 @@ import { emit, isWaveActive, nextId } from './util.js';
 import { isFreeBrew } from './fuelGuide.js';
 
 /** Every spell, in the order the Fuel Station opens them (the hotbar and the window use this order). */
-export const SPELL_KINDS = ['rage', 'heal', 'freeze', 'heat', 'invisibility', 'lightning'];
+export const SPELL_KINDS = orderedKeys(['rage', 'heal', 'freeze', 'heat', 'invisibility', 'lightning'], CONFIG.fuelStation.spells); // (v0.19.9: a spell only the config has joins at the end)
 /** Zone effects are refreshed every step for this long, so they end a moment after the zone does. */
 const REFRESH = 0.25;
 /** Energy Drink (lightning): how long a struck enemy shows as shocked (v0.16.0). */

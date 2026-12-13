@@ -7,7 +7,7 @@ import { V017_LEVEL_COSTS, V017_MERGE_GOLD } from './legacyPrices.js';
 import { collectorStockCap } from './shakes.js';
 import { isRectOnGrass, footprintsOverlap } from './grid.js';
 import { MAP } from '../mapTiles.js';
-import { validDecorSeed, newDecorSeed, generateDecor, validDecorList, cleanDecor, validRegrow } from './decor.js';
+import { validDecorSeed, newDecorSeed, generateDecor, validDecorList, cleanDecor, validRegrow, decorKind } from './decor.js';
 import { validStreak } from './waveStars.js';
 import { bellRuinSpot, serializeBell, validBellState, deserializeBell } from './bell.js';
 import { GRID_SIZE, LEGACY_GRID, GRID_40 } from '../gridConfig.js';
@@ -17,7 +17,7 @@ import { validHype } from './dj.js';
 import { mineStockCap } from './economy.js';
 import { serializeTips, validTips, deserializeTips } from './tips.js';
 import { validResearchPoints } from './researchPoints.js';
-import { serializeSpells, validSpells, deserializeSpells } from './spells.js';
+import { serializeSpells, validSpells, deserializeSpells, isSpellKind } from './spells.js';
 import { validFuelGuide } from './fuelGuide.js';
 import { validOdGuide } from './overdriveGuide.js';
 import { PATHS } from './waves.js';
@@ -34,7 +34,7 @@ import { isMergeable, serializeMastery, serializeMasteryPath, validMastery, vali
 // Version 10 (v0.16): the Village Bell (a level 0 ruin every village has), its saved state, and the decor list; see migrateV9.
 // Version 11 (v0.16.1): the Village Bell went from 5 levels to 10 (a picture per 2 levels); see migrateV10.
 import { emptyEndless, validEndless } from './endless.js';
-import { validTracks, overdrivePower } from './overdrive.js';
+import { validTracks, overdrivePower, isTrack } from './overdrive.js';
 import { validPriority } from './targeting.js';
 import { validBattleNumber } from './battleStats.js';
 
@@ -159,6 +159,7 @@ export function serializeGame(state, now = new Date()) {
     odGuide: state.odGuide || 0,       // v0.19: Overdrive guide step (overdriveGuide.js); missing in older saves
     wallLevel: wallLevel(state), // every wall's level (walls upgrade all at once); missing in older saves
     ...(validDecorSeed(state.decorSeed) ? { decorSeed: state.decorSeed } : {}), // where its grass tufts grow (decor.js); v0.9.1
+    ...(state.retired ? { retired: state.retired } : {}), // v0.19.9: content this version doesn't have, kept as it was
     debuted: [...(state.debuted || [])], // enemies whose debut wave this village has had (waves.js); missing in older saves
     ...(state.starStreak > 0 ? { streak: state.starStreak } : {}), // v0.19: 3-star waves in a row (waveStars.js); missing in older saves
     mastery: serializeMastery(state),           // merged defenses' Mastery tiers per type ({ cannon: 2 }, merge.js); missing in older saves
@@ -426,6 +427,7 @@ export function validateSave(obj) {
   if (obj.decorSeed !== undefined && !validDecorSeed(obj.decorSeed)) return false;
   if (!validBellState(obj.bell) || !validDecorList(obj.decor) || !validRegrow(obj.decorRegrow)) return false; // v0.16; v0.19.5 decorRegrow
   if (!validStreak(obj.streak)) return false; // v0.19
+  if (!validRetired(obj.retired)) return false; // v0.19.9
   if (obj.wallLevel !== undefined && (!isInt(obj.wallLevel) || obj.wallLevel < 1 || obj.wallLevel > Math.min(maxLevel('wall'), Math.max(1, obj.townHallLevel)))) return false;
 
   const seen = new Set();
@@ -526,10 +528,72 @@ export function deserializeGame(obj) {
     decorSeed: validDecorSeed(obj.decorSeed) ? obj.decorSeed : null, // null: a save from before v0.9.1 (GameState makes one)
     // null = a save from before debut waves (GameState fills it in for its hall: waves.js legacyDebuted).
     starStreak: obj.streak || 0, // v0.19
+    retired: validRetired(obj.retired) && obj.retired ? obj.retired : null, // v0.19.9
     debuted: Array.isArray(obj.debuted) ? obj.debuted.filter((k) => typeof k === 'string' && CONFIG.enemies[k]) : null,
     buildings,
     nextId: maxId + 1
   };
+}
+
+// ---------- content that was renamed or removed (v0.19.9, the scalability audit) ----------
+// A save names its content by id (building types, spell kinds, decor kinds, research / Mastery / Overdrive types).
+// RENAMED maps an old id to its new one, applied when a save loads; add an entry whenever content is renamed.
+export const RENAMED = { building: {}, spell: {}, decor: {} };
+// Anything a save names that this version doesn't have (removed content, or a typo in a hand-edited save) is set aside
+// in the save's `retired` record instead of making the whole village unreadable: the rest of the village opens, and
+// the retired entries are saved back as they were (never deleted), so a later version can bring them back.
+const RETIRED_MAX = 50000; // characters of JSON: a sanity cap, far past anything real
+const renamed = (map, id) => (typeof id === 'string' && Object.hasOwn(map, id) ? map[id] : id);
+
+/** Rename old ids and set aside the content this version doesn't have (see above). Returns a new save object. */
+export function retireUnknownContent(obj) {
+  if (!obj || typeof obj !== 'object' || !Array.isArray(obj.buildings)) return obj;
+  const prev = obj.retired && typeof obj.retired === 'object' && !Array.isArray(obj.retired) ? obj.retired : {};
+  const retired = { ...prev };
+  const put = (field, item) => { retired[field] = [...(retired[field] || []), item]; };
+  const out = { ...obj };
+  out.buildings = [];
+  for (const b of obj.buildings) {
+    const type = b && typeof b === 'object' ? renamed(RENAMED.building, b.type) : null;
+    if (type && BUILDING_TYPES.includes(type)) out.buildings.push(type === b.type ? b : { ...b, type });
+    else if (b && typeof b === 'object' && typeof b.type === 'string') put('buildings', b);
+    else out.buildings.push(b); // (not a building at all: left for validateSave to reject)
+  }
+  if (typeof obj.spells === 'string' && obj.spells) {
+    const kinds = obj.spells.split(',').map((k) => renamed(RENAMED.spell, k));
+    kinds.filter((k) => !isSpellKind(k)).forEach((k) => put('spells', k));
+    out.spells = kinds.filter(isSpellKind).join(',');
+  }
+  if (Array.isArray(obj.decor)) {
+    out.decor = [];
+    for (const d of obj.decor) {
+      const kind = d && typeof d === 'object' ? renamed(RENAMED.decor, d.kind) : null;
+      if (kind && decorKind(kind)) out.decor.push(kind === d.kind ? d : { ...d, kind });
+      else if (d && typeof d === 'object' && typeof d.kind === 'string') put('decor', d);
+      else out.decor.push(d);
+    }
+  }
+  // Per-type records: a type the game no longer has (or that lost research, merging or Overdrive) is set aside.
+  for (const [field, keep] of [['research', hasAbilities], ['mastery', isMergeable], ['masteryPath', isMergeable], ['overdrive', isTrack]]) {
+    const rec = obj[field];
+    if (!rec || typeof rec !== 'object' || Array.isArray(rec)) continue;
+    const kept = {};
+    for (const [t, v] of Object.entries(rec)) {
+      const type = renamed(RENAMED.building, t);
+      if (keep(type)) kept[type] = v;
+      else retired[field] = { ...(retired[field] || {}), [t]: v };
+    }
+    out[field] = kept;
+  }
+  if (Object.keys(retired).length) out.retired = retired;
+  return out;
+}
+
+/** A save's `retired` record: missing, or a plain object of reasonable size. */
+export function validRetired(v) {
+  if (v === undefined) return true;
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
+  try { return JSON.stringify(v).length <= RETIRED_MAX; } catch { return false; }
 }
 
 /** JSON text -> { status: 'none' | 'ok' | 'invalid', data }. Never throws. */
@@ -556,6 +620,7 @@ export function parseSave(text) {
   if (obj && typeof obj === 'object' && obj.version === 15) obj = migrateV15(obj); // v0.19.5: Small Rocks in the decor
   // A planned wave from an entrance the map no longer has (v0.9.1 dropped the left waterfall): plan it again on load.
   if (obj && typeof obj === 'object' && obj.wavePlan && Array.isArray(obj.wavePlan.paths) && !obj.wavePlan.paths.every((x) => PATHS.includes(x))) obj = { ...obj, wavePlan: null };
+  obj = retireUnknownContent(obj); // v0.19.9: renamed and removed content (see RENAMED)
   if (!validateSave(obj)) return { status: 'invalid', data: null };
   return { status: 'ok', data: obj };
 }

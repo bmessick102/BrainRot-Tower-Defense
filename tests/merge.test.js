@@ -529,7 +529,7 @@ describe('saves', () => {
     expect(bad((o) => { o.buildings.find((x) => x.type === 'archer').level = 9; o.buildings.find((x) => x.type === 'archer').merged = true; })).toBe('invalid');
     expect(bad((o) => { o.buildings.find((x) => x.type === 'rvlab').merged = true; })).toBe('invalid');
     expect(bad((o) => { o.mastery = { archer: 6 }; })).toBe('invalid');
-    expect(bad((o) => { o.mastery = { mousetrap: 1 }; })).toBe('invalid');       // (the Mousetrap doesn't merge)
+    expect(bad((o) => { o.mastery = { mousetrap: 1 }; })).toBe('ok');            // (the Mousetrap doesn't merge: v0.19.9 sets it aside in `retired`)
     expect(bad((o) => { o.freeRespecs = ['mousetrap']; })).toBe('invalid');
     expect(bad((o) => { o.buildings.find((x) => x.type === 'archer').merged = true; })).toBe('ok');
   });

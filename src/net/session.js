@@ -32,7 +32,8 @@ import { prestigeFrom } from '../logic/prestige.js'; // v0.19
 import { COUNTERS, estimateBestWave, mergeVillageCounters } from '../logic/achievements.js';
 import { isConflictError, isSessionReplaced, sessionReplacedError } from './errors.js';
 
-export const MAX_BASES = 5;
+import { MAX_BASES } from './limits.js';
+export { MAX_BASES };
 export const BASE_NAME_MAX = 20;
 export const USERNAME_RE = /^[A-Za-z0-9_]{3,16}$/;
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

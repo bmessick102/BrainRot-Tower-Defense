@@ -430,7 +430,10 @@ describe('spells in saves', () => {
     const b2 = new GameState({ storage: noStorage });
     b2.loadFromSave(p2.data);
     expect(b2.spells).toEqual([]);
-    expect(parseSave(JSON.stringify({ ...saved, spells: 'rage,nuke' })).status).toBe('invalid');
+    // v0.19.9: an unknown spell is set aside (retired), the rest load.
+    const p3 = parseSave(JSON.stringify({ ...saved, spells: 'rage,nuke' }));
+    expect(p3.status).toBe('ok');
+    expect(p3.data.retired.spells).toEqual(['nuke']);
   });
 
   it('validates the saved list', () => {

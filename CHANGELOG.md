@@ -2,6 +2,32 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## Unreleased
+
+Scalability audit stages 2 and 3, live on main without a version bump: nothing players see changed, so What's New
+doesn't reopen. They ship in the next patch's notes. No database change.
+
+### Changes
+
+- **Content lists follow the config** (stage 2): new src/logic/registry.js `orderedKeys(listed, defined)` keeps a list's
+  hand order (it decides wave rounding, queue order and shop order, so every list is exactly as before) but appends
+  anything the config defines that the list doesn't name and drops anything it no longer has. Built with it:
+  `ENEMY_KINDS` (CONFIG.enemies), waves.js `QUEUE_ORDER` (now exported; before, a kind missing from it was silently
+  never queued), `DEFENSE_TYPES` (CONFIG.defenses), `BUILDING_TYPES` (plus any new defense) and `SPELL_KINDS`
+  (CONFIG.fuelStation.spells). src/net/limits.js holds `MAX_BASES` for both backends (it was defined twice; the server
+  enforces it in SQL too). tests/v0199-registry.test.js checks the shipped content is complete (every enemy has a
+  name, description and How to Play tab; every building one category; spells and achievements unique) and adds 100
+  mock enemies, a defense and a spell to the config before loading the game modules: all reach every list, the wave
+  queues and How to Play, and the old order is unchanged.
+- **Saves survive renamed and removed content** (stage 3): save.js `RENAMED` (old id -> new id for buildings, spells,
+  decor; empty for now) and `retireUnknownContent`, run after the migrations in `parseSave`: a building, spell, decor
+  kind or research / Mastery / Overdrive entry this version doesn't have moves into the save's new optional `retired`
+  record (validated by `validRetired`, 50,000 characters at most) instead of making the whole village invalid.
+  GameState keeps `retired` and `serializeGame` writes it back, so nothing is deleted. No save version change: a save
+  without `retired` is the same as before. tests/v0199-saveCompat.test.js; five tamper tests now expect an unknown
+  spell, research type or a Mastery entry on a type that doesn't merge to be set aside rather than rejected
+  (malformed values are still rejected).
+
 ## 0.19.8
 
 Scalability audit, stage 1: every card grid and tab row pages instead of spilling out of its window, and the

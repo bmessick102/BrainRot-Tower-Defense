@@ -2,6 +2,7 @@
 // and separation so enemies never stack on top of each other.
 import { fightableHeroes, hitHero } from './heroes.js';
 import { CONFIG } from '../config.js';
+import { orderedKeys } from './registry.js';
 import { MAP } from '../mapTiles.js';
 import { closestPointOnFootprint, distanceToFootprint, footprintCenter, isInsideFootprint, fpW, fpH } from './grid.js';
 import { distance } from './iso.js';
@@ -54,7 +55,8 @@ export function hallWaveGrowth(from, to, which = 'count') {
 // Re-exported: they live in combat.js so a Wall Breaker can blow up from any death (being shot included).
 export { matchesTypes, enemyDamageVs, explode };
 
-export const ENEMY_KINDS = ['grunt', 'slinger', 'bomber', 'tank', 'shark', 'thief', 'breaker', 'balloon', 'neegy', 'babycar', 'tropy', 'toilet', 'pork', 'skeleton', 'bones', 'vaca', 'yahu', 'patapim', 'lirili', 'chimp', 'bicus', 'frigo', 'bombo', 'quandale', 'grimace', 'ballerina', 'fruli', 'glurbo', 'bobrini', 'steve', 'rizzler', 'keys', 'sixseven', 'nick'];
+// Every enemy kind, in this order (it decides wave rounding); a kind only the config has joins at the end (registry.js).
+export const ENEMY_KINDS = orderedKeys(['grunt', 'slinger', 'bomber', 'tank', 'shark', 'thief', 'breaker', 'balloon', 'neegy', 'babycar', 'tropy', 'toilet', 'pork', 'skeleton', 'bones', 'vaca', 'yahu', 'patapim', 'lirili', 'chimp', 'bicus', 'frigo', 'bombo', 'quandale', 'grimace', 'ballerina', 'fruli', 'glurbo', 'bobrini', 'steve', 'rizzler', 'keys', 'sixseven', 'nick'], CONFIG.enemies);
 // A Neegy dropped by a balloon floats down for this long (no moving or attacking) before it lands.
 export const LANDING_SECONDS = 0.7;
 

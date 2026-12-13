@@ -5,6 +5,7 @@
 
 import { mergeVillageCounters } from '../logic/achievements.js';
 import { conflictError, sessionReplacedError } from './errors.js';
+import { MAX_BASES } from './limits.js';
 import { boardPage } from './paging.js';
 
 import { overdrivePower } from '../logic/overdrive.js';
@@ -13,7 +14,6 @@ const lateFields = b => ({ finaleBeaten: b.save?.finaleBeaten === true, overdriv
 const DB_KEY = 'ibtd.dev.db';
 const SESSION_KEY = 'ibtd.dev.session';
 const DELAY_MS = 120; // feel a little like a network call
-const MAX_BASES = 5;
 
 const wait = () => new Promise((r) => setTimeout(r, DELAY_MS));
 const uuid = () => (globalThis.crypto && crypto.randomUUID ? crypto.randomUUID() : `id-${Date.now()}-${Math.random().toString(16).slice(2)}`);

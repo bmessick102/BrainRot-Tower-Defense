@@ -147,6 +147,7 @@ export class GameState {
     this.wavePlan = null;        // the next wave's spawn corners ({ number, paths }, waves.js), saved
     this.debuted = [];           // enemies whose debut wave this village has had (waves.js themed waves), saved
     this.starStreak = 0;         // v0.19: 3-star waves in a row (waveStars.js), saved
+    this.retired = null;         // v0.19.9: content this version doesn't have, from the save (save.js), saved back
     this.prestige = this.prestige || 0; // v0.19: the account's Prestige (prestige.js; set by GameScene from the account), not saved
     this.finaleBeaten = false;
     this.endless = emptyEndless();
@@ -220,6 +221,7 @@ export class GameState {
     if (this.finaleBeaten) this.endlessBase = this.wavesCleared === this.endless.checkpoint ? obj : matchingEndlessBase(this.storage, this);
     this.nightsAtMaxTownHall = data.nightsAtMaxTownHall;
     this.starStreak = data.starStreak || 0;
+    this.retired = data.retired || null; // v0.19.9: removed content from the save, kept and saved back (save.js)
     // An older save already met its hall's enemies, except the ones new (or reworked) in v0.7.
     this.debuted = data.debuted || legacyDebuted((data.wavesCleared || 0) + 1); // (an old save: kinds due by its next wave)
     this.clock = data.clock;

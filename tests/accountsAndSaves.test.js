@@ -257,7 +257,12 @@ describe('corrupt or tampered saves are rejected without throwing', () => {
     for (const v of [0, 9, 6, 2.5, '3', null]) bad((s) => { s.wallLevel = v; }); // 6: above Village Hall 5
   });
   it('spells', () => {
-    for (const v of ['rage,nuke', 5, 'rage,'.repeat(60), ['rage']]) bad((s) => { s.spells = v; });
+    for (const v of [5, 'rage,'.repeat(60), ['rage']]) bad((s) => { s.spells = v; });
+    // v0.19.9: a spell this version doesn't have isn't tampering: it's set aside (save.js retireUnknownContent).
+    const s = good(); s.spells = 'rage,nuke';
+    const { status, data } = parseSave(JSON.stringify(s));
+    expect(status).toBe('ok');
+    expect(data.retired.spells).toEqual(['nuke']);
   });
   it('Fuel Station guide', () => { for (const v of [7, -1, '2', 2.5]) bad((s) => { s.fuelGuide = v; }); });
   it('wave plan', () => {
@@ -267,7 +272,12 @@ describe('corrupt or tampered saves are rejected without throwing', () => {
     }
   });
   it('research: unknown type, bad picks, and mixed paths (locked since version 6)', () => {
-    for (const v of [{ nope: 'a' }, { cannon: 'abcabc' }, { cannon: 'ab' }, { cannon: 'd' }, { cannon: 3 }, []]) bad((s) => { s.research = v; });
+    for (const v of [{ cannon: 'abcabc' }, { cannon: 'ab' }, { cannon: 'd' }, { cannon: 3 }, []]) bad((s) => { s.research = v; });
+    // v0.19.9: research for a type this version doesn't have is set aside, not a broken save.
+    const s = good(); s.research = { nope: 'a' };
+    const { status, data } = parseSave(JSON.stringify(s));
+    expect(status).toBe('ok');
+    expect(data.retired.research).toEqual({ nope: 'a' });
   });
   it('RP, tips, hype, hero nap, ruins', () => {
     bad((s) => { s.researchPoints = -5; });

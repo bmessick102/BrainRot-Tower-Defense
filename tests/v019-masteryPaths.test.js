@@ -156,7 +156,7 @@ describe('Mastery paths: saves', () => {
     const { s } = mastered('archer', 1, 'b');
     const bad = (mut) => { const o = JSON.parse(JSON.stringify(serializeGame(s))); mut(o); return parseSave(JSON.stringify(o)).status; };
     expect(bad((o) => { o.masteryPath = { archer: 'c' }; })).toBe('invalid');
-    expect(bad((o) => { o.masteryPath = { mousetrap: 'b' }; })).toBe('invalid');
+    expect(bad((o) => { o.masteryPath = { mousetrap: 'b' }; })).toBe('ok'); // (v0.19.9: a type that doesn't merge is set aside in `retired`)
     expect(bad((o) => { o.masteryPath = ['b']; })).toBe('invalid');
     expect(bad((o) => { o.masteryPath = { archer: 'a' }; })).toBe('ok');
   });
