@@ -60,7 +60,7 @@ import { EFFECT_COLORS } from '../effectColors.js';
 import { hypeNeeded } from '../logic/dj.js';
 import { hotbarGroups, isStored as isStoredIn } from '../logic/layout.js';
 import { abilityFx, hasAbilities, canResearchFor, labLevel, labMaxTier, towerMinRange } from '../logic/abilities.js';
-import { openResearchWindow, abilitySummary } from '../objects/AbilityWindow.js';
+import { openResearchWindow, abilitySummary, prefetchResearchIcons } from '../objects/AbilityWindow.js';
 import { currentTip, tipEvent } from '../logic/tips.js';
 import { isLabGuideVisible, isLabGuideActive, labGuideStep, labGuideText } from '../logic/labGuide.js';
 import { isFuelGuideVisible, fuelGuideCurrent, fuelGuideText } from '../logic/fuelGuide.js';
@@ -2975,7 +2975,12 @@ export class UIScene extends Phaser.Scene {
     });
     on(['selectionChanged'], (d) => {
       // A new selection starts with the quick bar; the RV Lab opens its full panel straight away (its Research button).
-      if (d.id !== this.selectedId) this.infoOpen = gs.getBuilding(d.id)?.type === 'rvlab';
+      if (d.id !== this.selectedId) {
+        this.infoOpen = gs.getBuilding(d.id)?.type === 'rvlab';
+        // v0.19: its perk icons start loading now (its Research is a tap away; the RV Lab's: its strip neighbours).
+        const t = gs.getBuilding(d.id)?.type;
+        if (t) prefetchResearchIcons(t);
+      }
       this.selectedId = d.id;
       if (d.id && this.shopOpen) this.closeShop();
       this.refreshInfo();

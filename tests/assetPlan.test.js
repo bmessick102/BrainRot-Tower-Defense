@@ -11,6 +11,14 @@ import {
 import { artTier, LEVELS_PER_ART } from '../src/objects/BuildingView.js';
 import { BUILDING_TYPES, maxLevel } from '../src/logic/buildings.js';
 import { PATCH_RELEASES } from '../src/patchNotes.js';
+import sharp from 'sharp';
+import { PERK_SHEETS } from '../src/perkSheetMeta.js';
+import { ABILITY_TYPES } from '../src/logic/abilities.js';
+import { isMergeable, masteryTierCount } from '../src/logic/merge.js';
+
+// Every perk icon key a type shows (AbilityWindow.js perkIconKeys, which needs the browser).
+const perkIconKeys = (type) => [...['a', 'b', 'c'].flatMap((p) => [1, 2, 3, 4, 5].map((t) => `ui_perk_${type}_${p}${t}`)),
+  ...(isMergeable(type) ? ['m', 'n'].flatMap((p) => Array.from({ length: masteryTierCount(type) }, (_, i) => `ui_perk_${type}_${p}${i + 1}`)) : [])];
 
 const keys = new Set(IMAGE_FILES.map((f) => f.key));
 
@@ -30,21 +38,33 @@ describe('asset plan', () => {
     const core = new Set(coreImages().map((f) => f.key));
     for (const t of BUILDING_TYPES) if (keys.has(`bld_${t}_lv1`)) expect(core.has(`bld_${t}_lv1`)).toBe(true);
     // The title backdrop's art and the patch notes' building icons never wait.
-    for (const k of keys) if (/^(title|enemy|hero|ui|proj|villager|game_map)_/.test(k) && !k.startsWith('ui_perk_')) expect(core.has(k)).toBe(true);
+    for (const k of keys) if (/^(title|enemy|hero|ui|proj|villager|game_map)_/.test(k) && !k.startsWith('ui_perk')) expect(core.has(k)).toBe(true);
     // (v0.18) The RV Lab's perk icons wait: the window asks for a type's when it shows that type.
     for (const k of ['ui_perk_cannon_a1', 'ui_perk_queenAltar_c5', 'ui_perk_cannon_m3']) expect(isDeferredImage(k)).toBe(true);
+    expect(isDeferredImage('ui_perksheet_cannon')).toBe(true);
     for (const e of PATCH_RELEASES.flatMap((r) => r.entries)) if (e.icon.building) expect(isDeferredImage(levelArtKey(e.icon.building, e.icon.level || 1))).toBe(false);
   });
 
-  it('the perk and Mastery icons (v0.19): small, never at startup or in the background, asked for one type at a time', () => {
-    const perk = IMAGE_FILES.filter((f) => f.key.startsWith('ui_perk_'));
-    expect(perk.length).toBeGreaterThan(400);
-    expect(coreImages().some((f) => f.key.startsWith('ui_perk_'))).toBe(false);
-    for (let hall = 1; hall <= 20; hall++) expect(reachableImageKeys(hall).some((k) => k.startsWith('ui_perk_'))).toBe(false);
-    // Shown about 50 px: 128 px files, a few KB each, so a type's 25 icons stay a small download.
-    let total = 0;
-    for (const f of perk) total += fs.statSync(path.join('public', f.path)).size;
-    expect(total / perk.length).toBeLessThan(20 * 1024);
+  it('the perk and Mastery icons (v0.19): one small sheet per type, never at startup or in the background', async () => {
+    const sheets = IMAGE_FILES.filter((f) => f.key.startsWith('ui_perk'));
+    expect(sheets.length).toBe(Object.keys(PERK_SHEETS).length);
+    expect(sheets.every((f) => /^ui_perksheet_[A-Za-z]+$/.test(f.key))).toBe(true); // (no loose icons left)
+    expect(coreImages().some((f) => f.key.startsWith('ui_perk'))).toBe(false);
+    for (let hall = 1; hall <= 20; hall++) expect(reachableImageKeys(hall).some((k) => k.startsWith('ui_perk'))).toBe(false);
+    // Every icon a type shows is in its sheet, inside it, in cells that don't overlap.
+    for (const type of ABILITY_TYPES) {
+      const sheet = PERK_SHEETS[type];
+      expect(Object.keys(sheet.frames).sort()).toEqual([...perkIconKeys(type)].sort());
+      const file = path.join('public', IMAGE_FILES.find((f) => f.key === sheet.key).path);
+      const meta = await sharp(file).metadata();
+      expect([meta.width, meta.height]).toEqual([sheet.w, sheet.h]);
+      const boxes = Object.values(sheet.frames);
+      for (const [x, y, w, h] of boxes) expect(x >= 0 && y >= 0 && x + w <= sheet.w && y + h <= sheet.h && w <= 128 && h <= 128).toBe(true);
+      for (const [i, a] of boxes.entries()) for (const b of boxes.slice(i + 1)) {
+        expect(a[0] + a[2] <= b[0] || b[0] + b[2] <= a[0] || a[1] + a[3] <= b[1] || b[1] + b[3] <= a[1]).toBe(true);
+      }
+      expect(fs.statSync(file).size).toBeLessThan(300 * 1024); // one download of about 130-260 KB
+    }
   });
 
   it('music and ambience load when they play (not the title music); sound effects are core', () => {
@@ -80,6 +100,6 @@ describe('asset plan', () => {
     expect(vh3.every(isDeferredImage)).toBe(true);
     // At the top hall it's every deferred building picture (the heroes' altars reach their last picture at Level 17,
     // v0.11); the perk icons wait for the RV Lab to ask (above).
-    expect(new Set(reachableImageKeys(CONFIG.rules.maxTownHallLevel))).toEqual(new Set(IMAGE_FILES.map((f) => f.key).filter((k) => isDeferredImage(k) && !k.startsWith('ui_perk_'))));
+    expect(new Set(reachableImageKeys(CONFIG.rules.maxTownHallLevel))).toEqual(new Set(IMAGE_FILES.map((f) => f.key).filter((k) => isDeferredImage(k) && !k.startsWith('ui_perk'))));
   });
 });

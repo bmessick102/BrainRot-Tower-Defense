@@ -3,6 +3,9 @@
 // 1. Reads full-size originals from art-source/<category>/<key>.png
 // 2. Trims empty transparent margins, scales to game size, writes public/assets/images/<category>/<key>.webp
 //    (WebP, high quality: about a fifth of the PNG's size; v0.6.2. The old .png beside it is removed.)
+//    The RV Lab's perk icons (ui_perk_<type>_<path><tier>) are packed instead into one sheet per type,
+//    public/assets/images/ui/ui_perksheet_<type>.webp, with their places in src/perkSheetMeta.js (v0.19: one download
+//    for a type's icons instead of up to 25).
 // 3. Cuts each full-size village map into full-detail pieces, public/assets/map-detail/ (v0.9.3, src/mapDetail.js: loaded
 //    only when zoomed in on a desktop, so they're kept out of the manifest).
 // 4. Scans public/assets/images and audio and writes src/assetManifest.js so the game only loads files that exist
@@ -123,7 +126,8 @@ const TARGETS = [
   { match: /^ui_ability_[a-z_]+$/, width: 192, fit: 'box', trim: true, needsAlpha: true }, // v0.8.5: merged ability icons (MergeIcons.js)
   // v0.18: the RV Lab's perk icons, ui_perk_<type>_<path><tier> (Mastery: _m<tier>, v0.19 Mastery Path B: _n<tier>), shown in round nodes about 50 px
   // across; optional (until one exists the type's picture stands in), and loaded when the RV Lab shows that type.
-  { match: /^ui_perk_[A-Za-z]+_[abcmn][1-5]$/, width: 128, fit: 'box', trim: true, needsAlpha: true },
+  // v0.19: packed into one sheet per type (PERK_SHEET below), not written one by one.
+  { match: /^ui_perk_[A-Za-z]+_[abcmn][1-5]$/, width: 128, fit: 'box', trim: true, needsAlpha: true, sheet: true },
   { match: /^ui_enemy_ability_[a-z]+$/, width: 192, fit: 'box', trim: true, needsAlpha: true }, // v0.15.8: special enemies' ability icons (How to Play; optional: until one exists the enemy's picture stands in)
   // v0.18: the capacity shields (Defense / Economy / Trap), with the number drawn over their plain middle (uiDraw.js
   // addCapacityBadge); optional: until one exists the game draws the shield. Shown 24-50 px tall.
@@ -380,6 +384,12 @@ function measurePillar(img) {
 }
 const wallMeta = {};
 
+// The perk icon sheets (v0.19): per type, its icons in rows a, b, c, m, n (whichever it has), tier 1-5 left to right,
+// each in a 128 px cell with a 2 px clear gutter so filtering never picks up a neighbor's edge.
+const PERK_CELL = 128, PERK_PAD = 2, PERK_ROWS = ['a', 'b', 'c', 'm', 'n'];
+const PERK_META = path.join(ROOT, 'src', 'perkSheetMeta.js');
+const perkIcons = new Map(); // type -> Map(key -> prepared image)
+
 let made = 0, skipped = 0;
 for (const file of sources) {
   const key = keyOf(file);
@@ -399,8 +409,17 @@ for (const file of sources) {
   if (target.trim === 'group' && groupBoxes.has(target)) img = crop(img, groupBoxes.get(target));
   else if (target.trim) img = trim(img);
   // fit 'box': the longer side becomes `width` (a tall picture is scaled by its height).
-  const outW = target.fit === 'box' && img.height > img.width ? Math.max(1, Math.round(target.width * img.width / img.height)) : target.width;
+  // (A sheet's icons round down, so a tall one never comes out a pixel past its 128 px cell.)
+  const outW = target.fit === 'box' && img.height > img.width ? Math.max(1, (target.sheet ? Math.floor : Math.round)(target.width * img.width / img.height)) : target.width;
   img = resize(img, outW);
+  if (target.sheet) {
+    const type = /^ui_perk_([A-Za-z]+)_/.exec(key)[1];
+    if (!perkIcons.has(type)) perkIcons.set(type, new Map());
+    perkIcons.get(type).set(key, img);
+    for (const f of [outFile, oldPng]) if (fs.existsSync(f)) fs.rmSync(f); // (v0.18 wrote them one by one)
+    made++;
+    continue;
+  }
   if (/^bld_wall_lv[0-9]+$/.test(key)) wallMeta[key] = measurePillar(img);
   fs.mkdirSync(path.dirname(outFile), { recursive: true });
   const webp = await encodeWebp(img, !target.needsAlpha);
@@ -409,6 +428,38 @@ for (const file of sources) {
   console.log(`  ok     ${category}/${key}.webp  ${img.width}x${img.height}  ${Math.round(webp.length / 1024)} KB`);
   made++;
 }
+
+// The perk icon sheets and their frame table.
+const perkMeta = {};
+const OUT_PERK = path.join(OUT_IMAGES, 'ui');
+const keepSheets = new Set();
+for (const [type, icons] of [...perkIcons].sort(([a], [b]) => a.localeCompare(b))) {
+  const rows = PERK_ROWS.filter((p) => [...icons.keys()].some((k) => new RegExp(`_${p}[1-5]$`).test(k)));
+  const step = PERK_CELL + PERK_PAD * 2, w = step * 5, h = step * rows.length;
+  const frames = {}, layers = [];
+  for (const [key, img] of [...icons].sort(([a], [b]) => a.localeCompare(b))) {
+    const m = /_([abcmn])([1-5])$/.exec(key);
+    const left = (Number(m[2]) - 1) * step + PERK_PAD + Math.floor((PERK_CELL - img.width) / 2);
+    const top = rows.indexOf(m[1]) * step + PERK_PAD + Math.floor((PERK_CELL - img.height) / 2);
+    frames[key] = [left, top, img.width, img.height];
+    layers.push({ input: img.data, raw: { width: img.width, height: img.height, channels: 4 }, left, top });
+  }
+  const raw = await sharp({ create: { width: w, height: h, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+    .composite(layers).raw().toBuffer();
+  const webp = await encodeWebp({ width: w, height: h, data: raw }, false);
+  const name = `ui_perksheet_${type}`;
+  writeIfChanged(path.join(OUT_PERK, `${name}.webp`), webp);
+  keepSheets.add(`${name}.webp`);
+  perkMeta[type] = { key: name, w, h, frames };
+  console.log(`  ok     ui/${name}.webp  ${w}x${h}  ${icons.size} icons  ${Math.round(webp.length / 1024)} KB`);
+}
+if (fs.existsSync(OUT_PERK)) for (const f of fs.readdirSync(OUT_PERK)) if (/^ui_perksheet_/.test(f) && !keepSheets.has(f)) fs.rmSync(path.join(OUT_PERK, f));
+fs.writeFileSync(PERK_META, `// AUTO-GENERATED by scripts/prepare-art.mjs (the RV Lab's perk icon sheets). Do not edit by hand.
+// Per type: its sheet's texture key and size, and each icon's [x, y, width, height] in it. Used by src/perkIcons.js.
+export const PERK_SHEETS = {
+${Object.entries(perkMeta).map(([t, v]) => `  ${t}: ${JSON.stringify(v)}`).join(',\n')}
+};
+`);
 
 // Full-detail map pieces (src/mapDetail.js): straight from the full-size maps, no resizing.
 const OUT_DETAIL = path.join(ROOT, 'public', ...MAP_DETAIL.dir.split('/'));

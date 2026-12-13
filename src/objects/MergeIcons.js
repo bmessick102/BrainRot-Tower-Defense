@@ -3,6 +3,7 @@
 // drawn inside the box (the user's painted icons since v0.8.5); if one is missing, a simple symbol is drawn in code (a rolling ball, a bolt, three shells, a net,
 // a staff and a wall, a hook on a chain, a cracking ice crystal, a sun's lance through two rings).
 import { fitIcon, drawGlossy } from './uiDraw.js';
+import { iconTexture } from '../perkIcons.js';
 
 const GOLD = 0xffc83a, GOLD_DARK = 0xb87d0a, INK = 0x3a2406;
 
@@ -117,7 +118,8 @@ export function abilityIcon(scene, key, x, y, size) {
   const g = scene.add.graphics();
   drawGlossy(g, -r, -r, size, size, GOLD, { radius: Math.round(size * 0.22), lip: Math.max(3, Math.round(size * 0.07)) });
   const parts = [g];
-  if (key && scene.textures.exists(key)) parts.push(fitIcon(scene.add.image(0, -2, key), size - 12)); // the art, inside the box
+  const tex = iconTexture(scene, key); // (a perk icon from its type's sheet, v0.19)
+  if (tex) parts.push(fitIcon(scene.add.image(0, -2, tex[0], tex[1]), size - 12)); // the art, inside the box
   else drawSymbol(g, key, r - 4);
   return scene.add.container(x, y, parts);
 }

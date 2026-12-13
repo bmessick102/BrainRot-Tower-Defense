@@ -18,8 +18,7 @@ import { masteryLevel, masteryTier, masteryPathName } from '../logic/merge.js';
 import { abilityIcon } from '../objects/MergeIcons.js';
 import { animateDots } from '../objects/waitingDots.js';
 import { ownedVillageName } from '../logic/villageName.js';
-import { requestImages } from '../assetLoader.js';
-import { imagePath } from '../assetPlan.js';
+import { iconTexture, hasPerkArt, loadPerkIcons } from '../perkIcons.js';
 
 export class VisitHudScene extends Phaser.Scene {
   constructor() {
@@ -173,18 +172,16 @@ export class VisitHudScene extends Phaser.Scene {
         y += 22;
       }
       const pathB = b.masteryPath === 'b';
-      // Its Mastery icons stream in like the RV Lab's (deferred, src/assetPlan.js): asked for once, then the card
-      // redraws if it still shows this building; the merged ability's icon stands in meanwhile.
-      const want = [];
-      for (let tier = 1; tier <= mastery; tier++) {
-        const k = `ui_perk_${b.type}_${pathB ? 'n' : 'm'}${tier}`;
-        if (!this.textures.exists(k) && imagePath(k)) want.push(k);
+      // Its Mastery icons come in its type's sheet like the RV Lab's (perkIcons.js): the merged ability's icon stands
+      // in until it's here, then the card redraws if it still shows this building.
+      const first = `ui_perk_${b.type}_${pathB ? 'n' : 'm'}1`;
+      if (mastery && hasPerkArt(first) && !iconTexture(this, first)) {
+        loadPerkIcons([b.type], { front: true }).then((ok) => { if (ok && this.card === c && this.card.building === b) this.showBuilding(b); });
       }
-      if (want.length) requestImages(want, { front: true }).then((ok) => { if (ok && this.card === c && this.card.building === b) this.showBuilding(b); });
       for (let tier = 1; tier <= mastery; tier++) {
         const info = masteryTier(b.type, tier, b.masteryPath); // (v0.19: its Mastery path)
         const icon = `ui_perk_${b.type}_${pathB ? 'n' : 'm'}${tier}`;
-        y += this.abilityBox(c, pad, y, W - pad * 2, { icon: this.textures.exists(icon) ? icon : merge.abilityIcon,
+        y += this.abilityBox(c, pad, y, W - pad * 2, { icon: iconTexture(this, icon) ? icon : merge.abilityIcon,
           title: `Tier ${tier} · ${info.name}`, text: info.desc, edge: pathB ? MASTERY_BUTTONS.b : 0xc99a2c, small: true }) + 6;
       }
     }

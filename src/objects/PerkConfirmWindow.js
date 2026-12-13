@@ -20,6 +20,7 @@ import { MAX_TIER, tierInfo, pathName, labPicks, checkResearch, lockedPath } fro
 import { masteryTier, masteryTierCount, masteryLevel, masteryPathOf, masteryPathName, checkMastery, masteryPrice } from '../logic/merge.js';
 import { buildingName, mergeConfig } from '../logic/buildings.js';
 import { perkBars, masteryBars, trimBars } from '../logic/perkStats.js';
+import { placeIcon, iconTexture, hasPerkArt } from '../perkIcons.js';
 
 const MASTERY_GOLD = MASTERY_BUTTONS.a, MASTERY_B = MASTERY_BUTTONS.b; // (v0.19: Mastery Path A gold, Path B emerald; abilityConfig.js)
 const BARS_BOTTOM = 404; // the bars stay above the number rows (drawFacts at 410)
@@ -83,7 +84,7 @@ export function openPerkConfirm(scene, gs, type, pick, { onDone = null } = {}) {
     mg.fillStyle(color, 1).fillCircle(mx, my, r - 1);
     mg.fillStyle(0xfffaf0, 1).fillCircle(mx, my, r - 6);
     const iconKey = `ui_perk_${type}_${mastery ? (path === 'b' ? 'n' : 'm') : path}${tier}`; // (Mastery B: ui_perk_<type>_n<tier>)
-    if (scene.textures.exists(iconKey)) m.add(fitIcon(scene.add.image(mx, my, iconKey), (r - 6) * 1.6));
+    if (iconTexture(scene, iconKey) || hasPerkArt(iconKey)) placeIcon(scene, (o) => m.add(o), mx, my, iconKey, (r - 6) * 1.6, { color }); // (fades in if its sheet is still loading)
     else if (mastery && scene.textures.exists(MASTERY_ICON)) m.add(fitIcon(scene.add.image(mx, my, MASTERY_ICON), (r - 6) * 1.6));
     else m.add(scene.add.text(mx, my, mastery ? '★' : path.toUpperCase(), textStyle(30)).setOrigin(0.5));
 

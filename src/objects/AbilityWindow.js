@@ -48,6 +48,7 @@ import { HERO_TYPES } from '../logic/buildings.js';
 import { CONFIG } from '../config.js';
 import { requestImages } from '../assetLoader.js';
 import { imagePath } from '../assetPlan.js';
+import { placeIcon, iconTexture, hasPerkArt, loadPerkIcons, prefetchPerkIcons } from '../perkIcons.js';
 
 // Layout (pixels). Under the title one row (ROW1_Y, STRIP_H tall): the Defenses / Economy / Overdrive tabs on the
 // left, the type strip in the middle and the Shakes balance on the right (v0.18: the info line under the title is gone,
@@ -104,6 +105,20 @@ export function perkIconKeys(type) {
   for (const p of PATH_KEYS) for (let t = 1; t <= MAX_TIER; t++) keys.push(perkIconKey(type, p, t));
   if (isMergeable(type)) for (const p of ['m', 'n']) for (let t = 1; t <= masteryTierCount(type); t++) keys.push(perkIconKey(type, p, t)); // (n: Mastery Path B, v0.19)
   return keys;
+}
+
+/** The types on either side of `type` in the RV Lab's strip (its tab's list, wrapping). */
+export function stripNeighbours(type) {
+  const heroes = HERO_TYPES.filter((t) => DEFENSE_ABILITY_TYPES.includes(t));
+  const list = [DEFENSE_ABILITY_TYPES.filter((t) => !heroes.includes(t)), ECONOMY_ABILITY_TYPES, heroes].find((l) => l.includes(type));
+  if (!list || list.length < 2) return [];
+  const i = list.indexOf(type);
+  return [...new Set([list[(i + 1) % list.length], list[(i - 1 + list.length) % list.length]])];
+}
+
+/** A building was tapped: fetch its type's perk icons (its Research is a tap away), and its strip neighbours' later. */
+export function prefetchResearchIcons(type) {
+  if (ABILITY_TYPES.includes(type)) prefetchPerkIcons(type, stripNeighbours(type));
 }
 
 /** A type's picture for the perk placeholders: the hero for a hero's altar, else the building at `level`. */
@@ -309,12 +324,12 @@ function drawPerkNode(scene, m, row, t, cx, cy, r, slot, onSelect, L) {
   if (st.hidden) {
     m.add(scene.add.text(cx, cy, '?', textStyle(Math.round(r * 0.95), '#ffffff')).setOrigin(0.5));
   } else {
-    const has = scene.textures.exists(key);
-    const img = m.add(scene.add.image(cx, cy + (has ? 0 : r * 0.08), has ? key : row.placeholder));
-    fitIcon(img, (r - 5) * (has ? 1.72 : 1.5));
-    if (dim) img.setAlpha(0.45);
-    else if (!owned && !avail) img.setAlpha(0.7);
-    if (!has && (dim || !owned)) img.setTint(dim ? 0x9a958c : 0xd8d2c4);
+    // v0.19: from its type's sheet (perkIcons.js): a pulsing glow in the path's color while the sheet loads, then
+    // the icon fades in here.
+    placeIcon(scene, (o) => m.add(o), cx, cy, key, (r - 5) * 1.72, {
+      alpha: dim ? 0.45 : !owned && !avail ? 0.7 : 1, color,
+      fallback: row.placeholder, fallbackSize: (r - 5) * 1.5, fallbackY: r * 0.08,
+      fallbackTint: dim || !owned ? (dim ? 0x9a958c : 0xd8d2c4) : null });
   }
   // Selected: a gold ring; hover: a light wash. Both go under the badges (v0.18, Brady: the ring sat over them).
   if (row.isSel(t)) {
@@ -403,7 +418,7 @@ export function drawInfoPanel(scene, m, x, y, w, h, p) {
   g.fillStyle(0xf6f1e6, 1).fillRoundedRect(x + 2, y + 2, w - 4, h - 4, 13);
   g.fillStyle(color, 1).fillRoundedRect(x + 2, y + 2, w - 4, 8, { tl: 13, tr: 13, bl: 0, br: 0 });
   let cy = y + 24;
-  const iconKey = p.icon && scene.textures.exists(p.icon) ? p.icon : null;
+  const iconKey = p.icon && (iconTexture(scene, p.icon) || hasPerkArt(p.icon)) ? p.icon : null; // (a perk icon may still be loading)
   if (iconKey) {
     if (!p.iconPlain) {
       const ig = m.add(scene.add.graphics());
@@ -411,8 +426,7 @@ export function drawInfoPanel(scene, m, x, y, w, h, p) {
       ig.fillStyle(color, 1).fillCircle(x + w - 46, y + 50, 28);
       ig.fillStyle(0xfffaf0, 1).fillCircle(x + w - 46, y + 50, 24);
     }
-    const img = fitIcon(m.add(scene.add.image(x + w - 46, y + 50, iconKey)), p.iconPlain ? 64 : 40);
-    if (p.iconAlpha !== undefined) img.setAlpha(p.iconAlpha);
+    placeIcon(scene, (o) => m.add(o), x + w - 46, y + 50, iconKey, p.iconPlain ? 64 : 40, { alpha: p.iconAlpha ?? 1, color });
   }
   const title = m.add(scene.add.text(x + 18, cy, p.title, textStyle(26)));
   fitWidth(title, w - (iconKey ? 96 : 36));
@@ -569,12 +583,14 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
     return buildingPictureKey(scene, b);
   };
 
-  /** Stream in the type's perk icons that exist and aren't loaded yet, then redraw with them. */
+  /**
+   * The type's icon sheet (v0.19: each icon asks for it as it's drawn and fades in on its own, perkIcons.js); once it's
+   * here, its neighbours in the strip load behind everything else, so ◀ ▶ usually find theirs ready.
+   */
   const wantIcons = (t) => {
-    const keys = perkIconKeys(t).filter((k) => !asked.has(k) && imagePath(k) && !scene.textures.exists(k));
-    if (!keys.length) return;
-    keys.forEach((k) => asked.add(k));
-    requestImages(keys, { front: true }).then(() => { if (m.frame && type === t && tab !== 'overdrive') refresh(); });
+    if (asked.has(t)) return;
+    asked.add(t);
+    loadPerkIcons([t], { front: true }).then(() => { if (m.frame) loadPerkIcons(stripNeighbours(t)); });
   };
 
   const selectType = (t) => {

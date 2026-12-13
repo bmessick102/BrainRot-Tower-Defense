@@ -343,7 +343,7 @@ export class TitleScene extends Phaser.Scene {
     const W = 640, H = 330;
     const m = new Modal(this, { width: W, height: H, title: 'Village Can’t Be Opened', header: 56, onClose: () => { this.windowOpen = false; } });
     const lines = newer
-      ? ['This village was saved by a newer version of the game.', 'It was kept safe: nothing has been changed. Reload to update the game, then open it again.']
+      ? ['This village was saved by a newer version of the game.', 'It was kept safe: nothing has been changed. Reload to update the game. If it still won’t open, that update isn’t out yet: your village waits for it.']
       : ['This village’s save couldn’t be read.', 'It was kept safe: nothing has been changed. Reload to try again, or update the game if it was saved by a newer version.'];
     m.add(this.add.text(m.cx, m.y + 100, lines[0], bodyStyle(22, COLORS.ink, { align: 'center', wordWrap: { width: W - 60 } })).setOrigin(0.5));
     m.add(this.add.text(m.cx, m.y + 170, lines[1], bodyStyle(17, COLORS.inkDim, { align: 'center', wordWrap: { width: W - 80 } })).setOrigin(0.5));

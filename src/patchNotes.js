@@ -43,7 +43,7 @@ export const PATCH_NOTES = {
       { version: '0.19.0', icon: { texture: 'ui_overdrive' }, title: 'A new look for Overdrive',
         text: 'The RV Lab\'s Overdrive tab looks like Research: pick a defense or hero in the strip, see its next five levels as circles and what each adds, then upgrade.' },
       { version: '0.19.0', icon: { building: 'rvlab', level: 10 }, title: 'New pictures for every perk and Mastery tier',
-        text: 'Each perk and Mastery tier in the RV Lab has its own picture, also when you research it and on visited buildings. They load when you open a building\'s perks, so the game starts just as fast.' },
+        text: 'Each perk and Mastery tier in the RV Lab has its own picture. A building\'s pictures start loading when you tap it and glow in place until they appear, so the game starts just as fast.' },
       { version: '0.19.0', icon: { enemy: 'chimp' }, title: 'Patapim leaves the regular waves',
         text: 'He no longer walks in normal waves from wave 41 or in the Sieges at 50 and 75, and the Jungle Stampede theme is gone. You meet him as a boss now.' },
       { version: '0.19.0', icon: { texture: 'guide_portrait' }, title: 'An Overdrive guide',
@@ -58,6 +58,10 @@ export const PATCH_NOTES = {
         text: 'Health 2,400 to 10,000 and damage 60 to 150. He drops two Chimpanzinis every 2.5 s, up to 12 at once, and pays 300 Bitcoin.' },
       { version: '0.19.0', icon: { enemy: 'chimp' }, title: 'Tougher Chimpanzinis',
         text: 'Health 110 to 200, damage 90 to 140, and a little faster.' }
+    ] },
+    { type: 'fix', entries: [
+      { version: '0.19.0', icon: { building: 'townHall', level: 6 }, title: 'A village saved by a newer version kept asking to reload',
+        text: 'The message now says that if reloading doesn\'t open it, the update isn\'t out yet. Your village stays safe and opens once it is.' }
     ] }
   ],
   get entries() { return allEntries(this); }

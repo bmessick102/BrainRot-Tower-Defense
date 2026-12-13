@@ -102,13 +102,20 @@ device from the villages' `finaleBeaten`, so the leaderboard doesn't show it yet
   `balance` takes a pill height (both balances stack in the top row). Bars from `overdriveBars` (perkStats.js) on
   `overdriveShowcase(state, type)`, the highest level building. Upgrade opens the new "Upgrade Overdrive?" window
   (src/objects/OverdriveConfirmWindow.js, the PerkConfirmWindow look). The locked tab still shows every track, greyed.
-- **Perk and Mastery icons installed** (Brady's 485 pictures): `ui_perk_<type>_<a|b|c><1-5>` for all 26 perk trees
-  except the RV Lab's own (its 15, prompts 87-89 in docs/design/v0.18.0-perk-icon-prompts.md, still use the type's
-  picture), and Mastery `_m` / `_n<1-5>` for the 11 merged defenses. Sources in art-source/ui/ as 384 px PNGs (the
-  1254 px originals stay out of git); `npm run prepare-art` makes 128 px WebP, 5.7 MB for all, about 12 KB each. They
-  stay deferred: never in `coreImages()` or `reachableImageKeys`, so startup and the background stream are unchanged;
-  the Research window asks for one type's 15-25 when it shows that type (`wantIcons`), and the visit card asks for
-  the Mastery tiers it shows and redraws (VisitHudScene `showBuilding`). tests/assetPlan.test.js checks all of this.
+- **Perk and Mastery icons for every tree, one sheet per type** (Brady's 500 pictures): `ui_perk_<type>_<a|b|c><1-5>`
+  for all 26 perk trees (the RV Lab's own included) and Mastery `_m` / `_n<1-5>` for the 11 merged defenses. Sources
+  in art-source/ui/ as 384 px PNGs (the 1254 px originals stay out of git). `npm run prepare-art` trims each to 128 px
+  (tall ones round down, so none passes its cell) and packs a type's into one WebP sheet,
+  `public/assets/images/ui/ui_perksheet_<type>.webp` (660 x 396 for 15 icons, 660 x 660 for 25; 129-259 KB, 4.5 MB
+  for all), with each icon's `[x, y, w, h]` in the generated src/perkSheetMeta.js; no loose icon files ship. New
+  src/perkIcons.js: `iconTexture` (a perk key draws as its sheet's frame, added on first use), `loadPerkIcons`,
+  `prefetchPerkIcons` and `placeIcon`, which draws a pulsing glow in the path's color while the sheet loads and fades
+  the icon in at its place (180 ms) without redrawing the window. Used by the Research nodes and details panel, the
+  perk confirm medallion and `abilityIcon` (the visit card's Mastery tiers). Loading: sheets are deferred
+  (`isDeferredImage` takes `ui_perk*`), never in `coreImages()` or `reachableImageKeys`; tapping a building with a
+  tree prefetches its sheet (UIScene `selectionChanged` -> `prefetchResearchIcons`) and, at the back of the queue, its
+  strip neighbours' (`stripNeighbours`); the Research window does the same for the type it shows. tests/assetPlan.test.js
+  checks every icon is in its sheet, inside it, with no overlaps, and that no sheet loads at startup.
 - **Overdrive guide** (Brady: "when overdrive levels are unlocked add a tutorial sequence for it"):
   src/logic/overdriveGuide.js, steps open / buy / power like the Fuel Station's guide. Starts on the victory clear (the
   `waveCleared` event with `finaleBeaten`) or on loading a village that won before v0.19 with no Overdrive (with some it
@@ -130,6 +137,12 @@ device from the villages' `finaleBeaten`, so the leaderboard doesn't show it yet
 - **Brr Brr Patapim**: HP 2,400 to 10,000, damage 60 to 150, speed 0.45 to 0.42, bounty 60 to 300, space 10 to 40;
   drops 2 every 2.5 s up to 12 (was 1 every 3 s up to 8).
 - **Chimpanzini Bananini**: HP 110 to 200, damage 90 to 140, speed 1.5 to 1.7.
+
+### Bug Fixes
+
+- **A village saved by a newer version kept asking to reload**: TitleScene `showUnreadable` (newer) now says that if
+  it still won't open after reloading, the update isn't out yet and the village waits for it. Seen when a village was
+  played on a build newer than the live site: the live game refuses saves past its `SAVE_VERSION` and keeps them.
 
 ## 0.18.1
 
