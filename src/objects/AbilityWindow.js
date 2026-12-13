@@ -307,7 +307,7 @@ function drawPerkRow(scene, m, x, ry, w, rh, row, onSelect, L) {
     const tiers = Array.from({ length: row.n }, (_, i) => i + 1);
     row.fx.addRow({
       key: row.fxKey, under, over: m.add(scene.add.graphics()), cy, cxs: tiers.map(cxOf), radii: tiers.map(radius), nodeR: L.nodeR,
-      color, states: tiers.map((t) => row.state(t)), taken: !!row.taken, grey: !!row.grey, gold: !!row.gold,
+      color, states: tiers.map((t) => row.state(t)), taken: !!row.taken, grey: !!row.grey, still: !!row.still, flowAll: !!row.flowAll, gold: !!row.gold,
       cap: row.n > 1 && !row.noCap, line: { w: IS_TOUCH ? 8 : 7, inner: IS_TOUCH ? 5 : 4 },
       lock: dropping ? { ...lockAt, draw: (g, x, y, alpha) => { g.setAlpha(1); drawRowLock(g, x, y, alpha); } } : null
     });
@@ -1094,7 +1094,8 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
         return { state: 'available', costs: overdriveCosts(o.cost), short: !!o.reason };
       },
       title: (k) => `Level ${cur + k}`, icon: () => TEX.overdrive,
-      isSel: (k) => k === odSel, pick: (k) => k
+      isSel: (k) => k === odSel, pick: (k) => k,
+      fx, fxKey: 'od', flowAll: true, still: !open || !o // (v0.19, Brady: Overdrive in motion too: PerkRowFx)
     };
     drawPerkRows(scene, m, rowsX, by, rowsW, bodyH, [row], (k) => { odSel = k; refresh(); });
     const rh = perkRowH(bodyH), top = by + rh + ROW_GAP + 4;
@@ -1119,7 +1120,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
       color, icon: TEX.overdrive, title: `Level ${L}`, subtitle: `Overdrive · ${overdriveName(t)}`, subInk: open ? OD_INK : '#8c8170',
       desc: overdriveWhat(t), bars, facts,
       button: { label: 'Upgrade', costs: overdriveCosts(overdriveCost(L)), ok: !why, sub: why, color: COLORS.buttonGood,
-        onClick: () => openOverdriveConfirm(scene, gs, t, { onDone: () => { odSel = 1; refresh(); } }) }
+        onClick: () => openOverdriveConfirm(scene, gs, t, { onDone: () => { odSel = 1; refresh(); fx.startUnlock({ key: 'od', tier: 1, stamp: false, shimmer: true }); } }) }
     });
   };
 

@@ -2,6 +2,19 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.19.1
+
+The RV Lab's Overdrive row gets the Research rows' motion. No save or database change.
+
+### Changes
+
+- **Overdrive in motion** (Brady: "make sure overdrive perks also have the animations"): the Overdrive tab's row passes
+  `fx`, `fxKey: 'od'`, `flowAll` and `still` (locked tab or no track) to PerkRowFx. `flowAll` sends the flowing energy
+  along the whole row, since nothing on it is researched; the next level still pings when it's affordable. Buying a
+  level (`openOverdriveConfirm` `onDone`) calls `startUnlock({ key: 'od', tier: 1, stamp: false, shimmer: true })`:
+  the front circle flashes with its ring, rays and sparks and a blue shimmer runs along the row, without the ✔ ring,
+  because after the buy that circle shows the next level. `startUnlock` takes the new `stamp` and `shimmer` options.
+
 ## 0.19.0
 
 Brady's list after v0.18.1: a third boss for waves 75-125 (Brr Brr Patapim at wave 90), Prestige for villages that beat

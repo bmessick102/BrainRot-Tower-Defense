@@ -20,8 +20,8 @@ const allEntries = (release) => release.sections.flatMap((s) => s.entries);
 
 export const PATCH_NOTES = {
   release: '0.19',
-  version: '0.19.0',
-  title: "What's New in v0.19",
+  version: '0.19.1',
+  title: "What's New in v0.19.1",
   sections: [
     { type: 'feature', entries: [
       { version: '0.19.0', icon: { enemy: 'patapim' }, title: 'Brr Brr Patapim is a boss, from wave 90',
@@ -48,6 +48,8 @@ export const PATCH_NOTES = {
         text: 'Each perk and Mastery tier in the RV Lab has its own picture, sized to fit its circle. A building\'s pictures load when you tap it and glow in place until they appear, so the game starts just as fast.' },
       { version: '0.19.0', icon: { building: 'rvlab', level: 8 }, title: 'Perks light up when you research them',
         text: 'A new perk fills its path and bursts into light. Researched paths glow, the last tier of every row wears a turning gold halo, and every circle\'s rim takes its path\'s color.' },
+      { version: '0.19.1', icon: { texture: 'ui_overdrive' }, title: 'Overdrive in motion too',
+        text: 'Energy flows along the Overdrive row toward your next levels, and buying a level makes the front circle burst into light.' },
       { version: '0.19.0', icon: { enemy: 'chimp' }, title: 'Patapim leaves the regular waves',
         text: 'He no longer walks in normal waves from wave 41 or in the Sieges at 50 and 75, and the Jungle Stampede theme is gone. You meet him as a boss now.' },
       { version: '0.19.0', icon: { texture: 'guide_portrait' }, title: 'An Overdrive guide',

@@ -7,7 +7,9 @@
 //   over the circles  - the unlock: the line fills to the new circle with a bright tip, the circle flashes and sends out
 //                        a ring and sparks, its ✔ stamps in, and on a building's first pick the other rows' padlocks drop
 //                        in. A final tier gets a bigger, golden one with a shimmer along the whole row.
-// Rows closed by the one-path lock stay still. Low graphics quality keeps the breathing, the ping, the halo and the
+// The Overdrive row (flowAll) has nothing researched: its energy flows along the whole row toward the levels ahead, and
+// buying a level lights up the front circle with a shimmer along the row, without a ✔.
+// Rows closed by the one-path lock, and the locked Overdrive row, stay still. Low graphics quality keeps the breathing, the ping, the halo and the
 // unlock's fill, flash and stamp, and drops the flowing energy, sparkles, rays and sparks.
 import { isLowQuality } from '../quality.js';
 import { TEX, SFX } from '../assetKeys.js';
@@ -58,14 +60,17 @@ export class PerkRowFx {
   reset() { this.rows = []; }
 
   /**
-   * A row's geometry (drawPerkRow): { key, under, over, cxs, cy, radii, color, states, taken, grey, gold, cap, line:
+   * A row's geometry (drawPerkRow): { key, under, over, cxs, cy, radii, color, states, taken, grey, still, flowAll, gold, cap, line:
    * { w, inner } (its line's widths), lock: { x, y, draw(g, x, y, alpha) } | null (its padlock, while it drops in) }.
    */
   addRow(spec) { this.rows.push(spec); this.draw(this.clock()); }
 
-  /** A tier was just researched on row `key` (cap: the final tier; first: the building's first pick on that side). */
-  startUnlock({ key, tier, cap, first }) {
-    this.unlock = { key, tier, cap: !!cap, first: !!first, at: this.clock(), sparked: false, sounded: false, clicked: false };
+  /**
+   * A tier was just researched on row `key` (cap: the final tier; first: the building's first pick on that side;
+   * stamp: false leaves out the ✔ ring; shimmer: the light along the row, always on a final tier).
+   */
+  startUnlock({ key, tier, cap, first, stamp = true, shimmer = false }) {
+    this.unlock = { key, tier, cap: !!cap, first: !!first, stamp, shimmer: !!shimmer || !!cap, at: this.clock(), sparked: false, sounded: false, clicked: false };
     // A tap anywhere skips to the end (it never blocks the window: the tap still does what it does).
     this.scene.input.once('pointerdown', () => { if (this.unlock) this.unlock.at = -1e9; });
   }
@@ -104,11 +109,11 @@ export class PerkRowFx {
   idle(row, time, low, e) {
     const g = row.under, n = row.cxs.length;
     const owned = row.states.map((s) => s.state === 'owned');
-    const still = row.taken || row.grey;
+    const still = row.taken || row.grey || row.still;
     if (!still) {
       // Energy flowing along the researched line, tier 1 to the last researched (during an unlock, only up to the tier
       // before it until the fill has arrived).
-      let last = owned.lastIndexOf(true);
+      let last = row.flowAll ? n - 1 : owned.lastIndexOf(true);
       if (e !== null && e < FILL_MS + IGNITE_MS) last = Math.min(last, this.unlock.tier - 2);
       if (!low && last >= 1) {
         const x0 = row.cxs[0], len = row.cxs[last] - x0;
@@ -177,9 +182,10 @@ export class PerkRowFx {
       }
     }
     // A final tier: a shimmer runs along the whole row's line.
-    if (big && !low && e > IGNITE_AT && e < IGNITE_AT + 1000) {
+    if (u.shimmer && !low && e > IGNITE_AT && e < IGNITE_AT + 1000) {
       const p = (e - IGNITE_AT) / 1000, x0 = row.cxs[0] - 20, x1 = row.cxs[row.cxs.length - 1] + 20, x = x0 + p * (x1 - x0);
-      for (let k = 0; k < 6; k++) go.fillStyle(0xfff3c4, 0.18 * (1 - k / 6) * (1 - p)).fillCircle(x - k * 9, cy, 9 - k);
+      const tint = big ? 0xfff3c4 : mix(row.color, 0xffffff, 0.6);
+      for (let k = 0; k < 6; k++) go.fillStyle(tint, (big ? 0.18 : 0.3) * (1 - k / 6) * (1 - p)).fillCircle(x - k * 9, cy, 9 - k);
     }
     // 2. The circle ignites: a white flash over it, a ring going out and short rays.
     if (e >= IGNITE_AT && e < IGNITE_AT + IGNITE_MS * (big ? 1.5 : 1)) {
@@ -210,7 +216,7 @@ export class PerkRowFx {
       }
     }
     // 3. Its ✔ stamps in: a green ring closing on the badge.
-    if (e >= STAMP_AT && e < STAMP_AT + STAMP_MS) {
+    if (u.stamp && e >= STAMP_AT && e < STAMP_AT + STAMP_MS) {
       const p = (e - STAMP_AT) / STAMP_MS, br = Math.max(IS_TOUCH ? 11 : 10, Math.round(row.nodeR * 0.36));
       const bx = cx + r * 0.74, by = cy - r * 0.74, s = 2.6 - 1.6 * easeOutBack(p);
       go.lineStyle(4, STAMP_GREEN, 1 - p * 0.7).strokeCircle(bx, by, br * s + 2);
