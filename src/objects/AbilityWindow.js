@@ -27,8 +27,8 @@ import { COLORS, bodyStyle, textStyle, mix, shade, RP_TEXT_COLOR, BODY_OUTLINE }
 import { rpText } from '../logic/researchPoints.js';
 import { PATH_COLORS, PATH_TEXT_COLORS, MASTERY_COLORS, MASTERY_BUTTONS, MASTERY_INK as MASTERY_PATH_INKS } from '../abilityConfig.js';
 import {
-  ABILITY_TYPES, DEFENSE_ABILITY_TYPES, ECONOMY_ABILITY_TYPES, MAX_TIER, PATH_KEYS, tierInfo, pathName, pathTiers, labLevel, labPicks, labTierCount,
-  checkResearch, canResearchFor, researchCost, lockedPath, checkRespec, labMaxTier, labLevelForTier
+  ABILITY_TYPES, DEFENSE_ABILITY_TYPES, ECONOMY_ABILITY_TYPES, MAX_TIER, tierInfo, pathName, pathTiers, labLevel, labPicks, labTierCount,
+  checkResearch, canResearchFor, researchCost, lockedPath, checkRespec, labMaxTier, labLevelForTier, pathKeysOf, tierCountOf, maxTierOf
 } from '../logic/abilities.js';
 import { buildingName } from '../logic/buildings.js';
 import { formatGold } from '../logic/economy.js';
@@ -103,7 +103,7 @@ export const perkIconKey = (type, path, tier) => `ui_perk_${type}_${path}${tier}
 /** Every perk icon key a type can show (its 15 path perks, then its Mastery tiers). */
 export function perkIconKeys(type) {
   const keys = [];
-  for (const p of PATH_KEYS) for (let t = 1; t <= MAX_TIER; t++) keys.push(perkIconKey(type, p, t));
+  for (const p of pathKeysOf(type)) for (let t = 1; t <= tierCountOf(type, p); t++) keys.push(perkIconKey(type, p, t));
   if (isMergeable(type)) for (const p of ['m', 'n']) for (let t = 1; t <= masteryTierCount(type); t++) keys.push(perkIconKey(type, p, t)); // (n: Mastery Path B, v0.19)
   return keys;
 }
@@ -507,12 +507,13 @@ export function drawInfoPanel(scene, m, x, y, w, h, p) {
   if (facts.length) drawFacts(scene, m, g, facts, cy + desc.height + 12 + barsH - m.y, { x: x + 18 - m.x, width: w - 36, size, rowH });
 }
 
-/** Five pips, one per tier colored by its pick (same look as over buildings on the map), centered at (x, y). */
-function drawPips(g, x, y, picks) {
+/** A pip per tier (n: the type's tiers, five on today's trees), colored by its pick (same look as over buildings on
+ *  the map), centered at (x, y). */
+function drawPips(g, x, y, picks, n = MAX_TIER) {
   const R = 7, GAP = 18;
-  g.fillStyle(0x000000, 0.45).fillRoundedRect(x - (GAP * MAX_TIER) / 2 - 4, y - R - 5, GAP * MAX_TIER + 8, R * 2 + 10, R + 5);
-  for (let k = 0; k < MAX_TIER; k++) {
-    const cx = x - (GAP * (MAX_TIER - 1)) / 2 + k * GAP;
+  g.fillStyle(0x000000, 0.45).fillRoundedRect(x - (GAP * n) / 2 - 4, y - R - 5, GAP * n + 8, R * 2 + 10, R + 5);
+  for (let k = 0; k < n; k++) {
+    const cx = x - (GAP * (n - 1)) / 2 + k * GAP;
     const pts = [{ x: cx, y: y - R }, { x: cx + R, y }, { x: cx, y: y + R }, { x: cx - R, y }];
     if (picks[k]) g.fillStyle(PATH_COLORS[picks[k]], 1).fillPoints(pts, true);
     g.lineStyle(1.5, picks[k] ? 0xffffff : 0x8a8a8a, 1).strokePoints(pts, true);
@@ -557,10 +558,11 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
   };
   /** The node to show: the next tier, on the path picked last (so climbing a path keeps going along it). */
   const firstPick = (st) => {
-    const picks = labPicks(gs, type), next = Math.min(MAX_TIER, picks.length + 1);
-    const last = picks[picks.length - 1];
+    const picks = labPicks(gs, type), last = picks[picks.length - 1];
+    const next = Math.min(last ? tierCountOf(type, last) : maxTierOf(type), picks.length + 1);
     if (last) return { path: last, tier: next };
-    return { path: PATH_KEYS.find((p) => st(p, next).state === 'available') || 'a', tier: next };
+    const paths = pathKeysOf(type);
+    return { path: paths.find((p) => st(p, next).state === 'available') || paths[0] || 'a', tier: next };
   };
   // Four tabs: Defenses, Economy (the economy buildings' trees), Heroes (the heroes' altars, v0.18: Brady moved them
   // out of Defenses) and Overdrive (locked until the Final Siege is beaten). Open on the given type's tab, else on the
@@ -581,7 +583,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
   const shakeCost = (amount) => amount > 0 ? [{ currency: 'rp', amount }] : [];
   // Research asks first in the Upgrade window's look (PerkConfirmWindow.js, v0.18), then moves on to the next tier.
   const confirmResearch = (target, pick, next) => openPerkConfirm(scene, gs, target, pick, { onDone: () => {
-    const n = pick.mastery ? masteryTierCount(target) : MAX_TIER;
+    const n = pick.mastery ? masteryTierCount(target) : tierCountOf(target, pick.path);
     if (target === type) fx.startUnlock({ key: `${pick.mastery ? 'm' : 'p'}:${pick.path || 'a'}`, tier: pick.tier, cap: pick.tier === n, first: pick.tier === 1 });
     selected = next;
     refresh();
@@ -710,8 +712,8 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
         return;
       }
       // Five bars for its picks, along the tile's bottom.
-      const picks = labPicks(gs, t), bw = (TILE_W - 16 - 4 * 2) / MAX_TIER;
-      for (let d = 0; d < MAX_TIER; d++) {
+      const picks = labPicks(gs, t), tiers = maxTierOf(t) || MAX_TIER, bw = (TILE_W - 16 - (tiers - 1) * 2) / tiers;
+      for (let d = 0; d < tiers; d++) {
         g.fillStyle(picks[d] ? PATH_COLORS[picks[d]] : sel ? 0x3f7a1c : 0xcfc6b3, 1).fillRoundedRect(tx + 8 + d * (bw + 2), ty + th - 10, bw, 4, 2);
       }
       if (masteryOpen(t) && scene.textures.exists(MERGE_GEAR)) m.add(fitIcon(scene.add.image(tx + 11, ty + 11, MERGE_GEAR), 18));
@@ -797,11 +799,12 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
       return;
     }
     const count0 = labTierCount(gs, type);
-    drawYellowTag(scene, m, x + 16, tagY, { small: 'Researched', big: `${count0} / ${MAX_TIER}` }, { w: w - 32, h: 52 });
+    const of0 = lockedPath(gs, type) ? tierCountOf(type, lockedPath(gs, type)) : maxTierOf(type);
+    drawYellowTag(scene, m, x + 16, tagY, { small: 'Researched', big: `${count0} / ${of0}` }, { w: w - 32, h: 52 });
     const built = own.length ? `${own.length} built${merged ? ` · ${merged} merged` : ''}` : 'None built yet';
     fitWidth(m.add(scene.add.text(x + w / 2, cy, built, bodyStyle(16, COLORS.ink, { fontStyle: 'bold' })).setOrigin(0.5)), w - 30);
     cy += 28;
-    drawPips(g, x + w / 2, cy, labPicks(gs, type));
+    drawPips(g, x + w / 2, cy, labPicks(gs, type), lockedPath(gs, type) ? tierCountOf(type, lockedPath(gs, type)) : maxTierOf(type));
     cy += 20;
     const locked = lockedPath(gs, type), count = labTierCount(gs, type);
     if (locked) {
@@ -887,7 +890,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
     g.fillStyle(COLORS.frame, 1).fillRoundedRect(x, y, w, h, h / 2);
     const have = masteryLevel(gs, type);
     const masteryReady = masteryOpen(type) && have < masteryTierCount(type) && checkMastery(gs, type, have + 1).ok;
-    const pathsReady = labPicks(gs, type).length < MAX_TIER && PATH_KEYS.some((p) => checkResearch(gs, type, p, labPicks(gs, type).length + 1).ok);
+    const pathsReady = labPicks(gs, type).length < maxTierOf(type) && pathKeysOf(type).some((p) => checkResearch(gs, type, p, labPicks(gs, type).length + 1).ok);
     [['tower', 'Tower', 0x6cbf2c, pathsReady], ['merged', 'Merged', 0xd9a21b, masteryReady]].forEach(([key, label, color, ready], i) => {
       const sx = x + 2 + i * half, on = view === key;
       g.fillStyle(on ? color : 0x4a4f5a, 1).fillRoundedRect(sx, y + 2, half, h - 4, (h - 4) / 2);
@@ -963,8 +966,8 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
     // The rows: the three paths, then the gold Mastery row for a type that can merge.
     const locked = lockedPath(gs, type);
     const placeholder = typePicture(scene, type, 1);
-    const rows = mastery ? [] : PATH_KEYS.map((p) => ({
-      color: PATH_COLORS[p], ink: INK[p], letter: p.toUpperCase(), name: pathName(type, p), n: MAX_TIER, placeholder,
+    const rows = mastery ? [] : pathKeysOf(type).map((p) => ({
+      color: PATH_COLORS[p], ink: INK[p], letter: p.toUpperCase(), name: pathName(type, p), n: tierCountOf(type, p), placeholder,
       state: (t) => st(p, t), title: (t, s) => (s.hidden ? '? ? ?' : tierInfo(type, p, t).name), icon: (t) => perkIconKey(type, p, t),
       isSel: (t) => !selected.mastery && selected.path === p && selected.tier === t, pick: (t) => ({ path: p, tier: t }),
       taken: !!locked && locked !== p, limit: lab ? labMaxTier(lab) : 0, fx, fxKey: `p:${p}`
@@ -1044,7 +1047,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
       const c = checkResearch(gs, type, path, tier);
       const count = labTierCount(gs, type);
       const n = gs.buildings.filter((b) => b.type === type).length;
-      const facts = [{ label: 'Tier', value: `${tier} of ${MAX_TIER}` }];
+      const facts = [{ label: 'Tier', value: `${tier} of ${tierCountOf(type, path)}` }];
       if (s.state === 'taken') facts.push({ label: 'Your path', value: `Path ${locked.toUpperCase()} · ${pathName(type, locked)}`, ink: INK[locked] });
       else facts.push(goesOnto(n));
       if (s.state !== 'owned' && s.state !== 'taken') {
@@ -1056,12 +1059,12 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
       const detail = { type, path, tier, facts, hidden: !!s.hidden, rp: true, button: null,
         icon: s.hidden ? null : perkIconKey(type, path, tier) };
       if (s.hidden) detail.button = { label: 'Research', costs: shakeCost(c.cost ?? researchCost(tier)), ok: false, sub: c.reason };
-      else if (s.state === 'owned') { detail.note = count === MAX_TIER ? '✔ Fully researched' : '✔ Researched'; detail.noteGood = true; }
+      else if (s.state === 'owned') { detail.note = count === tierCountOf(type, path) ? '✔ Fully researched' : '✔ Researched'; detail.noteGood = true; }
       else if (s.state === 'taken') detail.note = `Your ${buildingName(type)}s are locked to Path ${locked.toUpperCase()}. Reset the path to switch.`;
       else {
         const target = type;
         detail.button = { label: c.cost === 0 ? 'Research (free)' : 'Research', costs: shakeCost(c.cost ?? researchCost(tier)), ok: c.ok, sub: c.reason,
-          onClick: () => confirmResearch(target, { path, tier }, { path, tier: Math.min(MAX_TIER, tier + 1) }) };
+          onClick: () => confirmResearch(target, { path, tier }, { path, tier: Math.min(tierCountOf(type, path), tier + 1) }) };
       }
       drawDetails(scene, m, panelX, by, PANEL_W, bodyH, detail);
     }
@@ -1197,7 +1200,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
 
 /** Short summary of a defense's picks for its info panel: "Heavy Shot: tiers 1, 3" per path. */
 export function abilitySummary(b) {
-  return PATH_KEYS.map((p) => {
+  return pathKeysOf(b.type).map((p) => {
     const tiers = pathTiers(b, p);
     const text = tiers.length ? `${pathName(b.type, p)}: tier${tiers.length > 1 ? 's' : ''} ${tiers.join(', ')}` : `${pathName(b.type, p)}: none`;
     return { path: p, text, color: PATH_TEXT_COLORS[p] };

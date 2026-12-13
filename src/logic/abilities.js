@@ -13,13 +13,13 @@
 // v0.17 late game
 import { overdriveMult } from './overdrive.js';
 import { CONFIG } from '../config.js';
-import { ABILITIES, ABILITY_COSTS, MAX_TIER, PATH_KEYS, picksFor } from '../abilityConfig.js';
+import { ABILITIES, ABILITY_COSTS, MAX_TIER, PATH_KEYS, picksFor, pathKeysOf, tierCountOf, maxTierOf } from '../abilityConfig.js';
 import { defenseRange, typeConfig, maxHp, mergedConfigOf, mergeDpsMult, masteryFxOf } from './buildings.js';
 import { isWaveActive } from './util.js';
 import { slowPctOf } from './sixSeven.js';
 import { researchPoints, needRpReason } from './researchPoints.js';
 
-export { ABILITIES, MAX_TIER, PATH_KEYS, picksFor };
+export { ABILITIES, MAX_TIER, PATH_KEYS, picksFor, pathKeysOf, tierCountOf, maxTierOf };
 
 /** Does this building type have ability paths? (Every defense and trap.) */
 export function hasAbilities(type) {
@@ -84,10 +84,11 @@ export function tierUnlocked(state, type, path, tier) {
   return tier <= labTierCount(state, type) + 1 && (!locked || locked === path);
 }
 
-/** The tier a type picks next, or null when all five are picked. */
+/** The tier a type picks next, or null when its path is fully picked (five tiers on today's trees). */
 export function nextResearchTier(state, type) {
   const n = labTierCount(state, type) + 1;
-  return n <= MAX_TIER ? n : null;
+  const locked = lockedPath(state, type);
+  return n <= (locked ? tierCountOf(type, locked) : maxTierOf(type)) ? n : null;
 }
 
 /** Has anything at all been researched? */
@@ -246,6 +247,7 @@ export function checkResearch(state, type, path, tier = nextResearchTier(state, 
   if (tier > count + 1) return { ok: false, reason: `Research tier ${count + 1} first`, cost, tier };
   const locked = lockedPath(state, type);
   if (locked && locked !== path) return { ok: false, reason: `Locked to Path ${locked.toUpperCase()}`, cost, tier };
+  if (tier > tierCountOf(type, path)) return { ok: false, reason: tierCountOf(type, path) ? 'Fully researched' : 'No such path', cost: null, tier };
   const lab = labLevel(state);
   if (!lab) {
     const ruin = state.buildings.some((b) => b.type === 'rvlab');
@@ -279,7 +281,7 @@ export function checkRespec(state, type) {
 
 /** Could the RV Lab pick (and pay for) a tier for this type right now? */
 export function canResearchFor(state, type) {
-  return PATH_KEYS.some((p) => checkResearch(state, type, p).ok);
+  return pathKeysOf(type).some((p) => checkResearch(state, type, p).ok);
 }
 
 /** Is there research the player could do right now, and afford? (The research book over the RV Lab.) */
@@ -299,13 +301,15 @@ export function serializeResearch(research) {
   return out;
 }
 
-const PICKS_RE = new RegExp(`^[abc]{1,${MAX_TIER}}$`);
+const PICKS_RE = new RegExp(`^[${PATH_KEYS.join('')}]{1,${MAX_TIER}}$`);
 
-/** Is a saved research object well formed? (Missing = none, which is fine.) { type: "aba" }. */
+/** Is a saved research object well formed? (Missing = none, which is fine.) { type: "aba" }, each pick a path the type
+ *  has, no more picks than its first path's tiers (v0.19.9: trees may have fewer paths or tiers). */
 export function validResearch(obj) {
   if (obj === undefined) return true;
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return false;
-  return Object.entries(obj).every(([type, v]) => hasAbilities(type) && typeof v === 'string' && PICKS_RE.test(v));
+  return Object.entries(obj).every(([type, v]) => hasAbilities(type) && typeof v === 'string' && PICKS_RE.test(v)
+    && [...v].every((p) => tierCountOf(type, p) > 0) && v.length <= tierCountOf(type, v[0]));
 }
 
 export function deserializeResearch(obj) {

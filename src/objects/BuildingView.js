@@ -14,7 +14,7 @@ import { drawGlossy } from './uiDraw.js';
 import { darkness, lerpColor } from './DayNight.js';
 import { hypeFill } from '../logic/dj.js';
 import { checkRing, isBellRinging, bellStats } from '../logic/bell.js';
-import { hasAbilities, picksOf, MAX_TIER, canResearchSomething } from '../logic/abilities.js';
+import { hasAbilities, picksOf, MAX_TIER, maxTierOf, canResearchSomething } from '../logic/abilities.js';
 import { PATH_COLORS, MASTERY_COLORS } from '../abilityConfig.js';
 import { facingToward, masteryLevel, masteryTierCount } from '../logic/merge.js';
 import { mergePulseTint } from '../logic/mergeHighlight.js';
@@ -495,7 +495,9 @@ export class BuildingView {
     const mTiers = merged && hasPips ? masteryTierCount(b.type) : 0;
     const mHave = mTiers && this.scene.gs ? masteryLevel(this.scene.gs, b.type) : 0;
     const mastery = mTiers ? { have: mHave, tiers: mTiers, path: mHave ? (b.masteryPath === 'b' ? 'b' : 'a') : null } : null;
-    const pipsW = hasPips ? PIP_GAP * MAX_TIER + 4 + (mastery ? MASTERY_SEP + STAR_GAP * mTiers : 0) : 0;
+    // One pip per tier of the type's tree (five on today's trees).
+    this.pipN = maxTierOf(b.type) || MAX_TIER;
+    const pipsW = hasPips ? PIP_GAP * this.pipN + 4 + (mastery ? MASTERY_SEP + STAR_GAP * mTiers : 0) : 0;
     const rowY = top - 12;
     // Merged: the gear sits left of the level badge, on the health bar or on the label chip, whichever shows.
     if (merged !== this.gearOn) { this.gearOn = merged; this.hpBar.setGear(merged ? MERGE_GEAR : null, GEAR_SIZE); this.chipKey = ''; }
@@ -619,13 +621,15 @@ export class BuildingView {
     const show = pips && !b.destroyed;
     this.badge.setVisible(show);
     if (!show) return;
-    const w = PIP_GAP * MAX_TIER + 4;
+    this.pipN = maxTierOf(b.type) || MAX_TIER;
+    const w = PIP_GAP * this.pipN + 4;
     this.badge.setPosition(x - w / 2, rowY + barH / 2 + PIP_R + 6);
     this.drawChip(picks, null, true);
   }
 
   drawChip(picks, level, pips, gear = false, mastery = null) {
-    const key = `${picks.join('')}|${level}|${pips}|${gear}|${mastery ? `${mastery.have}/${mastery.tiers}${mastery.path || ''}` : ''}`;
+    const n = this.pipN || MAX_TIER;
+    const key = `${picks.join('')}|${n}|${level}|${pips}|${gear}|${mastery ? `${mastery.have}/${mastery.tiers}${mastery.path || ''}` : ''}`;
     if (key === this.chipKey) return;
     this.chipKey = key;
     const g = this.chipGfx;
@@ -645,7 +649,7 @@ export class BuildingView {
     }
     const hasLevel = level !== null;
     const starsW = pips && mastery ? MASTERY_SEP + STAR_GAP * mastery.tiers : 0;
-    const pipsW = pips ? PIP_GAP * MAX_TIER + 4 + starsW : 0;
+    const pipsW = pips ? PIP_GAP * n + 4 + starsW : 0;
     const w = (hasLevel ? CHIP_R * 2 : 0) + (hasLevel && pipsW ? 4 : 0) + pipsW;
     if (!w) return;
     g.fillStyle(0x000000, 0.45).fillRoundedRect(0, -PIP_R - 3, w, PIP_R * 2 + 6, PIP_R + 3);
@@ -657,7 +661,7 @@ export class BuildingView {
     } else {
       this.chipText.setVisible(false);
     }
-    for (let k = 0; k < (pipsW ? MAX_TIER : 0); k++) {
+    for (let k = 0; k < (pipsW ? n : 0); k++) {
       const cx = x + 2 + PIP_GAP / 2 + k * PIP_GAP;
       const pts = [{ x: cx, y: -PIP_R }, { x: cx + PIP_R, y: 0 }, { x: cx, y: PIP_R }, { x: cx - PIP_R, y: 0 }];
       if (picks[k]) g.fillStyle(PATH_COLORS[picks[k]], 1).fillPoints(pts, true);
@@ -667,7 +671,7 @@ export class BuildingView {
       // The Mastery stars, like the perk pips: a thin divider, then one star per tier, filled in its path's color once
       // researched (gold A, emerald B: MASTERY_COLORS), the ones left outlined in that color; grey before any Mastery.
       const color = mastery.path ? MASTERY_COLORS[mastery.path] : null;
-      const sx = x + 2 + PIP_GAP * MAX_TIER + MASTERY_SEP / 2;
+      const sx = x + 2 + PIP_GAP * n + MASTERY_SEP / 2;
       g.lineStyle(1.5, color ?? MASTERY_COLORS.a, 0.8).lineBetween(sx, -PIP_R, sx, PIP_R);
       for (let k = 0; k < mastery.tiers; k++) {
         const cx = sx + MASTERY_SEP / 2 + STAR_GAP / 2 + k * STAR_GAP, own = k < mastery.have;

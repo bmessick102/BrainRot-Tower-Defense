@@ -28,6 +28,14 @@ export const ABILITY_COSTS = {
 
 export const MAX_TIER = 5;
 export const PATH_KEYS = ['a', 'b', 'c'];
+// v0.19.9 (scalability audit, stage 4): a tree may have fewer paths than PATH_KEYS and a path fewer tiers than
+// MAX_TIER. Code asks these instead of assuming three paths of five (the shipped trees still have exactly that).
+/** The paths a type's tree has, in PATH_KEYS order. */
+export const pathKeysOf = (type) => PATH_KEYS.filter((p) => ABILITIES[type] && ABILITIES[type][p]);
+/** How many tiers one of a type's paths has (0: no such path). */
+export const tierCountOf = (type, path) => (ABILITIES[type] && ABILITIES[type][path] ? ABILITIES[type][path].tiers.length : 0);
+/** The most tiers any of a type's paths has: what a full research of it can reach. */
+export const maxTierOf = (type) => Math.max(0, ...pathKeysOf(type).map((p) => tierCountOf(type, p)));
 /** Path colors: the pips over a building and the ability windows. */
 export const PATH_COLORS = { a: 0xff9a3c, b: 0x4cb8ff, c: 0x5ad35a };
 export const PATH_TEXT_COLORS = { a: '#ffb36b', b: '#7fd0ff', c: '#8fe88f' };
@@ -426,9 +434,14 @@ export const ECONOMY_ABILITY_TYPES = Object.keys(ECONOMY_ABILITIES);
  * tab: 'defense' or 'economy'. Throws on a malformed tree so a typo fails the tests, not the game.
  */
 export function registerPerkTree(type, tree, group = 'defense') {
-  for (const p of PATH_KEYS) {
-    const path = tree && tree[p];
-    if (!path || !path.name || !Array.isArray(path.tiers) || path.tiers.length !== MAX_TIER) throw new Error(`perk tree ${type}: path ${p} needs a name and ${MAX_TIER} tiers`);
+  // v0.19.9: one to three paths (keys from PATH_KEYS), each with 1 to MAX_TIER tiers. More paths or tiers than that
+  // need a game design call first (how the RV Lab's levels open them, and room in the window).
+  const keys = tree && typeof tree === 'object' ? Object.keys(tree) : [];
+  if (!keys.length) throw new Error(`perk tree ${type}: needs at least one path`);
+  for (const p of keys) {
+    const path = tree[p];
+    if (!PATH_KEYS.includes(p)) throw new Error(`perk tree ${type}: unknown path ${p} (paths are ${PATH_KEYS.join(', ')})`);
+    if (!path || !path.name || !Array.isArray(path.tiers) || path.tiers.length < 1 || path.tiers.length > MAX_TIER) throw new Error(`perk tree ${type}: path ${p} needs a name and 1-${MAX_TIER} tiers`);
     for (const tier of path.tiers) if (!tier.name || !tier.desc || !tier.fx) throw new Error(`perk tree ${type}: every tier needs name, desc and fx`);
   }
   ABILITIES[type] = tree;

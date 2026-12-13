@@ -16,7 +16,7 @@ import { COLORS, bodyStyle, textStyle } from '../theme.js';
 import { SFX, MASTERY_ICON } from '../assetKeys.js';
 import { playSfxCapped } from '../audio.js';
 import { PATH_COLORS, MASTERY_BUTTONS } from '../abilityConfig.js';
-import { MAX_TIER, tierInfo, pathName, labPicks, checkResearch, lockedPath } from '../logic/abilities.js';
+import { tierCountOf, tierInfo, pathName, labPicks, checkResearch, lockedPath } from '../logic/abilities.js';
 import { masteryTier, masteryTierCount, masteryLevel, masteryPathOf, masteryPathName, checkMastery, masteryPrice } from '../logic/merge.js';
 import { buildingName, mergeConfig } from '../logic/buildings.js';
 import { perkBars, masteryBars, trimBars } from '../logic/perkStats.js';
@@ -113,7 +113,7 @@ export function openPerkConfirm(scene, gs, type, pick, { onDone = null } = {}) {
     } else {
       const n = gs.buildings.filter((b) => b.type === type).length;
       facts.push({ label: 'Path', value: `${path.toUpperCase()} · ${pathName(type, path)}` });
-      facts.push({ label: 'Tier', value: `${tier} of ${MAX_TIER}` });
+      facts.push({ label: 'Tier', value: `${tier} of ${tierCountOf(type, path)}` });
       facts.push({ label: 'Goes onto', value: n ? `${n} ${name}${n > 1 ? 's' : ''} now, and every one you build` : `Every ${name} you build` });
       if (!lockedPath(gs, type)) facts.push({ label: 'Path lock', value: `Every ${name} takes Path ${path.toUpperCase()}` });
     }

@@ -131,7 +131,7 @@ function hpBonus(b) {
   const tree = ABILITIES[b.type];
   if (!tree || !b.picks || !b.picks.length) return 1;
   let pct = 0;
-  b.picks.forEach((p, i) => { pct += (tree[p] && tree[p].tiers[i].fx.hpPct) || 0; });
+  b.picks.forEach((p, i) => { pct += (tree[p] && tree[p].tiers[i] && tree[p].tiers[i].fx.hpPct) || 0; });
   return 1 + pct / 100;
 }
 

@@ -4,7 +4,7 @@ The version shows in the bottom-left corner of every screen (`package.json` `ver
 
 ## Unreleased
 
-Scalability audit stages 2 and 3, live on main without a version bump: nothing players see changed, so What's New
+Scalability audit stages 2 to 4, live on main without a version bump: nothing players see changed, so What's New
 doesn't reopen. They ship in the next patch's notes. No database change.
 
 ### Changes
@@ -27,6 +27,16 @@ doesn't reopen. They ship in the next patch's notes. No database change.
   without `retired` is the same as before. tests/v0199-saveCompat.test.js; five tamper tests now expect an unknown
   spell, research type or a Mastery entry on a type that doesn't merge to be set aside rather than rejected
   (malformed values are still rejected).
+- **Perk trees of any size** (stage 4): abilityConfig.js `pathKeysOf(type)`, `tierCountOf(type, path)` and
+  `maxTierOf(type)`; `registerPerkTree` now takes one to three paths (keys from `PATH_KEYS`) of 1 to `MAX_TIER` tiers
+  each, and throws on an unknown path key. Research (`nextResearchTier`, `checkResearch`: "Fully researched" at the end
+  of the chosen path, "No such path"), `canResearchFor`, `validResearch` (picks must be paths the type has, no more
+  than its tiers), the Shake Collector stock cap, building health bonus, `perkBars`, the RV Lab window (rows, pips,
+  "n / m" tag, tier facts, type tiles, icon preload, `abilitySummary`), the Confirm window and the pips over buildings
+  all read the type's own tree instead of assuming three paths of five. Every shipped tree still has three paths of
+  five, so nothing looks different. tests/v0199-perkTrees.test.js swaps the Cannon's tree for two paths of 3 and 2
+  tiers. More than three paths or five tiers needs a design call first (the RV Lab level gate `labMaxTier` and the
+  window's room).
 
 ## 0.19.8
 

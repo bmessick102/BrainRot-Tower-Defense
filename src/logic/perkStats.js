@@ -15,7 +15,7 @@
 // docs/design/building-stats.md lists the categories for new buildings.
 import { CONFIG } from '../config.js';
 import { HERO_TYPES, levelStats, maxHp, maxLevel, mergeShotMult, masteryFxOf } from './buildings.js';
-import { abilityFx, labMaxTier, labPicks, MAX_TIER, towerDamageMult, towerFireInterval, towerRange, tierInfo } from './abilities.js';
+import { abilityFx, labMaxTier, labPicks, MAX_TIER, tierCountOf, towerDamageMult, towerFireInterval, towerRange, tierInfo } from './abilities.js';
 import { heroStatsFor, heroAbilityProgress } from './heroes.js';
 import { gnomeStats } from './villagers.js';
 import { mineProduction, mineStockCap, storageCapacity, hallIncomeRate } from './economy.js';
@@ -287,11 +287,12 @@ export function perkBars(gs, sample, path) {
   const type = sample.type, picks = labPicks(gs, type);
   const at = (p) => ({ ...sample, picks: p });
   const before = at([...picks]), after = at([...picks, path]);
-  const full = { ...at([...picks, ...Array(Math.max(1, MAX_TIER - picks.length)).fill(path)]), level: maxLevel(type) };
+  const tiers = tierCountOf(type, path) || MAX_TIER; // (v0.19.9: the path's own tier count)
+  const full = { ...at([...picks, ...Array(Math.max(1, tiers - picks.length)).fill(path)]), level: maxLevel(type) };
   const rows = toBars(standardStats(gs, type), before, after, full);
   const taken = toBars([damageTaken(type)], before, after, full).filter((r) => r.changed);
   const tier = picks.length + 1;
-  const own = tier <= MAX_TIER ? ownStat(tierInfo(type, path, tier).fx, abilityFx, new Set(rows.map((r) => r.label)), before, after) : null;
+  const own = tier <= tiers ? ownStat(tierInfo(type, path, tier).fx, abilityFx, new Set(rows.map((r) => r.label)), before, after) : null;
   return [...rows, ...taken, ...(own ? toBars([own], before, after, full) : [])];
 }
 

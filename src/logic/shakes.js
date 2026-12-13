@@ -23,7 +23,7 @@ export function collectorStockCap(b) {
 
 export function maxCollectorStock(level) {
   const tree = ABILITIES.shakeCollector;
-  const pct = Math.max(...PATH_KEYS.map((path) => tree[path].tiers.reduce((total, t) => total + (t.fx.stockCapPct || 0), 0)));
+  const pct = Math.max(0, ...PATH_KEYS.filter((path) => tree[path]).map((path) => tree[path].tiers.reduce((total, t) => total + (t.fx.stockCapPct || 0), 0)));
   return Math.round(levelStats('shakeCollector', level).stockCap * (1 + pct / 100));
 }
 
