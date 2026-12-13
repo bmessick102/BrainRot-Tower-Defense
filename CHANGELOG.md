@@ -2,6 +2,28 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.19.6
+
+A new boss, Nick Eh 30, who censors your strongest defenses. No save or database change.
+
+### New Features
+
+- **Nick Eh 30** (`nick`, "Family Friendly Boss", Brady's art, icon and two sounds): the fourth boss, `boss: true`,
+  `fromWave` 110 (the first free Boss Wave after Brr Brr Patapim's 90: 70 and 80 are within the Onslaught's
+  `noBossWaveWithin`, 100 is a Siege), then the boss rotation, the Warpath (`nick: 1`, hint and tip name him) and the
+  Final Siege (`nick: 2`). Melee: 9,000 HP, Space 40, speed 0.5, 160 every 1.6 s, bounty 300, defenses first. New
+  src/logic/nick.js, **Family Friendly Filter** (`censor`): 3 s after he reaches the grass, then every 10 s, the 3
+  strongest defenses within 5 tiles (`censorStrength`: base damage per second x `mergeDpsMult`; never traps, the
+  F.L.O.C.K Tower, heroes or spells) get `b.censorT` 4 s and can't attack: combat.js `stepDefenses` (before the
+  dazzle branch), beams.js, flockZap.js, skyNet.js and wizardWall.js skip them, like a stun. Below 50% health it's 5
+  at a time, with a one-time "Let's go!" (`nickHype`). `stepCensored` (specialEnemies.js) runs the bars down; the
+  wave's end clears them (waves.js). Events `familyFriendly` (ring, "Oh my goodness!", `sfx_nick_censor`, "Censored!"
+  on each) and `buildingUncensored`; `bossArrived` plays `sfx_nick_arrive`. New effect `censored` (0x4a4458, after
+  pinned in `EFFECT_PRIORITY`) with a tilted censor bar marker (EffectMarks.js `censorBar`); How to Play: his card in
+  Bosses (`BOSS_KINDS`, "Family Friendly Filter") and a Censored row in Effects, Stopped and hurt. Art: `enemy_nick` /
+  `_attack` / `_death`, drawn 130 px tall (boss sized; a new 320 px prepare-art target), death at 0.8;
+  `ui_enemy_ability_nick`. A village past wave 110 meets him at its next Boss Wave.
+
 ## 0.19.5
 
 A new enemy, the 67 Kid, a new obstacle, Small Rocks, and removed obstacles growing back every 5 minutes of play.

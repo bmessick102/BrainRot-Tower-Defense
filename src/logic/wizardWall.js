@@ -111,7 +111,7 @@ export function stepWizardWalls(state, dt) {
   for (const b of state.buildings) {
     if (b.destroyed || !b.merged || b.type !== 'wizard' || !mergedConfigOf(b)?.wall) continue;
     attackBy(b);
-    if (b.stunT > 0 || b.dazzleT > 0 || b.silencedT > 0) continue; // (v0.17: dazzled by the Rizzler)
+    if (b.stunT > 0 || b.dazzleT > 0 || b.silencedT > 0 || b.censorT > 0) continue; // (v0.17: dazzled by the Rizzler)
     b.wallT = (b.wallT || 0) + dt;
     if (b.wallT >= wallStats(b).every && raiseWalls(state, b).length) b.wallT = 0;
   }

@@ -74,7 +74,7 @@ export function stepFlockZaps(state, dt) {
   for (const b of state.buildings) {
     if (b.destroyed || !b.merged || b.type !== 'flock' || !mergedConfigOf(b)?.zap) continue;
     attackBy(b);
-    if (b.stunT > 0 || b.dazzleT > 0 || b.silencedT > 0) continue; // (v0.17: dazzled by the Rizzler)
+    if (b.stunT > 0 || b.dazzleT > 0 || b.silencedT > 0 || b.censorT > 0) continue; // (v0.17: dazzled by the Rizzler)
     const st = zapStats(b);
     b.zapT = (b.zapT || 0) + dt;
     if (b.zapT >= st.every && zap(state, b).length) b.zapT = 0;

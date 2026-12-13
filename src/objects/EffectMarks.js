@@ -10,6 +10,7 @@
 //   rage      a purple anger mark overhead, sparks rising            haste     pink double chevrons rising
 //   enraged   a red anger mark overhead (a stalled wave's enemies; not an effect, so the caller passes it)
 //   brainrot  a cyan swirl turning overhead (v0.19.5: the 67 Kid's charged 67)
+//   censored  a black bar of white asterisks overhead, tilted and rocking (v0.19.6: Nick Eh 30)
 // Effects that already have their own picture (Zero-G, hidden, Pirouette, knockback, Sky Net, pins, goo, the
 // building's stun stars, hearts, Arcane Aegis and silenced badge) get none here. Low graphics quality draws each
 // marker still, one symbol, without the moving copies.
@@ -21,10 +22,10 @@ const RED = 0xff4a3a;
 
 /** The effects that get a marker here. */
 export const MARKED_EFFECTS = new Set(['frozen', 'chilled', 'stunned', 'burning', 'shocked', 'poison', 'oiled', 'hacked',
-  'silenced', 'heal', 'rage', 'haste', 'enraged', 'brainrot']);
+  'silenced', 'heal', 'rage', 'haste', 'enraged', 'brainrot', 'censored']);
 
 // The markers that sit over the head (two of them side by side), the rest on the body.
-const OVERHEAD = new Set(['frozen', 'chilled', 'stunned', 'hacked', 'silenced', 'rage', 'enraged', 'brainrot']);
+const OVERHEAD = new Set(['frozen', 'chilled', 'stunned', 'hacked', 'silenced', 'rage', 'enraged', 'brainrot', 'censored']);
 const MAX_MARKS = 2;
 
 /** A unit's markers: its effects that have one, highest first, at most two (`extra`: 'enraged', last). */
@@ -103,6 +104,24 @@ function swirl(g, x, y, r, color, a, spin = 0) {
     for (let i = 1; i <= n; i++) g.lineBetween(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]);
   }
   g.fillStyle(0xffffff, a).fillCircle(pts[n][0], pts[n][1], Math.max(1.4, r * 0.16));
+}
+
+/** A censor bar (Censored): a tilted black bar with four white asterisks, `w` wide, inked under. */
+function censorBar(g, x, y, w, a, tilt = 0) {
+  const h = w * 0.36, c = Math.cos(tilt), s = Math.sin(tilt);
+  const at = (dx, dy) => ({ x: x + dx * c - dy * s, y: y + dx * s + dy * c });
+  const box = (hw, hh) => [at(-hw, -hh), at(hw, -hh), at(hw, hh), at(-hw, hh)];
+  g.fillStyle(0xffffff, 0.5 * a).fillPoints(box(w / 2 + 1.6, h / 2 + 1.6), true); // a light rim so it reads on dark stone
+  g.fillStyle(0x111111, a).fillPoints(box(w / 2, h / 2), true);
+  const r = h * 0.3;
+  g.lineStyle(Math.max(1.2, h * 0.11), 0xffffff, a);
+  for (let i = 0; i < 4; i++) {
+    const p = at(-w * 0.33 + i * w * 0.22, 0);
+    for (let k = 0; k < 3; k++) {
+      const ang = tilt + (k * Math.PI) / 3 + Math.PI / 2, dx = Math.cos(ang) * r, dy = Math.sin(ang) * r;
+      g.lineBetween(p.x - dx, p.y - dy, p.x + dx, p.y + dy);
+    }
+  }
 }
 
 function anger(g, x, y, r, color, a) {
@@ -221,6 +240,9 @@ export function drawEffectMark(g, effect, { x, feet, top, head, hx = x, w = 40, 
     }
     case 'haste':
       rising(3, 1100, top + Math.min(24, h * 0.3), top - 14, (cx, cy, a) => chevrons(g, cx, cy, 7.5 * k, EFFECT_COLORS.haste, a));
+      break;
+    case 'censored':
+      censorBar(g, hx, head - 4 + bob, 22 * k, 1, -0.18 + (low ? 0 : 0.06 * Math.sin(t * 0.006)));
       break;
     case 'brainrot':
       swirl(g, hx, head - 4 + bob, 7 * k, EFFECT_COLORS.brainrot, 1, low ? 0 : -t * 0.006);

@@ -530,6 +530,8 @@ export function stepDefenses(state, dt) {
   for (const b of state.buildings) {
     attackBy(b); // v0.19: its hits count for it (battleStats.js)
     // Dazzled by the Rizzler (v0.17, dazzle.js): it shoots another defense instead of defending, whatever kind it is.
+    // Censored by Nick Eh 30 (v0.19.6, nick.js): no attacks at all, not even a dazzled one's (its dazzle still runs down).
+    if (b.censorT > 0 && !b.destroyed) { if (b.dazzleT > 0) b.dazzleT = Math.max(0, b.dazzleT - dt); continue; }
     if (b.dazzleT > 0 && !b.destroyed) { stepDazzled(state, b, dt, damageBuilding); continue; }
     if (b.destroyed || !isShooter(b)) continue;
     if (b.stunT > 0) continue; // stunned by Quandale's dash impact: no firing (the cooldown and bursts wait)

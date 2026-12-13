@@ -26,7 +26,8 @@ const DISPLAY_HEIGHT = {
   tropy: 98,
   steve: 58, rizzler: 56, // v0.17: Steve a burly miner, Rizzler a tall kid (his idle picture is narrow)
   keys: 46, // v0.19: Keys O Algo, a small walking key (tall and narrow)
-  sixseven: 54 // v0.19.5: the 67 Kid, a kid a little shorter than the Rizzler
+  sixseven: 54, // v0.19.5: the 67 Kid, a kid a little shorter than the Rizzler
+  nick: 130 // v0.19.6 boss (Brady: boss sized): Nick Eh 30, the tallest boss standing (a narrow figure, so taller than Brr Brr Patapim)
 };
 // A dropped Neegy starts this far up (px) and floats down over its landing time.
 const DROP_HEIGHT = 95;
@@ -71,7 +72,10 @@ const POSE_HEIGHT_BY_KIND = {
   steve: { attack: 0.85, ability: 1, death: 0.8 }, rizzler: { attack: 0.84, ability: 1, death: 0.8 },
   // v0.19.5: the 67 Kid's glowing picture is the same figure in its aura (as tall as his idle one); lying down, his
   // defeated picture (stars over his head) is matched by his length.
-  sixseven: { ability: 1, death: 0.9 }
+  sixseven: { ability: 1, death: 0.9 },
+  // v0.19.6: Nick Eh 30 swings his censor bar from a crouch (bar and all about as tall as standing); sitting dazed, his
+  // defeated picture is wide, so it's drawn lower to keep his head the size it is standing.
+  nick: { attack: 1, death: 0.8 }
 };
 // Ballerina's Pirouette (e.spinT > 0): the picture flips this often (ms) and wobbles in scale; a light foam swirl.
 const SPIN_FLIP_MS = 70;
@@ -228,7 +232,7 @@ export class EnemyView {
     if (this.shadow) this.shadow.setPosition(s.x, s.y).setDepth(depth - 0.5);
     // Pose: John Pork on the phone while he calls; Rahhh Skeleton's summoning bash flashing between his rage picture
     // and his stance; the attack picture right after a hit (or while Brr Brr Patapim stomps); otherwise walking.
-    let pose = this.keys.attack && (time < this.attackUntil || e.stompT > 0) ? 'attack' : 'walk';
+    let pose = this.keys.attack && (time < this.attackUntil || e.stompT > 0 || e.censorPoseT > 0) ? 'attack' : 'walk'; // (v0.19.6: Nick censoring)
     if (this.keys.attack && e.dashT > 0 && e.alive) pose = 'attack'; // Quandale's dash: his punching picture
     if (this.keys.call && e.callT > 0 && e.alive) pose = 'call';
     if (this.keys.rage && e.bashT > 0 && e.alive) {

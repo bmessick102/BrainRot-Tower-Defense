@@ -38,6 +38,7 @@ import { towerRange } from './abilities.js';
 import { emit, nextId, random } from './util.js';
 import { createPool } from './combat.js';
 import { stepBrainrot } from './sixSeven.js';
+import { stepCensored } from './nick.js';
 
 const cfgOf = (e) => CONFIG.enemies[e.kind];
 
@@ -107,6 +108,7 @@ export function stepSpecialEnemies(state, dt) {
     }
   }
   stepBrainrot(state, dt); // v0.19.5: the 67 Kid's Brainrot runs down (sixSeven.js)
+  stepCensored(state, dt); // v0.19.6: Nick Eh 30's censor bars run down (nick.js)
   stepChillAuras(state);
   stepGooTrails(state);
   stepKeyRings(state);

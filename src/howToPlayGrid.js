@@ -18,7 +18,7 @@ export const ENEMY_TABS = [
 const ENEMY_TAB_KEYS = ENEMY_TABS.map((t) => t.key);
 /** The design doc's Bosses: Da Baby Car and the Space-10+ giants (any other Space 10+ enemy, and every `boss: true`
  * enemy such as the v0.17 boss Tropy, joins them). */
-export const BOSS_KINDS = ['babycar', 'lirili', 'patapim', 'grimace', 'glurbo'];
+export const BOSS_KINDS = ['babycar', 'lirili', 'patapim', 'grimace', 'glurbo', 'nick'];
 export const BOSS_SPACE = 10;
 
 /** Every enemy kind: How to Play's order first, then any kind only the config has (a new one). */

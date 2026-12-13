@@ -2683,6 +2683,30 @@ export class GameScene extends Phaser.Scene {
     on('bossArrived', (d) => {
       if (d.kind === 'tropy') { sfx(SFX.tropyArrive, 1); this.cameras.main.shake(200, 0.002); }
       if (d.kind === 'patapim') this.cameras.main.shake(200, 0.002); // v0.19
+      if (d.kind === 'nick') { // v0.19.6: Nick Eh 30's entrance clip (Brady's)
+        playSfxClip(this, SFX.nickArrive, { maxAtOnce: 1, minGapMs: 3000, maxSeconds: 6, fadeMs: 500 });
+        this.cameras.main.shake(200, 0.002);
+      }
+    });
+    // v0.19.6: Nick Eh 30's Family Friendly Filter (nick.js): a charcoal ring, his line and his clip, and a pop on each
+    // defense he censored (the bar over it is its effect marker, EffectMarks 'censored').
+    on('familyFriendly', (d) => {
+      const s = at(d);
+      splashRing(this, s.x, s.y, d.radius, EFFECT_COLORS.censored, { duration: 620, depth: 2710 });
+      floatText(this, s.x, s.y - 140, 'Oh my goodness!', '#ffffff', 20);
+      playSfxClip(this, SFX.nickCensor, { maxAtOnce: 1, minGapMs: 2000, maxSeconds: 4, fadeMs: 400, volume: 0.9 });
+      for (const id of d.ids) {
+        const v = this.views.buildings.get(id);
+        if (!v) continue;
+        const t = v.topCenter();
+        floatText(this, t.x, t.y - 30, 'Censored!', '#d8d2e6', 15);
+        v.pop();
+      }
+    });
+    on('nickHype', (d) => {
+      const s = at(d);
+      floatText(this, s.x, s.y - 150, "Let's go!", '#ffd84a', 24);
+      this.cameras.main.shake(180, 0.003);
     });
     // v0.19: Brr Brr Patapim's Jungle Roar, a big puff of leaves and a shake as the pack hops out.
     on('jungleRoar', (d) => {

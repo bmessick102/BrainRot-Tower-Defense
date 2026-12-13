@@ -19,7 +19,7 @@ export const TIPS = {
   // v0.18: the Sieges before the Final one, the wave before each.
   vanguard: () => `${siegeByKey('vanguard').name} is next, wave ${siegeByKey('vanguard').wave}: two Da Baby Cars lead a bigger army. Keep defenses near your Village Hall. A win pays bonus Bitcoin, and a loss can be retried.`,
   onslaught: () => `${siegeByKey('onslaught').name} is next, wave ${siegeByKey('onslaught').wave}: Tropy, Da Baby Car and every giant with a bigger army. A win pays bonus Bitcoin, and a loss can be retried.`,
-  warpath: () => `${siegeByKey('warpath').name} is next, wave ${siegeByKey('warpath').wave}: two Tropies, two Da Baby Cars and every giant with a huge army. A win pays bonus Bitcoin, and a loss can be retried.`,
+  warpath: () => `${siegeByKey('warpath').name} is next, wave ${siegeByKey('warpath').wave}: two Tropies, Nick Eh 30, two Da Baby Cars and every giant with a huge army. A win pays bonus Bitcoin, and a loss can be retried.`,
   siege1: () => `The First Siege is next, wave ${siegeByKey('siege1').wave}: Da Baby Car and every giant come at once with a bigger army. Ready your heroes and spells. A win pays double its bounty, and a loss can be retried.`,
   siege2: () => `The Second Siege is next, wave ${siegeByKey('siege2').wave}: Tropy, two Da Baby Cars and every giant, with twice the usual army. A win pays double its bounty, and a loss can be retried.`,
   finalSiege: () => 'The Final Siege is near. Ready your heroes, brew spells and protect your Village Hall. Victory opens Endless and Overdrive.',
@@ -45,6 +45,8 @@ export const TIPS = {
   // v0.17 boss: its first Boss Wave.
   patapimBoss: () => `A new boss leads the next Boss Wave: ${CONFIG.enemies.patapim.name}! He drops ${CONFIG.enemies.chimp.name}s as he walks, and each time he is badly hurt he roars for a whole pack. Hit him hard and fast.`,
   tropy: () => `A new boss leads the next Boss Wave: ${CONFIG.enemies.tropy.name}, a flying cat lobster! It flies over everything to your Village Hall, so only defenses that hit air can reach it. Bring it down outside your walls, because it drops an army where it crashes.`,
+  // v0.19.6 boss: Nick Eh 30's first Boss Wave.
+  nick: () => `A new boss leads the next Boss Wave: ${CONFIG.enemies.nick.name}! Every ${CONFIG.enemies.nick.censor.every} s he censors your strongest defenses near him and they stop attacking. Heroes and spells are never censored, so bring them.`,
   hero: () => 'The Brisket King guards his altar and clubs ground enemies nearby. In a wave, use Brisket Feast on the hotbar to heal, boost and slam. He naps after waves to heal.',
   queen: () => 'The Hatsune Queen shoots ground and flying enemies from range with her crossbow. In a wave, use Encore Cloak on the hotbar: she vanishes, heals and hits harder. She naps after waves to heal.',
   caseo: () => 'Captain Case-O hovers out to shoot ground and flying enemies with his minigun. It spins faster the longer it fires but can overheat. In a wave, use Zero-G on the hotbar to float the enemies around him.',
@@ -59,7 +61,7 @@ export const TIPS = {
 export const TIP_KEYS = Object.keys(TIPS);
 // Enemies with a "comes next wave" tip, the first time a wave brings them.
 const NEW_ENEMY_TIPS = ['toilet', 'pork', 'skeleton', 'vaca', 'yahu', 'bicus', 'frigo', 'bombo', 'lirili', 'patapim', 'quandale', 'grimace',
-  'tropy']; // (v0.17 boss)
+  'tropy', 'nick']; // (v0.17 boss; v0.19.6 Nick Eh 30)
 // (Tip keys that differ from the enemy's: Brr Brr Patapim's ability changed in v0.7 and he became a boss in v0.19, so
 // his tip is a new one each time; the older keys stay in TIPS so saves that list them stay valid.)
 const ENEMY_TIP_KEY = { patapim: 'patapimBoss' };

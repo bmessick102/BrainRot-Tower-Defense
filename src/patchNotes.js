@@ -20,10 +20,12 @@ const allEntries = (release) => release.sections.flatMap((s) => s.entries);
 
 export const PATCH_NOTES = {
   release: '0.19',
-  version: '0.19.5',
-  title: "What's New in v0.19.5",
+  version: '0.19.6',
+  title: "What's New in v0.19.6",
   sections: [
     { type: 'feature', entries: [
+      { version: '0.19.6', icon: { enemy: 'nick' }, title: 'New boss: Nick Eh 30, wave 110',
+        text: 'The Family Friendly Boss leads the Boss Wave at 110. Every 10 s he censors your 3 strongest defenses near him and they can\'t attack for 4 s. Heroes and spells are never censored, so bring them.' },
       { version: '0.19.0', icon: { enemy: 'patapim' }, title: 'Brr Brr Patapim is a boss, from wave 90',
         text: 'He leads the Boss Wave at 90 and comes back in later Boss Waves and Sieges. He drops Chimpanzinis as he walks and roars out six more at two thirds and one third health.' },
       { version: '0.19.5', icon: { enemy: 'sixseven' }, title: 'New enemy: 67 Kid, wave 38',

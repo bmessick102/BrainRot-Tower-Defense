@@ -38,7 +38,7 @@ export const CONFIG = {
     finale: { wave: 150, escortMultiplier: 3, singleBossEscortMultiplier: 4,
       // Every enemy in How to Play's Bosses tab (v0.17, Brady): the raid bosses and the four giants, 2 each, as featured
       // bosses: on top of the army (which keeps its own giants), never packed, at the front of their entrance.
-      bosses: { babycar: 2, tropy: 2, grimace: 2, glurbo: 2, patapim: 2, lirili: 2 } },
+      bosses: { babycar: 2, tropy: 2, grimace: 2, glurbo: 2, patapim: 2, lirili: 2, nick: 2 } }, // (v0.19.6: + Nick Eh 30)
     // v0.18 (Brady): hard boss waves before the Final Siege, built like it (finale.js siegeAt): the bosses and giants
     // (`bosses`, featured: on top of the army, never packed) and an army escortMultiplier x the wave's. Each is harder
     // than the one before (the Final Siege's escort is 3x); a lost one is a normal retry. bonusBounty: x the wave's
@@ -54,8 +54,8 @@ export const CONFIG = {
         escortMultiplier: 1.75, bonusBounty: 1.5, noBossWaveWithin: 5, bosses: { babycar: 1, tropy: 1, glurbo: 1, lirili: 1, grimace: 1 } },
       { key: 'siege2', wave: 100, name: 'The Second Siege', hint: 'Tropy, Brr Brr Patapim, two Da Baby Cars and every giant, with an army twice the size.',
         escortMultiplier: 2, bonusBounty: 2, bosses: { babycar: 2, tropy: 1, glurbo: 1, lirili: 1, patapim: 1, grimace: 1 } },
-      { key: 'warpath', wave: 125, name: 'The Warpath', hint: 'Two Tropies, Brr Brr Patapim, two Da Baby Cars and every giant, with a huge army.',
-        escortMultiplier: 2.5, bonusBounty: 1.5, noBossWaveWithin: 5, bosses: { babycar: 2, tropy: 2, glurbo: 1, lirili: 1, patapim: 1, grimace: 1 } }
+      { key: 'warpath', wave: 125, name: 'The Warpath', hint: 'Two Tropies, Brr Brr Patapim, Nick Eh 30, two Da Baby Cars and every giant, with a huge army.',
+        escortMultiplier: 2.5, bonusBounty: 1.5, noBossWaveWithin: 5, bosses: { babycar: 2, tropy: 2, glurbo: 1, lirili: 1, patapim: 1, nick: 1, grimace: 1 } } // (v0.19.6: + Nick Eh 30)
     ],
     endless: { hpGrowth: 1.03, checkpointEvery: 10, repeatPay: 0.25 },
     // Everything destroyed in a night is rebuilt for free when the wave is beaten. During a wave a destroyed
@@ -2195,6 +2195,31 @@ export const CONFIG = {
       attackInterval: 2.5,
       attackRange: 0,
       bounty: 200
+    },
+    // v0.19.6 (Brady's art and sounds): Nick Eh 30, the fourth boss, the Family Friendly Boss. A melee walker who hits
+    // defenses first with a giant censor bar. Family Friendly Filter (src/logic/nick.js): every censor.every s (the
+    // first censor.first s after he reaches the grass) the censor.count strongest defenses within censor.radius tiles
+    // (by base damage per second; traps, heroes and defenses without damage never) are Censored for censor.seconds
+    // (b.censorT): they can't attack, like a Quandale stun. Below censor.hurtAt of his health it's censor.hurtCount
+    // at once ("Let's go!"). Heroes and spells are never censored, so they're the answer, with damage spread over many
+    // defenses. He debuts leading the Boss Wave at wave 110 (the first free one after Brr Brr Patapim's 90: 100 is a
+    // Siege and Boss Waves stay 5 waves clear of the Sieges at 75 and 125), joins the Warpath and the Final Siege.
+    nick: {
+      name: "Nick Eh 30",
+      role: "Family Friendly Boss",
+      space: 40,
+      radius: 0.55,
+      type: "ground",
+      boss: true,
+      prefers: ["cannon", "archer", "mortar", "wizard", "firework", "spear", "multiTurret", "ksi", "flock", "ra", "catapult"],
+      censor: { first: 3, every: 10, radius: 5, count: 3, seconds: 4, hurtAt: 0.5, hurtCount: 5, poseSeconds: 0.8 },
+      fromWave: 110,
+      hp: 9000,
+      speed: 0.5,
+      damage: 160,
+      attackInterval: 1.6,
+      attackRange: 0.6,
+      bounty: 300
     }
   },
   // Themed waves (v0.7, src/logic/waves.js; replaced v0.6's special wave every 3rd wave). From wave `fromWave` every

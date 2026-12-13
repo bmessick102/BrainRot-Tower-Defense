@@ -665,7 +665,7 @@ export class HowToPlayScene extends Phaser.Scene {
   // ---------- Effects (v0.19.4) ----------
   /** Every effect's marker, as it shows over enemies, buildings and heroes, and what it does. */
   buildEffects() {
-    const C = EFFECT_COLORS, en = CONFIG.rules.enrage, rage = CONFIG.fuelStation.spells.rage, k67 = CONFIG.enemies.sixseven.charge.brainrot;
+    const C = EFFECT_COLORS, en = CONFIG.rules.enrage, rage = CONFIG.fuelStation.spells.rage, k67 = CONFIG.enemies.sixseven.charge.brainrot, nick = CONFIG.enemies.nick;
     const m = (mark, color) => ({ mark, color });
     this.tipColumns([
       ['Stopped and hurt', [
@@ -673,7 +673,8 @@ export class HowToPlayScene extends Phaser.Scene {
         { icon: m('stunned', C.stunned), title: 'Stunned', text: 'Circling stars: it stops for a moment.' },
         { icon: m('burning', C.burning), title: 'Burning', text: 'Flames: fire hurts it over time.' },
         { icon: m('shocked', C.shocked), title: 'Shocked', text: 'Sparks: just struck by lightning.' },
-        { icon: m('poison', C.poison), title: 'Poisoned', text: 'Green bubbles: poison hurts it over time.' }
+        { icon: m('poison', C.poison), title: 'Poisoned', text: 'Green bubbles: poison hurts it over time.' },
+        { icon: m('censored', C.censored), title: 'Censored', text: `A black bar: censored by ${nick.name}, a defense can't attack for ${nick.censor.seconds} s.` }
       ]],
       ['Weakened', [
         { icon: m('chilled', C.chilled), title: 'Chilled', text: 'A snowflake: it moves and attacks slower. Frigo Camillo chills your defenses too.' },

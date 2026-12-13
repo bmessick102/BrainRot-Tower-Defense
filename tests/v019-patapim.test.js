@@ -16,7 +16,7 @@ describe('Brr Brr Patapim, the third boss', () => {
     expect(P.boss).toBe(true);
     expect(P.fromWave).toBe(90);
     expect(P.baseCount).toBeUndefined();
-    expect(newBossKinds()).toEqual(['tropy', 'patapim']);
+    expect(newBossKinds()).toEqual(['tropy', 'patapim', 'nick']); // (v0.19.6: + Nick Eh 30)
     for (const n of [41, 60, 90, 120, 149]) expect(scaledWaveComposition(waveStage(n), n).patapim || 0).toBe(0);
     expect(CONFIG.waveThemes.order).not.toContain('jungle');
   });

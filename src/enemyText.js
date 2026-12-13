@@ -40,6 +40,7 @@ export const ENEMY_DESCRIPTIONS = {
   // v0.19.5
   sixseven: 'Stays back and throws 67s at your defenses. When he glows, his next one is charged: it splits onto the defenses next to it and leaves them all Brainrotted, attacking slower. Reach him first.',
   // v0.17 boss
+  nick: 'The Family Friendly Boss. Every few seconds he censors your strongest defenses near him, and they can\'t attack until the bar comes off. Badly hurt, he censors more. Heroes and spells are never censored.',
   tropy: 'A flying cat lobster and a raid boss. It flies over everything straight to your Village Hall. Shot down, it crashes and drops an army, so bring it down outside your walls.'
 };
 
@@ -48,7 +49,7 @@ export const ENEMY_DESCRIPTIONS = {
 export const ENEMY_CATEGORIES = [
   { key: 'ground', label: 'Ground', kinds: ['grunt', 'slinger', 'shark', 'thief', 'ballerina', 'keys', 'bicus', 'frigo', 'quandale'] },
   { key: 'air', label: 'Air', kinds: ['bomber', 'fruli', 'balloon', 'vaca', 'bombo'] },
-  { key: 'tanks', label: 'Tanks & Bosses', kinds: ['tank', 'lirili', 'patapim', 'grimace', 'glurbo', 'babycar', 'tropy'] },
+  { key: 'tanks', label: 'Tanks & Bosses', kinds: ['tank', 'lirili', 'patapim', 'grimace', 'glurbo', 'babycar', 'tropy', 'nick'] },
   { key: 'special', label: 'Special', kinds: ['breaker', 'toilet', 'pork', 'skeleton', 'bobrini', 'steve', 'yahu', 'rizzler', 'sixseven'] },
   // v0.7: the troops other enemies bring with them (never in a wave's queue).
   { key: 'summoned', label: 'Summoned', kinds: ['neegy', 'bones', 'chimp'] }
@@ -90,6 +91,7 @@ export const ENEMY_ABILITIES = {
   // v0.19.5
   sixseven: { name: 'Charged 67', text: (c) => `Every ${c.charge.every}th 67 also hits ${c.charge.split.count} buildings nearby. All 3 attack ${c.charge.brainrot.slowPct}% slower for ${c.charge.brainrot.seconds} s.` },
   // v0.17 boss
+  nick: { name: 'Family Friendly Filter', text: (c) => `Every ${c.censor.every} s, your ${c.censor.count} top defenses in ${c.censor.radius} tiles can't attack for ${c.censor.seconds} s.` },
   tropy: { name: 'Crash Landing', text: (c) => `Shot down, it crashes for ${c.crash.damage} within ${c.crash.radius} tiles and drops ${c.deathSpawn.base}+ troops.` }
 };
 

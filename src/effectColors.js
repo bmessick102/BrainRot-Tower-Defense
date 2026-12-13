@@ -30,7 +30,8 @@ export const EFFECT_COLORS = {
   hacked: 0xc58cff,     // F.L.O.C.K Override: keeps its violet
   dazzled: 0xff3fa4,    // v0.17: dazzled by the Rizzler: hot pink with hearts (a defense shooting its own side)
   zeroG: 0x7a6bff,      // v0.18: floating in Captain Case-O's Zero-G: a cool violet (the column shares it)
-  brainrot: 0x38e4ff    // v0.19.5: Brainrotted by the 67 Kid's charged 67: his electric cyan (a swirl marker sets it apart from chill)
+  brainrot: 0x38e4ff,   // v0.19.5: Brainrotted by the 67 Kid's charged 67: his electric cyan (a swirl marker sets it apart from chill)
+  censored: 0x4a4458    // v0.19.6: Censored by Nick Eh 30: a dim charcoal, under a black bar of white asterisks
 };
 
 /** Other effects found in the code, mapped to the nearest color above. */
@@ -57,14 +58,15 @@ export const EFFECT_ALIASES = {
   stun: 'stunned',
   spin: 'spinning',
   aegis: 'invincible',
-  dazzle: 'dazzled'
+  dazzle: 'dazzled',
+  censor: 'censored'
 };
 
 /** A unit with several effects shows the first of these it has (the outline-only vulnerable mark is drawn apart). */
 export const EFFECT_PRIORITY = [
   'frozen', 'zeroG', 'stunned', 'dazzled', 'invincible', 'hidden', 'spinning', 'shocked', 'burning',
   // the rest: short flashes first, then holds, then lasting states, then buffs
-  'knockback', 'heal', 'netted', 'pinned', 'hacked', 'goo', 'poison', 'oiled', 'brainrot', 'chilled', 'silenced', 'rage', 'haste'
+  'knockback', 'heal', 'netted', 'pinned', 'censored', 'hacked', 'goo', 'poison', 'oiled', 'brainrot', 'chilled', 'silenced', 'rage', 'haste'
 ];
 
 /** Each spell's effect: its dome, its glyphs and its tints share that color. */
@@ -166,6 +168,7 @@ export function buildingEffects(b, { defense = true, damaged = true, boosted = f
   const out = [];
   if (b.stunT > 0) out.push('stunned');
   if (b.dazzleT > 0) out.push('dazzled');
+  if (b.censorT > 0) out.push('censored'); // v0.19.6: Nick Eh 30 (nick.js)
   if (b._mageAegis) out.push('invincible');
   if (b.spellInvisT > 0) out.push('hidden');
   if ((b.spellHealT > 0 || b._auraHealT > 0) && damaged) out.push('heal');

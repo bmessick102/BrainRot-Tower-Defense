@@ -30,8 +30,8 @@ const events = (s, name) => s.events.filter((x) => x.name === name);
 
 describe('the v0.17 boss (config and the Bosses tab)', () => {
   it('exist as boss: true with the agreed keys, debut waves and stats', () => {
-    expect(bossKinds()).toEqual(['babycar', 'patapim', 'tropy']); // (config order; v0.19: Brr Brr Patapim became a boss)
-    expect(newBossKinds()).toEqual(['tropy', 'patapim']); // (v0.19: Brr Brr Patapim became the third boss, wave 90)
+    expect(bossKinds()).toEqual(['babycar', 'patapim', 'tropy', 'nick']); // (config order; v0.19: Brr Brr Patapim became a boss; v0.19.6: Nick Eh 30)
+    expect(newBossKinds()).toEqual(['tropy', 'patapim', 'nick']); // (v0.19: Brr Brr Patapim became the third boss, wave 90; v0.19.6: Nick Eh 30, 110)
     expect(E.tropy.fromWave).toBe(60);
     expect(E.tropy.name).toBe('Tropy');
     for (const cut of ['drill', 'tronco', 'glurbocat', 'blimp']) expect(E[cut]).toBeUndefined(); // cut (or renamed) before release
@@ -45,7 +45,7 @@ describe('the v0.17 boss (config and the Bosses tab)', () => {
   });
 
   it('the Bosses tab holds the bosses and, as before v0.17, the Space-10+ giants', () => {
-    const giants = ['lirili', 'patapim', 'grimace', 'glurbo'];
+    const giants = ['lirili', 'patapim', 'grimace', 'glurbo', 'nick']; // (v0.19.6: + Nick Eh 30, a boss with his own card)
     for (const k of ['babycar', ...NEW, ...giants]) {
       expect(enemyCategory(k)).toBe('bosses');
       expect(enemyCategoryOf(k)).toBe('bosses');

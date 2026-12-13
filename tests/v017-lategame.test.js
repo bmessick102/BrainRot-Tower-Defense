@@ -63,7 +63,7 @@ describe('Final Siege and Endless', () => {
     expect([theme, number]).toEqual(['finale', 150]);
     // v0.17: every enemy in How to Play's Bosses tab, 2 each (the raid bosses and the four giants).
     const expected = { ...CONFIG.rules.finale.bosses };
-    expect(Object.keys(expected).sort()).toEqual(['babycar', 'glurbo', 'grimace', 'lirili', 'patapim', 'tropy']);
+    expect(Object.keys(expected).sort()).toEqual(['babycar', 'glurbo', 'grimace', 'lirili', 'nick', 'patapim', 'tropy']); // (v0.19.6: + Nick Eh 30)
     expect(siegeBosses()).toEqual(expected);
     expect(bosses).toEqual(expected);
     const comp = nextWaveComposition(g);

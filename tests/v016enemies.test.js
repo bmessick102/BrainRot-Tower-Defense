@@ -56,7 +56,7 @@ describe('the four new enemies (config)', () => {
       expect(enemySpace(k)).toBe(E[k].space);
     }
     const want = { grunt: 1, slinger: 2, thief: 1, bomber: 3, shark: 2, breaker: 2, balloon: 6, tank: 5, pork: 4, toilet: 3, bicus: 4, skeleton: 5, frigo: 6, babycar: 30, vaca: 8, quandale: 4, yahu: 6, bombo: 8, lirili: 10, patapim: 40, grimace: 12, neegy: 2, bones: 1, chimp: 1, ballerina: 2, fruli: 1, glurbo: 15, bobrini: 5,
-      tropy: 35, steve: 3, rizzler: 3, keys: 1, sixseven: 4 }; // (v0.17 boss; v0.17 supports; v0.19 Keys O Algo; v0.19.5 67 Kid)
+      tropy: 35, steve: 3, rizzler: 3, keys: 1, sixseven: 4, nick: 40 }; // (v0.17 boss; v0.17 supports; v0.19 Keys O Algo; v0.19.5 67 Kid)
     expect(Object.fromEntries(ENEMY_KINDS.map((k) => [k, E[k].space]))).toEqual(want);
   });
 

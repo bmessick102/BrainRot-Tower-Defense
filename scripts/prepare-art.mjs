@@ -97,6 +97,7 @@ const TARGETS = [
   { match: /^enemy_tank$/, width: 320, trim: true, needsAlpha: true },
   // v0.6 heavies, drawn bigger in game (and Brr Brr Patapim / La Vaca Saturno also stand on the title screen).
   { match: /^enemy_(patapim|vaca|lirili|bombo|grimace|glurbo)(_[a-z]+)?$/, width: 256, trim: true, needsAlpha: true },
+  { match: /^enemy_nick(_[a-z]+)?$/, width: 320, trim: true, needsAlpha: true }, // v0.19.6 boss: Nick Eh 30, drawn boss sized (a tall figure: 320 wide keeps him sharp)
   { match: /^enemy_/, width: 160, trim: true, needsAlpha: true },
   // The gnome's working pose (busy at a building: mining, repairing, building). Wider than the standing gnome (an arm
   // out), so it's exported wider to keep the same detail; the game sizes both to the same height.

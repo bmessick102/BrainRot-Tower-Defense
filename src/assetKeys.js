@@ -192,7 +192,10 @@ export const SFX = {
   quandaleVoice: 'sfx_quandale_voice',      // ...and his random line
   // v0.17 boss: Brady's "Trippy Troppy" sound, installed December 9 (until then the bomber's flying sound stood in,
   // SFX_STAND_IN). (Its crash plays the Neegy Balloon's pop, balloonDied, by Brady's choice.)
-  tropyArrive: 'sfx_tropy_arrive'      // Tropy appears (with its route line)
+  tropyArrive: 'sfx_tropy_arrive',     // Tropy appears (with its route line)
+  // v0.19.6: Nick Eh 30 (Brady's clips): his entrance, and the Family Friendly Filter each time he censors.
+  nickArrive: 'sfx_nick_arrive',
+  nickCensor: 'sfx_nick_censor'
 };
 
 /**
@@ -240,6 +243,7 @@ export const ENEMY_ATTACK_SFX = {
   grimace: SFX.enemyHitBig,
   glurbo: SFX.enemyHitBig, // v0.16 (Fruli Frula is silent)
   keys: SFX.enemyHitSmall, // v0.19: Keys O Algo's jab
+  nick: SFX.enemyHitBig, // v0.19.6: Nick Eh 30's censor bar
   steve: SFX.enemyHitBig // v0.17: his pickaxe (Rizzler's cookie sound plays as he throws: GameScene 'projectileFired')
 };
 
