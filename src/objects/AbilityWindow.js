@@ -49,6 +49,7 @@ import { CONFIG } from '../config.js';
 import { requestImages } from '../assetLoader.js';
 import { imagePath } from '../assetPlan.js';
 import { placeIcon, iconTexture, hasPerkArt, loadPerkIcons, prefetchPerkIcons } from '../perkIcons.js';
+import { PerkRowFx } from './PerkRowFx.js';
 
 // Layout (pixels). Under the title one row (ROW1_Y, STRIP_H tall): the Defenses / Economy / Overdrive tabs on the
 // left, the type strip in the middle and the Shakes balance on the right (v0.18: the info line under the title is gone,
@@ -267,14 +268,16 @@ function drawPerkRow(scene, m, x, ry, w, rh, row, onSelect, L) {
   label.setScale(Math.min(1, (lw - 8) / label.width, (lh * (mark ? 0.32 : 0.5)) / label.height));
   // v0.19 (Brady): a path closed by the one-path lock (perks or Mastery) gets one padlock on its label block's corner,
   // a dark disc with a white lock, not one per tier (the red padlocks mean "past the RV Lab's level").
-  if (row.taken) {
-    const r = IS_TOUCH ? 16 : 15, px = lx + lw - r + 5, py = ly + r - 5;
-    const pg = m.add(scene.add.graphics());
-    pg.fillStyle(0x000000, 0.25).fillCircle(px + 1, py + 2, r + 1);
-    pg.fillStyle(COLORS.frame, 1).fillCircle(px, py, r + 1);
-    pg.fillStyle(0x5d564c, 1).fillCircle(px, py, r - 1);
-    drawLock(pg, px, py + 1, r * 1.05, 0xffffff);
-  }
+  // v0.19: right after a building's first pick it drops in instead (PerkRowFx), handed over below.
+  const lockR = IS_TOUCH ? 16 : 15, lockAt = { x: lx + lw - lockR + 5, y: ly + lockR - 5 };
+  const drawRowLock = (pg, px, py, alpha = 1) => {
+    pg.fillStyle(0x000000, 0.25 * alpha).fillCircle(px + 1, py + 2, lockR + 1);
+    pg.fillStyle(COLORS.frame, alpha).fillCircle(px, py, lockR + 1);
+    pg.fillStyle(0x5d564c, alpha).fillCircle(px, py, lockR - 1);
+    drawLock(pg, px, py + 1, lockR * 1.05, 0xffffff);
+  };
+  const dropping = row.taken && row.fx && row.fx.lockDropping(row.fxKey);
+  if (row.taken && !dropping) drawRowLock(m.add(scene.add.graphics()), lockAt.x, lockAt.y);
   // The nodes: evenly spaced over the rest of the row, their block centered in it.
   const nx = x + PATH_W + 6, nw = w - PATH_W - 14, slot = nw / row.n;
   const cy = ry + L.padTop + SEL_OUT + L.capR;
@@ -297,7 +300,18 @@ function drawPerkRow(scene, m, x, ry, w, rh, row, onSelect, L) {
     chip.fillStyle(LAB_LIMIT, 1).fillCircle(lx2, cy, cr);
     drawLock(chip, lx2, cy + 1, cr * 1.15);
   }
+  // v0.19: the motion (PerkRowFx): a layer under the circles and one over them, redrawn every frame.
+  const under = row.fx ? m.add(scene.add.graphics()) : null;
   for (let t = 1; t <= row.n; t++) drawPerkNode(scene, m, row, t, cxOf(t), cy, radius(t), slot, onSelect, L);
+  if (row.fx) {
+    const tiers = Array.from({ length: row.n }, (_, i) => i + 1);
+    row.fx.addRow({
+      key: row.fxKey, under, over: m.add(scene.add.graphics()), cy, cxs: tiers.map(cxOf), radii: tiers.map(radius), nodeR: L.nodeR,
+      color, states: tiers.map((t) => row.state(t)), taken: !!row.taken, grey: !!row.grey, gold: !!row.gold,
+      cap: row.n > 1 && !row.noCap, line: { w: IS_TOUCH ? 8 : 7, inner: IS_TOUCH ? 5 : 4 },
+      lock: dropping ? { ...lockAt, draw: (g, x, y, alpha) => { g.setAlpha(1); drawRowLock(g, x, y, alpha); } } : null
+    });
+  }
 }
 
 function drawPerkNode(scene, m, row, t, cx, cy, r, slot, onSelect, L) {
@@ -314,7 +328,9 @@ function drawPerkNode(scene, m, row, t, cx, cy, r, slot, onSelect, L) {
     g.fillStyle(dim ? 0xd8c48a : GOLD, 1).fillCircle(cx, cy, r + 3);
   }
   g.fillStyle(COLORS.frame, 1).fillCircle(cx, cy, r + 1);
-  const ring = owned ? color : avail ? (gold ? 0xd99a00 : 0x6cbf2c) : dim ? 0xcfc6b3 : 0xb9b1a2;
+  // v0.19 (Brady): every rim in its path's color: full once researched or ready (the red "!" marks ready), muted
+  // before it can be taken, faded on a path closed by the one-path lock (it was green when ready, grey otherwise).
+  const ring = owned || avail ? color : st.state === 'taken' || row.grey ? mix(color, 0xcfc6b3, 0.72) : mix(color, 0xb9b1a2, 0.5);
   g.fillStyle(ring, 1).fillCircle(cx, cy, r - 1);
   const faceColor = owned ? mix(0xfff6dc, color, gold ? 0.45 : 0.3) : avail ? 0xfffaf0 : dim ? 0xe3dccd : 0xebe4d5;
   g.fillStyle(faceColor, 1).fillCircle(cx, cy, r - 5);
@@ -326,7 +342,8 @@ function drawPerkNode(scene, m, row, t, cx, cy, r, slot, onSelect, L) {
   } else {
     // v0.19: from its type's sheet (perkIcons.js): a pulsing glow in the path's color while the sheet loads, then
     // the icon fades in here.
-    placeIcon(scene, (o) => m.add(o), cx, cy, key, (r - 5) * 1.72, {
+    // Each icon is baked into a circle (prepare-art.mjs circleFit), drawn here just inside the face (r - 5).
+    placeIcon(scene, (o) => m.add(o), cx, cy, key, (r - 6.5) * 2, {
       alpha: dim ? 0.45 : !owned && !avail ? 0.7 : 1, color,
       fallback: row.placeholder, fallbackSize: (r - 5) * 1.5, fallbackY: r * 0.08,
       fallbackTint: dim || !owned ? (dim ? 0x9a958c : 0xd8d2c4) : null });
@@ -426,7 +443,7 @@ export function drawInfoPanel(scene, m, x, y, w, h, p) {
       ig.fillStyle(color, 1).fillCircle(x + w - 46, y + 50, 28);
       ig.fillStyle(0xfffaf0, 1).fillCircle(x + w - 46, y + 50, 24);
     }
-    placeIcon(scene, (o) => m.add(o), x + w - 46, y + 50, iconKey, p.iconPlain ? 64 : 40, { alpha: p.iconAlpha ?? 1, color });
+    placeIcon(scene, (o) => m.add(o), x + w - 46, y + 50, iconKey, p.iconPlain ? 64 : 46, { alpha: p.iconAlpha ?? 1, color });
   }
   const title = m.add(scene.add.text(x + 18, cy, p.title, textStyle(26)));
   fitWidth(title, w - (iconKey ? 96 : 36));
@@ -514,7 +531,9 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
   let goldThresholds = [];
   const asked = new Set(); // perk icons already asked for (streamed in when the window shows their type)
   const m = new Modal(scene, { width: W, height: WIN_H, title: 'RV Lab · Research', header: 56, depth: 1000,
-    onClose: () => { unfollow(); if (onClose) onClose(); } });
+    onClose: () => { unfollow(); fx.destroy(); if (onClose) onClose(); } });
+  // v0.19 (Brady): the rows' motion, and the unlock that plays when a tier is researched (PerkRowFx.js).
+  const fx = new PerkRowFx(scene, m.depth + 1, m);
 
   const stateOf = (lab) => (p, t) => {
     const picks = labPicks(gs, type), count = picks.length;
@@ -561,7 +580,12 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
 
   const shakeCost = (amount) => amount > 0 ? [{ currency: 'rp', amount }] : [];
   // Research asks first in the Upgrade window's look (PerkConfirmWindow.js, v0.18), then moves on to the next tier.
-  const confirmResearch = (target, pick, next) => openPerkConfirm(scene, gs, target, pick, { onDone: () => { selected = next; refresh(); } });
+  const confirmResearch = (target, pick, next) => openPerkConfirm(scene, gs, target, pick, { onDone: () => {
+    const n = pick.mastery ? masteryTierCount(target) : MAX_TIER;
+    if (target === type) fx.startUnlock({ key: `${pick.mastery ? 'm' : 'p'}:${pick.path || 'a'}`, tier: pick.tier, cap: pick.tier === n, first: pick.tier === 1 });
+    selected = next;
+    refresh();
+  } });
   const good = (ok) => (ok ? COLORS.inkGood : COLORS.inkBad);
   /** "Goes onto: 3 built" (every one of the type, whatever its level). */
   const goesOnto = (n) => ({ label: 'Goes onto', value: n ? `${n} built, any level` : 'Every one you build' });
@@ -899,6 +923,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
   const refresh = () => {
     if (!m.frame) return;
     m.clear();
+    fx.reset();
     const lab = labLevel(gs);
     const od = tab === 'overdrive';
     const maxT = labMaxTier(lab), maxM = masteryLabLevels().filter((l) => l <= lab).length;
@@ -942,7 +967,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
       color: PATH_COLORS[p], ink: INK[p], letter: p.toUpperCase(), name: pathName(type, p), n: MAX_TIER, placeholder,
       state: (t) => st(p, t), title: (t, s) => (s.hidden ? '? ? ?' : tierInfo(type, p, t).name), icon: (t) => perkIconKey(type, p, t),
       isSel: (t) => !selected.mastery && selected.path === p && selected.tier === t, pick: (t) => ({ path: p, tier: t }),
-      taken: !!locked && locked !== p, limit: lab ? labMaxTier(lab) : 0
+      taken: !!locked && locked !== p, limit: lab ? labMaxTier(lab) : 0, fx, fxKey: `p:${p}`
     }));
     const masteryLocked = mastery && !masteryOpen(type);
     if (mastery) {
@@ -966,7 +991,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
           name: masteryPathName(type, path), mark: MASTERY_ICON, n: masteryTierCount(type), placeholder, gold: !masteryLocked && !taken, grey: masteryLocked, taken,
           state: mState(path), title: (t) => masteryTier(type, t, path).name, icon: (t) => masteryIconKey(type, path, t),
           isSel: (t) => !!selected.mastery && (selected.path || 'a') === path && selected.tier === t, pick: (t) => ({ mastery: true, path, tier: t }),
-          limit: lab && !masteryLocked ? maxM : 0, path: masteryLocked ? 'a' : path
+          limit: lab && !masteryLocked ? maxM : 0, path: masteryLocked ? 'a' : path, fx, fxKey: `m:${path}`
         });
       }
       if (selected.mastery) {

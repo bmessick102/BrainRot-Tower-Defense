@@ -8,12 +8,12 @@ import { isDeferredImage } from '../src/assetPlan.js';
 const ICONED = ['thief', 'breaker', 'babycar', 'toilet', 'balloon', 'pork', 'skeleton', 'vaca', 'yahu', 'lirili', 'patapim', 'bicus', 'frigo', 'bombo', 'quandale', 'grimace', 'ballerina', 'bobrini', 'steve', 'rizzler']; // (v0.16: + Pirouette, Coconut Water; v0.17: + Level Up, Dazzle, Brady's icons)
 // v0.17 boss (Tropy): its ability icon is still to be drawn (docs/design/v0.17.0-icon-prompts.md); until then How to Play
 // shows its own picture in the icon's place.
-const BOSSES = ['tropy'];
+const BOSSES = ['tropy', 'keys']; // (v0.19 Keys O Algo's Key Ring: no icon drawn yet either)
 const SPECIAL = [...ICONED, ...BOSSES];
 const PLAIN = ['grunt', 'slinger', 'tank', 'bomber', 'shark', 'bones', 'neegy', 'chimp', 'fruli', 'glurbo'];
 
 describe('special enemy abilities (How to Play)', () => {
-  it('the 21 special enemies have one each, the 10 plain troops none, and every enemy is one or the other', () => {
+  it('the 22 special enemies have one each, the 10 plain troops none, and every enemy is one or the other', () => {
     expect(Object.keys(ENEMY_ABILITIES).sort()).toEqual([...SPECIAL].sort());
     for (const k of PLAIN) expect(enemyAbility(k)).toBe(null);
     expect([...SPECIAL, ...PLAIN].sort()).toEqual([...ENEMY_ORDER].sort());

@@ -2025,6 +2025,26 @@ export const CONFIG = {
       attackRange: 0,
       bounty: 4 // (0.4 Shakes a kill: researchPoints.js killResearchPoints carries the fraction)
     },
+    // v0.19: the first ground swarm, a pack of walking keys (Brady). Packs of pack.min..pack.max like Fruli Frula.
+    // Key Ring (specialEnemies.js stepKeyRings): a key with at least ring.links other keys within ring.radius tiles is
+    // linked (a gold chain shows) and takes ring.reduction less damage; a key cut off from its pack takes full damage.
+    keys: {
+      name: "Keys O Algo",
+      role: "Ground Swarm",
+      space: 1,
+      radius: 0.2,
+      type: "ground",
+      pack: { min: 5, max: 7, gap: 0.12 },
+      ring: { radius: 2, links: 3, reduction: 0.4 },
+      fromWave: 21,
+      baseCount: 6,
+      hp: 70,
+      speed: 1.25,
+      damage: 7,
+      attackInterval: 1,
+      attackRange: 0.5,
+      bounty: 4
+    },
     // A pure damage tank: slow, 300 per hit, and it goes for the nearest building of any kind, walls included when a
     // wall is the closest (targetsWalls).
     glurbo: {

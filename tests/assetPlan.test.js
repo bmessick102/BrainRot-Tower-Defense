@@ -60,6 +60,8 @@ describe('asset plan', () => {
       expect([meta.width, meta.height]).toEqual([sheet.w, sheet.h]);
       const boxes = Object.values(sheet.frames);
       for (const [x, y, w, h] of boxes) expect(x >= 0 && y >= 0 && x + w <= sheet.w && y + h <= sheet.h && w <= 128 && h <= 128).toBe(true);
+      // Each icon is baked into a circle on a square (prepare-art.mjs circleFit), so it fits inside its perk circle.
+      for (const [, , w, h] of boxes) expect(w).toBe(h);
       for (const [i, a] of boxes.entries()) for (const b of boxes.slice(i + 1)) {
         expect(a[0] + a[2] <= b[0] || b[0] + b[2] <= a[0] || a[1] + a[3] <= b[1] || b[1] + b[3] <= a[1]).toBe(true);
       }

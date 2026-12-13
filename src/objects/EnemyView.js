@@ -23,7 +23,8 @@ const DISPLAY_HEIGHT = {
   ballerina: 50, fruli: 38, glurbo: 80, bobrini: 52, // v0.16 (Glurbo as tall as Grimace; Fruli a small swarm bird)
   // v0.17 boss: Tropy, about as big as Da Baby Car (106 x 78 px) or a little bigger, measured by visible area.
   tropy: 98,
-  steve: 58, rizzler: 56 // v0.17: Steve a burly miner, Rizzler a tall kid (his idle picture is narrow)
+  steve: 58, rizzler: 56, // v0.17: Steve a burly miner, Rizzler a tall kid (his idle picture is narrow)
+  keys: 46 // v0.19: Keys O Algo, a small walking key (tall and narrow)
 };
 // A dropped Neegy starts this far up (px) and floats down over its landing time.
 const DROP_HEIGHT = 95;

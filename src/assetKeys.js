@@ -177,7 +177,8 @@ export const SFX = {
   skeletonRage: 'sfx_skeleton_rage',      // Rahhh Skeleton's shield bash (as he summons Skeletons)
   skeletonAttack: 'sfx_skeleton_attack',  // ...and his sword swing
   patapimQuake: 'sfx_patapim_quake',      // the earthquake (Lirili Larila since v0.7; Brr Brr Patapim before): a clip per quake
-  bicusArmorBreak: 'sfx_bicus_armor_break', // Bri Bri Bicus Dicus's armor breaking (v0.7)
+  bicusArmorBreak: 'sfx_bicus_armor_break', // Bri Bri Bicus Dicus's armor breaking (v0.7); v0.19 also a Keys O Algo being hit
+  keysPack: 'sfx_keys_pack',             // v0.19: a Keys O Algo pack linking up (Key Ring)
   quandaleDash: 'sfx_quandale_dash',        // Quandale Dingle starts a dash (v0.8)
   steveLevelUp: 'sfx_steve_level_up',      // v0.17: Steve levels up the crowd around him
   rizzlerCookie: 'sfx_rizzler_cookie',     // v0.17: the Rizzler throws a cookie (at most 2 at once)
@@ -233,6 +234,7 @@ export const ENEMY_ATTACK_SFX = {
   quandale: SFX.enemyHitSmall, // v0.8
   grimace: SFX.enemyHitBig,
   glurbo: SFX.enemyHitBig, // v0.16 (Fruli Frula is silent)
+  keys: SFX.enemyHitSmall, // v0.19: Keys O Algo's jab
   steve: SFX.enemyHitBig // v0.17: his pickaxe (Rizzler's cookie sound plays as he throws: GameScene 'projectileFired')
 };
 

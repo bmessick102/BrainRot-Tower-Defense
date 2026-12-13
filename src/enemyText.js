@@ -35,6 +35,8 @@ export const ENEMY_DESCRIPTIONS = {
   // v0.17
   steve: 'A burly miner with a heavy pickaxe. Every few seconds he levels up the enemies around him, himself too, so they get tougher, hit harder and move faster.',
   rizzler: 'Stays back and throws cookies at your defenses. Every few seconds he dazzles the one he hits: it glows pink and shoots your other defenses for a while.',
+  // v0.19
+  keys: 'A gang of walking keys that comes in packs of five to seven. Keys close together link into a Key Ring and take less damage, so split them up or blast them all at once.',
   // v0.17 boss
   tropy: 'A flying cat lobster and a raid boss. It flies over everything straight to your Village Hall. Shot down, it crashes and drops an army, so bring it down outside your walls.'
 };
@@ -42,7 +44,7 @@ export const ENEMY_DESCRIPTIONS = {
 // The Enemies tab's categories (v0.6: too many enemies for one row of chips; v0.7 added Summoned). Every enemy is in exactly one; the
 // How to Play browser walks them in this order (arrow keys and the card's arrows go on into the next category).
 export const ENEMY_CATEGORIES = [
-  { key: 'ground', label: 'Ground', kinds: ['grunt', 'slinger', 'shark', 'thief', 'ballerina', 'bicus', 'frigo', 'quandale'] },
+  { key: 'ground', label: 'Ground', kinds: ['grunt', 'slinger', 'shark', 'thief', 'ballerina', 'keys', 'bicus', 'frigo', 'quandale'] },
   { key: 'air', label: 'Air', kinds: ['bomber', 'fruli', 'balloon', 'vaca', 'bombo'] },
   { key: 'tanks', label: 'Tanks & Bosses', kinds: ['tank', 'lirili', 'patapim', 'grimace', 'glurbo', 'babycar', 'tropy'] },
   { key: 'special', label: 'Special', kinds: ['breaker', 'toilet', 'pork', 'skeleton', 'bobrini', 'steve', 'yahu', 'rizzler'] },
@@ -81,6 +83,8 @@ export const ENEMY_ABILITIES = {
   // v0.17
   steve: { name: 'Level Up', text: (c) => `Every ${c.levelUp.every} s, enemies in ${c.levelUp.radius} tiles: +${Math.round(c.levelUp.hpPer * 100)}% health, +${Math.round(c.levelUp.damagePer * 100)}% damage, +${Math.round(c.levelUp.speedPer * 100)}% speed, up to ${c.levelUp.maxLevel} times.` },
   rizzler: { name: 'Dazzle', text: (c) => `Every ${c.dazzle.every} s, his target shoots your other defenses for ${c.dazzle.seconds} s at ${Math.round(c.dazzle.damageMult * 100)}% damage.` },
+  // v0.19
+  keys: { name: 'Key Ring', text: (c) => `With ${c.ring.links} other keys within ${c.ring.radius} tiles, it takes ${Math.round(c.ring.reduction * 100)}% less damage.` },
   // v0.17 boss
   tropy: { name: 'Crash Landing', text: (c) => `Shot down, it crashes for ${c.crash.damage} within ${c.crash.radius} tiles and drops ${c.deathSpawn.base}+ troops.` }
 };

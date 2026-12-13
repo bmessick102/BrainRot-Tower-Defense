@@ -679,6 +679,8 @@ export function damageEnemy(state, e, amount, source = null, { single = false } 
   // health damage at all: whatever was left over is lost (user, v0.7). Only later hits reach its health.
   // While it holds, the armor also cuts the damage (CONFIG armorReduction); that reduced amount is what the armor
   // loses and what the damage number shows. Once broken there is no reduction.
+  // Keys O Algo's Key Ring (v0.19): a linked key takes ring.reduction less, its number in armor's steel blue.
+  if (e.ringed) { amount *= 1 - (CONFIG.enemies[e.kind]?.ring?.reduction || 0); if (!source) source = 'armor'; }
   const before = e.hp + (e.armor > 0 ? e.armor : 0); // (v0.19: what it loses counts for the building hitting it)
   let toHp = amount;
   if (e.armor > 0) {
@@ -690,7 +692,7 @@ export function damageEnemy(state, e, amount, source = null, { single = false } 
   }
   e.hp -= toHp;
   e.hit = true;
-  emit(state, 'enemyHit', { id: e.id, amount, x: e.x, y: e.y, source });
+  emit(state, 'enemyHit', { id: e.id, amount, x: e.x, y: e.y, source, kind: e.kind });
   credit(before - Math.max(0, e.hp) - Math.max(0, e.armor || 0), e.hp <= 0 ? e.pack || 1 : 0); // battleStats.js
   if (e.hp <= 0) {
     e.hp = 0;

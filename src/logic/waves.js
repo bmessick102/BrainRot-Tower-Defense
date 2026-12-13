@@ -192,7 +192,7 @@ function countQueues(queues) {
  * instead of one type arriving back-to-back.
  */
 // Every kind a wave queues (Neegies only come from balloons), in the order their shares are dealt to the paths.
-const QUEUE_ORDER = ['babycar', 'tropy', 'grimace', 'glurbo', 'patapim', 'lirili', 'tank', 'frigo', 'bicus', 'quandale', 'breaker', 'skeleton', 'pork', 'bobrini', 'steve', 'grunt', 'ballerina', 'slinger', 'yahu', 'rizzler', 'thief', 'toilet', 'shark', 'bomber', 'fruli', 'bombo', 'vaca', 'balloon'];
+const QUEUE_ORDER = ['babycar', 'tropy', 'grimace', 'glurbo', 'patapim', 'lirili', 'tank', 'frigo', 'bicus', 'quandale', 'breaker', 'skeleton', 'pork', 'bobrini', 'steve', 'grunt', 'keys', 'ballerina', 'slinger', 'yahu', 'rizzler', 'thief', 'toilet', 'shark', 'bomber', 'fruli', 'bombo', 'vaca', 'balloon'];
 
 export function buildSpawnQueues(comp, paths, packsOut = null, leadOut = null) {
   const share = Object.fromEntries(paths.map((p) => [p, Object.fromEntries(ENEMY_KINDS.map((k) => [k, 0]))]));
@@ -476,6 +476,15 @@ export function withPacks(comp, n) {
     const rng = seeded(n * 7919 + k.length * 104729);
     const count = Math.max(1, Math.round(comp[k] / ((P.min + P.max) / 2)));
     const sizes = Array.from({ length: count }, () => P.min + Math.floor(rng() * (P.max - P.min + 1)));
+    // A wave at the crowd cap (pack > 1) never grows past it by rounding: its biggest packs lose a troop each, down to
+    // pack.min, until the kind is back at its count (v0.19: two pack kinds, Fruli Frula and Keys O Algo, could add up).
+    if (comp.pack > 1) {
+      for (let total = sizes.reduce((a, b) => a + b, 0); total > comp[k]; total--) {
+        const i = sizes.indexOf(Math.max(...sizes));
+        if (sizes[i] <= P.min) break;
+        sizes[i]--;
+      }
+    }
     out[k] = sizes.reduce((a, b) => a + b, 0);
     out.packSizes = { ...(out.packSizes || {}), [k]: sizes };
   }

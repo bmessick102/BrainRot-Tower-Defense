@@ -303,6 +303,49 @@ function trim(img) {
   return box ? crop(img, box) : img;
 }
 
+// v0.19 (Brady: every perk icon fits inside its circle): pads a trimmed icon onto a square whose inscribed circle holds
+// every visible pixel, centred where that circle is smallest, and clears the corners outside it. The game draws the
+// square at the circle's size, so no part of an icon reaches past the rim, whatever its shape.
+function circleFit(img, alphaThreshold = 40) {
+  const { width: w, height: h, data } = img;
+  const pts = []; // the outline: the first and last visible pixel of each row and each column
+  for (let y = 0; y < h; y++) {
+    let a = -1, b = -1;
+    for (let x = 0; x < w; x++) if (data[(y * w + x) * 4 + 3] >= alphaThreshold) { if (a < 0) a = x; b = x; }
+    if (a >= 0) pts.push([a, y], [b + 1, y], [a, y + 1], [b + 1, y + 1]);
+  }
+  for (let x = 0; x < w; x++) {
+    let a = -1, b = -1;
+    for (let y = 0; y < h; y++) if (data[(y * w + x) * 4 + 3] >= alphaThreshold) { if (a < 0) a = y; b = y; }
+    if (a >= 0) pts.push([x, a], [x + 1, a], [x, b + 1], [x + 1, b + 1]);
+  }
+  if (!pts.length) return img;
+  const reach = (cx, cy) => { let m = 0; for (const [x, y] of pts) m = Math.max(m, (x - cx) ** 2 + (y - cy) ** 2); return m; };
+  // The centre that needs the smallest circle: a coarse-to-fine search from the box's middle.
+  let cx = w / 2, cy = h / 2, best = reach(cx, cy);
+  for (let step = Math.max(w, h) / 8; step >= 0.5; step /= 2) {
+    for (let moved = true; moved;) {
+      moved = false;
+      for (const [dx, dy] of [[step, 0], [-step, 0], [0, step], [0, -step], [step, step], [-step, -step], [step, -step], [-step, step]]) {
+        const d = reach(cx + dx, cy + dy);
+        if (d < best - 1e-6) { best = d; cx += dx; cy += dy; moved = true; }
+      }
+    }
+  }
+  const R = Math.sqrt(best) + 1, side = Math.ceil(R * 2), ox = side / 2 - cx, oy = side / 2 - cy;
+  const out = Buffer.alloc(side * side * 4);
+  for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) {
+    const sx = Math.round(x - ox), sy = Math.round(y - oy);
+    if (sx < 0 || sy < 0 || sx >= w || sy >= h) continue;
+    const edge = side / 2 - Math.hypot(x + 0.5 - side / 2, y + 0.5 - side / 2); // inside the circle when > 0
+    if (edge <= 0) continue;
+    const i = (sy * w + sx) * 4, o = (y * side + x) * 4;
+    data.copy(out, o, i, i + 4);
+    if (edge < 1) out[o + 3] = Math.round(out[o + 3] * edge);
+  }
+  return { width: side, height: side, data: out };
+}
+
 // Area-average downscale on premultiplied alpha (no dark halos around transparent edges).
 function resize(img, targetW) {
   const { width: w, height: h, data } = img;
@@ -408,6 +451,7 @@ for (const file of sources) {
   }
   if (target.trim === 'group' && groupBoxes.has(target)) img = crop(img, groupBoxes.get(target));
   else if (target.trim) img = trim(img);
+  if (target.sheet) img = circleFit(img);
   // fit 'box': the longer side becomes `width` (a tall picture is scaled by its height).
   // (A sheet's icons round down, so a tall one never comes out a pixel past its 128 px cell.)
   const outW = target.fit === 'box' && img.height > img.width ? Math.max(1, (target.sheet ? Math.floor : Math.round)(target.width * img.width / img.height)) : target.width;

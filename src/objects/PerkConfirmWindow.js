@@ -84,7 +84,7 @@ export function openPerkConfirm(scene, gs, type, pick, { onDone = null } = {}) {
     mg.fillStyle(color, 1).fillCircle(mx, my, r - 1);
     mg.fillStyle(0xfffaf0, 1).fillCircle(mx, my, r - 6);
     const iconKey = `ui_perk_${type}_${mastery ? (path === 'b' ? 'n' : 'm') : path}${tier}`; // (Mastery B: ui_perk_<type>_n<tier>)
-    if (iconTexture(scene, iconKey) || hasPerkArt(iconKey)) placeIcon(scene, (o) => m.add(o), mx, my, iconKey, (r - 6) * 1.6, { color }); // (fades in if its sheet is still loading)
+    if (iconTexture(scene, iconKey) || hasPerkArt(iconKey)) placeIcon(scene, (o) => m.add(o), mx, my, iconKey, (r - 7.5) * 2, { color }); // (fades in if its sheet is still loading)
     else if (mastery && scene.textures.exists(MASTERY_ICON)) m.add(fitIcon(scene.add.image(mx, my, MASTERY_ICON), (r - 6) * 1.6));
     else m.add(scene.add.text(mx, my, mastery ? '★' : path.toUpperCase(), textStyle(30)).setOrigin(0.5));
 

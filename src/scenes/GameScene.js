@@ -9,6 +9,7 @@ import { loadGame } from '../logic/save.js';
 import { session } from '../net/account.js';
 import { AchievementTracker } from '../net/AchievementTracker.js';
 import { gridToScreen, screenToGrid, rangeEllipse } from '../logic/iso.js';
+import { isLowQuality } from '../quality.js';
 import { canPlaceRect, footprintCenter, fpW, fpH, rectTiles } from '../logic/grid.js';
 import { checkBuy, footprintDims, isDefense, typeConfig, defenseRange, wallLevel, isBellRuin } from '../logic/buildings.js';
 import { withDecor, decorAt, decorId, decorKind } from '../logic/decor.js';
@@ -70,6 +71,7 @@ const ZOOM_STEP = 1.1;
 const FIREWORK_IMPACT_MAX = 3; // copies of the 6 s firework crackle allowed at once
 // Most copies of an enemy's hit / jump sound, and of the Bomber's long bomb rumble, playing at once.
 const ENEMY_HIT_MAX = 4;
+const KEY_RING_DEPTH = -4190; // Keys O Algo's chain: on the ground, over pools (-4200), under every building and enemy
 // The enemy-killed sound plays this much quieter than full volume.
 const ELIMINATED_VOLUME = 0.6;
 const BOMB_IMPACT_MAX = 3;
@@ -472,6 +474,7 @@ export class GameScene extends Phaser.Scene {
       }
     }
     this.syncViews(time);
+    this.drawKeyRings(time);
     this.updateHover();
     this.updateFocusFade();
     this.updateDjHighlight();
@@ -487,6 +490,34 @@ export class GameScene extends Phaser.Scene {
     this.mageFx.update(time);
     this.waveMarkers.update();
     this.spawnFog.update();
+  }
+
+  /**
+   * Keys O Algo's Key Ring (v0.19, specialEnemies.js stepKeyRings): a gold chain on the ground between linked keys and
+   * a glow under each, pulsing gently; low quality draws the chain without its glow.
+   */
+  drawKeyRings(time) {
+    const g = this.keyRingG || (this.keyRingG = this.add.graphics().setDepth(KEY_RING_DEPTH));
+    g.clear();
+    if (this.endingGame) return;
+    const keys = this.gs.enemies.filter((e) => e.alive && e.ringLinks && e.ringLinks.length && e.kind === 'keys');
+    if (!keys.some((e) => e.ringed)) return;
+    const byId = new Map(keys.map((e) => [e.id, e]));
+    const low = isLowQuality(), pulse = 0.6 + 0.25 * Math.sin(time * 0.006), drawn = new Set();
+    for (const e of keys) {
+      if (!e.ringed) continue;
+      const a = gridToScreen(e.x, e.y);
+      for (const id of e.ringLinks) {
+        const o = byId.get(id), pair = e.id < id ? `${e.id}|${id}` : `${id}|${e.id}`;
+        if (!o || drawn.has(pair)) continue;
+        drawn.add(pair);
+        const b = gridToScreen(o.x, o.y);
+        if (!low) g.lineStyle(8, 0xffc83a, 0.22 * pulse).lineBetween(a.x, a.y, b.x, b.y);
+        g.lineStyle(4, 0x6b4300, 0.5 * pulse).lineBetween(a.x, a.y, b.x, b.y); // (a dark edge so it reads on bright grass)
+        g.lineStyle(2, 0xffe27a, pulse).lineBetween(a.x, a.y, b.x, b.y);
+      }
+      g.fillStyle(0xffd24a, 0.32 * pulse).fillEllipse(a.x, a.y, 30, 15);
+    }
   }
 
   // ---------- merging (src/logic/merge.js): Merge in the panel, then tap the second copy on the map ----------
@@ -1698,7 +1729,10 @@ export class GameScene extends Phaser.Scene {
       // Over the enemy's body (flyers float high), not on the ground beneath it.
       const lift = v && v.sprite ? v.sprite.y - v.sprite.originY * v.sprite.displayHeight + 0.35 * v.sprite.displayHeight - s.y : -20;
       floatText(this, s.x, s.y + lift, `${Math.round(d.amount)}`, d.source === 'armor' ? '#9fb8d6' : '#ffffff', 14); // armored: steel blue
-      playSfx(this, d.source === 'spear' ? SFX.spearHit : SFX.hit); // a Spear Thrower's spear has its own hit sound
+      // Keys O Algo (v0.19, Brady): metal, so its hits clang like Bri Bri Bicus Dicus's armor (softer, and spaced out
+      // for a whole pack under fire). A Spear Thrower's spear has its own hit sound.
+      if (d.kind === 'keys') playSfxClip(this, SFX.bicusArmorBreak, { maxAtOnce: 2, minGapMs: 140, volume: 0.45 });
+      else playSfx(this, d.source === 'spear' ? SFX.spearHit : SFX.hit);
     });
     // Wall Breaker: a big cartoon boom the size of its radius, a jolt, and its blast sound.
     on('enemyExploded', (d) => {
@@ -2050,6 +2084,8 @@ export class GameScene extends Phaser.Scene {
       playSfxClip(this, SFX.patapimQuake, { maxAtOnce: 2, minGapMs: 400, maxSeconds: 2.2, fadeMs: 500 });
     });
     // v0.7 enemies.
+    // Keys O Algo (v0.19): a pack links its Key Ring: its pack sound, once at a time.
+    on('keyRing', () => playSfxClip(this, SFX.keysPack, { maxAtOnce: 1, minGapMs: 4000, volume: 0.5 }));
     // Bri Bri Bicus Dicus's armor breaks: steel shards, a callout and its sound.
     on('armorBroken', (d) => {
       const v = this.views.enemies.get(d.id);

@@ -8,7 +8,7 @@ Brady's list after v0.18.1: a third boss for waves 75-125 (Brr Brr Patapim at wa
 wave 150, a second Brisket King ability that charges during the wave (Ground Pound), target priority and damage per
 defense on a Battle tab, bonus Shakes for 3-star streaks, the Overdrive tab in the Research look and an Overdrive
 guide; then a second Mastery path for every merged defense, the Profile from the title screen, and the hero pages and
-visit cards in the building pages' look. **Save version 15** (`migrateV14`, runs on load, all progress kept): takes `patapim` out of `debuted` so a
+visit cards in the building pages' look; last, a new swarm enemy, Keys O Algo, and motion in the RV Lab. **Save version 15** (`migrateV14`, runs on load, all progress kept): takes `patapim` out of `debuted` so a
 village that met him in the old waves meets the boss afresh. New optional save fields, missing in older saves:
 `priority`, `dmg`, `kills` per building, `streak`, `odGuide` and `masteryPath` (an older save's Mastery is Path A). No database migration: Prestige is worked out on the
 device from the villages' `finaleBeaten`, so the leaderboard doesn't show it yet.
@@ -27,6 +27,17 @@ device from the villages' `finaleBeaten`, so the leaderboard doesn't show it yet
   90, 100 and 110 in the live sim (`--mode=live --waves=90,100,110 --seeds=7,14`) losing walls only. Tests:
   tests/v019-patapim.test.js; v017-bosses, v018-labFuelSieges, v016enemies and waves tests updated (the wave-strength
   check allows 0.15 from wave 41 now that he left the mix).
+- **New enemy: Keys O Algo** (Brady's pictures and pack sound; kind `keys`, ability chosen from three ideas: the Key Ring):
+  `CONFIG.enemies.keys`: role "Ground Swarm", ground, space 1, radius 0.2, `fromWave` 21, `baseCount` 6, 70 HP, speed
+  1.25, 7 damage per 1 s in melee (0.5), bounty 4, `pack` `{ min: 5, max: 7, gap: 0.12 }`, `ring` `{ radius: 2, links: 3,
+  reduction: 0.4 }`. `stepKeyRings` (specialEnemies.js) marks a key `ringed` with 3 or more other keys within 2 tiles
+  (`ringLinks` holds their ids); `damageEnemy` (combat.js) cuts its damage by 40% and shows it as an armor hit. GameScene
+  `drawKeyRings` draws a pulsing gold chain between linked keys (no glow on low quality); a hit on a key plays the
+  Bicus armor clank (`SFX.bicusArmorBreak`, soft and throttled), and the first ring of a pack plays `sfx_keys_pack`
+  (art-source/audio, from Brady's clip, once per 4 s). Art `enemy_keys`, `_attack`, `_death` (drawn 46 px tall). How to
+  Play: Ground tab after Ballerina, with the Key Ring line. `withPacks` (waves.js): a crowd-capped wave trims its
+  biggest packs, never below `pack.min`, so two pack kinds no longer push a wave over `maxEnemies`. Older saves meet
+  it from wave 21 like any new enemy. tests/v019-keys.test.js; ability, Space and wave tests updated.
 - **Prestige** (Brady: "prestiges for every time you get a village to wave 150 ... a small multiplier on shakes and
   bitcoin", chose counting villages; src/logic/prestige.js, `CONFIG.prestige` `{ max: 5, pctPerLevel: 5 }`): one per
   account village with `finaleBeaten`, up to 5, nothing reset; +5% each on `mineProduction`, the hall's Bitcoin and
@@ -115,7 +126,22 @@ device from the villages' `finaleBeaten`, so the leaderboard doesn't show it yet
   (`isDeferredImage` takes `ui_perk*`), never in `coreImages()` or `reachableImageKeys`; tapping a building with a
   tree prefetches its sheet (UIScene `selectionChanged` -> `prefetchResearchIcons`) and, at the back of the queue, its
   strip neighbours' (`stripNeighbours`); the Research window does the same for the type it shows. tests/assetPlan.test.js
-  checks every icon is in its sheet, inside it, with no overlaps, and that no sheet loads at startup.
+  checks every icon is in its sheet, inside it, with no overlaps, and that no sheet loads at startup. Brady: "make sure
+  all perks icons are cropped so they fit perfectly within the bounds of the perk circle": `circleFit` (prepare-art)
+  pads each trimmed icon onto the square whose inscribed circle holds every visible pixel (alpha 40+, centred where
+  that circle is smallest) and clears the corners, so frames are 128 x 128 (3.6 MB for all sheets) and the nodes draw
+  them at the face, `(r - 6.5) * 2` (details panel 46, confirm medallion `(r - 7.5) * 2`). The test checks frames are
+  square.
+- **RV Lab motion** (Brady: unlocks light up along the path, plus a constant animation; then "an animation around the
+  final perk icon circle" and "each rim ... the same color as the perk path"): new src/objects/PerkRowFx.js, two
+  graphics per row, one under the circles and one over, redrawn each frame from the clock so a window refresh never
+  restarts it. Idle: pulses flow along researched lines (not on low quality), owned circles breathe, the next tier you
+  can afford pings, and every row's capstone wears a turning gold dashed halo with sparkles, plus rays once owned.
+  Unlock (`startUnlock` from `confirmResearch`, 1.25 s, capstone 1.75 s, a tap skips): the line fills to the new tier,
+  it flashes with a ring, rays and particles, then the check stamps in; a capstone adds a gold burst, a shimmer along
+  the row and the achievement sound; a first pick drops the other rows' padlocks in with a bounce. Rims
+  (AbilityWindow `drawPerkNode`) are the path's color when researched or ready, muted before, faded on a closed path;
+  they were green when ready and grey otherwise.
 - **Overdrive guide** (Brady: "when overdrive levels are unlocked add a tutorial sequence for it"):
   src/logic/overdriveGuide.js, steps open / buy / power like the Fuel Station's guide. Starts on the victory clear (the
   `waveCleared` event with `finaleBeaten`) or on loading a village that won before v0.19 with no Overdrive (with some it

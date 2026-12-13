@@ -25,6 +25,9 @@
 //                              a level, up to levelUp.maxLevel (more health, damage and speed) (levelUp.js).
 //   Rizzler (rizzler)        - v0.17 Dazzle: every dazzle.every s of attacking, the defense he throws cookies at
 //                              shoots its own side's defenses for dazzle.seconds at dazzle.damageMult damage (dazzle.js).
+//   Keys O Algo (keys)       - v0.19 Key Ring: a key with ring.links or more other keys within ring.radius tiles is
+//                              linked (e.ringed, e.ringLinks: their ids) and takes ring.reduction less damage
+//                              (combat.js) (stepKeyRings).
 // stepEnemyAbility runs inside stepEnemy (enemies.js); stepSpecialEnemies once per step (simulate.js).
 import { CONFIG } from '../config.js';
 import { footprintCenter, distanceToFootprint, fpW, fpH } from './grid.js';
@@ -102,6 +105,24 @@ export function stepSpecialEnemies(state, dt) {
   }
   stepChillAuras(state);
   stepGooTrails(state);
+  stepKeyRings(state);
+}
+
+/**
+ * Keys O Algo's Key Ring (cfg.ring, v0.19): every living key counts the other living keys within ring.radius tiles;
+ * with ring.links or more it's linked (e.ringed) and takes ring.reduction less damage (combat.js). e.ringLinks holds
+ * the ids of the keys it's linked to (the view draws the chain). 'keyRing' the first time a key links (its pack sound).
+ */
+export function stepKeyRings(state) {
+  const keys = state.enemies.filter((e) => e.alive && cfgOf(e) && cfgOf(e).ring);
+  for (const e of keys) {
+    const R = cfgOf(e).ring, links = [];
+    for (const o of keys) if (o !== e && distance(e.x, e.y, o.x, o.y) <= R.radius) links.push(o.id);
+    const was = !!e.ringed;
+    e.ringed = links.length >= R.links;
+    e.ringLinks = links;
+    if (e.ringed && !was && !e.ringSeen) { e.ringSeen = true; emit(state, 'keyRing', { id: e.id, x: e.x, y: e.y }); }
+  }
 }
 
 /** A goo puddle (a pool of kind 'goo' that enrages enemies, no damage): his trail, or the big one where he died. */
