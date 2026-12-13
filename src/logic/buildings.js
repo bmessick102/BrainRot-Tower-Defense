@@ -3,6 +3,7 @@
 import { overdriveMult } from './overdrive.js';
 import { CONFIG } from '../config.js';
 import { orderedKeys } from './registry.js';
+import { HERO_ALTARS } from '../heroList.js';
 import { FOOTPRINTS } from '../gridConfig.js';
 import { isWaveActive, nextId } from './util.js';
 import { canPlaceRect, footprintsOverlap, fpW, fpH } from './grid.js';
@@ -30,7 +31,7 @@ export const SPELL_TYPES = ['fuelStation'];
 // Hero altars: the Brisket King's (hero.js), from Village Hall 8 the Hatsune Queen's (queen.js) and from Village Hall 10
 // the Locklair Mage (mage.js; he and his pedestal are one building), and from Village Hall 15 Captain Case-O (caseo.js,
 // v0.18). Each hero levels up with his or her building.
-export const HERO_TYPES = ['altar', 'queenAltar', 'mageAltar', 'caseoAltar'];
+export const HERO_TYPES = HERO_ALTARS; // (v0.19.10: from src/heroList.js)
 /** Wall orientations: 'x' runs along columns (N wide, 1 tall), 'y' along rows (1 wide, N tall). */
 export const WALL_ORIENTS = ['x', 'y'];
 
@@ -61,10 +62,7 @@ export function typeConfig(type) {
   if (type === 'rvlab') return CONFIG.rvlab;
   if (type === 'dj') return CONFIG.dj;
   if (type === 'bell') return CONFIG.bell;
-  if (type === 'altar') return CONFIG.altar;
-  if (type === 'queenAltar') return CONFIG.queenAltar;
-  if (type === 'mageAltar') return CONFIG.mageAltar;
-  if (type === 'caseoAltar') return CONFIG.caseoAltar;
+  if (HERO_ALTARS.includes(type)) return CONFIG[type]; // every hero's altar has its own section (src/heroList.js)
   if (type === 'fuelStation') return CONFIG.fuelStation;
   return CONFIG.defenses[type];
 }

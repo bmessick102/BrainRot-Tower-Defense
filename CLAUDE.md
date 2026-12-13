@@ -29,12 +29,16 @@ SCALABILITY_GUIDE.md says where a new enemy, building, perk tree, hero, spell or
 
 - New content starts as a config entry. Type lists come from the config through src/logic/registry.js `orderedKeys`:
   don't add another hand-written list of every enemy or building.
-- Perk trees can have 1-3 paths of 1-5 tiers. Ask `pathKeysOf`, `tierCountOf`, `maxTierOf`; never loop over
-  `PATH_KEYS` or up to `MAX_TIER` for a type's tree.
+- Perk trees can have 1-3 paths of 1-5 tiers, never more (Brady). Ask `pathKeysOf`, `tierCountOf`, `maxTierOf`; never
+  loop over `PATH_KEYS` or up to `MAX_TIER` for a type's tree.
 - Never delete an id a save can hold: map it in save.js `RENAMED`, or leave it to `retireUnknownContent`.
 - A scene's own listeners (`this.events.on`, `this.game.events.on`, `this.scale.on`, window) come off at shutdown, and a
   new battle list on the state is emptied when a wave starts.
-- Keep heroes and abilities as their own logic modules (Brady): no generic ability engine.
+- Keep heroes and abilities as their own logic modules (Brady): no generic ability engine. Register them instead of
+  naming them: a hero is a row in src/heroList.js plus its hooks in heroes.js `HERO_LOGIC`; an enemy ability is a row
+  in `EVERY_STEP_ABILITIES`, `MOVEMENT_MODES`, `SPECIAL_ATTACKS` (enemies.js) or `ACTION_ABILITIES` (specialEnemies.js).
+  Don't write `[state.hero, state.queen, ...]` or `type === 'queenAltar' ? ...` chains.
+- Find enemies and buildings by id with src/logic/lookup.js `enemyById` / `buildingById`, not `.find`.
 
 ## Patch notes (the in-game "What's New") and CHANGELOG.md
 

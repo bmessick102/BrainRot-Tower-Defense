@@ -8,82 +8,89 @@ import { ensureQueen, stepQueen, queenWaveStarted, queenAfterWave, damageQueen, 
 import { ensureMage, stepMage, mageWaveStarted, mageAfterWave, mageStats } from './mage.js';
 import { ensureCaseo, stepCaseo, caseoWaveStarted, caseoAfterWave, damageCaseo, caseoStats, caseoTargetable } from './caseo.js';
 import { abilityFx } from './abilities.js';
+import { HEROES, WALKING_HEROES, heroByAltar } from '../heroList.js';
 import { abilityLevelProgress } from './heroAbilityLevels.js';
 
+// Each hero's logic, registered under its kind in src/heroList.js (v0.19.10). Every function below loops over the list
+// in its order (the Brisket King, the Hatsune Queen, the Locklair Mage, Captain Case-O), as the hand-written calls did.
+//   ensure(state)               rebuild it from its altar if needed
+//   step(state, dt, recoveryDt) one step
+//   waveStarted / afterWave     its ability charges come back / it naps off the damage
+//   stats(altar)                its numbers from its altar
+//   targetable(hero)            can enemies fight it now (walking heroes)
+//   damage(state, amount, { melee })  an enemy hits it (walking heroes)
+export const HERO_LOGIC = {
+  brisket: { ensure: ensureHero, step: stepHero, waveStarted: heroWaveStarted, afterWave: heroAfterWave, stats: heroStats,
+    targetable: (h) => !!h && h.status === 'ready', damage: (state, amount) => damageHero(state, amount) },
+  queen: { ensure: ensureQueen, step: stepQueen, waveStarted: queenWaveStarted, afterWave: queenAfterWave, stats: queenStats,
+    targetable: queenTargetable, damage: (state, amount, opts) => damageQueen(state, amount, opts) },
+  mage: { ensure: ensureMage, step: stepMage, waveStarted: mageWaveStarted, afterWave: mageAfterWave, stats: mageStats },
+  caseo: { ensure: ensureCaseo, step: stepCaseo, waveStarted: caseoWaveStarted, afterWave: caseoAfterWave, stats: caseoStats,
+    targetable: caseoTargetable, damage: (state, amount) => damageCaseo(state, amount) }
+};
+
 /** The altar types and which hero each one holds. */
-export const HERO_OF_ALTAR = { altar: 'brisket', queenAltar: 'queen', mageAltar: 'mage', caseoAltar: 'caseo' };
+export const HERO_OF_ALTAR = Object.fromEntries(HEROES.map((h) => [h.altar, h.kind]));
 
 /** Is this building a hero's altar? */
 export function isHeroAltar(b) {
   return !!b && !!HERO_OF_ALTAR[b.type];
 }
 
-/** The hero standing for this altar (state.hero or state.queen), or null. */
+/** The hero standing for this altar (state.hero, state.queen...), or null. */
 export function heroOfAltar(state, altar) {
   if (!altar) return null;
-  const h = altar.type === 'queenAltar' ? state.queen : altar.type === 'altar' ? state.hero : altar.type === 'mageAltar' ? state.mage
-    : altar.type === 'caseoAltar' ? state.caseo : null;
+  const entry = heroByAltar(altar.type);
+  const h = entry ? state[entry.stateKey] : null;
   return h && h.altarId === altar.id ? h : null;
 }
 
-/** A hero's numbers from its altar (heroStats for the Brisket King, queenStats for the Hatsune Queen, mageStats for the Mage). */
+/** A hero's numbers from its altar (the Brisket King's rules for any other type, as before). */
 export function heroStatsFor(altar) {
-  return altar.type === 'queenAltar' ? queenStats(altar) : altar.type === 'mageAltar' ? mageStats(altar)
-    : altar.type === 'caseoAltar' ? caseoStats(altar) : heroStats(altar);
+  const entry = heroByAltar(altar.type);
+  return (entry ? HERO_LOGIC[entry.kind] : HERO_LOGIC.brisket).stats(altar);
 }
 
 export function heroAbilityProgress(altar) {
   const fx = abilityFx(altar);
-  const bonus = altar.type === 'queenAltar' ? fx.encoreSecondsAdd : altar.type === 'mageAltar' ? fx.aegisSecondsAdd
-    : altar.type === 'caseoAltar' ? fx.zeroGSecondsAdd : 0;
-  return abilityLevelProgress(altar.type, altar.level, bonus);
+  const key = heroByAltar(altar.type)?.abilityFx;
+  return abilityLevelProgress(altar.type, altar.level, key ? fx[key] : 0);
 }
 
 /** Every walking hero out right now (each rebuilt from its altar if needed; the Locklair Mage is his building). */
 export function allHeroes(state) {
-  ensureHero(state);
-  ensureQueen(state);
-  ensureMage(state);
-  ensureCaseo(state);
-  return [state.hero, state.queen, state.caseo].filter(Boolean);
+  for (const h of HEROES) HERO_LOGIC[h.kind].ensure(state);
+  return WALKING_HEROES.map((h) => state[h.stateKey]).filter(Boolean);
 }
 
 /** Heroes enemies can fight right now: awake, and (the Queen) not hidden by Encore Cloak. */
 export function fightableHeroes(state) {
   const out = [];
-  if (state.hero && state.hero.status === 'ready') out.push(state.hero);
-  if (queenTargetable(state.queen)) out.push(state.queen);
-  if (caseoTargetable(state.caseo)) out.push(state.caseo);
+  for (const h of WALKING_HEROES) {
+    const hero = state[h.stateKey];
+    if (HERO_LOGIC[h.kind].targetable(hero)) out.push(hero);
+  }
   return out;
 }
 
 /** An enemy hits hero `h` for `amount`. `melee`: from right next to the hero (the Queen's Dodge Roll). */
 export function hitHero(state, h, amount, melee = false) {
-  if (h && h === state.queen) damageQueen(state, amount, { melee });
-  else if (h && h === state.hero) damageHero(state, amount);
-  else if (h && h === state.caseo) damageCaseo(state, amount);
+  if (!h) return;
+  const entry = WALKING_HEROES.find((x) => state[x.stateKey] === h);
+  if (entry) HERO_LOGIC[entry.kind].damage(state, amount, { melee });
 }
 
-/** One step of every hero (simulate.js). */
+/** One step of every hero (simulate.js). After the first, a lost game stops the rest. */
 export function stepHeroes(state, dt, recoveryDt = dt) {
-  stepHero(state, dt, recoveryDt);
-  if (!state.gameOver) stepQueen(state, dt, recoveryDt);
-  if (!state.gameOver) stepMage(state, dt, recoveryDt);
-  if (!state.gameOver) stepCaseo(state, dt, recoveryDt);
+  HEROES.forEach((h, i) => { if (i === 0 || !state.gameOver) HERO_LOGIC[h.kind].step(state, dt, recoveryDt); });
 }
 
 /** A wave starts: each hero's ability charges come back. */
 export function heroesWaveStarted(state) {
-  heroWaveStarted(state);
-  queenWaveStarted(state);
-  mageWaveStarted(state);
-  caseoWaveStarted(state);
+  for (const h of HEROES) HERO_LOGIC[h.kind].waveStarted(state);
 }
 
 /** The wave is beaten: each hero naps off the damage taken. */
 export function heroesAfterWave(state) {
-  heroAfterWave(state);
-  queenAfterWave(state);
-  mageAfterWave(state);
-  caseoAfterWave(state);
+  for (const h of HEROES) HERO_LOGIC[h.kind].afterWave(state);
 }

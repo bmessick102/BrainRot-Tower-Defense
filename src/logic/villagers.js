@@ -23,6 +23,7 @@ import { bellGnomeBoost } from './bell.js';
 import { abilityFx } from './abilities.js';
 import { addGold } from './economy.js';
 import { addResearchPoints } from './researchPoints.js';
+import { buildingById } from './lookup.js';
 
 const V = () => CONFIG.villagers;
 
@@ -193,7 +194,7 @@ export function tripTime(mine, drop) {
  * mine (Payroll), as a multiplier (DJ Babyface's work playlist is applied separately).
  */
 function gnomeMinePerk(state, a, mine) {
-  const home = state.buildings.find((h) => h.id === a.homeId);
+  const home = buildingById(state, a.homeId);
   let pct = home ? abilityFx(home).gnomeMinePct || 0 : 0;
   const c = footprintCenter(mine);
   for (const o of state.buildings) {
@@ -224,7 +225,7 @@ export function stepGnomeMining(state, dt, assignments) {
     const shakes = minesShakes(mine);
     if (!!w.shakes !== shakes) { w.sack = 0; w.shakes = shakes; } // (switched between a Mine and a Collector)
     const rate = gnomeMiningRate(mine, a.level) * gnomeBoost(state, mine) * gnomeMinePerk(state, a, mine) * bellGnomeBoost(state); // DJ + perks (+ the bell's Worker's Chime)
-    const home = state.buildings.find((h) => h.id === a.homeId);
+    const home = buildingById(state, a.homeId);
     const full = rate * V().sackSeconds * (1 + (home ? abilityFx(home).sackPct || 0 : 0) / 100); // Bigger Sacks
     if (w.phase === 'mining') {
       w.sack = Math.min(full, w.sack + rate * dt);
@@ -272,15 +273,15 @@ export function stepGnomeRepairs(state, dt, assignments) {
   for (const b of state.buildings) b._repairArmor = 0;
   for (const a of assignments.values()) {
     if (a.task !== 'repair') continue;
-    const home = state.buildings.find((h) => h.id === a.homeId);
+    const home = buildingById(state, a.homeId);
     const fx = home ? abilityFx(home) : {};
     rates.set(a.targetId, (rates.get(a.targetId) || 0) + gnomeStats(a.level).repair * (1 + (fx.gnomeRepairPct || 0) / 100));
     if (fx.repairUnderFire) brave.set(a.targetId, Math.max(brave.get(a.targetId) || 0, fx.repairUnderFire));
-    const t = state.buildings.find((x) => x.id === a.targetId);
+    const t = buildingById(state, a.targetId);
     if (t && fx.repairArmorPct) t._repairArmor = Math.max(t._repairArmor || 0, fx.repairArmorPct);
   }
   for (const [id, base] of rates) {
-    const b = state.buildings.find((x) => x.id === id);
+    const b = buildingById(state, id);
     if (!b || b.destroyed) continue;
     let rate = base;
     // Brave Gnomes keep repairing under fire, but not once the wave's enemies enrage (the anti-stall): a lone enemy

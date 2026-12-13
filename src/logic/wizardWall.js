@@ -19,6 +19,7 @@ import { footprintCenter } from './grid.js';
 import { distance } from './iso.js';
 import { emit, nextId } from './util.js';
 import { attackBy } from './battleStats.js';
+import { buildingById } from './lookup.js';
 
 /** Gandolf the Grand's wall numbers right now: { every, seconds, length, thickness, count, burnDps }. */
 export function wallStats(b) {
@@ -97,7 +98,7 @@ export function raiseWalls(state, b) {
  * Emits 'wallBlast' with the wall's ends.
  */
 function arcaneBlast(state, w) {
-  attackBy(state.buildings.find((x) => x.id === w.sourceId));
+  attackBy(buildingById(state, w.sourceId));
   emit(state, 'wallBlast', { sourceId: w.sourceId, x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, reach: w.blastReach });
   for (const e of state.enemies) {
     if (!e.alive || isBurrowedUnseen(e) || distToSegment(e.x, e.y, w.x1, w.y1, w.x2, w.y2) > w.blastReach) continue;

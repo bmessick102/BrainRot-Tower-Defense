@@ -11,6 +11,7 @@ import { getCapacity } from './economy.js';
 import { rpCap } from './researchPoints.js';
 import { isWaveActive, emit } from './util.js';
 import { tutorialAllows } from './tutorial.js';
+import { buildingById } from './lookup.js';
 
 export const SELL_SHARE = 0.5;
 
@@ -59,7 +60,7 @@ export function checkSell(state, b) {
 
 /** Sell a building: it leaves the map and the refund is added (past the caps too). Returns { ok, reason, refund }. */
 export function sellBuilding(state, id) {
-  const b = state.buildings.find((x) => x.id === id);
+  const b = buildingById(state, id);
   const check = checkSell(state, b);
   if (!check.ok) return check;
   state.buildings = state.buildings.filter((x) => x !== b);

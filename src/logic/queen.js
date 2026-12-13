@@ -28,6 +28,7 @@ import { distance } from './iso.js';
 import { emit, isWaveActive, random, nextId } from './util.js';
 import { damageEnemy, enemyIsAir, isBurrowedUnseen, applyVuln, dodges } from './combat.js';
 import { heroStep, roam, syncHeroMaxHp, bedtime, restAtNight, wakeFromRest } from './hero.js';
+import { enemyById } from './lookup.js';
 
 export const QUEEN_TYPE = 'queenAltar';
 const Q = () => CONFIG.queenAltar.hero;
@@ -167,7 +168,7 @@ export function stepQueen(state, dt, recoveryDt = dt) {
   }
   if (wakeFromRest(state, h, 'queenWaking')) return; // night rest over: a raid started, or it got light
   // Keep shooting the same enemy while it's valid; else the nearest one in her guard range.
-  let target = h.targetId ? state.enemies.find((e) => e.id === h.targetId) : null;
+  let target = h.targetId ? enemyById(state, h.targetId) : null;
   if (!target || !validFoe(target, home, st.guardRange)) {
     target = null;
     let best = Infinity;
@@ -258,7 +259,7 @@ function stepBolts(state, dt, st) {
   for (const p of bolts) {
     if (p.done) continue;
     if (p.homing) {
-      const t = state.enemies.find((e) => e.id === p.targetId);
+      const t = enemyById(state, p.targetId);
       if (!t || !t.alive) { p.done = true; continue; } // target gone: the bolt fizzles
       const d = distance(p.x, p.y, t.x, t.y), step = speed * dt;
       if (d > step) { p.x += ((t.x - p.x) / d) * step; p.y += ((t.y - p.y) / d) * step; continue; }

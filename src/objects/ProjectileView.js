@@ -6,6 +6,7 @@ import { gridToScreen, distance } from '../logic/iso.js';
 import { footprintCenter } from '../logic/grid.js';
 import { PROJECTILE_KEYS, TEX } from '../assetKeys.js';
 import { attachFireballFx, attachRocketFx, attachFrostFx } from './Effects.js';
+import { buildingById, enemyById } from '../logic/lookup.js';
 
 // On-screen width in pixels for each projectile kind.
 const DISPLAY_WIDTH = {
@@ -123,7 +124,7 @@ export class ProjectileView {
     const views = this.scene.views || {};
     if (LOBBED[p.kind]) return { x: p.targetX, y: p.targetY }; // lobbed shots land on the ground
     if (p.owner === 'tower') {
-      const e = gs && gs.enemies.find((x) => x.id === p.targetId);
+      const e = gs && enemyById(gs, p.targetId);
       if (!e) return null;
       const v = views.enemies && views.enemies.get(e.id);
       if (v && v.sprite) {
@@ -133,7 +134,7 @@ export class ProjectileView {
       }
       return { x: e.x, y: e.y };
     }
-    const b = gs && gs.buildings.find((x) => x.id === p.targetId);
+    const b = gs && buildingById(gs, p.targetId);
     if (!b) return null;
     const c = footprintCenter(b);
     const v = views.buildings && views.buildings.get(b.id);

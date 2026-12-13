@@ -20,6 +20,7 @@ import { groundDepth } from './depth.js';
 import { floatText } from './Effects.js';
 import { gnomeBoost } from '../logic/dj.js';
 import { effectTint } from '../effectColors.js';
+import { buildingById } from '../logic/lookup.js';
 
 export { villagersShouldBeOut };
 
@@ -409,7 +410,7 @@ export class Villagers {
     const id = job ? job.split(':')[1] : null;
     if (!id) return false;
     if (!cache.has(id)) {
-      const t = this.gs.buildings.find((b) => b.id === id);
+      const t = buildingById(this.gs, id);
       cache.set(id, !!t && gnomeBoost(this.gs, t) > 1);
     }
     return cache.get(id);

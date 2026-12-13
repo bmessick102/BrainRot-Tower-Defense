@@ -39,6 +39,8 @@ import { emit, nextId, random } from './util.js';
 import { createPool } from './combat.js';
 import { stepBrainrot } from './sixSeven.js';
 import { stepCensored } from './nick.js';
+import { walkingHeroesOf } from '../heroList.js';
+import { buildingById, enemyById } from './lookup.js';
 
 const cfgOf = (e) => CONFIG.enemies[e.kind];
 
@@ -164,7 +166,7 @@ export function stepChillAuras(state) {
     }
     b.frigoSlow = slow;
   }
-  for (const h of [state.hero, state.queen, state.caseo]) { // the walking heroes (the Queen reloads, Captain Case-O's minigun spins slower too)
+  for (const h of walkingHeroesOf(state)) { // the walking heroes (the Queen reloads, Captain Case-O's minigun spins slower too)
     if (!h) continue;
     let slow = 0;
     for (const f of frigos) {
@@ -192,12 +194,26 @@ export function isSilenced(b) {
  */
 export function stepEnemyAbility(state, e, cfg, dt, rage, damageBuilding, dropTroopsAt) {
   if (e.chillT > 0) e.chillT = Math.max(0, e.chillT - dt);
-  if (cfg.spawn) stepSpawner(state, e, cfg.spawn, dt, dropTroopsAt); // (he keeps walking)
-  if (cfg.call) return stepCall(state, e, cfg.call, dt);
-  if (cfg.summon) return stepSummon(state, e, cfg.summon, dt, dropTroopsAt);
-  if (cfg.quake) return stepQuake(state, e, cfg.quake, dt, rage, damageBuilding);
+  for (const a of ACTION_ABILITIES) {
+    const spec = cfg[a.field];
+    if (!spec) continue;
+    const busy = a.step(state, e, spec, dt, rage, damageBuilding, dropTroopsAt);
+    if (!a.keepsWalking) return busy;
+  }
   return false;
 }
+
+/**
+ * Action abilities by config field (v0.19.10; the other ability lists are in enemies.js): the field's value is the
+ * ability's settings. The first one without `keepsWalking` decides the step: true when it took the enemy's step.
+ * step(state, e, spec, dt, rage, damageBuilding, dropTroopsAt).
+ */
+export const ACTION_ABILITIES = [
+  { field: 'spawn', keepsWalking: true, step: (state, e, spec, dt, rage, damageBuilding, dropTroopsAt) => { stepSpawner(state, e, spec, dt, dropTroopsAt); return false; } },
+  { field: 'call', step: (state, e, spec, dt) => stepCall(state, e, spec, dt) },
+  { field: 'summon', step: (state, e, spec, dt, rage, damageBuilding, dropTroopsAt) => stepSummon(state, e, spec, dt, dropTroopsAt) },
+  { field: 'quake', step: (state, e, spec, dt, rage, damageBuilding) => stepQuake(state, e, spec, dt, rage, damageBuilding) }
+];
 
 // ---------- John Pork ----------
 function stepCall(state, e, call, dt) {
@@ -228,7 +244,7 @@ function stepSummon(state, e, summon, dt, dropTroopsAt) {
   if (e.bashT > 0) { e.bashT = Math.max(0, e.bashT - dt); e.attacking = false; return true; }
   if (e.summonCd > 0 || e.entry) return false;
   // Only near your base: within summon.range tiles of the building he's going for.
-  const target = e.targetId && state.buildings.find((b) => b.id === e.targetId);
+  const target = e.targetId && buildingById(state, e.targetId);
   if (!target || target.destroyed || distanceToFootprint(target, e.x, e.y) > summon.range) return false;
   if (livingSummons(state, e) >= summon.maxAlive) return false;
   summonSkeletons(state, e, summon, dropTroopsAt);
@@ -363,11 +379,11 @@ export function stepEnemyShot(state, p, dt, damageBuilding) {
   p.x = p.startX + (p.targetX - p.startX) * t;
   p.y = p.startY + (p.targetY - p.startY) * t;
   if (t < 1) return;
-  const source = state.enemies.find((o) => o.id === p.sourceId) || null;
+  const source = enemyById(state, p.sourceId);
   if (p.kind === 'missile') {
     // Only the building it was aimed at (if it's still standing and can be hit: not under an Invisibility spell).
     p.done = true;
-    const b = state.buildings.find((o) => o.id === p.targetId);
+    const b = buildingById(state, p.targetId);
     emit(state, 'bombExploded', { x: p.targetX, y: p.targetY, targetId: p.targetId, radius: p.radius, missile: true });
     if (b && hittable(b)) damageBuilding(state, b, p.damage, source);
     return;
@@ -377,7 +393,7 @@ export function stepEnemyShot(state, p, dt, damageBuilding) {
   const mult = Math.max(0, 1 - B.falloff) ** p.bounce;
   let hit;
   if (p.bounce === 0) {
-    const b = state.buildings.find((o) => o.id === p.targetId);
+    const b = buildingById(state, p.targetId);
     hit = b && hittable(b) ? [b] : buildingsNear(state, p.targetX, p.targetY, B.radius * 0.5);
   } else hit = buildingsNear(state, p.targetX, p.targetY, B.radius);
   emit(state, 'boulderLanded', { id: p.id, x: p.targetX, y: p.targetY, radius: p.bounce ? B.radius : 0.5, bounce: p.bounce });

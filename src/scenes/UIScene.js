@@ -82,6 +82,7 @@ import { leagueFor, leagueBadgeSize } from '../logic/leagues.js';
 import { PRIORITIES, PRIORITY_LABEL, PRIORITY_HINT, hasPriority, priorityOf } from '../logic/targeting.js'; // v0.19
 import { hasBattleStats, waveRank } from '../logic/battleStats.js'; // v0.19
 import { ensurePoundTexture, POUND_COLOR } from '../objects/PoundIcon.js'; // v0.19
+import { heroByAltar } from '../heroList.js';
 
 // Shop window: slate header (title + category tabs), recessed card tray, green gold strip.
 const SHOP_W = 1100;
@@ -1227,10 +1228,8 @@ export class UIScene extends Phaser.Scene {
     if (type === 'dj') return 'Boosts gnomes and defenses';
     if (type === 'bell') return 'Rings for a boost';
     if (type === 'fuelStation') return narrow ? 'Spells' : `Brews spells (${RP_NAME})`;
-    if (type === 'altar') return narrow ? 'Hero' : 'Hero: the Brisket King';
-    if (type === 'queenAltar') return narrow ? 'Hero' : 'Hero: the Hatsune Queen';
-    if (type === 'mageAltar') return narrow ? 'Hero' : 'Hero: the Locklair Mage';
-    if (type === 'caseoAltar') return narrow ? 'Hero' : 'Hero: Captain Case-O';
+    const hero = heroByAltar(type); // (v0.19.10: src/heroList.js)
+    if (hero) return narrow ? 'Hero' : `Hero: ${hero.title}`;
     return '';
   }
 

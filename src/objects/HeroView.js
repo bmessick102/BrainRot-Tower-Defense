@@ -25,6 +25,7 @@ import { darkness } from './DayNight.js';
 import { sfxVolume } from '../audio.js';
 import { EFFECT_COLORS, mixColor, heroEffects, topEffect, effectTint } from '../effectColors.js';
 import { marksFor, drawEffectMarks } from './EffectMarks.js';
+import { enemyById } from '../logic/lookup.js';
 
 // Each hero's look. keys: the picture per pose; height: on-screen height of each pose; facesRight: which way each
 // picture faces (it's flipped to face where the hero is going / the enemy being hit); noFlip: poses never flipped.
@@ -66,6 +67,8 @@ export const CASEO_VIEW = {
   noFlip: new Set(['sleep', 'wake', 'defeated']),
   ringColor: 0x7a6bff, readyIcon: () => TEX.zeroGReady, readyIconW: 32
 };
+// Each walking hero's view spec by its kind in src/heroList.js (v0.19.10): GameScene makes one HeroView per walking hero.
+export const VIEW_OF_HERO = { brisket: BRISKET_VIEW, queen: QUEEN_VIEW, caseo: CASEO_VIEW };
 // His minigun's muzzle in his firing picture (hero_caseo_attack, facing right): x = share of the picture's width right of
 // its center, y = share of its height above his feet. Tracers leave from here, on the side he faces.
 const MINIGUN_TIP = { x: 0.3, y: 0.56 };
@@ -283,7 +286,7 @@ export class HeroView {
       : attackPose ? (this.swing ? 'attack2' : 'attack') : time < this.selectUntil && !h.moving ? 'select' : 'stand';
     this.setPose(pose);
     // Face where he's going (or the enemy he's hitting); each picture flips according to the way it faces.
-    const target = h.targetId ? gs.enemies.find((e) => e.id === h.targetId) : null;
+    const target = h.targetId ? enemyById(gs, h.targetId) : null;
     if (target && h.attacking) this.facingRight = gridToScreen(target.x, target.y).x > s.x;
     else if (this.lastX !== null && Math.abs(s.x - this.lastX) > 0.05) this.facingRight = s.x > this.lastX;
     this.lastX = s.x;
@@ -446,7 +449,7 @@ export class HeroView {
     if (!h || !this.scene.textures.exists(key)) return { x: 0, lift: BOLT_LIFT };
     const src = this.scene.textures.get(key).getSourceImage();
     const w = (h * src.width) / src.height;
-    const t = gs.enemies.find((e) => e.id === p.targetId);
+    const t = enemyById(gs, p.targetId);
     const right = t ? gridToScreen(t.x, t.y).x >= gridToScreen(p.startX ?? p.x, p.startY ?? p.y).x : this.facingRight;
     return { x: (right ? 1 : -1) * CROSSBOW_TIP.x * w, lift: CROSSBOW_TIP.y * h };
   }
@@ -470,7 +473,7 @@ export class HeroView {
       const g = gridToScreen(p.x, p.y);
       // From her crossbow's tip, headed for the target's body while homing; straight on at the height (and the side
       // offset) it has once it pierces.
-      const t = p.homing ? gs.enemies.find((e) => e.id === p.targetId) : null;
+      const t = p.homing ? enemyById(gs, p.targetId) : null;
       if (t) {
         const tv = enemyViews && enemyViews.get(t.id);
         const tg = gridToScreen(t.x, t.y);

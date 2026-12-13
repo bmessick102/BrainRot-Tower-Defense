@@ -29,6 +29,7 @@ import { heroStep, roam, syncHeroMaxHp, bedtime, restAtNight, wakeFromRest } fro
 import { moveToward, standable } from './motion.js';
 import { getNav } from './pathfinding.js';
 import { MAP } from '../mapTiles.js';
+import { enemyById } from './lookup.js';
 
 export const CASEO_TYPE = 'caseoAltar';
 const C = () => CONFIG.caseoAltar.hero;
@@ -162,7 +163,7 @@ export function stepCaseo(state, dt, recoveryDt = dt) {
   }
   if (wakeFromRest(state, h, 'caseoWaking')) return;
   // Keep shooting the same enemy while it's valid; else the nearest one in his guard range.
-  let target = h.targetId ? state.enemies.find((e) => e.id === h.targetId) : null;
+  let target = h.targetId ? enemyById(state, h.targetId) : null;
   if (!target || !validFoe(target, home, st.guardRange)) {
     target = null;
     let best = Infinity;
@@ -392,7 +393,7 @@ function stepZeroGFields(state, dt) {
     if (f.pull > 0) {
       const k = 1 - Math.exp((Math.log(1 - Math.min(0.95, f.pull)) / f.total) * dt); // reaches `pull` of the way by the end
       for (const id of f.ids) {
-        const e = state.enemies.find((o) => o.id === id);
+        const e = enemyById(state, id);
         if (!e || !e.alive || !(e.floatT > 0)) continue;
         const d = distance(e.x, e.y, f.x, f.y);
         if (d < 0.05) continue;
@@ -406,7 +407,7 @@ function stepZeroGFields(state, dt) {
     }
     if (f.t === 0 && f.slam > 0) {
       for (const id of f.ids) {
-        const e = state.enemies.find((o) => o.id === id);
+        const e = enemyById(state, id);
         if (e && e.alive) damageEnemy(state, e, f.slam, 'hero');
         if (state.gameOver) return;
       }

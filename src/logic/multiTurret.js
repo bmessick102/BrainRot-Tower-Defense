@@ -25,6 +25,7 @@ import { validTargets, fireDefense } from './combat.js';
 import { footprintCenter } from './grid.js';
 import { priorityScore } from './targeting.js';
 import { isWaveActive } from './util.js';
+import { buildingById } from './lookup.js';
 
 /** Is this enemy "huge" for Light Shot (Space `L.space` or more; before enemies have a Space, the `L.kinds` list)? */
 export function isHugeEnemy(e, L = CONFIG.defenses.multiTurret.lightShot) {
@@ -129,7 +130,7 @@ function runStream(state, b, stream, dt) {
 export function chainFeedKill(state, p) {
   const stream = p.mtStream;
   if (!stream || stream.kind !== 'volley') return;
-  const b = state.buildings.find((x) => x.id === p.sourceId);
+  const b = buildingById(state, p.sourceId);
   if (!b || b.destroyed || b.volley !== stream) return;
   const room = volleyStats(b).chainFeed;
   if (stream.added >= room) return;

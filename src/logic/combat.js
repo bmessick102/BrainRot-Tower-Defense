@@ -29,6 +29,7 @@ import { MISS_FLOAT_GAP } from './specialEnemies.js';
 import { priorityOf, priorityScore } from './targeting.js';
 import { attackBy, attacker, credit } from './battleStats.js';
 import { prestigeMult } from './prestige.js';
+import { buildingById, enemyById } from './lookup.js';
 
 export { applySlow, applyStun };
 
@@ -59,11 +60,11 @@ export function towerHits(b) {
 }
 
 export function findEnemy(state, id) {
-  return id ? state.enemies.find((e) => e.id === id) || null : null;
+  return id ? enemyById(state, id) : null;
 }
 
 export function findBuilding(state, id) {
-  return id ? state.buildings.find((b) => b.id === id) || null : null;
+  return id ? buildingById(state, id) : null;
 }
 
 /** What a tower can aim at right now (worked out once per tower per step). */

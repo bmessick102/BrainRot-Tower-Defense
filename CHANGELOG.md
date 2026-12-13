@@ -2,6 +2,31 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## Unreleased
+
+Scalability audit follow-up, live on main without a version bump (nothing players see changes; the game plays exactly
+the same). It ships in the next patch's notes. No database change.
+
+### Changes
+
+- **Heroes in one list**: new src/heroList.js `HEROES` (kind, altar, stateKey, walks, title, pic, targets, selectSfx,
+  abilityFx, artLevels) and src/logic/heroes.js `HERO_LOGIC` (each module's ensure / step / waveStarted / afterWave /
+  stats / targetable / damage). `HERO_TYPES`, `HERO_OF_ALTAR`, `heroOfAltar`, `heroStatsFor`, `heroAbilityProgress`,
+  `allHeroes`, `fightableHeroes`, `hitHero`, `stepHeroes` and the wave hooks loop over it; so do the walking-hero
+  loops in mage.js and specialEnemies.js, the enemy attack event's `targetId`, `typeConfig`, assetPlan `ART_LEVELS`,
+  BuildingView `ALTAR_HERO` and art levels, AbilityWindow's hero pictures, uiDraw `heroKindOf`, How to Play's
+  Targets, UIScene's "Hero: ..." label and GameScene's hero views (HeroView `VIEW_OF_HERO`: one view per walking hero,
+  tapped and synced in a loop).
+- **Enemy abilities in lists**: enemies.js `EVERY_STEP_ABILITIES`, `MOVEMENT_MODES`, `SPECIAL_ATTACKS` and
+  specialEnemies.js `ACTION_ABILITIES` replace the hand-written checks, in the same order.
+- **Lookups by id use an index**: new src/logic/lookup.js `enemyById` / `buildingById` (an id -> position map on the
+  state, not enumerable, checked against the list on every hit and rebuilt when the list changes) replace 42
+  `find`-by-id calls in logic and views and `GameState.getBuilding`. scripts/sim-maxed-base.mjs gives the same result
+  lines as before for live waves 100, 150 and 175 and Sieges 125 and 150; live wave 150 runs in 13.4 s, from 14.5 s.
+- **Perk trees**: three paths of five tiers is the most there will ever be (Brady); SCALABILITY_GUIDE.md says so.
+- tests/v01910-registries.test.js: every hero complete, a mock hero through the loops, every listed enemy field used, a
+  mock enemy ability as one row, and 400 random list changes where the index always matches Array.find.
+
 ## 0.19.9
 
 The rest of the scalability audit: content lists follow the config, saves survive renamed or removed content, perk

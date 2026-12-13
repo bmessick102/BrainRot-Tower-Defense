@@ -27,6 +27,7 @@ import { getNav } from './pathfinding.js';
 import { MAP } from '../mapTiles.js';
 import { damageEnemy, enemyIsAir, isBurrowedUnseen, applySlow, applyStun, dodges } from './combat.js';
 import { knockback, moveToward } from './motion.js';
+import { enemyById } from './lookup.js';
 
 const H = () => CONFIG.altar.hero;
 // Roaming: how far from the altar's center he strolls (share of his guard range), how long he pauses at
@@ -307,7 +308,7 @@ export function stepHero(state, dt, recoveryDt = dt) {
   const boost = h.boostT > 0 ? H().feast : null;
   const step = st.speed * (1 + (boost ? boost.speedPct : 0) / 100) * dt;
   // Keep chasing the same enemy while it's valid; else the nearest one in his guard range.
-  let target = h.targetId ? state.enemies.find((e) => e.id === h.targetId) : null;
+  let target = h.targetId ? enemyById(state, h.targetId) : null;
   if (!target || !validFoe(target, home, st.guardRange)) {
     target = null;
     let best = Infinity;

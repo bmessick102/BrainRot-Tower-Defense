@@ -16,6 +16,7 @@ import { knockback, moveToward } from './motion.js';
 import { footprintCenter } from './grid.js';
 import { distance } from './iso.js';
 import { emit, nextId } from './util.js';
+import { buildingById } from './lookup.js';
 
 /** A Missile Silo's net numbers right now: { radius, seconds, pull, slow, vuln, count, ground }. */
 export function netStats(b) {
@@ -100,7 +101,7 @@ export function stepSkyNets(state, dt) {
       if (n.delay > 0) continue;
       emit(state, 'netOpened', { id: n.id, x: n.x, y: n.y, radius: n.radius, seconds: n.seconds });
       if (n.burst > 0) { // Flak Burst (Mastery B)
-        attackBy(state.buildings.find((x) => x.id === n.sourceId));
+        attackBy(buildingById(state, n.sourceId));
         for (const e of state.enemies) {
           if (!catchable(e, n.ground) || distance(n.x, n.y, e.x, e.y) > n.radius) continue;
           areaDamage(state, e, n.burst, 'skyNet');
@@ -108,7 +109,7 @@ export function stepSkyNets(state, dt) {
         }
       }
     }
-    if (n.dps > 0) attackBy(state.buildings.find((x) => x.id === n.sourceId)); // (Barbed Mesh's hits count for its tower)
+    if (n.dps > 0) attackBy(buildingById(state, n.sourceId)); // (Barbed Mesh's hits count for its tower)
     n.t -= dt;
     const caught = [];
     for (const e of state.enemies) {

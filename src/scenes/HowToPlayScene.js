@@ -57,6 +57,7 @@ import {
   ENEMY_TABS, BUILDING_TABS, enemyTabKinds, buildingTabKinds, enemyCategoryOf, buildingCategoryOf, enemySpace,
   enemyCardLine, buildingCardLine, gridLayout, CARD_GAP
 } from '../howToPlayGrid.js';
+import { HEROES } from '../heroList.js';
 
 // "Cannons, Locklair Towers, Litman Mortars or Firework Launchers": the types that can merge (CONFIG.merges).
 // (The Diddypult: "Diddypults"; Tower of Rah: "Towers of Rah")
@@ -351,7 +352,7 @@ function buildingKind(type) {
 }
 
 // What a hero hits: the Brisket King swings at ground troops only, the others reach flyers too.
-const HERO_TARGETS = { altar: 'Ground', queenAltar: 'Ground & Air', mageAltar: 'Ground & Air', caseoAltar: 'Ground & Air' };
+const HERO_TARGETS = Object.fromEntries(HEROES.map((h) => [h.altar, h.targets])); // (v0.19.10: src/heroList.js)
 
 /**
  * v0.18 (Brady): a building's fact rows (drawFacts; the page's tags before): what it is and hits, where it unlocks,

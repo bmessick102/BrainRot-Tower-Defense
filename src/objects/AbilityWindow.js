@@ -50,6 +50,7 @@ import { requestImages } from '../assetLoader.js';
 import { imagePath } from '../assetPlan.js';
 import { placeIcon, iconTexture, hasPerkArt, loadPerkIcons, prefetchPerkIcons } from '../perkIcons.js';
 import { PerkRowFx } from './PerkRowFx.js';
+import { HERO_PICS } from '../heroList.js';
 
 // Layout (pixels). Under the title one row (ROW1_Y, STRIP_H tall): the Defenses / Economy / Overdrive tabs on the
 // left, the type strip in the middle and the Shakes balance on the right (v0.18: the info line under the title is gone,
@@ -96,7 +97,7 @@ const REFRESH_ON = ['abilityResearched', 'abilitiesApplied', 'buildingPlaced', '
   'overdriveUpgraded', 'buildingSold', 'odGuideChanged'];
 // The Overdrive tab's blue (the Overdrive icon's cobalt) and the heroes' pictures (HeroWindow's).
 const OD_BLUE = 0x3d8fe0, OD_INK = '#2a6fb0';
-const HERO_PIC = { altar: 'hero_brisket', queenAltar: 'hero_queen', caseoAltar: 'hero_caseo' };
+const HERO_PIC = HERO_PICS; // (v0.19.10: src/heroList.js)
 
 /** A perk's icon key: ui_perk_cannon_a3, Mastery ui_perk_cannon_m2 (Brady's art in art-source/ui/, v0.18). */
 export const perkIconKey = (type, path, tier) => `ui_perk_${type}_${path}${tier}`;

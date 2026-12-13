@@ -37,6 +37,7 @@ import { odGuideEvent, skipOdGuide, startOdGuideIfDue } from '../logic/overdrive
 import { mergeBuildings, checkMastery, checkMasteryRespec, masteryLevel, syncMastery } from '../logic/merge.js';
 import { addPaid, sellBuilding } from '../logic/sell.js';
 import { setPriority } from '../logic/targeting.js'; // v0.19
+import { buildingById } from '../logic/lookup.js';
 
 // The Storage the game saves through. main.js sets it to the account session's storage (src/net/session.js),
 // which saves into the open village; without it (tests, blocked storage) it's plain localStorage.
@@ -401,7 +402,7 @@ export class GameState {
   get townHallLevel() { return townHallLevel(this); }
 
   getBuilding(id) {
-    return this.buildings.find((b) => b.id === id) || null;
+    return buildingById(this, id); // (v0.19.10: an index, lookup.js)
   }
 
   // ---------- actions (return { ok, reason }) ----------

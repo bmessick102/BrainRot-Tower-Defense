@@ -27,6 +27,7 @@ import { footprintCenter } from './grid.js';
 import { overdriveMult } from './overdrive.js'; // v0.17 late game
 import { volleyStats } from './multiTurret.js';
 import { paidFor } from './sell.js'; // v0.18: a merged building's `paid`
+import { buildingById } from './lookup.js';
 
 /** The types that can merge (CONFIG.merges keys), in config order. */
 /** A type's name for "another Level 5 Diddypult": without a leading "The" (The Diddypult). */
@@ -98,10 +99,10 @@ export function shakesSpentOnLevels(b) {
  * cap. No free path reset (v0.8.3). Emits 'buildingsMerged'. Returns { ok, reason, refund, removedId }.
  */
 export function mergeBuildings(state, keepId, otherId) {
-  const keep = state.buildings.find((b) => b.id === keepId);
+  const keep = buildingById(state, keepId);
   const check = checkMerge(state, keep, otherId);
   if (!check.ok) return check;
-  const other = state.buildings.find((b) => b.id === otherId);
+  const other = buildingById(state, otherId);
   state.gold -= check.cost.gold;
   state.researchPoints = researchPoints(state) - check.cost.rp;
   const refund = shakesSpentOnLevels(other); // allowed past the Shake cap: nothing is lost

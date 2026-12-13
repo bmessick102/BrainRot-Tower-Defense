@@ -24,11 +24,9 @@ import { stepsPerFrame } from '../logic/fastForward.js';
 import { BuildingView, buildingTextureKey, buildingPictureKey, mergedSizeFactor, placeBuildingSprite, footprintRipple, OVERDRIVE_GLOW } from '../objects/BuildingView.js';
 import { EnemyView } from '../objects/EnemyView.js';
 import { djStats, buildingsInDjRange } from '../logic/dj.js';
-import { HeroView, QUEEN_VIEW, CASEO_VIEW } from '../objects/HeroView.js';
+import { HeroView, VIEW_OF_HERO } from '../objects/HeroView.js';
+import { WALKING_HEROES } from '../heroList.js';
 import { ZeroGFx } from '../objects/ZeroGFx.js';
-import { getCaseoAltar } from '../logic/caseo.js';
-import { getAltar } from '../logic/hero.js';
-import { getQueenAltar } from '../logic/queen.js';
 import { WallView, placeWallTile } from '../objects/WallView.js';
 import { ProjectileView } from '../objects/ProjectileView.js';
 import { PoolView, POOL_COLOR } from '../objects/PoolView.js';
@@ -155,9 +153,13 @@ export class GameScene extends Phaser.Scene {
     this.airHum = new AirHum(this); // plane drone while Bombers fly
     this.beamHum = new BeamHum(this); // Tower of Rah beam loop while any beam burns
     this.views = { buildings: new Map(), enemies: new Map(), projectiles: new Map(), pools: new Map() };
-    this.heroView = new HeroView(this); // the Brisket King
-    this.queenView = new HeroView(this, QUEEN_VIEW); // the Hatsune Queen (v0.8)
-    this.caseoView = new HeroView(this, CASEO_VIEW); // Captain Case-O (v0.18)
+    // One view per walking hero, in src/heroList.js order (v0.19.10); heroView / queenView / caseoView name the ones
+    // events talk to directly.
+    this.heroViews = WALKING_HEROES.map((hero) => ({ hero, view: new HeroView(this, VIEW_OF_HERO[hero.kind]) }));
+    const viewOf = (kind) => this.heroViews.find((v) => v.hero.kind === kind)?.view;
+    this.heroView = viewOf('brisket'); // the Brisket King
+    this.queenView = viewOf('queen'); // the Hatsune Queen (v0.8)
+    this.caseoView = viewOf('caseo'); // Captain Case-O (v0.18)
     this.zeroGFx = new ZeroGFx(this); // ...and his Zero-G columns
     this.rangeCircle = new RangeCircle(this);
     // Fuel Station spells: the aiming ring (while a hotbar spell waits for a spot on the map) and zones in play.
@@ -1114,25 +1116,12 @@ export class GameScene extends Phaser.Scene {
       if (b) { playSfx(this, SFX.buildingSelect); if (this.rowSelect && b.type === 'wall') this.beginRowMove(b.id); else this.beginMove(b.id); }
       return;
     }
-    // Clicking the Brisket King or his altar only selects (Brisket Feast is the explicit button in the UI).
-    const heroHit = this.heroView.hitTest(w.x, w.y);
-    // Clicking the hero himself (also while he stands on his altar) selects his altar, with his own sound.
-    if (heroHit && (!b || b.type === 'altar')) {
-      const altar = getAltar(this.gs);
-      if (altar) { playVoiceLine(this, [SFX.heroSelect], 'heroSelect'); this.heroView.selectPose(this.time.now); this.select(altar.id); }
-      return;
-    }
-    // The Hatsune Queen the same way: clicking her selects her altar with her "clicked on" line (Encore Cloak is
-    // only on the hotbar).
-    if (this.queenView.hitTest(w.x, w.y) && (!b || b.type === 'queenAltar')) {
-      const altar = getQueenAltar(this.gs);
-      if (altar) { playVoiceLine(this, [SFX.queenSelect], 'queenSelect'); this.queenView.selectPose(this.time.now); this.select(altar.id); }
-      return;
-    }
-    // Captain Case-O the same way (v0.18; Zero-G is only on the hotbar).
-    if (this.caseoView.hitTest(w.x, w.y) && (!b || b.type === 'caseoAltar')) {
-      const altar = getCaseoAltar(this.gs);
-      if (altar) { playVoiceLine(this, [SFX.caseoSelect], 'caseoSelect'); this.caseoView.selectPose(this.time.now); this.select(altar.id); }
+    // Clicking a walking hero (also while it stands on its altar) only selects its altar, with its own voice line;
+    // abilities are on the hotbar. In src/heroList.js order: the Brisket King, the Hatsune Queen, Captain Case-O.
+    for (const { hero, view } of this.heroViews) {
+      if (!view.hitTest(w.x, w.y) || (b && b.type !== hero.altar)) continue;
+      const altar = view.spec.getAltar(this.gs);
+      if (altar) { playVoiceLine(this, [SFX[hero.selectSfx]], hero.selectSfx); view.selectPose(this.time.now); this.select(altar.id); }
       return;
     }
     // v0.19.2 (Brady): a gnome in front of what's under it jumps and plays the guide's pop-up sound; nothing is selected.
@@ -2767,9 +2756,7 @@ export class GameScene extends Phaser.Scene {
     this.syncList(gs.projectiles, this.views.projectiles, (p) => new ProjectileView(this, p));
     this.syncList(gs.pools || [], this.views.pools, (p) => new PoolView(this, p));
     if (!this.bossFx.destroyed) this.bossFx.sync(gs, this.time.now);
-    this.heroView.sync(gs, this.time.now);
-    this.queenView.sync(gs, this.time.now);
-    this.caseoView.sync(gs, this.time.now);
+    for (const { view } of this.heroViews) view.sync(gs, this.time.now);
     this.zeroGFx.sync(gs, this.time.now);
     if (this.placement && this.placement.mode === 'move') {
       const v = this.views.buildings.get(this.placement.id);

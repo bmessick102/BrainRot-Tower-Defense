@@ -26,6 +26,8 @@ import { distance } from './iso.js';
 import { emit, isWaveActive } from './util.js';
 import { damageEnemy, isBurrowedUnseen } from './combat.js';
 import { bedtime } from './hero.js';
+import { walkingHeroesOf } from '../heroList.js';
+import { enemyById } from './lookup.js';
 
 export const MAGE_TYPE = 'mageAltar';
 const M = () => CONFIG.mageAltar.hero;
@@ -102,7 +104,7 @@ export function inMageAura(altar, st, o) {
  */
 function markBuildings(state, h, st, altar, dt = 0) {
   const awake = h.status === 'ready';
-  for (const hero of [state.hero, state.queen, state.caseo]) if (hero && hero._auraHealT > 0) hero._auraHealT = Math.max(0, hero._auraHealT - dt);
+  for (const hero of walkingHeroesOf(state)) if (hero._auraHealT > 0) hero._auraHealT = Math.max(0, hero._auraHealT - dt);
   for (const b of state.buildings) {
     if (b._auraHealT > 0) b._auraHealT = Math.max(0, b._auraHealT - dt); // healed by his aura just now: drawn green
     const near = inMageAura(altar, st, b);
@@ -182,7 +184,7 @@ export function stepMage(state, dt, recoveryDt = dt) {
   // Zap: keep the same enemy while it's valid; else the nearest one in range.
   const home = footprintCenter(altar);
   h.cooldown = Math.max(0, h.cooldown - dt * (1 - Math.max(0, Math.min(90, altar.frigoSlow || 0)) / 100));
-  let target = h.targetId ? state.enemies.find((e) => e.id === h.targetId) : null;
+  let target = h.targetId ? enemyById(state, h.targetId) : null;
   if (!target || !validFoe(target, home, st.attackRange)) {
     target = null;
     let best = Infinity;
@@ -217,8 +219,8 @@ function stepAura(state, h, st, altar, dt) {
     b._auraHealT = tick + 0.1; // (v0.16.0: the views tint it heal green while this lasts)
     healed++;
   }
-  for (const hero of [state.hero, state.queen, state.caseo]) {
-    if (!hero || hero.status !== 'ready' || !(hero.hpMax > 0) || hero.hp >= hero.hpMax) continue;
+  for (const hero of walkingHeroesOf(state)) {
+    if (hero.status !== 'ready' || !(hero.hpMax > 0) || hero.hp >= hero.hpMax) continue;
     if (distance(c.x, c.y, hero.x, hero.y) > st.auraRadius) continue;
     hero.hp = Math.min(hero.hpMax, hero.hp + amount);
     hero._auraHealT = tick + 0.1;

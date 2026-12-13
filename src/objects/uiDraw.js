@@ -1,6 +1,7 @@
 // Shared drawing for the chunky UI style: windows, glossy shapes, gradient cards, HUD pills, ribbons.
 // Everything draws into a Phaser Graphics at the given coordinates; nothing here keeps state.
 import { COLORS, shade, mix } from '../theme.js';
+import { heroByAltar } from '../heroList.js';
 
 /**
  * Vertical gradient inside a rounded rect (top -> bottom). Graphics can't gradient-fill rounded shapes,
@@ -305,7 +306,7 @@ const HERO_FACES = {
 };
 
 /** Which hero an altar type holds ('brisket' for 'altar', 'queen' for 'queenAltar', 'mage' for 'mageAltar', 'caseo' for 'caseoAltar'). */
-export const heroKindOf = (type) => (type === 'queenAltar' ? 'queen' : type === 'mageAltar' ? 'mage' : type === 'caseoAltar' ? 'caseo' : 'brisket');
+export const heroKindOf = (type) => heroByAltar(type)?.kind || 'brisket'; // (v0.19.10: src/heroList.js)
 
 /**
  * A hero's badge, shown wherever its altar is (shop card and info, How to Play, building info, RV Lab list): a

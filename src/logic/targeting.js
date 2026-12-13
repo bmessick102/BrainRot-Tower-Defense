@@ -7,6 +7,7 @@
 // Traps and support towers (the F.L.O.C.K Tower) don't aim, so they have none.
 import { CONFIG } from '../config.js';
 import { footprintCenter } from './grid.js';
+import { buildingById } from './lookup.js';
 
 export const PRIORITIES = ['first', 'last', 'close', 'strong'];
 export const PRIORITY_LABEL = { first: 'First', last: 'Last', close: 'Close', strong: 'Strong' };
@@ -40,7 +41,7 @@ export function validPriority(type, p) {
 
 /** Set a building's priority (any time, in a wave too). Returns true when it changed. */
 export function setPriority(state, id, p) {
-  const b = state.getBuilding ? state.getBuilding(id) : state.buildings.find((o) => o.id === id);
+  const b = state.getBuilding ? state.getBuilding(id) : buildingById(state, id);
   if (!b || !validPriority(b.type, p) || priorityOf(b) === p) return false;
   if (p === defaultPriority(b.type)) delete b.priority; else b.priority = p;
   b.targetId = null; // aim again by the new priority

@@ -12,6 +12,7 @@ import { isDefense, levelStats, typeConfig, mergedConfigOf } from './buildings.j
 import { towerRange } from './abilities.js';
 import { footprintCenter, distanceToFootprint } from './grid.js';
 import { emit, random } from './util.js';
+import { buildingById } from './lookup.js';
 
 /** Can this building be dazzled? (A standing defense that isn't a trap.) */
 export function canDazzle(b) {
@@ -38,7 +39,7 @@ export function stepDazzleAbility(state, e, cfg, dt) {
   if (e.dazzleNext === undefined) e.dazzleNext = D.firstMin + random(state) * (D.firstMax - D.firstMin);
   e.dazzleNext = Math.max(0, e.dazzleNext - dt);
   if (e.dazzleNext > 0) return;
-  const target = state.buildings.find((b) => b.id === e.targetId);
+  const target = buildingById(state, e.targetId);
   if (!canDazzle(target)) return; // waits until he's throwing at a defense
   dazzleBuilding(state, target, D.seconds, e);
   e.dazzleNext = D.every;

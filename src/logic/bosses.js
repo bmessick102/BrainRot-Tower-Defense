@@ -13,6 +13,7 @@ import { getNav } from './pathfinding.js';
 import { moveToward } from './motion.js';
 import { damageBuilding, enemyWeaken, findBuilding } from './combat.js';
 import { emit, nextId } from './util.js';
+import { enemyById } from './lookup.js';
 
 const isBellRuin = (b) => b.type === 'bell' && b.level === 0;
 const isTrap = (b) => !!CONFIG.defenses[b.type]?.trap;
@@ -79,7 +80,7 @@ export function stepBossShots(state, dt) {
 /** A Tropy bomb lands on its target (the hall). */
 function landBomb(state, s) {
   const target = findBuilding(state, s.targetId);
-  const owner = state.enemies.find((o) => o.id === s.ownerId) || null;
+  const owner = enemyById(state, s.ownerId);
   if (hittable(target)) damageBuilding(state, target, s.damage, owner);
   emit(state, 'tropyBombHit', { x: s.x, y: s.y, targetId: s.targetId });
 }

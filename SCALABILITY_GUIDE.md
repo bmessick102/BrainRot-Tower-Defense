@@ -9,8 +9,9 @@ v0.19.8 and v0.19.9.
 
 1. **Content is data.** A new enemy, defense or spell starts as a config entry. The type lists build themselves from
    the config (src/logic/registry.js `orderedKeys`), so nothing else has to name it for it to exist.
-2. **Behavior stays in modules.** A new ability is code in its own logic module, switched on by a config field. There
-   is no generic ability engine, by choice.
+2. **Behavior stays in modules, registered in one list.** A new ability is code in its own logic module, switched on
+   by a config field and registered as one row; a new hero is one row in src/heroList.js plus its module's hooks.
+   There is no generic ability engine, by choice.
 3. **UI never assumes a count.** Lists, grids and tab rows are laid out with src/logic/paging.js and paged with
    src/objects/Pager.js `addPager` when they can outgrow their window. Pages, not scrolling.
 4. **Text can be long.** Names, descriptions and numbers go through `fitOrTrim` or `clampHeight`.
@@ -28,12 +29,25 @@ v0.19.8 and v0.19.9.
 | How to Play tab | automatic from the config: `droppedBy` makes it Spawned, `boss` or a big `space` makes it a Boss, `type: 'air'` Air, else Ground (src/howToPlayGrid.js `fallbackEnemyCategory`); `enemyCategory` in src/enemyText.js overrides it |
 | Picture | `art-source/enemies/enemy_<kind>.png`, then `npm run prepare-art`. Optional poses `enemy_<kind>_attack.png`, `_death.png` |
 | Size on screen | `DISPLAY_HEIGHT` in src/objects/EnemyView.js (40 px if not listed); add the kind to `FACES_LEFT` if its picture faces left |
-| A special ability | a config field (`spawn`, `call`, `summon`, `quake` are read by src/logic/specialEnemies.js `stepEnemyAbility`) and its code in a logic module |
+| A special ability | a config field, its code in a logic module, and one row in the list for its kind of hook (below) |
 
 What happens on its own: it joins `ENEMY_KINDS` after the existing kinds (the old order decides wave rounding, so it
 never changes), the wave queue order `QUEUE_ORDER` (unless `droppedBy`: it only comes with the enemy that drops it),
 How to Play, and the placeholder pictures BootScene draws until the art exists. tests/v0199-registry.test.js adds 100
 mock enemies to prove it, and checks that every shipped enemy has a name, a description and a tab.
+
+### Enemy ability lists
+
+Each row is `{ field, ... }`: it runs for an enemy whose config entry has that field, in list order.
+
+| List | When it runs | Today |
+| --- | --- | --- |
+| `EVERY_STEP_ABILITIES` (src/logic/enemies.js) | every step, whatever else the enemy does: `step(state, e, cfg, dt)` | `pirouette`, `levelUp`, `dazzle`, `charge`, `censor` |
+| `MOVEMENT_MODES` (enemies.js) | instead of walking; the first whose `step` returns true ends the step | `boss`, `ramsToHall`, `burrows` |
+| `ACTION_ABILITIES` (src/logic/specialEnemies.js) | can take over the step; the field's value is the ability's settings; `keepsWalking` rows run and let it walk on | `spawn`, `call`, `summon`, `quake` |
+| `SPECIAL_ATTACKS` (enemies.js) | replace the usual hit or shot; `unseen` happens before the attack reveals a hidden enemy | `explodes`, `kamikaze`, `breath` |
+
+tests/v01910-registries.test.js checks every listed field is used by an enemy and adds a mock ability as one row.
 
 ## Adding a defense or another building
 
@@ -62,19 +76,28 @@ asks `pathKeysOf(type)`, `tierCountOf(type, path)` and `maxTierOf(type)` (src/ab
 src/logic/abilities.js), never `PATH_KEYS` or `MAX_TIER`: research, saves, stat bars, the RV Lab window and the pips
 over buildings already do. tests/v0199-perkTrees.test.js swaps in a 3-and-2-tier tree.
 
-More than three paths or five tiers is a design call first: the RV Lab level gate (`labMaxTier`: tier T needs lab
-level 2T-1, so five tiers at Level 9-10) and the room in the research window.
+Three paths of five tiers is the most a tree will ever have (Brady, 2026-12-13): the RV Lab's levels open tier T at
+lab level 2T-1, so five tiers at Level 9-10.
 
 ## Adding a hero
 
-Heroes are code, one module each, wired by hand in a few known places (Brady chose modules over a generic engine):
+Each hero is its own logic module (Brady chose modules over a generic engine), registered in one list:
 
-- the altar: a building type in `HERO_TYPES` (src/logic/buildings.js) and `HERO_OF_ALTAR` (src/logic/heroes.js);
-- the hero: a logic module like src/logic/queen.js with `ensure`, `step`, `waveStarted`, `afterWave`, `stats` and, if
-  enemies can hit it, `damage` and `targetable`, each called from src/logic/heroes.js;
-- the view: a class like src/objects/HeroView.js;
-- its perk tree (`registerPerkTree`), its stats as the hero category (docs/design/building-stats.md), and
-  `ART_LEVELS` in src/assetPlan.js (hero altars change picture every 4 levels).
+1. **A row in `HEROES`** (src/heroList.js): `kind`, `altar` (its building type and CONFIG section), `stateKey`,
+   `walks`, `title`, `pic`, `targets`, `selectSfx`, `abilityFx`, `artLevels`. From it come `HERO_TYPES`, which hero
+   an altar holds, the walking-hero loops, art levels, showcase pictures, portraits' kind, the "Hero: ..." label and
+   How to Play's Targets.
+2. **Its hooks in `HERO_LOGIC`** (src/logic/heroes.js) under its kind: `ensure`, `step`, `waveStarted`, `afterWave`,
+   `stats`, and for a walking hero `targetable` and `damage`. stepHeroes, the wave hooks, fightableHeroes and hitHero
+   loop over the list, so nothing else calls the module by name.
+3. **A walking hero's view spec** in src/objects/HeroView.js `VIEW_OF_HERO`: GameScene makes, taps and syncs one view
+   per walking hero from the list.
+4. Its config section, description (src/buildingText.js), perk tree (`registerPerkTree`), stats as the hero category
+   (docs/design/building-stats.md) and pictures.
+
+What stays the hero's own: its ability button on the hotbar (src/logic/hotbar.js), its Hero window and info-panel
+lines, and its tip. tests/v01910-registries.test.js checks every hero is complete and runs a mock hero through the
+loops.
 
 ## Adding a spell, decor, achievement or patch-notes release
 
@@ -112,9 +135,12 @@ it on the page that matters (the Achievements window opens on the first reward t
 - Phaser keeps a scene's own listeners (`this.events.on`, `this.game.events.on`, `this.scale.on`, window listeners)
   when the scene restarts. Remove each one in `this.events.once('shutdown', ...)`. Input and keyboard listeners are
   cleared for you. Window listeners on the GameState use a context and come off with it (`gs.on(name, fn, ctx)`).
+- Find an enemy or building by id with `enemyById(state, id)` / `buildingById(state, id)` (src/logic/lookup.js), never
+  `state.enemies.find(...)`: an index kept on the state that always gives Array.find's answer (v0.19.10).
 - In per-step code, don't build strings or arrays per call. `abilityFx` and `getNav` are cached (v0.19.9); measure
   with `node --cpu-prof scripts/sim-maxed-base.mjs --mode=live --waves=150 --seeds=7`, a maxed Village Hall 20 village
-  at wave 150 (about 2 ms of logic per step).
+  at wave 150 (about 1.6 ms of logic per step with the profiler on, since v0.19.10). Run it before and after a change: the result line must
+  not change unless the change is meant to change the game.
 
 ## Saves
 

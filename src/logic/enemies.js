@@ -1,6 +1,7 @@
 // Enemy creation, nearest-building targeting, movement (ground: pathfinding; air: straight), attacks,
 // and separation so enemies never stack on top of each other.
 import { fightableHeroes, hitHero } from './heroes.js';
+import { heroEntryOf } from '../heroList.js';
 import { CONFIG } from '../config.js';
 import { orderedKeys } from './registry.js';
 import { MAP } from '../mapTiles.js';
@@ -17,6 +18,7 @@ import { bossOnSpawn, stepBoss, bossDeaths, groundSpot } from './bosses.js'; // 
 import { stepLevelUp, stepLevelFlash } from './levelUp.js';   // v0.17: Steve
 import { stepCensorAbility } from './nick.js';            // v0.19.6: Nick Eh 30
 import { stepDazzleAbility } from './dazzle.js';             // v0.17: the Rizzler
+import { buildingById } from './lookup.js';
 
 /** The stage wave number n fights (1 .. rules.waveStages.length, v0.9.5): its base wave, themes and most entrances. */
 export function waveStage(n) {
@@ -345,15 +347,54 @@ export function stepEnemy(state, e, dt, nav = null) {
   if (dashT > 0 && dt > 0 && e.dashT === dashT) { e.dashT = 0; e.dashTargetId = null; }
 }
 
+// ---------- enemy abilities by config field (v0.19.10) ----------
+// An enemy's special behavior is switched on by a field in its CONFIG.enemies entry and lives in its own module. These
+// lists are where each one is registered, so a new ability is its module plus one row (SCALABILITY_GUIDE.md). Rows run
+// in list order, as the hand-written checks before them did. The action abilities that can take over a step (spawn,
+// call, summon, quake) are listed in specialEnemies.js ACTION_ABILITIES.
+
+/** Every step, whatever else the enemy is doing. step(state, e, cfg, dt). */
+export const EVERY_STEP_ABILITIES = [
+  { field: 'pirouette', step: (state, e, cfg, dt) => stepPirouette(state, e, cfg, dt) },      // Ballerina Cappuccina spins (v0.16)
+  { field: 'levelUp', step: (state, e, cfg, dt) => stepLevelUp(state, e, cfg, dt) },          // v0.17: Steve levels up the crowd around him
+  { field: 'dazzle', step: (state, e, cfg, dt) => stepDazzleAbility(state, e, cfg, dt) },     // v0.17: the Rizzler dazzles the defense he's throwing at
+  { field: 'charge', step: (state, e, cfg, dt) => { if (e.abilityPoseT > 0) e.abilityPoseT = Math.max(0, e.abilityPoseT - dt); } }, // v0.19.5: the 67 Kid's glow
+  { field: 'censor', step: (state, e, cfg, dt) => stepCensorAbility(state, e, cfg, dt) }      // v0.19.6: Nick Eh 30's Family Friendly Filter (nick.js)
+];
+
+/** Ways of moving that replace walking: the first whose field is set and whose step returns true ends the enemy's step.
+ *  step(state, e, cfg, target, step, dt, rage, nav). */
+export const MOVEMENT_MODES = [
+  { field: 'boss', step: (state, e, cfg, target, step, dt, rage, nav) => stepBoss(state, e, cfg, target, step, dt, rage, nav) }, // v0.17 bosses (bosses.js)
+  { field: 'ramsToHall', step: (state, e, cfg, target, step, dt, rage) => { stepBabyCar(state, e, cfg, target, step, dt, rage); return true; } }, // the Da Baby Car
+  { field: 'burrows', step: (state, e, cfg, target, step, dt, rage) => { stepBurrower(state, e, cfg, target, step, dt, rage); return true; } } // the Skibidi Toilet
+];
+
+/** Attacks that replace the usual hit or shot when the enemy attacks: the first whose field is set. `unseen`: happens
+ *  before the attack reveals a hidden enemy. attack(state, e, cfg, target, rage). */
+export const SPECIAL_ATTACKS = [
+  { field: 'explodes', unseen: true, attack: (state, e, cfg) => explode(state, e, cfg) },
+  { field: 'kamikaze', attack: (state, e, cfg, target, rage) => {
+    // Chimpanzini Bananini: one hit on the building it reached, then it's gone (no bounty: nobody shot it).
+    const dealt = enemyDamageVs(cfg, target) * rage.damage * (e.pack || 1) * (1 - enemyWeaken(e));
+    e.alive = false;
+    e.hp = 0;
+    e.dived = true;
+    emit(state, 'enemyDive', { id: e.id, kind: e.kind, x: e.x, y: e.y, targetId: target.id });
+    damageBuilding(state, target, dealt, e);
+  } },
+  { field: 'breath', attack: (state, e, cfg, target, rage) => {
+    // Bombombini Gusini: fire on its target, and a share of it on the buildings right next to it.
+    breatheFire(state, e, target, enemyDamageVs(cfg, target) * rage.damage * (e.pack || 1) * (1 - enemyWeaken(e)), damageBuilding);
+    emit(state, 'enemyAttack', { id: e.id, kind: e.kind, targetId: target.id });
+  } }
+];
+
 function stepEnemyBody(state, e, dt, nav) {
   if (!e.alive) return;
   const cfg = enemyConfig(e.kind);
   e.cooldown = Math.max(0, e.cooldown - dt);
-  if (cfg.pirouette) stepPirouette(state, e, cfg, dt); // Ballerina Cappuccina spins whatever else she's doing (v0.16)
-  if (cfg.levelUp) stepLevelUp(state, e, cfg, dt);     // v0.17: Steve levels up the crowd around him
-  if (cfg.dazzle) stepDazzleAbility(state, e, cfg, dt); // v0.17: the Rizzler dazzles the defense he's throwing at
-  if (cfg.charge && e.abilityPoseT > 0) e.abilityPoseT = Math.max(0, e.abilityPoseT - dt); // v0.19.5: the 67 Kid's glow
-  if (cfg.censor) stepCensorAbility(state, e, cfg, dt); // v0.19.6: Nick Eh 30's Family Friendly Filter (nick.js)
+  for (const a of EVERY_STEP_ABILITIES) if (cfg[a.field]) a.step(state, e, cfg, dt);
   stepLevelFlash(e, dt);
   if (e.healFlashT > 0) e.healFlashT = Math.max(0, e.healFlashT - dt); // healed by Coconut Water: the glow fades
   if (e.pinT > 0) e.pinT = Math.max(0, e.pinT - dt); // pinned by a Ballista Bolt: drawn while it lasts (the hold is e.held)
@@ -388,12 +429,8 @@ function stepEnemyBody(state, e, dt, nav) {
   if (e.landing > 0) { e.landing = Math.max(0, e.landing - dt); e.attacking = false; return; }
   // Caught in a Mousetrap: held in place, can't move or attack.
   if (e.held > 0) { e.held = Math.max(0, e.held - dt); e.attacking = false; return; }
-  // v0.17 boss (bosses.js): Tropy.
-  if (cfg.boss && stepBoss(state, e, cfg, target, step, dt, rage, nav)) return;
-  // The Da Baby Car: straight at the Village Hall, ramming through whatever's in the way.
-  if (cfg.ramsToHall) { stepBabyCar(state, e, cfg, target, step, dt, rage); return; }
-  // The Skibidi Toilet: tunnels to its target and pops up to attack.
-  if (cfg.burrows) { stepBurrower(state, e, cfg, target, step, dt, rage); return; }
+  // Bosses, the Da Baby Car (straight at the Village Hall) and the Skibidi Toilet (tunnels): MOVEMENT_MODES.
+  for (const m of MOVEMENT_MODES) if (cfg[m.field] && m.step(state, e, cfg, target, step, dt, rage, nav)) return;
   // v0.6 abilities (specialEnemies.js): John Pork's call, Rahhh Skeleton's summons, Brr Brr Patapim's quake.
   if (stepEnemyAbility(state, e, cfg, dt, rage, damageBuilding, dropTroopsAt)) return;
   // The Brisket King in reach (or taunting it): fight him instead of going on.
@@ -449,24 +486,14 @@ function stepEnemyBody(state, e, dt, nav) {
   const disarmed = e.disarmT > 0 || (e.airJammed && cfg.jammable); // (Frequency Jam: Bombers only, CONFIG jammable)
   if (attackTarget && e.cooldown <= 0 && !disarmed) {
     e.cooldown = cfg.attackInterval;
-    if (cfg.explodes) { explode(state, e, cfg); return; }
-    revealEnemy(state, e); // so does its first hit (a base with no walls in its way)
-    if (cfg.kamikaze) {
-      // Chimpanzini Bananini: one hit on the building it reached, then it's gone (no bounty: nobody shot it).
-      const dealt = enemyDamageVs(cfg, attackTarget) * rage.damage * (e.pack || 1) * (1 - enemyWeaken(e));
-      e.alive = false;
-      e.hp = 0;
-      e.dived = true;
-      emit(state, 'enemyDive', { id: e.id, kind: e.kind, x: e.x, y: e.y, targetId: attackTarget.id });
-      damageBuilding(state, attackTarget, dealt, e);
-      return;
+    // SPECIAL_ATTACKS (an explosion, a kamikaze dive, fire breath) replace the usual hit; the first one that isn't
+    // `unseen` reveals a hidden enemy first, as its first hit does (a base with no walls in its way).
+    let revealed = false;
+    for (const a of SPECIAL_ATTACKS) {
+      if (!a.unseen && !revealed) { revealEnemy(state, e); revealed = true; }
+      if (cfg[a.field]) { a.attack(state, e, cfg, attackTarget, rage); return; }
     }
-    if (cfg.breath) {
-      // Bombombini Gusini: fire on its target, and a share of it on the buildings right next to it.
-      breatheFire(state, e, attackTarget, enemyDamageVs(cfg, attackTarget) * rage.damage * (e.pack || 1) * (1 - enemyWeaken(e)), damageBuilding);
-      emit(state, 'enemyAttack', { id: e.id, kind: e.kind, targetId: attackTarget.id });
-      return;
-    }
+    if (!revealed) revealEnemy(state, e);
     if (cfg.type === 'ground' || cfg.melee) {
       // Jammed / melted enemies hit softer; Spiked Plating hits back. (cfg.melee: a flyer that bites, Fruli Frula.)
       const dealt = enemyDamageVs(cfg, attackTarget) * rage.damage * (e.pack || 1) * (1 - enemyWeaken(e));
@@ -528,7 +555,7 @@ function fightHero(state, e, cfg, step, rage) {
   let h = null, d = Infinity, taunted = false;
   for (const x of heroes) {
     const dx = distance(e.x, e.y, x.x, x.y);
-    const altar = state.buildings.find((b) => b.id === x.altarId);
+    const altar = buildingById(state, x.altarId);
     const taunt = altar ? abilityFx(altar).heroTaunt || 0 : 0;
     const t = taunt > 0 && dx <= taunt;
     if ((cfg.prefers && !t) || (dx > reach && !t) || dx >= d) continue;
@@ -546,7 +573,7 @@ function fightHero(state, e, cfg, step, rage) {
   e.cooldown = cfg.attackInterval;
   hitHero(state, h, cfg.damage * rage.damage * (e.pack || 1) * (1 - enemyWeaken(e)), melee);
   if (cfg.heal && e.alive) coconutWater(state, e, cfg); // (a hit on a hero is an attack too)
-  emit(state, 'enemyAttack', { id: e.id, kind: e.kind, targetId: h === state.queen ? 'queen' : h === state.caseo ? 'caseo' : 'hero' });
+  emit(state, 'enemyAttack', { id: e.id, kind: e.kind, targetId: heroEntryOf(state, h)?.stateKey || 'hero' }); // ('hero', 'queen', 'caseo'...)
   return true;
 }
 

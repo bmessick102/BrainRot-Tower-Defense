@@ -23,6 +23,8 @@ import { artGroup, isDeferredImage, ART_TIERS } from '../assetPlan.js';
 import { EFFECT_COLORS, BLEND_CAP, buildingEffects, topEffect, effectTint } from '../effectColors.js';
 import { marksFor, drawEffectMarks } from './EffectMarks.js';
 import { fitBottom, PLOT_RIM } from './artFit.js';
+import { HERO_ART_LEVELS, HERO_PICS } from '../heroList.js';
+import { enemyById } from '../logic/lookup.js';
 
 const OVERLAY_DEPTH = 5000;
 // DJ Babyface's hype pill: width, and how far above the label row it sits when that row is showing.
@@ -88,7 +90,7 @@ export const LEVELS_PER_ART = 2;
 // a level without one yet shows the closest lower picture). Catapult: 5 levels, a picture each. (The Spear Thrower,
 // 10 levels / 5 pictures, uses the usual picture per 2 levels and grows on the levels in between, like the Cannon.)
 // v0.18: the RV Lab has 10 levels / 5 pictures (a picture per 2) and the Fuel Station 12 levels / 4 pictures (per 3).
-const LEVELS_PER_ART_BY_TYPE = { rvlab: 2, fuelStation: 3, wall: 1, dj: 1, catapult: 1, altar: 4, queenAltar: 4, mageAltar: 4, caseoAltar: 4, bell: 2 }; // (the Village Bell: 10 levels, 5 pictures, v0.16.1) // (the heroes' altars: 20 levels, a picture every 4: v0.11; every 3 for 15 levels in v0.10.1)
+const LEVELS_PER_ART_BY_TYPE = { rvlab: 2, fuelStation: 3, wall: 1, dj: 1, catapult: 1, ...HERO_ART_LEVELS, bell: 2 }; // (the Village Bell: 10 levels, 5 pictures, v0.16.1) // (the heroes' altars: 20 levels, a picture every 4: v0.11; every 3 for 15 levels in v0.10.1)
 
 /** Which picture (1-based) a building level shows. */
 export function artTier(level, type = null) {
@@ -200,7 +202,7 @@ const SPIN_GLOW = [
 /** The enemy a turning defense faces: a MultiTurret's last ball's target (b.aimId, v0.16) while alive, else its target. */
 function aimTarget(gs, b) {
   if (!gs) return null;
-  const find = (id) => (id ? gs.enemies.find((e) => e.id === id && e.alive) : null);
+  const find = (id) => { const e = id ? enemyById(gs, id) : null; return e && e.alive ? e : null; };
   return find(b.aimId) || find(b.targetId);
 }
 
@@ -296,7 +298,7 @@ export function spriteScale(type) {
  * center. null for every other type (their pictures are fitted to the window).
  */
 // The hero who stands on each altar in the showcase pictures (v0.18, Brady); the Locklair Mage's statue is the hero.
-export const ALTAR_HERO = { altar: 'hero_brisket', queenAltar: 'hero_queen', caseoAltar: 'hero_caseo' };
+export const ALTAR_HERO = HERO_PICS; // (v0.19.10: src/heroList.js)
 
 export function showcaseFooting(type, level) {
   const ground = GROUND_SHARE[type];
