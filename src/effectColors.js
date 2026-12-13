@@ -8,7 +8,8 @@
 /** The effect colors (0xRRGGBB). */
 export const EFFECT_COLORS = {
   rage: 0xb45cff,       // Karuba Coffee (rage spell), Brisket Feast: defenses, heroes
-  haste: 0xff7ad9,      // DJ Babyface's Drop the Beat: defenses; gnomes working near a DJ
+  haste: 0xff7ad9,      // DJ Babyface's Drop the Beat: defenses; gnomes working near a DJ; Bitcoin Mines and Shake
+                        // Collectors while the Village Bell's boost runs (v0.19.3)
   heal: 0x5fe07a,       // Donut (heal spell), Sanctuary Aura, Bobrini: buildings, heroes, enemies
   invincible: 0xffffff, // Arcane Aegis: white flashes on the buildings in the aura
   hidden: 0x9a6a4a,     // Chocolate Milk (invisibility), Encore Cloak, Mr. Least: see-through + cocoa shimmer
@@ -156,9 +157,10 @@ export function enemyEffects(e, { netted = false } = {}) {
 
 /**
  * The effects on a building. `defense`: Frigo's chill only slows defenses. `damaged`: a heal shows only while it
- * actually heals (below full health), as before.
+ * actually heals (below full health), as before. `boosted`: a Bitcoin Mine or Shake Collector the Village Bell's ring
+ * is boosting (the caller knows the village: bell.js isBellRinging), shown as haste (v0.19.3).
  */
-export function buildingEffects(b, { defense = true, damaged = true } = {}) {
+export function buildingEffects(b, { defense = true, damaged = true, boosted = false } = {}) {
   if (!b || b.destroyed) return [];
   const out = [];
   if (b.stunT > 0) out.push('stunned');
@@ -169,7 +171,7 @@ export function buildingEffects(b, { defense = true, damaged = true } = {}) {
   if (b.frigoSlow > 0 && defense) out.push('chilled');
   if (b.silencedT > 0) out.push('silenced');
   if (b.spellRageT > 0) out.push('rage');
-  if (b.djBoostT > 0) out.push('haste');
+  if (b.djBoostT > 0 || boosted) out.push('haste');
   return out;
 }
 

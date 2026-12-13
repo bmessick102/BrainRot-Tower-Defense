@@ -120,6 +120,7 @@ describe('which effects a unit shows', () => {
     expect(buildingEffects({ silencedT: 1 })).toEqual(['silenced']);
     expect(buildingEffects({ spellRageT: 1 })).toEqual(['rage']);
     expect(buildingEffects({ djBoostT: 1 })).toEqual(['haste']);
+    expect(buildingEffects({}, { boosted: true })).toEqual(['haste']); // v0.19.3: a collector the Village Bell boosts
     expect(buildingEffects({ djBoostT: 1, destroyed: true })).toEqual([]);
     expect(topEffect(buildingEffects({ stunT: 1, spellRageT: 1, djBoostT: 1 }))).toBe('stunned');
   });

@@ -2,6 +2,29 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.19.3
+
+Mastery's Bitcoin follows each merge's fee, and boosted collectors show haste. No save or database change: tiers
+already researched stay.
+
+### Changes
+
+- **Haste on boosted collectors** (Brady: "a haste effect UI effect that is shown on collectors to show they are
+  boosted"): while the Village Bell's boost runs (`isBellRinging`), every standing Bitcoin Mine and Shake Collector gets
+  the haste effect: `buildingEffects(b, { boosted })` (effectColors.js) adds `haste`, so BuildingView tints it the pulsing
+  haste pink like a Drop the Beat defense, and `drawHaste` draws pink double chevrons rising over it (`hasteGfx`, at
+  `OVERLAY_DEPTH + 1`). `bellBoosted(b)` skips visited villages. tests/effectColors.test.js.
+
+### Balance
+
+- **Mastery Bitcoin by merge fee** (Brady approved after the price comparison): `masteryPrices.goldCosts` (12,000 /
+  24,000 / 40,000 / 60,000 / 85,000 for every type) is gone; after `CONFIG`, each merge's `mastery.goldCosts` is
+  `MASTERY_GOLD_SHARES` [0.15, 0.25, 0.4, 0.6, 0.85] x its `cost.gold`, rounded. 115,200 merges (Cannon, Archer,
+  MultiTurret and the others at that fee): 17,280 / 28,800 / 46,080 / 69,120 / 97,920 (221,000 to 259,200 in all);
+  230,400 merges: 34,560 ... 195,840; Tower of Rah 345,600: 51,840 ... 293,760; Diddypult 460,800: 69,120 / 115,200 /
+  184,320 / 276,480 / 391,680. Shakes, lab levels, Master Class discounts and Reset path are unchanged.
+  tests/economy10.test.js.
+
 ## 0.19.2
 
 Tapping a gnome, and Brady's Key Ring icon. No save or database change.

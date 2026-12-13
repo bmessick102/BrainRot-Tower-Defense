@@ -543,6 +543,7 @@ export class BuildingView {
     if (this.silencedGfx) this.drawSilenced(b, front.x, top - 36, time);
     if (b.stunT > 0 || this.stunGfx) this.drawStun(b, front.x, top + 24, time);
     if (b.dazzleT > 0 || this.dazzleGfx) this.drawDazzle(b, front.x, top + 24, time);
+    if (b.type === 'mine' || b.type === 'shakeCollector') this.drawHaste(this.bellBoosted(b), front.x, top + 24, time);
 
     if (this.coin) {
       const shake = b.type === 'shakeCollector';
@@ -561,7 +562,7 @@ export class BuildingView {
     if (this.flashUntil && time > this.flashUntil) this.flashUntil = 0;
     // Ground light pool, only once it's dark (fading in from there) and gently flickering.
     const night = darkness(this.scene.night || 0);
-    const fx = topEffect(buildingEffects(b, { defense: !!CONFIG.defenses[b.type], damaged: b.hp < maxHp(b) }));
+    const fx = topEffect(buildingEffects(b, { defense: !!CONFIG.defenses[b.type], damaged: b.hp < maxHp(b), boosted: this.bellBoosted(b) }));
     this.drawFx(fx, time);
     if (!this.flashUntil) {
       const moon = this.scene.ambientTint ?? 0xffffff;
@@ -909,6 +910,39 @@ export class BuildingView {
    * Dazzled by the Rizzler (v0.17): three pink hearts bobbing up over the building while it shoots its own side (its
    * picture takes the Dazzled pink from src/effectColors.js), fading as the dazzle runs out.
    */
+  /** A Bitcoin Mine or Shake Collector the Village Bell's ring is boosting right now (v0.19.3; not in a visited village). */
+  bellBoosted(b) {
+    if (b.destroyed || (b.type !== 'mine' && b.type !== 'shakeCollector')) return false;
+    const gs = this.scene.gs && this.scene.gs.ringBell ? this.scene.gs : null;
+    return !!gs && isBellRinging(gs);
+  }
+
+  /**
+   * Haste on a boosted collector (v0.19.3, Brady: show that it's boosted): pink chevrons (the haste color) rising over
+   * it on a loop, on top of the haste tint. `on`: bellBoosted.
+   */
+  drawHaste(on, x, y, time) {
+    if (!this.hasteGfx) {
+      if (!on) return;
+      this.hasteGfx = this.scene.add.graphics().setDepth(OVERLAY_DEPTH + 1);
+    }
+    const g = this.hasteGfx;
+    g.setVisible(on);
+    if (!on) return;
+    g.clear();
+    const rx = Math.max(18, this.sprite.displayWidth * 0.2);
+    for (let i = 0; i < 3; i++) {
+      const rise = (time * 0.0009 + i / 3) % 1; // each chevron rises and fades, then starts again
+      const cx = x + (i - 1) * rx * 0.8, cy = y - 10 - rise * 36, w = 8, h = 5;
+      const a = rise < 0.2 ? rise / 0.2 : 1 - (rise - 0.2) / 0.8;
+      for (const [dy, alpha] of [[0, 1], [6, 0.6]]) { // a double chevron: the lower one fainter
+        const pts = [{ x: cx - w, y: cy + h + dy }, { x: cx, y: cy + dy }, { x: cx + w, y: cy + h + dy }];
+        g.lineStyle(5.5, 0x5a0a3e, 0.55 * a * alpha).strokePoints(pts, false);
+        g.lineStyle(3, EFFECT_COLORS.haste, a * alpha).strokePoints(pts, false);
+      }
+    }
+  }
+
   drawDazzle(b, x, y, time) {
     const on = b.dazzleT > 0 && !b.destroyed;
     if (!this.dazzleGfx) {
@@ -1066,6 +1100,7 @@ export class BuildingView {
     if (this.silencedGfx) this.silencedGfx.destroy();
     if (this.stunGfx) this.stunGfx.destroy();
     if (this.dazzleGfx) this.dazzleGfx.destroy();
+    if (this.hasteGfx) this.hasteGfx.destroy();
     if (this.mergeGlow) this.mergeGlow.destroy();
     if (this.odGlow) { this.odGlow.destroy(); this.odTag.destroy(); }
     if (this.spinGlow) { this.spinGlow.destroy(); this.spinHaze.destroy(); }

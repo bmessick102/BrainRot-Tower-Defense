@@ -20,8 +20,8 @@ const allEntries = (release) => release.sections.flatMap((s) => s.entries);
 
 export const PATCH_NOTES = {
   release: '0.19',
-  version: '0.19.2',
-  title: "What's New in v0.19.2",
+  version: '0.19.3',
+  title: "What's New in v0.19.3",
   sections: [
     { type: 'feature', entries: [
       { version: '0.19.0', icon: { enemy: 'patapim' }, title: 'Brr Brr Patapim is a boss, from wave 90',
@@ -52,6 +52,8 @@ export const PATCH_NOTES = {
         text: 'A new perk fills its path and bursts into light. Researched paths glow, the last tier of every row wears a turning gold halo, and every circle\'s rim takes its path\'s color.' },
       { version: '0.19.1', icon: { texture: 'ui_overdrive' }, title: 'Overdrive in motion too',
         text: 'Energy flows along the Overdrive row toward your next levels, and buying a level makes the front circle burst into light.' },
+      { version: '0.19.3', icon: { building: 'shakeCollector', level: 5 }, title: 'Boosted collectors show it',
+        text: 'While the Village Bell\'s boost runs, your Bitcoin Mines and Shake Collectors glow pink with rising arrows.' },
       { version: '0.19.2', icon: { texture: 'ui_enemy_ability_keys' }, title: 'An icon for the Key Ring',
         text: 'Keys O Algo\'s Key Ring has its own picture in How to Play.' },
       { version: '0.19.0', icon: { enemy: 'chimp' }, title: 'Patapim leaves the regular waves',
@@ -64,6 +66,8 @@ export const PATCH_NOTES = {
         text: 'When you visit a village, a building\'s card shows it on its grass tile, with its ability and Mastery tiers in gold boxes like the RV Lab.' }
     ] },
     { type: 'balance', entries: [
+      { version: '0.19.3', icon: { building: 'catapult', level: 5 }, title: 'Mastery costs Bitcoin by the merge',
+        text: 'Each Mastery tier now costs a share of that defense\'s merge price: 17,280 to 97,920 Bitcoin for most, up to 391,680 for the Diddypult. Shakes stay the same.' },
       { version: '0.19.0', icon: { enemy: 'patapim' }, title: 'A boss-sized Brr Brr Patapim',
         text: 'Health 2,400 to 10,000 and damage 60 to 150. He drops two Chimpanzinis every 2.5 s, up to 12 at once, and pays 300 Bitcoin.' },
       { version: '0.19.0', icon: { enemy: 'chimp' }, title: 'Tougher Chimpanzinis',
