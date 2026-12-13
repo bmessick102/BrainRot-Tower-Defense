@@ -86,6 +86,7 @@ const PARADE = { h: 186, bossH: 212, airH: 120, maxW: 210, airLift: 150, everyMs
 const TEASER = { x: 818, y: 462, h: 112, alpha: 0.85 }; // the next enemy, far off between your heroes and the parade
 const TAG_MS = 1800;
 const LUNGE = { everyMs: [2600, 4200], px: 12, deg: 3, ms: 130 }; // the heroes' idle strike
+const HERO_HOVER = { lift: 78, bobPx: 8, bobMs: 1500, shadowW: 70, shadowH: 16 }; // a hero that floats (HEROES `hovers`: Captain Case-O)
 const HOP = { px: 26, ms: 180 };
 
 // ---------- background ----------
@@ -623,8 +624,17 @@ export class TitleBackdropScene extends Phaser.Scene {
       const pose = h.pic && [`${h.pic}_attack`, h.pic].find((k) => this.has(k));
       const key = pose || (this.has(`bld_${h.altar}_lv1`) ? `bld_${h.altar}_lv1` : null);
       if (!key) return;
-      const img = this.figure(key, spot.x, spot.y, spot.h * (pose ? 1 : HERO_STATUE_SCALE), DEPTH.cast + spot.y / 1000);
-      this.breathe(img);
+      const lift = h.hovers ? HERO_HOVER.lift : 0;
+      if (lift) { // his shadow on the ground under him, shrinking as he bobs up
+        const shadow = this.add.ellipse(spot.x, spot.y - 2, HERO_HOVER.shadowW, HERO_HOVER.shadowH, 0x000000, 0.25).setDepth(DEPTH.cast + spot.y / 1000 - 0.0001);
+        shadow.fullAlpha = 0.25;
+        this.tweens.add({ targets: shadow, scaleX: 0.85, scaleY: 0.85, duration: HERO_HOVER.bobMs, ease: 'Sine.easeInOut', yoyo: true, repeat: -1 });
+        this.plaza.push(shadow);
+      }
+      const img = this.figure(key, spot.x, spot.y - lift, spot.h * (pose ? 1 : HERO_STATUE_SCALE), DEPTH.cast + spot.y / 1000);
+      img.floating = !!lift; // (no hop when tapped: he's already bobbing)
+      if (lift) this.tweens.add({ targets: img, y: spot.y - lift - HERO_HOVER.bobPx, duration: HERO_HOVER.bobMs, ease: 'Sine.easeInOut', yoyo: true, repeat: -1 });
+      else this.breathe(img);
       if (pose) this.lunge(img);
       this.tappable(img, h.title.charAt(0).toUpperCase() + h.title.slice(1));
       this.plaza.push(img);
@@ -715,7 +725,7 @@ export class TitleBackdropScene extends Phaser.Scene {
     img.on('pointerdown', () => {
       playClick(this);
       this.showTag(img, name);
-      if (img.hopping || img.walking) return;
+      if (img.hopping || img.walking || img.floating) return;
       img.hopping = true;
       const y0 = img.y;
       this.tweens.add({ targets: img, y: y0 - HOP.px, duration: HOP.ms, ease: 'Quad.easeOut', yoyo: true, onComplete: () => { img.hopping = false; img.y = y0; } });

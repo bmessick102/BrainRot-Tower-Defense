@@ -13,6 +13,7 @@
 //   selectSfx   the voice line when it is tapped (an SFX key)
 //   abilityFx   the perk effect key that lengthens its ability, read by the ability-level progress bar
 //   artLevels   levels per altar picture (src/assetPlan.js ART_LEVELS, BuildingView)
+//   hovers      true for Captain Case-O: he floats on his jetpack, in game and on the menu's plaza (v0.21)
 export const HEROES = [
   { kind: 'brisket', altar: 'altar', stateKey: 'hero', walks: true, title: 'the Brisket King', pic: 'hero_brisket',
     targets: 'Ground', selectSfx: 'heroSelect', abilityFx: null, artLevels: 4 },
@@ -21,7 +22,7 @@ export const HEROES = [
   { kind: 'mage', altar: 'mageAltar', stateKey: 'mage', walks: false, title: 'the Locklair Mage', pic: null,
     targets: 'Ground & Air', selectSfx: null, abilityFx: 'aegisSecondsAdd', artLevels: 4 },
   { kind: 'caseo', altar: 'caseoAltar', stateKey: 'caseo', walks: true, title: 'Captain Case-O', pic: 'hero_caseo',
-    targets: 'Ground & Air', selectSfx: 'caseoSelect', abilityFx: 'zeroGSecondsAdd', artLevels: 4 }
+    targets: 'Ground & Air', selectSfx: 'caseoSelect', abilityFx: 'zeroGSecondsAdd', artLevels: 4, hovers: true }
 ];
 
 /** Every hero's building type, in list order. */
