@@ -26,7 +26,8 @@ saves are untouched.
   (`menu_hub`, else `title_bg`) sits at `DEPTH.plazaBg` 25, over the enemy lineup and under the title's own cast, so
   Gandolf, the archer, the Blade Gnome and the Litman mortar stay on the left with their animations (Brady). The heroes
   whose altar the selected village has stand in the middle distance in their `_attack` pictures (the Locklair Mage as
-  his Level 1 statue), breathing with a strike every 2.6-4.2 s (`HERO_SPOTS`, `LUNGE`). On the right 4 enemies met by
+  his Level 1 statue), breathing with a strike every 2.6-4.2 s (`HERO_SPOTS`, `LUNGE`); a hero with
+  `hovers: true` in heroList.js (Captain Case-O) floats 78 px up with a bob and a shadow instead (`HERO_HOVER`). On the right 4 enemies met by
   the furthest wave (at least the first 5 kinds, no troops another enemy brings) march in, breathe, and march off every
   16 s for a new group (`PARADE_SLOTS`, `PARADE`); the next enemy to meet stands as a dark silhouette with "Next: wave
   N" (`TEASER`). Tap anyone: a click, a hop and their name. TitleScene sends `{ heroes, wave }`; the same cast again
