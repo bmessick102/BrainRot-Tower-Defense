@@ -2,6 +2,14 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## Unreleased
+
+### Changes
+
+- **Clock icons**: Brady's `ui_time_day` / `ui_time_dusk` / `ui_time_night` / `ui_time_dawn` (art-source/ui/, 96 px
+  boxes) replace the drawn sun and moon in the HUD clock. scripts/prepare-art.mjs gets rules for them and for the
+  coming `ui_effect_<key>` How to Play badges (256 px boxes).
+
 ## 0.20.0
 
 UI pass in the new style: the building Stats tab, How to Play's Effects, What's New era tabs, the Profile's Prestige

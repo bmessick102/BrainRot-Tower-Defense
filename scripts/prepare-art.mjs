@@ -136,6 +136,8 @@ const TARGETS = [
   { match: /^ui_capacity_(defense|economy|trap)$/, width: 128, fit: 'box', trim: true, needsAlpha: true },
   { match: /^ui_armor_shield$/, width: 64, fit: 'box', trim: true, needsAlpha: true },     // v0.8.5: the shield by an armored enemy's health bar
   { match: /^ui_stat_[a-z_]+$/, width: 96, fit: 'box', trim: true, needsAlpha: true },     // v0.15: icons beside the upgrade / merge windows' stat bars (shown about 38 px)
+  { match: /^ui_time_(day|dusk|night|dawn)$/, width: 96, fit: 'box', trim: true, needsAlpha: true }, // v0.20: the HUD clock's phase icons (shown about 24 px; UIScene draws a sun or moon without them)
+  { match: /^ui_effect_[a-zA-Z]+$/, width: 256, fit: 'box', trim: true, needsAlpha: true }, // v0.20: How to Play's effect badges (shown up to 176 px; the drawn marker stands in without them)
   { match: /^ui_showcase_tile$/, width: 512, trim: true, needsAlpha: true },  // v0.15: the grass block under the picture in the upgrade / merge windows (shown 276 px wide)
   { match: /^ui_feast_ready$/, width: 192, trim: true, needsAlpha: true },    // the Brisket Feast HUD button / ready icon
   { match: /^ui_bell_ready$/, width: 192, trim: true, needsAlpha: true },     // v0.16: over the Village Bell while Ring the Bell is ready

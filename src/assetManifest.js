@@ -575,6 +575,10 @@ export const IMAGE_FILES = [
   { key: 'ui_stat_spells', path: 'assets/images/ui/ui_stat_spells.webp' },
   { key: 'ui_stat_star', path: 'assets/images/ui/ui_stat_star.webp' },
   { key: 'ui_stat_time', path: 'assets/images/ui/ui_stat_time.webp' },
+  { key: 'ui_time_dawn', path: 'assets/images/ui/ui_time_dawn.webp' },
+  { key: 'ui_time_day', path: 'assets/images/ui/ui_time_day.webp' },
+  { key: 'ui_time_dusk', path: 'assets/images/ui/ui_time_dusk.webp' },
+  { key: 'ui_time_night', path: 'assets/images/ui/ui_time_night.webp' },
   { key: 'ui_zerog_ready', path: 'assets/images/ui/ui_zerog_ready.webp' },
   { key: 'villager_gnome', path: 'assets/images/villagers/villager_gnome.webp' },
   { key: 'villager_gnome_work', path: 'assets/images/villagers/villager_gnome_work.webp' }
