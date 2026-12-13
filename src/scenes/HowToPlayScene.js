@@ -1,4 +1,4 @@
-// How to Play, in five tabs:
+// How to Play, in six tabs:
 //   Basics    - controls, waves and the day/night cycle, gold.
 //   Buildings - category tabs (Economy, Defenses, Walls, Heroes), each a grid of building cards; a card opens its page:
 //               picture (level 1 or max), what it does, its stat bars at that level, its ability paths and its facts
@@ -8,6 +8,9 @@
 //   Enemies   - category tabs (Ground, Air, Ranged, Bosses, Spawned), each a grid of enemy cards (picture, name, debut
 //               wave, Space); a card opens its page: picture, description, stat bars, ability and facts, Ground or
 //               Air first. v0.18 (Brady): both pages in the Upgrade and Research windows' look.
+//   Effects   - category tabs (Stopped and hurt, Weakened, Boosts), each a grid of effect cards (its marker on a badge
+//               in its color, what it shows on); a card opens its page: what it does and what causes it (v0.20,
+//               src/effectText.js).
 //   Leagues   - every league's badge and the wave it takes, with where you stand when logged in.
 // v0.16.0: the grids (src/howToPlayGrid.js) reflow to the screen (a card is at least 120 screen px wide, 130 on touch
 // screens) and page with arrows, dots, the mouse wheel or a swipe. Which tab an enemy or building goes in comes from
@@ -51,13 +54,13 @@ import { labMaxTier, labLevelForTier } from '../logic/abilities.js';
 import { MERGE_GEAR } from '../objects/BuildingView.js';
 import { abilityIcon } from '../objects/MergeIcons.js';
 import { drawEffectMarks } from '../objects/EffectMarks.js';
-import { EFFECT_COLORS } from '../effectColors.js';
 import { VIEW, VIEW_W, renderScale } from '../renderScale.js';
 import {
   ENEMY_TABS, BUILDING_TABS, enemyTabKinds, buildingTabKinds, enemyCategoryOf, buildingCategoryOf, enemySpace,
   enemyCardLine, buildingCardLine, gridLayout, CARD_GAP
 } from '../howToPlayGrid.js';
 import { HEROES } from '../heroList.js';
+import { EFFECT_TABS, effectInfo, effectTabKinds, effectCategoryOf, effectIconKey } from '../effectText.js'; // v0.20
 
 // "Cannons, Locklair Towers, Litman Mortars or Firework Launchers": the types that can merge (CONFIG.merges).
 // (The Diddypult: "Diddypults"; Tower of Rah: "Towers of Rah")
@@ -417,7 +420,9 @@ export class HowToPlayScene extends Phaser.Scene {
     };
     this.browsers = {
       buildings: { ...browser(BUILDING_TABS, buildingTabKinds, 'economy', (i, a) => this.showBuilding(i, a)), artMax: false, categoryOf: buildingCategoryOf },
-      enemies: { ...browser(ENEMY_TABS, enemyTabKinds, 'ground', (i, a) => this.showEnemy(i, a)), categoryOf: enemyCategoryOf }
+      enemies: { ...browser(ENEMY_TABS, enemyTabKinds, 'ground', (i, a) => this.showEnemy(i, a)), categoryOf: enemyCategoryOf },
+      // v0.20 (Brady): the Effects tab browses like the Enemies tab (src/effectText.js)
+      effects: { ...browser(EFFECT_TABS, effectTabKinds, EFFECT_TABS[0].key, (i, a) => this.showEffect(i, a)), categoryOf: effectCategoryOf }
     };
 
     new Button(this, width / 2, height - 82, 220, 58, 'Back', back, { color: COLORS.buttonGood, fontSize: 24 });
@@ -463,7 +468,10 @@ export class HowToPlayScene extends Phaser.Scene {
     // (Phaser keeps a scene's event listeners when it restarts: without the off below, every visit added one more.)
     const drawMarks = (time) => {
       this.tipMarks = this.tipMarks.filter((t) => t.g.scene);
-      for (const t of this.tipMarks) drawEffectMarks(t.g, [t.mark], { x: t.cx, top: t.cy - 12, feet: t.cy + 14, head: t.cy + 4, w: 28, time, k: 1.3 });
+      for (const t of this.tipMarks) {
+        const s = t.s || 1; // (v0.20: bigger on the Effects cards and pages)
+        drawEffectMarks(t.g, [t.mark], { x: t.cx, top: t.cy - 12 * s, feet: t.cy + 14 * s, head: t.cy + 4 * s, w: 28 * s, time, k: 1.3 * s });
+      }
     };
     this.events.on('update', drawMarks);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off('update', drawMarks));
@@ -478,7 +486,6 @@ export class HowToPlayScene extends Phaser.Scene {
     this.detail = null;
     if (key === 'basics') this.buildBasics();
     else if (key === 'upgrades') this.buildUpgrades();
-    else if (key === 'effects') this.buildEffects();
     else if (key === 'leagues') this.buildLeagues();
     else { this.browsers[key].mode = 'grid'; this.buildBrowser(key); }
   }
@@ -667,36 +674,76 @@ export class HowToPlayScene extends Phaser.Scene {
     ]);
   }
 
-  // ---------- Effects (v0.19.4) ----------
-  /** Every effect's marker, as it shows over enemies, buildings and heroes, and what it does. */
-  buildEffects() {
-    const C = EFFECT_COLORS, en = CONFIG.rules.enrage, rage = CONFIG.fuelStation.spells.rage, k67 = CONFIG.enemies.sixseven.charge.brainrot, nick = CONFIG.enemies.nick;
-    const m = (mark, color) => ({ mark, color });
-    this.tipColumns([
-      ['Stopped and hurt', [
-        { icon: m('frozen', C.frozen), title: 'Frozen', text: 'Ice shards and a snowflake: frozen solid, it can\'t move or attack.' },
-        { icon: m('stunned', C.stunned), title: 'Stunned', text: 'Circling stars: it stops for a moment.' },
-        { icon: m('burning', C.burning), title: 'Burning', text: 'Flames: fire hurts it over time.' },
-        { icon: m('shocked', C.shocked), title: 'Shocked', text: 'Sparks: just struck by lightning.' },
-        { icon: m('poison', C.poison), title: 'Poisoned', text: 'Green bubbles: poison hurts it over time.' },
-        { icon: m('censored', C.censored), title: 'Censored', text: `A black bar: censored by ${nick.name}, a defense can't attack for ${nick.censor.seconds} s.` }
-      ]],
-      ['Weakened', [
-        { icon: m('chilled', C.chilled), title: 'Chilled', text: 'A snowflake: it moves and attacks slower. Frigo Camillo chills your defenses too.' },
-        { icon: m('brainrot', C.brainrot), title: 'Brainrotted', text: `A cyan swirl: hit by the 67 Kid's charged 67, a defense attacks ${k67.slowPct}% slower for ${k67.seconds} s.` },
-        { icon: m('oiled', C.oiled), title: 'Oiled', text: 'Orange drips: soaked in the Diddypult\'s oil, it takes extra damage.' },
-        { icon: m('hacked', C.hacked), title: 'Hacked', text: 'Purple glitches: it stops and fights the enemies around it.' },
-        { icon: m('silenced', C.silenced), title: 'Silenced', text: 'A grey badge: it can\'t attack for a moment.' },
-        { icon: m('enraged', 0xff4a3a), title: 'Enraged', text: `A red mark: a wave past ${en.after} seconds hits harder and moves faster. End it quick.` }
-      ]],
-      ['Boosts', [
-        { icon: m('heal', C.heal), title: 'Healing', text: 'Green pluses: it gets health back. Enemies can heal too.' },
-        { icon: m('rage', C.rage), title: 'Rage', text: `An anger mark: ${rage.name} or Brisket Feast makes it attack faster and hit harder.` },
-        { icon: m('haste', C.haste), title: 'Haste', text: 'Pink arrows: Drop the Beat speeds up defenses, the Village Bell speeds up Mines and Collectors.' },
-        { icon: { keys: [], color: 0x8e5bd6, letter: '2' }, title: 'Two at once', text: 'Up to two markers show over anything with more than one effect.' },
-        { icon: { keys: [], color: 0x6c7a89, letter: '◐' }, title: 'Colors', text: 'Everything under an effect is also tinted its color.' }
-      ]]
-    ]);
+  // ---------- Effects (v0.19.4; v0.20, Brady: a grid and pages like the Enemies tab, src/effectText.js) ----------
+  /**
+   * An effect's badge, centered on (cx, cy) in container `c`, `size` across: a light disc ringed in the effect's color
+   * with its marker moving on it, as over a unit in the game (EffectMarks.js), or its ui_effect_<key> picture once
+   * that's loaded.
+   */
+  effectBadge(c, key, color, cx, cy, size) {
+    const g = this.add.graphics();
+    g.fillStyle(0x000000, 0.22).fillCircle(cx + 1, cy + 4, size / 2);
+    g.fillStyle(COLORS.frame, 1).fillCircle(cx, cy, size / 2);
+    g.fillStyle(color, 1).fillCircle(cx, cy, size / 2 - 2);
+    g.fillStyle(0xfffaf0, 1).fillCircle(cx, cy, size / 2 - 2 - Math.max(3, size * 0.06));
+    c.add(g);
+    const pic = effectIconKey(key);
+    if (this.textures.exists(pic)) { c.add(fitIcon(this.add.image(cx, cy, pic), size * 0.74)); return; }
+    const m = this.add.graphics();
+    c.add(m);
+    this.tipMarks.push({ g: m, mark: key, cx, cy: cy + size * 0.04, s: size / 46 });
+  }
+
+  /** A cause's small picture: a spell's, a building's, an enemy's or any picture, fitted to `size` at (x, y). */
+  causeIcon(icon, x, y, size) {
+    if (icon.spell) return addSpellIcon(this, x, y, icon.spell, size);
+    const key = icon.building ? buildingTextureKey(this, icon.building, 1) : icon.enemy ? enemyKey(icon.enemy) : icon.texture;
+    return fitIcon(this.add.image(x, y, key && this.textures.exists(key) ? key : '__WHITE'), size, size);
+  }
+
+  /**
+   * An effect's page: on the left its name over the badge, big, and a yellow tag with what it shows on; on the right
+   * what it does, how its marker looks, then a row per thing that causes it, with its picture.
+   */
+  showEffect(index, animate = true) {
+    const b = this.browsers.effects;
+    b.index = index;
+    const fx = effectInfo(b.list[index]);
+    const g = this.beginDetail(index);
+    const p = this.detail, t = this.target, S = SHOW;
+    fitWidth(t.add(this.add.text(S.cx, S.nameY, fx.name, textStyle(28)).setOrigin(0.5)), S.w);
+    const size = 176, cy = S.topY + 20 + size / 2;
+    const badge = this.add.container(0, 0);
+    p.add(badge);
+    this.effectBadge(badge, fx.key, fx.color, S.cx, cy, size);
+    if (animate) {
+      badge.setScale(0.8).setPosition(S.cx * 0.2, cy * 0.2);
+      this.tweens.add({ targets: badge, scale: 1, x: 0, y: 0, duration: 220, ease: 'Back.easeOut' });
+    }
+    drawYellowTag(this, t, S.x - 2, SHOW_TAG.y, { small: 'Shows on', big: fx.on }, SHOW_TAG);
+    t.add(this.add.text(S.x + S.w, SHOW_TAG.y + SHOW_TAG.h / 2, `${index + 1} / ${b.count}`, textStyle(16)).setOrigin(1, 0.5));
+
+    let y = this.description(fx.text) + 14;
+    y = this.factGrid(g, [{ label: 'Marker', value: fx.look }, { label: 'Tint', value: 'Its color, on anything it hits' }], y, 2) + 16;
+    p.add(this.add.text(RX, y, 'Caused by', textStyle(20)));
+    y += 36;
+    const rowH = 58;
+    for (const cause of fx.causes) {
+      const cg = this.add.graphics();
+      cg.fillStyle(COLORS.frame, 0.14).fillRoundedRect(RX, y, RW, rowH - 8, 12);
+      cg.fillStyle(fx.color, 1).fillRoundedRect(RX, y, 8, rowH - 8, { tl: 12, bl: 12, tr: 0, br: 0 });
+      p.add(cg);
+      p.add(this.causeIcon(cause.icon, RX + 40, y + (rowH - 8) / 2, 42));
+      const text = this.add.text(RX + 72, y + (rowH - 8) / 2, cause.text, bodyStyle(18, COLORS.ink, { fontStyle: 'bold' })).setOrigin(0, 0.5);
+      fitWidth(text, RW - 86);
+      p.add(text);
+      y += rowH;
+    }
+    // (the two tips the old page had in their own rows)
+    const note = this.add.text(RX, Math.max(y + 4, CONTENT_BOTTOM - 22), 'Up to two markers show over anything with more than one effect.',
+      bodyStyle(15, COLORS.inkDim, { fontStyle: 'bold' }));
+    fitWidth(note, RW);
+    p.add(note);
   }
 
   // ---------- Upgrades ----------
@@ -820,7 +867,7 @@ export class HowToPlayScene extends Phaser.Scene {
    * reads the same on every screen. Click / tap opens its page; a swipe doesn't.
    */
   gridCard(key, kind, cx, cy, w, h, pos) {
-    const building = key === 'buildings';
+    const building = key === 'buildings', effect = key === 'effects' ? effectInfo(kind) : null;
     const c = this.add.container(cx, cy);
     const u = Math.min(w, h * 0.75) / 130;
     const pad = 8 * u, top = -h / 2, bottom = h / 2;
@@ -829,20 +876,23 @@ export class HowToPlayScene extends Phaser.Scene {
     const nameH = nameSize * 2.4, nameTop = stripY - 3 * u - nameH;
     const picBottom = nameTop - 2 * u;
     const g = this.add.graphics();
-    drawShowcaseCard(g, -w / 2, top, w, h, { tileY: picBottom - 6 * u, tileW: Math.min(64 * u, w * 0.3) });
+    drawShowcaseCard(g, -w / 2, top, w, h, { tileY: picBottom - 6 * u, tileW: effect ? 0 : Math.min(64 * u, w * 0.3) });
     drawCardStrip(g, -w / 2 + 6 * u, stripY, w - 12 * u, stripH);
     c.add(g);
     // (a hero's altar with the hero standing on it, v0.18)
     const footing = building ? showcaseFooting(kind, 1) : null;
-    if (footing) this.altarInBox(c, kind, 1, 0, top + pad + 22 * u, picBottom, w - 24 * u);
+    if (effect) { // (v0.20: the effect's badge, its marker moving on it)
+      const size = Math.min(w - 30 * u, picBottom - (top + pad + 6 * u));
+      this.effectBadge(c, kind, effect.color, 0, picBottom - size / 2 - 2 * u, size);
+    } else if (footing) this.altarInBox(c, kind, 1, 0, top + pad + 22 * u, picBottom, w - 24 * u);
     else c.add(fitIcon(this.add.image(0, picBottom, building ? buildingTextureKey(this, kind, 1) : enemyKey(kind)).setOrigin(0.5, 1), w - 24 * u, picBottom - (top + pad + 22 * u)));
-    const name = this.add.text(0, nameTop + nameH / 2, building ? buildingName(kind) : CONFIG.enemies[kind].name,
+    const name = this.add.text(0, nameTop + nameH / 2, effect ? effect.name : building ? buildingName(kind) : CONFIG.enemies[kind].name,
       textStyle(nameSize, COLORS.text, { align: 'center', wordWrap: { width: w - 14 * u } })).setOrigin(0.5);
     name.setScale(Math.min(1, nameH / name.height, (w - 10 * u) / name.width));
-    const line = this.add.text(0, stripY + stripH / 2 - 1, building ? buildingCardLine(kind) : enemyCardLine(kind), textStyle(lineSize)).setOrigin(0.5);
+    const line = this.add.text(0, stripY + stripH / 2 - 1, effect ? effect.on : building ? buildingCardLine(kind) : enemyCardLine(kind), textStyle(lineSize)).setOrigin(0.5);
     fitWidth(line, w - 22 * u);
     c.add([name, line]);
-    if (!building) c.add(this.spaceBadge(w / 2 - 6 * u, top + 6 * u, enemySpace(kind), Math.max(11, Math.round(13 * u)), true));
+    if (!building && !effect) c.add(this.spaceBadge(w / 2 - 6 * u, top + 6 * u, enemySpace(kind), Math.max(11, Math.round(13 * u)), true));
     if (HERO_TYPES.includes(kind)) c.add(addHeroBadge(this, -w / 2 + 22 * u, top + 22 * u, 34 * u, heroKindOf(kind)));
     // The keyboard's focus: a gold frame a little outside the card.
     const ring = this.add.graphics();

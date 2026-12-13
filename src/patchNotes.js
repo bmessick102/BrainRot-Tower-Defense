@@ -2,7 +2,7 @@
 // once per `version` (the first time the title screen opens after an update; saved in ibtd.patchNotes), and its
 // "What's New" button opens it any time. Keep `version` equal to package.json's for the release it describes.
 //
-// One tab per minor update (v0.7.1): PATCH_NOTES is the newest (its tab is "v0.19 · Latest"), PATCH_HISTORY the older
+// One tab per minor update (v0.7.1): PATCH_NOTES is the newest (its tab is "v0.20 · Latest"), PATCH_HISTORY the older
 // ones, newest first. Each has `release` (the tab's name: '0.7'), `version` (its newest patch) and `sections`.
 // When a new minor update ships, the current PATCH_NOTES content moves to the front of PATCH_HISTORY.
 //
@@ -19,87 +19,23 @@
 const allEntries = (release) => release.sections.flatMap((s) => s.entries);
 
 export const PATCH_NOTES = {
-  release: '0.19',
-  version: '0.19.9',
-  title: "What's New in v0.19.9",
+  release: '0.20',
+  version: '0.20.0',
+  title: "What's New in v0.20",
   sections: [
-    { type: 'feature', entries: [
-      { version: '0.19.6', icon: { enemy: 'nick' }, title: 'New boss: Nick Eh 30, wave 110',
-        text: 'The Family Friendly Boss leads the Boss Wave at 110. Every 10 s he censors your 3 strongest defenses near him and they can\'t attack for 4 s. Heroes and spells are never censored, so bring them.' },
-      { version: '0.19.0', icon: { enemy: 'patapim' }, title: 'Brr Brr Patapim is a boss, from wave 90',
-        text: 'He leads the Boss Wave at 90 and comes back in later Boss Waves and Sieges. He drops Chimpanzinis as he walks and roars out six more at two thirds and one third health.' },
-      { version: '0.19.5', icon: { enemy: 'sixseven' }, title: 'New enemy: 67 Kid, wave 38',
-        text: 'Throws 67s at your defenses from range. When he glows, his next one splits onto two more buildings and leaves all three Brainrotted: they attack 40% slower for 6.7 s. Reach him first.' },
-      { version: '0.19.0', icon: { enemy: 'keys' }, title: 'New enemy: Keys O Algo, wave 21',
-        text: 'A ground swarm of walking keys that comes in packs of five to seven. Keys close together link into a Key Ring and take 40% less damage, so split them up or hit them all at once.' },
-      { version: '0.19.0', icon: { texture: 'ui_prestige_3' }, title: 'Prestige for every village that beats wave 150',
-        text: 'Each of your villages that beats the Final Siege adds a Prestige, up to 5. Every Prestige gives +5% Bitcoin and Shakes in all your villages. Your badge shows on your profile.' },
-      { version: '0.19.0', icon: { texture: 'ui_pound_ready' }, title: 'Brisket King: Ground Pound',
-        text: 'His hits fill a meter during a wave. When it is full, press Ground Pound on the hotbar to slam nearby ground enemies for 4x damage, stun them for 2 s and knock them back.' },
-      { version: '0.19.0', icon: { building: 'cannon', level: 12 }, title: 'Target priority and a Battle tab',
-        text: 'Every defense has a Battle tab with its damage and defeats this wave and in all, and its rank. Defenses that aim can pick First, Last, Close or Strong.' },
-      { version: '0.19.0', icon: { building: 'multiTurret', level: 10 }, title: 'A second Mastery path for every merged defense',
-        text: 'Mastery now has two paths that take the merged ability in different directions. Your first tier picks it, and the stars over the building show its color. Reset path in the RV Lab to switch, for half the Shakes spent.' },
-      { version: '0.19.0', icon: { texture: 'ui_achievement' }, title: 'Bonus Shakes for 3-star streaks',
-        text: 'Clear waves with 3 stars in a row for bonus Shakes: +10% from the second, up to +50%. A wave with fewer stars just starts the streak again.' },
-      { version: '0.19.0', icon: { texture: 'ui_achievement' }, title: 'Open your Profile from the title screen',
-        text: 'Tap your name at the top left of the title screen to see your Profile, leagues, stats and achievements without opening a village.' },
-      { version: '0.19.5', icon: { texture: 'deco_rocks' }, title: 'New obstacle: Small Rocks',
-        text: 'Mossy boulders now dot the grass beside the trees. Like trees, they block building. Clear them between waves for 150 Bitcoin and get 4 Shakes back.' },
-      { version: '0.19.4', icon: { texture: 'ui_achievement' }, title: 'How to Play: Effects',
-        text: 'A new Effects tab shows every effect marker and what it does.' },
-      { version: '0.19.2', icon: { texture: 'villager_gnome' }, title: 'Tap a gnome',
-        text: 'Gnomes out in your village jump and chirp when you tap them.' }
-    ] },
     { type: 'change', entries: [
-      { version: '0.19.7', icon: { texture: 'ui_settings_button' }, title: 'A new look for every window',
-        text: 'Pause, Settings, Defeat, Village Saved, the Leaderboard, Find Players, player cards, Achievements, log in and every yes or no question now look like the RV Lab and Fuel Station.' },
-      { version: '0.19.5', icon: { texture: 'deco_tree' }, title: 'Trees, groves and rocks grow back',
-        text: 'Every 5 minutes you play, one tree, grove or rock grows back on open grass, never right beside a building or wall. One due in a wave waits for it to end. Each kind stops at the most a village starts with.' },
-      { version: '0.19.4', icon: { enemy: 'frigo' }, title: 'Every effect shows a marker',
-        text: 'Frozen, burning, poisoned, healing, rage and every other effect now shows a small marker over what it hits, as well as its color. Up to two show at once.' },
-      { version: '0.19.0', icon: { texture: 'ui_overdrive' }, title: 'A new look for Overdrive',
-        text: 'The RV Lab\'s Overdrive tab looks like Research: pick a defense or hero in the strip, see its next five levels as circles and what each adds, then upgrade.' },
-      { version: '0.19.0', icon: { building: 'rvlab', level: 10 }, title: 'New pictures for every perk and Mastery tier',
-        text: 'Each perk and Mastery tier in the RV Lab has its own picture, sized to fit its circle. A building\'s pictures load when you tap it and glow in place until they appear, so the game starts just as fast.' },
-      { version: '0.19.0', icon: { building: 'rvlab', level: 8 }, title: 'Perks light up when you research them',
-        text: 'A new perk fills its path and bursts into light. Researched paths glow, the last tier of every row wears a turning gold halo, and every circle\'s rim takes its path\'s color.' },
-      { version: '0.19.1', icon: { texture: 'ui_overdrive' }, title: 'Overdrive in motion too',
-        text: 'Energy flows along the Overdrive row toward your next levels, and buying a level makes the front circle burst into light.' },
-      { version: '0.19.3', icon: { building: 'shakeCollector', level: 5 }, title: 'Boosted collectors show it',
-        text: 'While the Village Bell\'s boost runs, your Bitcoin Mines and Shake Collectors glow pink with rising arrows.' },
-      { version: '0.19.2', icon: { texture: 'ui_enemy_ability_keys' }, title: 'An icon for the Key Ring',
-        text: 'Keys O Algo\'s Key Ring has its own picture in How to Play.' },
-      { version: '0.19.0', icon: { enemy: 'chimp' }, title: 'Patapim leaves the regular waves',
-        text: 'He no longer walks in normal waves from wave 41 or in the Sieges at 50 and 75, and the Jungle Stampede theme is gone. You meet him as a boss now.' },
-      { version: '0.19.0', icon: { texture: 'guide_portrait' }, title: 'An Overdrive guide',
-        text: 'After the Final Siege, the guide shows how to buy Overdrive. Villages that already won meet it when they open, unless they bought Overdrive.' },
-      { version: '0.19.0', icon: { hero: true }, title: 'New hero pages',
-        text: 'Hero pages look like the building pages now: the hero on its tile, stat bars and facts, and every ability in its own gold box.' },
-      { version: '0.19.5', icon: { texture: 'ui_achievement' }, title: 'New page arrows in How to Play',
-        text: 'The Buildings and Enemies pages turn with the same arrows and page count as the rest of the game.' },
-      { version: '0.19.0', icon: { building: 'cannon', level: 10 }, title: 'A new look for visited buildings',
-        text: 'When you visit a village, a building\'s card shows it on its grass tile, with its ability and Mastery tiers in gold boxes like the RV Lab.' },
-      { version: '0.19.9', icon: { building: 'cannon' }, title: 'Big battles take less work',
-        text: 'Large waves on big villages now need less work every frame.' }
-    ] },
-    { type: 'balance', entries: [
-      { version: '0.19.3', icon: { building: 'catapult', level: 5 }, title: 'Mastery costs Bitcoin by the merge',
-        text: 'Each Mastery tier now costs a share of that defense\'s merge price: 17,280 to 97,920 Bitcoin for most, up to 391,680 for the Diddypult. Shakes stay the same.' },
-      { version: '0.19.0', icon: { enemy: 'patapim' }, title: 'A boss-sized Brr Brr Patapim',
-        text: 'Health 2,400 to 10,000 and damage 60 to 150. He drops two Chimpanzinis every 2.5 s, up to 12 at once, and pays 300 Bitcoin.' },
-      { version: '0.19.0', icon: { enemy: 'chimp' }, title: 'Tougher Chimpanzinis',
-        text: 'Health 110 to 200, damage 90 to 140, and a little faster.' }
+      { version: '0.20.0', icon: { building: 'mine', level: 6 }, title: 'A new Stats tab for every building',
+        text: 'Every number is a bar now, like Bitcoin inside, gnome workers or Hype. Your perks show as chips with their icons, Mastery fits in one row, and nothing repeats the Info tab.' },
+      { version: '0.20.0', icon: { spell: 'freeze' }, title: 'How to Play: Effects in cards',
+        text: 'Effects browse like the Enemies tab. Tap a card to see what an effect does, what it shows on and what causes it.' },
+      { version: '0.20.0', icon: { texture: 'ui_stat_star' }, title: "What's New in a few tabs",
+        text: 'Updates are grouped into a few tabs. Inside each one, every patch has its own heading, newest first, with its changes under it.' },
+      { version: '0.20.0', icon: { texture: 'ui_prestige_3' }, title: 'Prestige and Overdrive on your profile',
+        text: 'Shorter, with an icon each and an info button that explains them. Overdrive Power has a moving blue spark ring.' }
     ] },
     { type: 'fix', entries: [
-      { version: '0.19.9', icon: { enemy: 'grunt' }, title: 'How to Play got slower each time you opened it',
-        text: 'Every visit added more drawing work to its Effects tab. It now does the same work however often you open it.' },
-      { version: '0.19.8', icon: { texture: 'ui_achievement' }, title: 'Achievement text ran into the names',
-        text: 'A two-line description overlapped the achievement name, and progress bars covered the text. The description now sits under the name, and progress shows under the reward.' },
-      { version: '0.19.7', icon: { texture: 'ui_settings_button' }, title: 'A window could open behind another one',
-        text: 'After closing a window under another, the next one could open behind the one still showing. New windows now always open on top.' },
-      { version: '0.19.0', icon: { building: 'townHall', level: 6 }, title: 'A village saved by a newer version kept asking to reload',
-        text: 'The message now says that if reloading doesn\'t open it, the update isn\'t out yet. Your village stays safe and opens once it is.' }
+      { version: '0.20.0', icon: { texture: 'ui_stat_time' }, title: 'The day and night clock changed width as the time ticked',
+        text: 'It keeps one size now, so nothing beside it moves.' }
     ] }
   ],
   get entries() { return allEntries(this); }
@@ -107,6 +43,92 @@ export const PATCH_NOTES = {
 
 /** Older updates, newest first: one What's New tab each. Players can read them any time. */
 export const PATCH_HISTORY = [
+  {
+    release: '0.19',
+    version: '0.19.9',
+    title: "What's New in v0.19",
+    sections: [
+      { type: 'feature', entries: [
+        { version: '0.19.6', icon: { enemy: 'nick' }, title: 'New boss: Nick Eh 30, wave 110',
+          text: 'The Family Friendly Boss leads the Boss Wave at 110. Every 10 s he censors your 3 strongest defenses near him and they can\'t attack for 4 s. Heroes and spells are never censored, so bring them.' },
+        { version: '0.19.0', icon: { enemy: 'patapim' }, title: 'Brr Brr Patapim is a boss, from wave 90',
+          text: 'He leads the Boss Wave at 90 and comes back in later Boss Waves and Sieges. He drops Chimpanzinis as he walks and roars out six more at two thirds and one third health.' },
+        { version: '0.19.5', icon: { enemy: 'sixseven' }, title: 'New enemy: 67 Kid, wave 38',
+          text: 'Throws 67s at your defenses from range. When he glows, his next one splits onto two more buildings and leaves all three Brainrotted: they attack 40% slower for 6.7 s. Reach him first.' },
+        { version: '0.19.0', icon: { enemy: 'keys' }, title: 'New enemy: Keys O Algo, wave 21',
+          text: 'A ground swarm of walking keys that comes in packs of five to seven. Keys close together link into a Key Ring and take 40% less damage, so split them up or hit them all at once.' },
+        { version: '0.19.0', icon: { texture: 'ui_prestige_3' }, title: 'Prestige for every village that beats wave 150',
+          text: 'Each of your villages that beats the Final Siege adds a Prestige, up to 5. Every Prestige gives +5% Bitcoin and Shakes in all your villages. Your badge shows on your profile.' },
+        { version: '0.19.0', icon: { texture: 'ui_pound_ready' }, title: 'Brisket King: Ground Pound',
+          text: 'His hits fill a meter during a wave. When it is full, press Ground Pound on the hotbar to slam nearby ground enemies for 4x damage, stun them for 2 s and knock them back.' },
+        { version: '0.19.0', icon: { building: 'cannon', level: 12 }, title: 'Target priority and a Battle tab',
+          text: 'Every defense has a Battle tab with its damage and defeats this wave and in all, and its rank. Defenses that aim can pick First, Last, Close or Strong.' },
+        { version: '0.19.0', icon: { building: 'multiTurret', level: 10 }, title: 'A second Mastery path for every merged defense',
+          text: 'Mastery now has two paths that take the merged ability in different directions. Your first tier picks it, and the stars over the building show its color. Reset path in the RV Lab to switch, for half the Shakes spent.' },
+        { version: '0.19.0', icon: { texture: 'ui_achievement' }, title: 'Bonus Shakes for 3-star streaks',
+          text: 'Clear waves with 3 stars in a row for bonus Shakes: +10% from the second, up to +50%. A wave with fewer stars just starts the streak again.' },
+        { version: '0.19.0', icon: { texture: 'ui_achievement' }, title: 'Open your Profile from the title screen',
+          text: 'Tap your name at the top left of the title screen to see your Profile, leagues, stats and achievements without opening a village.' },
+        { version: '0.19.5', icon: { texture: 'deco_rocks' }, title: 'New obstacle: Small Rocks',
+          text: 'Mossy boulders now dot the grass beside the trees. Like trees, they block building. Clear them between waves for 150 Bitcoin and get 4 Shakes back.' },
+        { version: '0.19.4', icon: { texture: 'ui_achievement' }, title: 'How to Play: Effects',
+          text: 'A new Effects tab shows every effect marker and what it does.' },
+        { version: '0.19.2', icon: { texture: 'villager_gnome' }, title: 'Tap a gnome',
+          text: 'Gnomes out in your village jump and chirp when you tap them.' }
+      ] },
+      { type: 'change', entries: [
+        { version: '0.19.7', icon: { texture: 'ui_settings_button' }, title: 'A new look for every window',
+          text: 'Pause, Settings, Defeat, Village Saved, the Leaderboard, Find Players, player cards, Achievements, log in and every yes or no question now look like the RV Lab and Fuel Station.' },
+        { version: '0.19.5', icon: { texture: 'deco_tree' }, title: 'Trees, groves and rocks grow back',
+          text: 'Every 5 minutes you play, one tree, grove or rock grows back on open grass, never right beside a building or wall. One due in a wave waits for it to end. Each kind stops at the most a village starts with.' },
+        { version: '0.19.4', icon: { enemy: 'frigo' }, title: 'Every effect shows a marker',
+          text: 'Frozen, burning, poisoned, healing, rage and every other effect now shows a small marker over what it hits, as well as its color. Up to two show at once.' },
+        { version: '0.19.0', icon: { texture: 'ui_overdrive' }, title: 'A new look for Overdrive',
+          text: 'The RV Lab\'s Overdrive tab looks like Research: pick a defense or hero in the strip, see its next five levels as circles and what each adds, then upgrade.' },
+        { version: '0.19.0', icon: { building: 'rvlab', level: 10 }, title: 'New pictures for every perk and Mastery tier',
+          text: 'Each perk and Mastery tier in the RV Lab has its own picture, sized to fit its circle. A building\'s pictures load when you tap it and glow in place until they appear, so the game starts just as fast.' },
+        { version: '0.19.0', icon: { building: 'rvlab', level: 8 }, title: 'Perks light up when you research them',
+          text: 'A new perk fills its path and bursts into light. Researched paths glow, the last tier of every row wears a turning gold halo, and every circle\'s rim takes its path\'s color.' },
+        { version: '0.19.1', icon: { texture: 'ui_overdrive' }, title: 'Overdrive in motion too',
+          text: 'Energy flows along the Overdrive row toward your next levels, and buying a level makes the front circle burst into light.' },
+        { version: '0.19.3', icon: { building: 'shakeCollector', level: 5 }, title: 'Boosted collectors show it',
+          text: 'While the Village Bell\'s boost runs, your Bitcoin Mines and Shake Collectors glow pink with rising arrows.' },
+        { version: '0.19.2', icon: { texture: 'ui_enemy_ability_keys' }, title: 'An icon for the Key Ring',
+          text: 'Keys O Algo\'s Key Ring has its own picture in How to Play.' },
+        { version: '0.19.0', icon: { enemy: 'chimp' }, title: 'Patapim leaves the regular waves',
+          text: 'He no longer walks in normal waves from wave 41 or in the Sieges at 50 and 75, and the Jungle Stampede theme is gone. You meet him as a boss now.' },
+        { version: '0.19.0', icon: { texture: 'guide_portrait' }, title: 'An Overdrive guide',
+          text: 'After the Final Siege, the guide shows how to buy Overdrive. Villages that already won meet it when they open, unless they bought Overdrive.' },
+        { version: '0.19.0', icon: { hero: true }, title: 'New hero pages',
+          text: 'Hero pages look like the building pages now: the hero on its tile, stat bars and facts, and every ability in its own gold box.' },
+        { version: '0.19.5', icon: { texture: 'ui_achievement' }, title: 'New page arrows in How to Play',
+          text: 'The Buildings and Enemies pages turn with the same arrows and page count as the rest of the game.' },
+        { version: '0.19.0', icon: { building: 'cannon', level: 10 }, title: 'A new look for visited buildings',
+          text: 'When you visit a village, a building\'s card shows it on its grass tile, with its ability and Mastery tiers in gold boxes like the RV Lab.' },
+        { version: '0.19.9', icon: { building: 'cannon' }, title: 'Big battles take less work',
+          text: 'Large waves on big villages now need less work every frame.' }
+      ] },
+      { type: 'balance', entries: [
+        { version: '0.19.3', icon: { building: 'catapult', level: 5 }, title: 'Mastery costs Bitcoin by the merge',
+          text: 'Each Mastery tier now costs a share of that defense\'s merge price: 17,280 to 97,920 Bitcoin for most, up to 391,680 for the Diddypult. Shakes stay the same.' },
+        { version: '0.19.0', icon: { enemy: 'patapim' }, title: 'A boss-sized Brr Brr Patapim',
+          text: 'Health 2,400 to 10,000 and damage 60 to 150. He drops two Chimpanzinis every 2.5 s, up to 12 at once, and pays 300 Bitcoin.' },
+        { version: '0.19.0', icon: { enemy: 'chimp' }, title: 'Tougher Chimpanzinis',
+          text: 'Health 110 to 200, damage 90 to 140, and a little faster.' }
+      ] },
+      { type: 'fix', entries: [
+        { version: '0.19.9', icon: { enemy: 'grunt' }, title: 'How to Play got slower each time you opened it',
+          text: 'Every visit added more drawing work to its Effects tab. It now does the same work however often you open it.' },
+        { version: '0.19.8', icon: { texture: 'ui_achievement' }, title: 'Achievement text ran into the names',
+          text: 'A two-line description overlapped the achievement name, and progress bars covered the text. The description now sits under the name, and progress shows under the reward.' },
+        { version: '0.19.7', icon: { texture: 'ui_settings_button' }, title: 'A window could open behind another one',
+          text: 'After closing a window under another, the next one could open behind the one still showing. New windows now always open on top.' },
+        { version: '0.19.0', icon: { building: 'townHall', level: 6 }, title: 'A village saved by a newer version kept asking to reload',
+          text: 'The message now says that if reloading doesn\'t open it, the update isn\'t out yet. Your village stays safe and opens once it is.' }
+      ] }
+    ],
+    get entries() { return allEntries(this); }
+  },
   {
     release: '0.18',
     version: '0.18.1',
@@ -881,6 +903,57 @@ export const PATCH_HISTORY = [
 /** Every What's New tab, newest first: the latest update, then the history. */
 export const PATCH_RELEASES = [PATCH_NOTES, ...PATCH_HISTORY];
 
+// v0.20 (Brady): the window shows a few era tabs, not one per minor update: the latest minor update alone ("v0.20 ·
+// Latest"), then the older ones in blocks of ERA_SIZE minors ("v0.15-0.19", "v0.10-0.14", "v0.6-0.9"). Inside a tab
+// each patch is its own heading, newest first, with its changes under it. The data above stays one object per minor.
+export const ERA_SIZE = 5;
+const minorOf = (release) => Number(String(release).split('.')[1]);
+/** A version as a number to sort by: '0.19.9' -> 19009. */
+export const versionRank = (v) => String(v).split('.').map(Number).reduce((a, n) => a * 1000 + (n || 0), 0);
+
+/**
+ * The What's New tabs: [{ label, title, releases, latest }], newest first. The latest release is a tab of its own;
+ * the older ones share a tab per ERA_SIZE minor numbers (0.15-0.19), labeled from the first to the last it holds.
+ */
+export function patchEras(releases = PATCH_RELEASES) {
+  if (!releases.length) return [];
+  const [latest, ...older] = releases;
+  const eras = [{ label: `v${latest.release} · Latest`, title: latest.title, releases: [latest], latest: true }];
+  for (const rel of older) {
+    const block = Math.floor(minorOf(rel.release) / ERA_SIZE);
+    const last = eras[eras.length - 1];
+    if (!last.latest && last.block === block) last.releases.push(rel);
+    else eras.push({ block, releases: [rel], latest: false });
+  }
+  for (const era of eras) {
+    if (era.latest) continue;
+    const lo = era.releases[era.releases.length - 1].release, hi = era.releases[0].release;
+    const span = lo === hi ? `v${hi}` : `v${lo}-${hi}`;
+    era.label = span;
+    era.title = `What's New in ${lo === hi ? `v${hi}` : `v${lo} to v${hi}`}`;
+  }
+  return eras;
+}
+
+/**
+ * An era's patches, newest first: [{ version, entries: [{ entry, section }] }], each patch's entries in the sections'
+ * fixed order (New Features, Changes, Balance, Bug Fixes), as listed inside a section.
+ */
+export function erasPatches(era) {
+  const byVersion = new Map();
+  for (const rel of era.releases) {
+    for (const type of PATCH_SECTION_ORDER) {
+      const sec = rel.sections.find((x) => x.type === type);
+      for (const entry of sec ? sec.entries : []) {
+        if (!byVersion.has(entry.version)) byVersion.set(entry.version, []);
+        byVersion.get(entry.version).push({ entry, section: type });
+      }
+    }
+  }
+  return [...byVersion.entries()].sort((a, b) => versionRank(b[0]) - versionRank(a[0]))
+    .map(([version, list]) => ({ version, entries: list.sort((a, b) => PATCH_SECTION_ORDER.indexOf(a.section) - PATCH_SECTION_ORDER.indexOf(b.section)) }));
+}
+
 /** Section headings and colors, in their fixed order. */
 export const PATCH_SECTIONS = {
   feature: { title: 'New Features', color: 0x4caf3a },
@@ -888,4 +961,6 @@ export const PATCH_SECTIONS = {
   balance: { title: 'Balance', color: 0xd99a1e },
   fix: { title: 'Bug Fixes', color: 0xc8463c }
 };
+/** v0.20: the short tag an entry gets in What's New, now that its patch is the heading. */
+export const SECTION_TAGS = { feature: 'New', change: 'Change', balance: 'Balance', fix: 'Fix' };
 export const PATCH_SECTION_ORDER = ['feature', 'change', 'balance', 'fix'];

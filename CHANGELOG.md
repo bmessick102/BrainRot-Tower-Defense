@@ -2,13 +2,41 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
-## Unreleased
+## 0.20.0
 
-Scalability audit follow-up, live on main without a version bump (nothing players see changes; the game plays exactly
-the same). It ships in the next patch's notes. No database change.
+UI pass in the new style: the building Stats tab, How to Play's Effects, What's New era tabs, the Profile's Prestige
+and Overdrive, a steady day/night clock; plus the scalability audit follow-up that went live on main before this bump
+(heroes and enemy abilities in lists, indexed id lookups). No database change; saves are untouched.
 
 ### Changes
 
+- **Stats tab** (UIScene `drawInfoStats`, new `statExtras` and `heroStatusTag`, new src/objects/statChips.js): every
+  number is a bar. The standard bars (perkStats.js) plus the building's own (`{ label, icon, value, of | max, unit }`):
+  Mine Bitcoin inside / `mineStockCap`, Shake Collector Shakes inside / `collectorStockCap`, gnome workers /
+  `villagers.maxPerMine` with their bonus, Shake Storage your Shakes / `rpCap`, DJ Hype / `hypeNeeded`, Fuel Station
+  brewed / `spellSlots`, Bell ringing seconds left, a defense's blind spot / `towerRange`, the Catapult's pool slow and
+  the MultiTurret's light-ball share / 100%, a hero's guard range, aura radius and charges / the top level's. Bars sit
+  beside the picture while their top is above its lower edge, the rest go across the panel. Bars with a label the
+  standard ones already show are skipped (the house's gnome speeds). Short facts are pills (`drawTags`); the Fuel
+  Station's spell list and the Village Hall's next-level adds stay a wrapped line. Perk paths: one chip per researched
+  path with an icon per tier (`drawPerkChips`, `placeIcon`), no "none" lines; Mastery: one chip and a slot per tier
+  (`drawMasteryChips`). A merged defense's ability line left the Stats tab (it's on Info). `INFO_TIGHT` swaps
+  `pathRow` / `pathGap` for `chipH` / `tagSize`. `drawStatBars` rows take `of` ("value / of", filled that far) and
+  `suffix`. `abilitySummary` (AbilityWindow.js) is gone; `statNotes` stays for the Upgrade window and visits.
+- **How to Play Effects** (HowToPlayScene, new src/effectText.js): a third browser like Enemies: tabs Stopped and hurt
+  6, Weakened 6, Boosts 3, cards with the marker moving on a badge in the effect's color (`effectBadge`, the
+  `tipMarks` loop now scales by `s`), a page per effect (`showEffect`: badge, "Shows on" tag, what it does, marker,
+  tint, a "Caused by" row per cause with the spell, building or enemy picture). `ui_effect_<key>` replaces a drawn
+  marker once the picture exists. `buildEffects` and the two tip rows are gone (the two-markers note is on every page).
+- **What's New era tabs** (PatchNotesWindow.js, patchNotes.js `patchEras`, `erasPatches`, `versionRank`, `ERA_SIZE`
+  5, `SECTION_TAGS`): the latest minor alone, then blocks of five minors (v0.15-0.19, v0.10-0.14, v0.6-0.9); in a tab
+  each patch is a heading ("v0.19.9 · Patch", "v0.19 · Update"), newest first, entries in section order with a
+  section-colored tag instead of the version tag. `patchPages(era)` rows are `{ patch, continued }` /
+  `{ entry, section }`. `releaseLabel` is gone. The v0.19 notes moved to the front of `PATCH_HISTORY`.
+- **Profile Prestige and Overdrive** (ProfileWindow.js): the badge with "N/5" and "Prestige +N%", Overdrive Power with
+  `addElectricRing` (new src/objects/ElectricRing.js: a jagged arc redrawn every 80 ms, its timer removed with it) and
+  the trophy, side by side; a 30 px "i" button opens `infoDialog` (new in Modal.js: icon rows, a "Got it" button) with
+  Prestige (`CONFIG.prestige.pctPerLevel`), Overdrive Power and the Siege trophy. The league line is shorter.
 - **Heroes in one list**: new src/heroList.js `HEROES` (kind, altar, stateKey, walks, title, pic, targets, selectSfx,
   abilityFx, artLevels) and src/logic/heroes.js `HERO_LOGIC` (each module's ensure / step / waveStarted / afterWave /
   stats / targetable / damage). `HERO_TYPES`, `HERO_OF_ALTAR`, `heroOfAltar`, `heroStatsFor`, `heroAbilityProgress`,
@@ -26,6 +54,12 @@ the same). It ships in the next patch's notes. No database change.
 - **Perk trees**: three paths of five tiers is the most there will ever be (Brady); SCALABILITY_GUIDE.md says so.
 - tests/v01910-registries.test.js: every hero complete, a mock hero through the loops, every listed enemy field used, a
   mock enemy ability as one row, and 400 random list changes where the index always matches Array.find.
+
+### Bug Fixes
+
+- **Day/night clock width**: `buildClock` measures the widest "Phase m:ss" once (every phase name, every digit, the
+  longest phase's minutes) and `refreshClock` keeps that width, text right-aligned, so it no longer jumps as the time
+  ticks. `ui_time_<phase>` pictures replace the drawn sun and moon when they exist.
 
 ## 0.19.9
 

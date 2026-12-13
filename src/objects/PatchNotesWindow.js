@@ -1,8 +1,8 @@
-// The Patch Notes window ("What's New"): one tab per update (src/patchNotes.js: the latest, then PATCH_HISTORY, newest
-// first; v0.7.1), each tab its update's changes in pages, grouped in sections
-// (New Features, Changes, Balance, Bug Fixes: a colored heading each, repeated when a section carries onto the next
-// page), each entry with a picture (the building, enemy or spell it's about), a bold title, the version it came in and
-// a short note. The same blue page arrows as the shop and How to Play; "Got it!" closes it. TitleScene opens it once
+// The Patch Notes window ("What's New"): a few era tabs (v0.20, Brady; src/patchNotes.js patchEras: the latest update,
+// then the older ones five minor updates to a tab), each tab its patches in pages, newest first: a heading per patch
+// ("v0.19.9 · Patch", repeated when it carries onto the next page) and its changes under it, each with a picture (the
+// building, enemy or spell it's about), a bold title, a tag in its section's color (New, Change, Balance, Fix) and a
+// short note. The same blue page arrows as the shop and How to Play; "Got it!" closes it. TitleScene opens it once
 // per version and from its button.
 import { addPager } from './Pager.js';
 import { pageOf, pageOfIndex } from '../logic/paging.js';
@@ -14,34 +14,34 @@ import { enemyKey, spellArtKey } from '../assetKeys.js';
 import { ensurePrestigeTexture } from './PrestigeIcon.js';
 import { ensurePoundTexture, POUND_ICON } from './PoundIcon.js';
 import { COLORS, bodyStyle, textStyle } from '../theme.js';
-import { PATCH_NOTES, PATCH_RELEASES, PATCH_SECTIONS, PATCH_SECTION_ORDER } from '../patchNotes.js';
+import { PATCH_NOTES, PATCH_SECTIONS, SECTION_TAGS, patchEras, erasPatches } from '../patchNotes.js';
 import { readKey, writeKey, SAVE_KEYS } from '../logic/save.js';
 
 const W = 900, H = 640, HEADER = 60;
-const TABS_H = 58, TAB_H = 40, TAB_W = 170, TAB_GAP = 10; // the update tabs under the title
+const TABS_H = 58, TAB_H = 40, TAB_W = 200, TAB_GAP = 10; // the era tabs under the title
 const LATEST_TAB_W = 130; // the Latest tab's width once the tabs get narrow (v0.17)
 const MAX_TABS = 14, TAB_ARROW_W = 40; // more updates than this: the older tabs page (v0.19.8)
 const ROW_H = 84, ICON = 72, HEAD_H = 36;
+const PATCH_COLOR = 0x3d6fa8; // a patch's heading
 const ROOM = H - HEADER - TABS_H - 18 - 74; // the page's height for rows (between the tabs and the footer)
 
-/** A tab's name: "v0.7 · Latest" for the newest update, "v0.6" for older ones. */
-export const releaseLabel = (release, i) => `v${release.release}${i === 0 ? ' · Latest' : ''}`;
+/** A patch's heading: "v0.19.9 · Patch", or "v0.19 · Update" for a minor update's first release. */
+export const patchLabel = (version) => (/\.0$/.test(version) ? `v${version.replace(/\.0$/, '')} · Update` : `v${version} · Patch`);
 
 /**
- * The notes laid out in pages: [[{ section, continued } | { entry }]]. Sections in their fixed order; a section that
+ * An era's notes laid out in pages: [[{ patch, continued } | { entry, section }]]. Patches newest first; a patch that
  * starts (or carries on) on a page gets its heading there.
  */
-export function patchPages(notes = PATCH_NOTES) {
+export function patchPages(era) {
   const pages = [];
   let page = [], used = 0;
-  const sections = PATCH_SECTION_ORDER.map((t) => notes.sections.find((s) => s.type === t)).filter((s) => s && s.entries.length);
-  for (const sec of sections) {
+  for (const patch of erasPatches(era)) {
     let headed = false;
-    sec.entries.forEach((entry, i) => {
+    patch.entries.forEach(({ entry, section }, i) => {
       const need = ROW_H + (headed ? 0 : HEAD_H);
       if (used + need > ROOM && page.length) { pages.push(page); page = []; used = 0; headed = false; }
-      if (!headed) { page.push({ section: sec.type, continued: i > 0 }); used += HEAD_H; headed = true; }
-      page.push({ entry });
+      if (!headed) { page.push({ patch: patch.version, continued: i > 0 }); used += HEAD_H; headed = true; }
+      page.push({ entry, section });
       used += ROW_H;
     });
   }
@@ -62,19 +62,19 @@ export function markPatchNotesSeen(storage) {
 export class PatchNotesWindow {
   constructor(scene, { storage = null, onClose = null } = {}) {
     this.scene = scene;
-    this.releases = PATCH_RELEASES;
+    this.releases = patchEras(); // (v0.20: the era tabs)
     if (storage) markPatchNotesSeen(storage);
     this.modal = new Modal(scene, { width: W, height: H, title: PATCH_NOTES.title, header: HEADER, depth: 1200, onClose });
     this.showRelease(0);
   }
 
-  /** Open update `i`'s tab (0 = the latest) at its first page. */
+  /** Open era `i`'s tab (0 = the latest update) at its first page. */
   showRelease(i) {
     this.tab = Math.max(0, Math.min(this.releases.length - 1, i));
-    const rel = this.releases[this.tab];
-    this.layout = patchPages(rel);
+    const era = this.releases[this.tab];
+    this.layout = patchPages(era);
     this.pages = this.layout.length;
-    this.modal.setTitle(this.tab === 0 ? PATCH_NOTES.title : `What's New in v${rel.release}`);
+    this.modal.setTitle(era.title);
     this.show(0);
   }
 
@@ -108,7 +108,7 @@ export class PatchNotesWindow {
     const y = m.y + HEADER + 18 + TAB_H / 2;
     shown.forEach(({ rel, i }, k) => {
       const bw = k === 0 ? first : w, x = k === 0 ? first / 2 : first + gap + (k - 1) * (w + gap) + w / 2;
-      const btn = new Button(s, m.x + 34 + arrows + x, y, bw, TAB_H, releaseLabel(rel, i),
+      const btn = new Button(s, m.x + 34 + arrows + x, y, bw, TAB_H, rel.label,
         () => { if (i !== this.tab) this.showRelease(i); },
         { color: i === this.tab ? COLORS.buttonGood : COLORS.buttonDark, fontSize: 18, radius: 10 });
       if (btn.label) fitWidth(btn.label, bw - 14); // (v0.14: nine tabs, so "v0.14 · Latest" shrinks to fit its narrower tab)
@@ -142,13 +142,12 @@ export class PatchNotesWindow {
     const left = m.x + 34, textX = left + ICON + 20, textW = W - (textX - m.x) - 34;
     let y = m.y + HEADER + TABS_H + 18;
     for (const row of this.layout[this.page] || []) {
-      if (row.section) {
-        // Section heading: a colored tab with its name, and a rule across.
-        const sec = PATCH_SECTIONS[row.section];
-        const label = s.add.text(left + 14, y + HEAD_H / 2 - 2, row.continued ? `${sec.title} (continued)` : sec.title, textStyle(17)).setOrigin(0, 0.5);
+      if (row.patch) {
+        // A patch's heading: its version in a blue pill, and a rule across.
+        const label = s.add.text(left + 14, y + HEAD_H / 2 - 2, `${patchLabel(row.patch)}${row.continued ? ', continued' : ''}`, textStyle(17)).setOrigin(0, 0.5);
         const g = s.add.graphics();
-        drawGlossy(g, left, y + 3, label.width + 28, HEAD_H - 10, sec.color, { radius: 9, lip: 3, shadow: false });
-        g.fillStyle(sec.color, 0.35).fillRect(left + label.width + 36, y + HEAD_H / 2 - 2, W - 68 - label.width - 36, 2);
+        drawGlossy(g, left, y + 3, label.width + 28, HEAD_H - 10, PATCH_COLOR, { radius: 9, lip: 3, shadow: false });
+        g.fillStyle(PATCH_COLOR, 0.35).fillRect(left + label.width + 36, y + HEAD_H / 2 - 2, W - 68 - label.width - 36, 2);
         m.add(g, label);
         label.setDepth(m.depth + 2); // (over its tab)
         y += HEAD_H;
@@ -156,14 +155,15 @@ export class PatchNotesWindow {
       }
       const e = row.entry;
       this.icon(m, e, left, y);
-      // Title, with the version it came in as a small tag at its end.
-      const tag = e.version ? s.add.text(0, y + 13, `v${e.version.replace(/\.0$/, '')}`, bodyStyle(13, COLORS.text, { fontStyle: 'bold' })).setOrigin(0, 0.5) : null;
+      // Title, with its section as a small tag at its end, in the section's color (v0.20: the patch is the heading).
+      const sec = PATCH_SECTIONS[row.section];
+      const tag = sec ? s.add.text(0, y + 13, SECTION_TAGS[row.section], bodyStyle(13, COLORS.text, { fontStyle: 'bold' })).setOrigin(0, 0.5) : null;
       const t = s.add.text(textX, y + 2, e.title, textStyle(19));
       fitWidth(t, textW - (tag ? tag.width + 22 : 0));
       if (tag) {
         tag.setX(textX + t.displayWidth + 14);
         const tg = s.add.graphics();
-        tg.fillStyle(COLORS.frame, 0.55).fillRoundedRect(tag.x - 7, y + 3, tag.width + 14, 20, 10);
+        tg.fillStyle(sec.color, 1).fillRoundedRect(tag.x - 7, y + 3, tag.width + 14, 20, 10);
         m.add(tg, tag);
         tag.setDepth(m.depth + 2); // (over its pill)
       }

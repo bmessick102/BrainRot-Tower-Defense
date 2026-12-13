@@ -179,15 +179,35 @@ describe("What's New format (CLAUDE.md, 'Patch notes')", () => {
     expect(PATCH_RELEASES.map((x) => x.release)).toContain('0.6');
   });
 
-  it('pages: every entry once, each page starts with a section heading', async () => {
-    const { PATCH_RELEASES } = await import('../src/patchNotes.js');
+  it('pages: every entry once, each page starts with a patch heading', async () => {
+    const { patchEras } = await import('../src/patchNotes.js');
     const { patchPages } = await import('../src/objects/PatchNotesWindow.js').catch(() => ({ patchPages: null }));
     if (!patchPages) return; // (the window module needs Phaser in a browser)
-    for (const rel of PATCH_RELEASES) {
-      const pages = patchPages(rel);
-      expect(pages.flat().filter((r) => r.entry)).toHaveLength(rel.entries.length);
-      for (const p of pages) expect(p[0].section).toBeTruthy();
+    for (const era of patchEras()) {
+      const pages = patchPages(era);
+      expect(pages.flat().filter((r) => r.entry)).toHaveLength(era.releases.reduce((n, r) => n + r.entries.length, 0));
+      for (const p of pages) expect(p[0].patch).toBeTruthy();
     }
+  });
+
+  it('v0.20: era tabs, the latest update alone, then five minor updates a tab; patches newest first', async () => {
+    const { patchEras, erasPatches, versionRank, PATCH_RELEASES, PATCH_NOTES, ERA_SIZE } = await import('../src/patchNotes.js');
+    const eras = patchEras();
+    expect(eras[0].releases).toEqual([PATCH_NOTES]);
+    expect(eras[0].label).toBe(`v${PATCH_NOTES.release} · Latest`);
+    expect(eras.flatMap((e) => e.releases)).toEqual(PATCH_RELEASES); // every release once, in order
+    for (const era of eras.slice(1)) {
+      const blocks = new Set(era.releases.map((r) => Math.floor(Number(r.release.split('.')[1]) / ERA_SIZE)));
+      expect(blocks.size).toBe(1);
+      expect(era.label).toMatch(/^v0\.\d+(-0\.\d+)?$/);
+    }
+    expect(eras.length).toBeLessThanOrEqual(2 + Math.ceil(PATCH_RELEASES.length / ERA_SIZE));
+    for (const era of eras) {
+      const ranks = erasPatches(era).map((p) => versionRank(p.version));
+      for (let i = 1; i < ranks.length; i++) expect(ranks[i]).toBeLessThan(ranks[i - 1]);
+    }
+    expect(patchEras([{ release: '0.21', title: 'x', sections: [] }, { release: '0.20', sections: [] }, { release: '0.19', sections: [] }]).map((e) => e.label))
+      .toEqual(['v0.21 · Latest', 'v0.20', 'v0.19']);
   });
 });
 

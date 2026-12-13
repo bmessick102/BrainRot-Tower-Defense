@@ -186,6 +186,7 @@ function statIcon(scene, m, g, icon, x, y) {
  * filled to `value` with the gain to `next` lighter, out of `max`; a row with next == null shows the value alone. A row
  * with `current` (a damaged building's health, the info panel) reads "current / value" and shows what's lost darker.
  * `lowerIsBetter` (the sell window's capacity used) shows a drop in green and a rise in red.
+ * A row with `of` reads "value / of" and is filled that far (a Mine's Bitcoin inside); `suffix` goes after its text.
  * `width` overrides the column's width, `step` the distance between bars and `font` the text size on them (text too
  * long for its bar is shrunk to fit). Returns the y under the last bar.
  */
@@ -197,7 +198,7 @@ export function drawStatBars(scene, m, g, rows, { y = 92, x = RIGHT_X, width = P
     const live = row.current !== undefined && row.current !== null;
     statIcon(scene, m, g, row.icon, m.x + x + 20, top + BAR_H / 2 + 2);
     const bx = m.x + x + 50, bw = width - 50;
-    const scale = Math.max(row.max || 0, row.value, next) || 1;
+    const scale = Math.max(row.of ?? row.max ?? 0, row.value, next) || 1;
     g.fillStyle(COLORS.frame, 1).fillRoundedRect(bx, top, bw, BAR_H, 9);
     g.fillStyle(0x3a332a, 1).fillRoundedRect(bx + 3, top + 3, bw - 6, BAR_H - 6, 7);
     const fill = (share, color) => {
@@ -210,7 +211,8 @@ export function drawStatBars(scene, m, g, rows, { y = 92, x = RIGHT_X, width = P
       fill(Math.max(0, Math.min(row.current, row.value)) / scale, GREEN);
     } else fill(Math.min(row.value, next) / scale, GREEN);
     g.fillStyle(0xffffff, 0.28).fillRect(bx + 8, top + 5, bw - 16, 3);
-    const shown = live ? `${fmt(row.current)} / ${fmt(row.value)}` : `${fmt(row.value)}${unit}`;
+    // `of` (v0.20, the info panel's Stats tab): how full something is, "1,251 / 2,420", the bar filled that far.
+    const shown = (live ? `${fmt(row.current)} / ${fmt(row.value)}` : row.of != null ? `${fmt(row.value)} / ${fmt(row.of)}${unit}` : `${fmt(row.value)}${unit}`) + (row.suffix || '');
     const text = m.add(scene.add.text(bx + 10, top + BAR_H / 2, `${row.label}: ${shown}`, textStyle(font)).setOrigin(0, 0.5));
     const delta = Math.round((next - row.value) * 1000) / 1000; // 3.3 - 3.2 is 0.0999...96 in floating point
     let gain = null;

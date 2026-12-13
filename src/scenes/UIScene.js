@@ -13,7 +13,7 @@ import {
 } from '../logic/buildings.js';
 import { checkMerge, plainName } from '../logic/merge.js';
 import { abilityIcon } from '../objects/MergeIcons.js';
-import { masteryLevel, masteryTierCount, masteryTier, masteryLabLevels } from '../logic/merge.js';
+import { masteryLevel, masteryTierCount, masteryLabLevels } from '../logic/merge.js';
 import { volleyStats } from '../logic/multiTurret.js';
 import { checkRepair, formatGold, repairCost, hallIncomeRate, mineStockCap } from '../logic/economy.js';
 import { enemiesLeft, nightWaveNumber, nextWaveInfo, wavePlanCounts, themeInfo } from '../logic/waves.js';
@@ -39,8 +39,8 @@ import { MAP } from '../mapTiles.js';
 import { BUILDING_DESCRIPTIONS } from '../buildingText.js';
 import { buildingTextureKey, buildingPictureKey, MERGE_GEAR, showcaseFooting, plotWidthShare } from '../objects/BuildingView.js';
 import { drawShowcaseTile, drawStatBars, drawFacts } from '../objects/PurchasePreview.js';
-import { TEX, SFX, MASTERY_ICON } from '../assetKeys.js';
-import { MASTERY_INK, MASTERY_BUTTONS } from '../abilityConfig.js';
+import { TEX, SFX } from '../assetKeys.js';
+import { MASTERY_BUTTONS } from '../abilityConfig.js';
 import { playSfx, playSfxCapped, notifyGuideMessage } from '../audio.js';
 import { COLORS, bodyStyle, textStyle, RP_BAR_COLORS } from '../theme.js';
 import { achievementById } from '../logic/achievements.js';
@@ -59,8 +59,8 @@ import { ensureEncoreTextures, ENCORE_COLOR } from '../objects/EncoreIcon.js';
 import { EFFECT_COLORS } from '../effectColors.js';
 import { hypeNeeded } from '../logic/dj.js';
 import { hotbarGroups, isStored as isStoredIn } from '../logic/layout.js';
-import { abilityFx, hasAbilities, canResearchFor, labLevel, labMaxTier, towerMinRange } from '../logic/abilities.js';
-import { openResearchWindow, abilitySummary, prefetchResearchIcons } from '../objects/AbilityWindow.js';
+import { abilityFx, hasAbilities, canResearchFor, labLevel, labMaxTier, towerMinRange, towerRange } from '../logic/abilities.js';
+import { openResearchWindow, prefetchResearchIcons } from '../objects/AbilityWindow.js';
 import { currentTip, tipEvent } from '../logic/tips.js';
 import { isLabGuideVisible, isLabGuideActive, labGuideStep, labGuideText } from '../logic/labGuide.js';
 import { isFuelGuideVisible, fuelGuideCurrent, fuelGuideText } from '../logic/fuelGuide.js';
@@ -72,7 +72,8 @@ import { isBellRuin } from '../logic/buildings.js';
 import { Modal } from '../objects/Modal.js';
 import { openSellWindow } from '../objects/SellWindow.js';
 import { checkSell } from '../logic/sell.js';
-import { openUpgradeWindow, infoBars } from '../objects/UpgradeWindow.js';
+import { openUpgradeWindow, infoBars, statIconFor } from '../objects/UpgradeWindow.js';
+import { drawTags, drawPerkChips, drawMasteryChips } from '../objects/statChips.js'; // v0.20
 import { openBuildingInfo } from '../objects/BuildingInfoWindow.js';
 import { openMergeWindow } from '../objects/MergeWindow.js';
 import { ProfileWindow } from '../objects/ProfileWindow.js';
@@ -134,14 +135,14 @@ const INFO_TILE = { hw: 62, y: INFO_PIC_Y + PIC.h - 44 };
 const INFO_BARS = { step: 38, font: 14 };                    // stat bars (drawStatBars)
 const INFO_FACTS = { size: 14, rowH: 22 };                   // label / value rows (drawFacts)
 const INFO_NOTES = { size: 15, rowH: 22, wrap: true };       // a line of text each (drawFacts, wrapped)
-// v0.18: a panel too tall for the screen (a merged defense's Stats tab: bars, notes, three path lines and Mastery over
-// three button rows; a hero's Hero tab) redraws its body tighter, one step at a time: the three path lines share a row,
-// the hero tab's closing tip (what the description says) goes, then the bars move closer and the notes get smaller.
+// v0.18: a panel too tall for the screen (a merged defense's Stats tab: bars, tags, perk chips and Mastery over three
+// button rows; a hero's Hero tab) redraws its body tighter, one step at a time: the hero tab's closing tip (what the
+// description says) goes, then the bars move closer and the chips and notes get smaller (v0.20: chips for path lines).
 const INFO_TIGHT = [
-  { barStep: 38, notes: INFO_NOTES, pathSize: 14, pathGap: 2, pathRow: false, heroTip: true },
-  { barStep: 38, notes: INFO_NOTES, pathSize: 14, pathGap: 2, pathRow: true, heroTip: false },
-  { barStep: 34, notes: { size: 14, rowH: 19, wrap: true }, pathSize: 13, pathGap: 1, pathRow: true, heroTip: false },
-  { barStep: 32, notes: { size: 13, rowH: 17, wrap: true }, pathSize: 12, pathGap: 0, pathRow: true, heroTip: false }
+  { barStep: 38, notes: INFO_NOTES, pathSize: 14, chipH: 32, tagSize: 13, heroTip: true },
+  { barStep: 38, notes: INFO_NOTES, pathSize: 14, chipH: 32, tagSize: 13, heroTip: false },
+  { barStep: 34, notes: { size: 14, rowH: 19, wrap: true }, pathSize: 13, chipH: 30, tagSize: 13, heroTip: false },
+  { barStep: 32, notes: { size: 13, rowH: 17, wrap: true }, pathSize: 12, chipH: 28, tagSize: 12, heroTip: false }
 ];
 /** A container as the PurchasePreview helpers' drawing target (they draw into a Modal: m.x, m.y, m.add). */
 const panelTarget = (box) => ({ x: 0, y: 0, add: (...objs) => { const list = objs.flat(); box.add(list); return list[0]; } });
@@ -192,6 +193,9 @@ function setButtonFont(b, size) {
   b.sub.setFontSize(Math.max(12, Math.round(size * 0.7)));
   b.redraw();
 }
+
+// The day/night clock's phase names (v0.20: also its icon keys, ui_time_<phase>).
+const CLOCK_LABELS = { day: 'Day', dusk: 'Dusk', night: 'Night', dawn: 'Dawn' };
 
 export class UIScene extends Phaser.Scene {
   constructor() {
@@ -360,8 +364,17 @@ export class UIScene extends Phaser.Scene {
   buildClock() {
     this.clockBg = this.add.graphics();
     this.clockIcon = this.add.graphics();
+    this.clockImage = this.add.image(0, 0, '__WHITE').setVisible(false);
     this.clockText = this.add.text(0, 0, '', textStyle(16)).setOrigin(1, 0.5);
     this.clockKey = '';
+    // v0.20 (Brady): the pill keeps one width, the widest phase name with the widest time it can show, so it no longer
+    // grows and shrinks as the time counts down.
+    const longest = Math.max(...Object.values(CONFIG.dayNight)), mins = String(Math.floor(longest / 60));
+    this.clockTextW = Math.max(...Object.values(CLOCK_LABELS).flatMap((label) => [...'0123456789'].map((d) => {
+      this.clockText.setText(`${label} ${d.repeat(mins.length)}:${d}${d}`);
+      return this.clockText.width;
+    })));
+    this.clockText.setText('');
   }
 
   refreshClock() {
@@ -369,22 +382,28 @@ export class UIScene extends Phaser.Scene {
     const gs = this.gs, c = gs.clock;
     const show = !!c && isClockRunning(gs);
     if (!show) {
-      if (this.clockKey !== 'off') { this.clockKey = 'off'; this.clockBg.clear(); this.clockIcon.clear(); this.clockText.setText(''); this.clockRect = null; }
+      if (this.clockKey !== 'off') { this.clockKey = 'off'; this.clockBg.clear(); this.clockIcon.clear(); this.clockImage.setVisible(false); this.clockText.setText(''); this.clockRect = null; }
       return;
     }
     const left = Math.ceil(secondsToNextPhase(c));
-    const label = { day: 'Day', dusk: 'Dusk', night: 'Night', dawn: 'Dawn' }[c.phase] || 'Day';
-    const text = `${label} ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+    const phase = CLOCK_LABELS[c.phase] ? c.phase : 'day';
+    const text = `${CLOCK_LABELS[phase]} ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
     const night = nightAmount(c);
     const key = `${text}|${night.toFixed(2)}`;
     if (key === this.clockKey) return;
     this.clockKey = key;
     const { cy, right } = CLOCK; // directly below the gold bar, right-aligned with its coin
+    // Fixed layout: the icon at the pill's left, the text right-aligned in the room measured in buildClock.
+    const w = this.clockTextW + 12 + 36, leftEdge = right - w, ix = leftEdge + 18;
     this.clockText.setText(text).setPosition(right - 12, cy).setColor(night > 0.5 ? '#cfd8ff' : '#fff3c4');
-    const ix = this.clockText.x - this.clockText.width - 16;
     const g = this.clockIcon;
     g.clear();
-    if (night <= 0.5) {
+    // The phase's icon (ui_time_day / _dusk / _night / _dawn) once its picture exists; until then a drawn sun or moon.
+    const tex = `ui_time_${phase}`;
+    if (this.textures.exists(tex)) {
+      fitIcon(this.clockImage.setTexture(tex).setPosition(ix, cy).setVisible(true), 24);
+    } else if (night <= 0.5) {
+      this.clockImage.setVisible(false);
       // Sun: a disc with short rays.
       g.fillStyle(0xffc93c, 1);
       for (let k = 0; k < 8; k++) {
@@ -394,11 +413,11 @@ export class UIScene extends Phaser.Scene {
       g.fillStyle(0xffe27a, 1).fillCircle(ix, cy, 6.5);
       g.lineStyle(1.5, 0xc98a12, 1).strokeCircle(ix, cy, 6.5);
     } else {
+      this.clockImage.setVisible(false);
       // Moon: a crescent (a pale disc with the pill's color bitten out).
       g.fillStyle(0xe6ecff, 1).fillCircle(ix, cy, 8);
       g.fillStyle(0x2b3350, 1).fillCircle(ix + 4.5, cy - 3, 7);
     }
-    const leftEdge = ix - 16, w = right - leftEdge;
     this.clockBg.clear();
     drawHudPill(this.clockBg, leftEdge, cy - CLOCK.h / 2, w, CLOCK.h);
     this.clockRect = clockRect(w); // the wave banner keeps clear of it
@@ -1752,6 +1771,115 @@ export class UIScene extends Phaser.Scene {
     return [];
   }
 
+  /** A hero's state as a tag for the Stats tab: Ready, Asleep 1:20, Knocked out... (v0.20) */
+  heroStatusTag(b) {
+    const h = heroOfAltar(this.gs, b);
+    if (!h) return null;
+    const clock = (s) => `${Math.floor(Math.ceil(s) / 60)}:${String(Math.ceil(s) % 60).padStart(2, '0')}`;
+    if (b.destroyed || h.status === 'down') return { text: 'Knocked out', ink: COLORS.inkBad };
+    if (h.status === 'asleep') return { text: `Asleep ${clock(h.sleepT)}`, ink: COLORS.inkDim };
+    if (h.status === 'waking') return { text: 'Waking up', ink: COLORS.inkDim };
+    if (h.resting) return { text: 'Resting for the night', ink: COLORS.inkDim };
+    if (h.overheatT > 0) return { text: 'Overheated', ink: COLORS.inkBad };
+    return { text: 'Ready', ink: COLORS.inkGood };
+  }
+
+  /**
+   * v0.20 (Brady): the Stats tab past its standard bars. Every number that fills up or has a top (Bitcoin inside, gnome
+   * workers, Hype, a blind spot out of the range, a hero's guard range and charges out of the top level's) is a bar
+   * too: { label, icon, value, of | max, unit }. What a building is or does goes in short tags ({ text, ink }), and a
+   * sentence too long for a tag in `lines`. Nothing here repeats the standard bars or the Info tab.
+   */
+  statExtras(b) {
+    const bars = [], tags = [], lines = [];
+    const V = CONFIG.villagers;
+    const tiles = (n) => `${n} tile${n === 1 ? '' : 's'}`;
+    const pct = (f) => Math.round(f * 1000) / 10; // 0.025 -> 2.5
+    const atTop = (fn) => fn({ ...b, level: maxLevel(b.type) });
+    const gnomeBar = () => {
+      const crew = (this.gs._gnomes ? [...this.gs._gnomes.values()] : []).filter((g) => g.task === 'mine' && g.targetId === b.id);
+      const extra = crew.reduce((sum, g) => sum + gnomeStats(g.level).mine, 0);
+      bars.push({ label: 'Gnome workers', icon: 'gnomes', value: crew.length, of: V.maxPerMine, suffix: extra ? `  +${pct(extra)}%` : '' });
+    };
+    if (b.type === 'ra') {
+      const stages = CONFIG.defenses.ra.stages;
+      tags.push({ text: 'Ground & air' }, { text: 'Locks onto the toughest' }, { text: `Heats up to x${stages[stages.length - 1].mult}` });
+    } else if (b.type === 'mousetrap') {
+      tags.push({ text: 'Hidden' }, { text: 'Ground only' }, { text: 'Once a wave' },
+        b.sprung ? { text: 'Sprung until the wave ends', ink: COLORS.inkDim } : { text: 'Set', ink: COLORS.inkGood });
+    } else if (b.type === 'flock') {
+      const fz = mergedConfigOf(b)?.zap;
+      if (fz) tags.push({ text: `Zaps ${fz.targets} enemies a second` }, { text: 'Marks enemies' }, { text: 'Reveals invisible' });
+      else tags.push({ text: 'Never attacks' }, { text: 'Marks ground & air' }, { text: 'Reveals invisible' }, { text: 'Strongest bonus applies' });
+    } else if (isDefense(b.type)) {
+      const cfg = typeConfig(b.type);
+      tags.push({ text: cfg.hitsGround && cfg.hitsAir ? 'Ground & air' : cfg.hitsAir ? 'Air only' : 'Ground only' });
+      tags.push({ text: cfg.splashRadius ? `Splash ${tiles(cfg.splashRadius)}` : 'Single target' });
+      const minRange = Math.round(towerMinRange(b) * 100) / 100;
+      if (minRange) bars.push({ label: 'Blind spot', icon: 'range', value: minRange, max: towerRange(b), unit: ' tiles' });
+      if (cfg.volley) tags.push({ text: `${volleyStats(b).balls}-ball volley` });
+      if (cfg.pool) {
+        tags.push({ text: `Pink pool ${tiles(cfg.pool.radius * 2)} wide, ${cfg.pool.duration} s` });
+        bars.push({ label: 'Pool slow', icon: 'slow', value: Math.round(cfg.pool.slow * 100), max: 100, unit: '%' });
+      }
+      if (cfg.chill) tags.push({ text: `Chills ${cfg.chill.seconds} s, bosses half` });
+      if (cfg.lightShot && !abilityFx(b).noLightShot) bars.push({ label: 'Light balls on huge enemies', icon: 'damage', value: Math.round(cfg.lightShot.mult * 100), max: 100, unit: '%' });
+    } else if (b.type === 'house') {
+      // (its gnomes' mining and repair speeds are standard bars)
+      tags.push({ text: `Gnome level ${gnomeTier(b.level)}` }, { text: `Up to ${V.maxPerMine} on each Mine or Shake Collector` });
+    } else if (b.type === 'mine') {
+      bars.push({ label: 'Bitcoin inside', icon: 'gold_capacity', value: Math.floor(b.stock || 0), of: Math.round(mineStockCap(b)), fmt: formatGold });
+      gnomeBar();
+    } else if (b.type === 'shakeCollector') {
+      bars.push({ label: 'Shakes inside', icon: 'shake_capacity', value: Math.floor(b.stock || 0), of: collectorStockCap(b), fmt: formatGold });
+      gnomeBar();
+    } else if (b.type === 'shakeStorage') {
+      const cap = rpCap(this.gs), have = Math.floor(this.gs.researchPoints || 0);
+      bars.push({ label: 'Your Shakes', icon: 'shake', value: have, of: cap, fmt: formatGold });
+      if (have > cap) tags.push({ text: 'Over the cap: spend some first', ink: COLORS.inkBad });
+    } else if (b.type === 'wall') {
+      tags.push({ text: CONFIG.walls.segmentLength > 1 ? `Segment of ${tiles(CONFIG.walls.segmentLength)}` : 'Joins every wall it touches' });
+    } else if (HERO_TYPES.includes(b.type)) {
+      const status = this.heroStatusTag(b);
+      if (status) tags.push(status);
+      const st = heroStatsFor(b), top = atTop(heroStatsFor);
+      if (b.type === 'caseoAltar') tags.push({ text: `Minigun ${st.minRate}-${st.maxRate} shots a second` });
+      if (st.guardRange) bars.push({ label: 'Guard range', icon: 'range', value: st.guardRange, max: top.guardRange, unit: ' tiles' });
+      if (st.auraRadius) bars.push({ label: 'Aura radius', icon: 'range', value: st.auraRadius, max: top.auraRadius, unit: ' tiles' });
+      const charge = [['feastCharges', 'Brisket Feast'], ['encoreCharges', 'Encore Cloak'], ['zeroGCharges', 'Zero-G'], ['aegisCharges', 'Arcane Aegis']].find(([k]) => st[k] != null);
+      if (charge) bars.push({ label: `${charge[1]} a wave`, value: st[charge[0]], max: top[charge[0]] });
+    } else if (b.type === 'bell') {
+      const s = bellStats(b);
+      if (!s) tags.push({ text: 'In ruins: rebuild it to ring it', ink: COLORS.inkBad });
+      else {
+        if (isBellRinging(this.gs)) bars.push({ label: 'Ringing', icon: 'time', value: Math.ceil(this.gs.bell.boostT), of: s.seconds, unit: ' s' });
+        tags.push({ text: 'Ring once between waves' }, { text: `Pushes enemies back ${tiles(s.push)}` });
+      }
+    } else if (b.type === 'dj') {
+      bars.push({ label: 'Hype', icon: 'speed', value: Math.floor(b.hype || 0), of: hypeNeeded(b) });
+      tags.push({ text: 'When full, Drop the Beat on the hotbar' });
+    } else if (b.type === 'fuelStation') {
+      bars.push({ label: 'Spells brewed', icon: 'spells', value: brewedSpells(this.gs).length, of: spellSlots(this.gs) });
+      const open = SPELL_KINDS.filter((k) => spellConfig(k).level <= b.level).map((k) => spellConfig(k).name);
+      const next = b.level < maxLevel('fuelStation') ? SPELL_KINDS.filter((k) => spellConfig(k).level === b.level + 1).map((k) => spellConfig(k).name) : [];
+      if (open.length >= SPELL_KINDS.length) tags.push({ text: 'Every spell unlocked', ink: COLORS.inkGood });
+      else lines.push(`Brews ${open.join(', ')}`);
+      if (next.length) tags.push({ text: `Level ${b.level + 1} adds ${next.join(' and ')}` });
+    } else if (b.type === 'rvlab') {
+      const n = b.level + 1, next = b.level < maxLevel('rvlab') ? levelStats('rvlab', n) : null;
+      if (next) tags.push({ text: `Level ${n} needs Village Hall ${next.townHall}` });
+      else tags.push({ text: 'Every tier unlocked', ink: COLORS.inkGood });
+    } else if (b.type === 'townHall') {
+      const next = nextWaveInfo(this.gs);
+      tags.push({ text: `Next attack: wave ${next.number}${next.specialInfo ? `, ${next.specialInfo.name}` : ''}` });
+      const adds = b.level >= 1 ? hallUnlocks(b.level + 1) : [];
+      const addText = (u) => (u.capacity ? `+${u.add} ${CAPACITY_NAMES[u.capacity]}` : u.isNew ? `New: ${buildingName(u.type)}`
+        : u.type === 'wall' ? `${u.add} walls` : `${u.add > 1 ? `${u.add} ` : ''}${buildingName(u.type)}`);
+      if (adds.length) lines.push(`Level ${b.level + 1} adds ${adds.map(addText).join(', ')}`);
+    }
+    return { bars, tags, lines };
+  }
+
   /** Info / Stats tabs, plus Hero for a hero's altar (the Brisket King's, the Hatsune Queen's: three narrower tabs then). */
   layoutInfoTabs(b) {
     const hero = HERO_TYPES.includes(b.type);
@@ -2075,35 +2203,14 @@ export class UIScene extends Phaser.Scene {
       return mergeInfo ? this.drawMergeAbility(box, mergeInfo, y) : y;
     }
     y = this.drawInfoStats(box, b, y, T);
-    // (A merged defense's ability is already in the traits above; its icon row is on the Info tab.)
-    // Its ability paths: "Heavy Shot 2/5 · Piercing Shot" in each path's color (across the panel, under the facts).
+    // (A merged defense's ability is on the Info tab.) v0.20 (Brady): a chip per researched perk path with its tier
+    // icons (no line for a path it hasn't taken), then a merged defense's Mastery as one chip row.
+    const add = (o) => { box.add(o); return o; }, full = INFO_W - PIC.x * 2;
     if (hasAbilities(b.type)) {
-      const ink = { a: '#b8640a', b: '#2a6fb0', c: '#2f8a2f' };
-      // Tight (INFO_TIGHT): side by side, onto a new row only when the next one doesn't fit.
-      let x = PIC.x, rowH = 0;
-      for (const line of abilitySummary(b)) {
-        const t = this.add.text(x, y, line.text, bodyStyle(T.pathSize, ink[line.path], { fontStyle: 'bold', wordWrap: { width: INFO_W - PIC.x * 2 } }));
-        box.add(t);
-        if (!T.pathRow) { y += t.height + T.pathGap; continue; }
-        if (x > PIC.x && x + t.width > INFO_W - PIC.x) { y += rowH + T.pathGap; x = PIC.x; rowH = 0; t.setPosition(x, y); }
-        x += t.width + 16;
-        rowH = Math.max(rowH, t.height);
-      }
-      if (T.pathRow) y += rowH + T.pathGap;
-      // A merged defense's Mastery: "Mastery B 2/5 · Wide Ball, Strike!" after Mastery's icon (★ without it), in its
-      // path's ink (v0.19: gold A, emerald B; no letter before any Mastery).
-      if (mergedConfigOf(b) && !b.destroyed) {
-        const have = masteryLevel(this.gs, b.type), n = masteryTierCount(b.type);
-        const names = Array.from({ length: have }, (_, k) => masteryTier(b.type, k + 1, b.masteryPath).name).join(', '); // (v0.19: on its path)
-        const icon = this.textures.exists(MASTERY_ICON), iw = icon ? T.pathSize + 6 : 0;
-        const path = have ? (b.masteryPath === 'b' ? 'b' : 'a') : null;
-        const t = this.add.text(PIC.x + iw, y, `${icon ? '' : '★ '}Mastery ${path ? `${path.toUpperCase()} ` : ''}${have}/${n} · ${have ? names : 'research it in the RV Lab'}`, bodyStyle(T.pathSize, path === 'b' ? MASTERY_INK.b : '#a86f00', { fontStyle: 'bold', wordWrap: { width: INFO_W - PIC.x * 2 - iw } }));
-        box.add(t);
-        if (icon) box.add(fitIcon(this.add.image(PIC.x + (iw - 4) / 2, y + T.pathSize * 0.7, MASTERY_ICON), T.pathSize + 4));
-        y += t.height + T.pathGap;
-      }
-      y += 6;
+      const below = drawPerkChips(this, add, b, PIC.x, y, full, { h: T.chipH, size: T.pathSize });
+      if (below > y) y = below + 6;
     }
+    if (mergedConfigOf(b) && !b.destroyed) y = drawMasteryChips(this, add, this.gs, b, PIC.x, y, full, { h: T.chipH, size: T.pathSize }) + 6;
     return y;
   }
 
@@ -2146,9 +2253,9 @@ export class UIScene extends Phaser.Scene {
   }
 
   /**
-   * The Stats tab in the upgrade window's look (v0.15.4, PurchasePreview.js): the stat bars with their icons in the
-   * column beside the picture (the health bar live: what's lost darker, the next level's gain lighter), then the facts
-   * as the window's fact rows across the panel under the picture. Returns the y below.
+   * The Stats tab (v0.20, Brady: the visited-village card's look in less room, every number a bar): the standard
+   * bars and the building's own (statExtras) beside the picture while they fit, the rest across the panel under it,
+   * then its tags and any longer line. Returns the y below.
    */
   drawInfoStats(box, b, y, T = INFO_TIGHT[0]) {
     const t = panelTarget(box), g = this.add.graphics();
@@ -2156,10 +2263,21 @@ export class UIScene extends Phaser.Scene {
     // v0.18 (Brady): the category's standard stats, as in the Upgrade and Research windows (perkStats.js), with the
     // next level's gain lighter and the health bar live.
     const rows = infoBars(this.gs, b, { nextLevel: Math.min(b.level + 1, maxLevel(b.type)), live: true });
-    y = drawStatBars(this, t, g, rows, { y, x: INFO_COL, width: INFO_COL_W, ...INFO_BARS, step: T.barStep }) - T.barStep + 30 + 10;
-    const notes = this.statNotes(b);
-    if (notes.length) y = drawFacts(this, t, g, notes.map((text) => ({ text })), Math.max(y, INFO_PIC_Y + PIC.h + 4), { x: PIC.x, width: INFO_W - PIC.x * 2, ...T.notes });
-    return y + 8;
+    const ex = this.statExtras(b);
+    const shown = new Set(rows.map((r) => r.label));
+    for (const r of ex.bars) if (!shown.has(r.label)) rows.push({ ...r, icon: r.icon || statIconFor(r.label, b.type) });
+    const picBottom = INFO_PIC_Y + PIC.h, full = INFO_W - PIC.x * 2;
+    // Beside the picture: every bar that starts above its lower edge.
+    const beside = Math.max(1, rows.filter((_, k) => y + k * T.barStep < picBottom - 12).length);
+    let bottom = drawStatBars(this, t, g, rows.slice(0, beside), { y, x: INFO_COL, width: INFO_COL_W, ...INFO_BARS, step: T.barStep }) - T.barStep + 30;
+    y = Math.max(bottom, picBottom) + 8;
+    if (rows.length > beside) {
+      y = drawStatBars(this, t, g, rows.slice(beside), { y, x: PIC.x, width: full, ...INFO_BARS, step: T.barStep }) - T.barStep + 30 + 8;
+    }
+    const add = (o) => { box.add(o); return o; };
+    if (ex.tags.length) y = drawTags(this, add, ex.tags, PIC.x, y, full, { h: T.chipH - 8, size: T.tagSize }) + 8;
+    if (ex.lines.length) y = drawFacts(this, t, g, ex.lines.map((text) => ({ text })), y - 4, { x: PIC.x, width: full, ...T.notes }) + 4;
+    return y;
   }
 
   /**

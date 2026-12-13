@@ -25,9 +25,9 @@ import { odGuideHint, odGuideStep, OD_GUIDE } from '../logic/overdriveGuide.js';
 import { openPerkConfirm } from './PerkConfirmWindow.js';
 import { COLORS, bodyStyle, textStyle, mix, shade, RP_TEXT_COLOR, BODY_OUTLINE } from '../theme.js';
 import { rpText } from '../logic/researchPoints.js';
-import { PATH_COLORS, PATH_TEXT_COLORS, MASTERY_COLORS, MASTERY_BUTTONS, MASTERY_INK as MASTERY_PATH_INKS } from '../abilityConfig.js';
+import { PATH_COLORS, MASTERY_COLORS, MASTERY_BUTTONS, MASTERY_INK as MASTERY_PATH_INKS } from '../abilityConfig.js';
 import {
-  ABILITY_TYPES, DEFENSE_ABILITY_TYPES, ECONOMY_ABILITY_TYPES, MAX_TIER, tierInfo, pathName, pathTiers, labLevel, labPicks, labTierCount,
+  ABILITY_TYPES, DEFENSE_ABILITY_TYPES, ECONOMY_ABILITY_TYPES, MAX_TIER, tierInfo, pathName, labLevel, labPicks, labTierCount,
   checkResearch, canResearchFor, researchCost, lockedPath, checkRespec, labMaxTier, labLevelForTier, pathKeysOf, tierCountOf, maxTierOf
 } from '../logic/abilities.js';
 import { buildingName } from '../logic/buildings.js';
@@ -1197,13 +1197,4 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
   scene.events.once('shutdown', unfollow);
   refresh();
   return m;
-}
-
-/** Short summary of a defense's picks for its info panel: "Heavy Shot: tiers 1, 3" per path. */
-export function abilitySummary(b) {
-  return pathKeysOf(b.type).map((p) => {
-    const tiers = pathTiers(b, p);
-    const text = tiers.length ? `${pathName(b.type, p)}: tier${tiers.length > 1 ? 's' : ''} ${tiers.join(', ')}` : `${pathName(b.type, p)}: none`;
-    return { path: p, text, color: PATH_TEXT_COLORS[p] };
-  });
 }

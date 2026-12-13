@@ -6,6 +6,7 @@ import { ENEMY_DESCRIPTIONS } from '../src/enemyText.js';
 import { ABILITIES, ECONOMY_ABILITIES } from '../src/abilityConfig.js';
 import { TIPS } from '../src/logic/tips.js';
 import { PATCH_RELEASES } from '../src/patchNotes.js';
+import { effectList, EFFECT_TABS } from '../src/effectText.js';
 import { makeStateWithTownHall } from './helpers.js';
 
 const MAX = 230;
@@ -34,6 +35,20 @@ describe('player text: writing rules', () => {
     const lines = strings({ ...ABILITIES, ...ECONOMY_ABILITIES }, ['desc', 'text', 'line']);
     expect(lines.length).toBeGreaterThan(100);
     for (const [at, v] of lines) expect(paren.test(v), `${at}: ${v}`).toBe(false);
+  });
+
+  it('v0.20: the How to Play effects are short, with no parentheses, and say Bitcoin', () => {
+    const list = effectList();
+    expect(new Set(list.map((e) => e.key)).size).toBe(list.length);
+    for (const e of list) {
+      expect(EFFECT_TABS.some((t) => t.key === e.tab), e.key).toBe(true);
+      expect(e.causes.length, e.key).toBeGreaterThan(0);
+      for (const v of [e.name, e.look, e.text, e.on, ...e.causes.map((c) => c.text)]) {
+        expect(paren.test(v), `${e.key}: ${v}`).toBe(false);
+        expect(/gold/i.test(v), `${e.key}: ${v}`).toBe(false);
+        expect(v.length, e.key).toBeLessThanOrEqual(MAX);
+      }
+    }
   });
 
   it('tips have no parentheses', () => {

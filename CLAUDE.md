@@ -77,10 +77,12 @@ does now. If an entry could fit two sections, use the first one in the table.
 A release lists its own changes **and** the entries of the recent patches before it (since the last minor release),
 merged into the same sections and sorted by the rules above, so players who skipped a patch still see it.
 
-### Tabs: one per minor update (since 0.7.1)
+### One object per minor update (since 0.7.1), shown in era tabs (since 0.20)
 
-The window has a tab for each minor update: `PATCH_NOTES` is the latest (tab "v0.7 · Latest"), `PATCH_HISTORY` holds
-the older ones, newest first. Each release has `release` (the tab name, `'0.7'`), `version` (its newest patch) and
+The data has an object for each minor update: `PATCH_NOTES` is the latest, `PATCH_HISTORY` holds the older ones,
+newest first. The window groups them itself (`patchEras`): the latest alone ("v0.20 · Latest"), then five minor
+updates to a tab ("v0.15-0.19"), each patch a heading with its entries under it. Each release has `release` (`'0.7'`),
+`version` (its newest patch) and
 `sections`; every entry's `version` must belong to its tab's `release` (a test checks this). When a new minor release
 ships (0.8.0), move the current `PATCH_NOTES` sections into a new object at the **front** of `PATCH_HISTORY`
 (`release: '0.7'`, `version: '0.7.x'`, with the `entries` getter), then start `PATCH_NOTES` fresh with `release: '0.8'`.

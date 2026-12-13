@@ -2,7 +2,7 @@
 // red X to close (and ESC: only the top window closes). Content added with add() is cleared by clear().
 // Plus two ready-made dialogs: confirmDialog (yes / no) and promptDialog (type a name).
 import { Button } from './Button.js';
-import { drawWindow, fitWidth, drawCard, drawTray } from './uiDraw.js';
+import { drawWindow, fitWidth, fitIcon, drawCard, drawTray } from './uiDraw.js';
 import { addTextField } from './TextField.js';
 import { animateDots } from './waitingDots.js';
 import { COLORS, bodyStyle, textStyle } from '../theme.js';
@@ -143,6 +143,40 @@ export function confirmDialog(scene, { title, lines, confirmLabel = 'OK', confir
   const confirm = m.add(new Button(scene, m.cx - 118, by, 206, 54, confirmLabel, () => { m.destroy(); onConfirm(); }, { color: confirmColor, fontSize: 21 }));
   if (costs?.length) confirm.setCosts(costs, confirmLabel);
   m.add(new Button(scene, m.cx + 118, by, 206, 54, cancelLabel, () => m.close(), { color: COLORS.buttonDark, fontSize: 21 }));
+  return m;
+}
+
+/**
+ * An explainer with one OK button (v0.20): `rows` of { icon (texture key), title, text } on the light card, each icon on
+ * the left. Opened by the small info buttons (ProfileWindow's Prestige and Overdrive). Returns the Modal.
+ */
+export function infoDialog(scene, { title, rows, width = 560, okLabel = 'Got it' }) {
+  const m = new Modal(scene, { width, height: 300, title, header: 56 });
+  const g = m.add(scene.add.graphics());
+  const ICON = 46, textX = m.x + PAD + 22 + ICON + 14, textW = width - (textX - m.x) - PAD - 22;
+  const y0 = m.y, objs = [];
+  let y = m.y + CARD_TOP + 20;
+  const placed = rows.map((r) => {
+    const head = m.add(scene.add.text(textX, y, r.title, bodyStyle(18, COLORS.ink, { fontStyle: 'bold' })));
+    const body = m.add(scene.add.text(textX, y + head.height + 2, r.text, bodyStyle(15, COLORS.inkDim, { wordWrap: { width: textW }, lineSpacing: 2 })));
+    objs.push(head, body);
+    const h = Math.max(ICON, head.height + 2 + body.height);
+    if (r.icon && scene.textures.exists(r.icon)) objs.push(fitIcon(m.add(scene.add.image(m.x + PAD + 22 + ICON / 2, y + ICON / 2 + 2, r.icon)), ICON));
+    const top = y;
+    y += h + 16;
+    return { top, h };
+  });
+  const cardH = y - (m.y + CARD_TOP) + 4;
+  m.resize(CARD_TOP + cardH + 14 + TRAY_H + 18);
+  // resize centers the window again: move what's placed by as much.
+  const dy = m.y - y0;
+  for (const o of objs) o.y += dy;
+  for (const p of placed) p.top += dy;
+  drawCard(g, m.x + PAD, m.y + CARD_TOP, width - PAD * 2, cardH, { band: COLORS.buttonBlue });
+  for (const p of placed.slice(1)) g.lineStyle(1, 0x000000, 0.08).lineBetween(m.x + PAD + 18, p.top - 8, m.x + width - PAD - 18, p.top - 8);
+  const ty = m.y + CARD_TOP + cardH + 14;
+  drawTray(g, m.x + PAD, ty, width - PAD * 2, TRAY_H);
+  m.add(new Button(scene, m.cx, ty + TRAY_H / 2 - 1, 220, 54, okLabel, () => m.close(), { color: COLORS.buttonGood, fontSize: 21 }));
   return m;
 }
 
