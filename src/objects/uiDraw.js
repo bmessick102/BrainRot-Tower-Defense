@@ -263,6 +263,33 @@ export function fitWidth(obj, maxW) {
   return obj;
 }
 
+/**
+ * fitWidth, but never below `minScale` (v0.19.8): a name too long even then is cut with an ellipsis, so long content
+ * stays readable instead of shrinking to a smudge.
+ */
+export function fitOrTrim(obj, maxW, minScale = 0.72) {
+  fitWidth(obj, maxW);
+  if (obj.scaleX >= minScale) return obj;
+  obj.setScale(minScale);
+  const full = obj.text;
+  let lo = 0, hi = full.length;
+  while (lo < hi) { // the longest start of the text that fits with the ellipsis
+    const mid = Math.ceil((lo + hi) / 2);
+    obj.setText(`${full.slice(0, mid).trimEnd()}…`);
+    if (obj.width * minScale <= maxW) lo = mid; else hi = mid - 1;
+  }
+  obj.setText(`${full.slice(0, lo).trimEnd()}…`);
+  return obj;
+}
+
+/** A wrapped text taller than maxH loses words from the end (with an ellipsis) until it fits (v0.19.8). */
+export function clampHeight(obj, maxH) {
+  if (obj.height <= maxH) return obj;
+  const words = obj.text.split(' ');
+  while (words.length > 1 && obj.height > maxH) { words.pop(); obj.setText(`${words.join(' ')}…`); }
+  return obj;
+}
+
 /** Scale an image to fit a w x h box (square by default), keeping its proportions (art isn't all square). */
 export function fitIcon(img, w, h = w) {
   return img.setScale(Math.min(w / img.frame.width, h / img.frame.height));

@@ -1,7 +1,9 @@
 // Village achievements from a player profile. Rewards are paid into the village that earned them.
+import { addPager } from './Pager.js';
+import { pageOf, pageOfIndex, gridSlot } from '../logic/paging.js';
 import { Modal } from './Modal.js';
 import { Button } from './Button.js';
-import { drawStatBar, drawBadge, fitIcon, fitWidth, drawCard } from './uiDraw.js';
+import { drawStatBar, drawBadge, fitIcon, fitWidth, drawCard, fitOrTrim, clampHeight } from './uiDraw.js';
 import { ACHIEVEMENTS, ACHIEVEMENT_GROUPS, achievementProgress, progressValues } from '../logic/achievements.js';
 import { addGold, formatGold } from '../logic/economy.js';
 import { isWaveActive } from '../logic/util.js';
@@ -11,6 +13,7 @@ import { COLORS, bodyStyle, textStyle } from '../theme.js';
 
 const W = 880, H = 650, TOP = 35;
 const CARD_H = 80, CARD_GAP = 8, COL_GAP = 16, PAD = 24;
+const COLS = 2, ROWS = 5; // cards per page: a tab with more pages (v0.19.8)
 const GOLD = 0xffc83a, GOLD_DARK = 0xa86a12;
 
 /** A five-pointed star centered on cx, cy. */
@@ -75,6 +78,9 @@ export class AchievementsWindow {
     const claimable = new Set(session?.unclaimed(this.baseId));
     const firstWithClaim = ACHIEVEMENT_GROUPS.find((grp) => ACHIEVEMENTS.some((a) => a.group === grp.key && claimable.has(a.id)));
     this.tab = firstWithClaim ? firstWithClaim.key : ACHIEVEMENT_GROUPS[0].key;
+    // Open on the page with the first reward to claim.
+    const inTab = ACHIEVEMENTS.filter((a) => a.group === this.tab);
+    this.page = pageOfIndex(Math.max(0, inTab.findIndex((a) => claimable.has(a.id))), COLS * ROWS);
     this.modal = new Modal(scene, { width: W, height: H, title: 'Achievements', y: TOP, onClose });
     this.render();
   }
@@ -102,10 +108,10 @@ export class AchievementsWindow {
     fitWidth(villageLabel, 295);
 
     // Tabs, each with a red badge counting rewards ready to claim.
-    const tabW = 180, tabY = m.y + 136;
+    const nTabs = ACHIEVEMENT_GROUPS.length, tabW = Math.min(180, (W - PAD * 2 - (nTabs - 1) * 12) / nTabs), tabY = m.y + 136;
     ACHIEVEMENT_GROUPS.forEach((grp, i) => {
       const x = m.cx + (i - (ACHIEVEMENT_GROUPS.length - 1) / 2) * (tabW + 12);
-      m.add(new Button(s, x, tabY, tabW, 40, grp.label, () => { this.tab = grp.key; this.message = ''; this.render(); },
+      m.add(new Button(s, x, tabY, tabW, 40, grp.label, () => { this.tab = grp.key; this.page = 0; this.message = ''; this.render(); },
         { fontSize: 20, radius: 10, color: this.tab === grp.key ? COLORS.buttonGood : COLORS.buttonDark }));
       const n = ACHIEVEMENTS.filter((a) => a.group === grp.key && claimable.has(a.id)).length;
       if (n) {
@@ -115,13 +121,19 @@ export class AchievementsWindow {
       }
     });
 
-    const list = ACHIEVEMENTS.filter((a) => a.group === this.tab);
-    const cardW = (W - PAD * 2 - COL_GAP) / 2;
+    // The tab's cards, COLS x ROWS to a page; more than that get the shared pager in the bottom-right corner.
+    const pg = pageOf(ACHIEVEMENTS.filter((a) => a.group === this.tab), COLS * ROWS, this.page);
+    this.page = pg.page;
+    const cardW = (W - PAD * 2 - COL_GAP * (COLS - 1)) / COLS;
     const top = m.y + 166;
-    list.forEach((a, i) => {
-      const col = i % 2, rowI = Math.floor(i / 2);
-      this.card(a, m.x + PAD + col * (cardW + COL_GAP), top + rowI * (CARD_H + CARD_GAP), cardW, earned.has(a.id), claimable.has(a.id), values, canClaim);
+    pg.items.forEach((a, i) => {
+      const { col, row } = gridSlot(i, COLS);
+      this.card(a, m.x + PAD + col * (cardW + COL_GAP), top + row * (CARD_H + CARD_GAP), cardW, earned.has(a.id), claimable.has(a.id), values, canClaim);
     });
+    if (pg.pages > 1) {
+      m.add(addPager(s, { x: m.x + W - PAD - 100, y: m.y + H - 24, spread: 54, w: 44, h: 36, size: 17, page: pg.page, pages: pg.pages,
+        onPage: (n) => { this.page = n; this.render(); } }));
+    }
 
     const note = this.message || (ses && !canClaim ? 'Play this village to claim its rewards.' : '');
     this.msg = m.add(s.add.text(m.cx, m.y + H - 22, note, bodyStyle(16, this.message ? COLORS.inkBad : COLORS.inkDim, { align: 'center' })).setOrigin(0.5));
@@ -145,15 +157,14 @@ export class AchievementsWindow {
       star(g, mx, my - 2, 14, earned ? 0xfff6d0 : 0xcfc9bd);
     }
 
-    const tx = x + 78;
-    fitWidth(m.add(s.add.text(tx, y + 16, a.name, textStyle(18, earned ? COLORS.text : '#d9d2c4')).setOrigin(0, 0.5)), w - 78 - 128);
-    m.add(s.add.text(tx, y + 38, a.desc, bodyStyle(13, COLORS.inkDim, { wordWrap: { width: w - 78 - 128 } })).setOrigin(0, 0.5));
-    if (!earned && values) {
-      const p = achievementProgress(a, values);
-      const bar = m.add(s.add.graphics());
-      drawStatBar(bar, tx, y + 56, 150, p.value / p.goal, 0x6cbf2c, 12);
-      m.add(s.add.text(tx + 158, y + 62, `${formatGold(p.value)} / ${formatGold(p.goal)}`, bodyStyle(13, COLORS.inkDim)).setOrigin(0, 0.5));
-    }
+    // The name at the top and the description under it (top-anchored, so a second line grows down, never into the
+    // name). A description too long for two lines steps down a font size.
+    const tx = x + 78, textW = w - 78 - 128;
+    const title = m.add(s.add.text(tx, y + 6, a.name, textStyle(18, earned ? COLORS.text : '#d9d2c4')));
+    fitOrTrim(title, textW);
+    const desc = m.add(s.add.text(tx, title.y + title.displayHeight + 1, a.desc, bodyStyle(13, COLORS.inkDim, { wordWrap: { width: textW } })));
+    if (desc.height > 40) desc.setFontSize(12);
+    clampHeight(desc, y + CARD_H - 6 - desc.y);
 
     // Reward (right): coin + amount, then Claim / Claimed.
     const rx = x + w - 66;
@@ -169,6 +180,12 @@ export class AchievementsWindow {
       m.add(s.add.text(rx, y + 54, 'Ready to claim', bodyStyle(13, COLORS.inkAccent)).setOrigin(0.5));
     } else if (earned) {
       m.add(s.add.text(rx, y + 54, this.publicBase ? '✔ Earned' : '✔ Claimed', bodyStyle(15, COLORS.inkGood)).setOrigin(0.5));
+    }
+    // Not earned yet: its progress in the same slot, a bar with the count under it.
+    if (!earned && values) {
+      const p = achievementProgress(a, values);
+      drawStatBar(g, rx - 56, y + 44, 112, p.value / p.goal, 0x6cbf2c, 10);
+      fitWidth(m.add(s.add.text(rx, y + 64, `${formatGold(p.value)} / ${formatGold(p.goal)}`, bodyStyle(13, COLORS.inkDim)).setOrigin(0.5)), 116);
     }
   }
 

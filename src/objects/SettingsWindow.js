@@ -1,5 +1,6 @@
 // Home screen Settings window: a Settings tab (Music / Effects volume, Graphics quality, Delete Saved Game with a
 // confirm step) and a Credits tab. Built at the scene root on a dim backdrop; destroy() removes it all.
+import { addPager } from './Pager.js';
 import { Button } from './Button.js';
 import { addVolumeSlider } from './VolumeSlider.js';
 import { addGraphicsToggle } from './GraphicsToggle.js';
@@ -168,20 +169,38 @@ export class SettingsWindow {
     const name = s.add.text(cx, fine.y - fine.height - 4, `Italian Brainrot Tower Defense v${VERSION}`, textStyle(17)).setOrigin(0.5, 1);
     objs.push(fine, name);
     const limit = name.y - name.height - 8;
-    for (const f of [1, 0.94, 0.88, 0.82, 0.76]) {
-      // Measure each card, then lay them out two to a row, both cards of a row as tall as the taller one (Brady: every
-      // box level with its neighbor).
+    // Measure each card, then lay them out two to a row, both cards of a row as tall as the taller one (Brady: every
+    // box level with its neighbor). Too tall: the text shrinks a step at a time; still too tall at the smallest step
+    // (v0.19.8), the rows go on pages with the shared pager beside the tabs.
+    const rowsAt = (f) => {
       const heights = CREDITS_SECTIONS.map((sec) => { const c = this.creditCard(sec, 0, 0, colW, f); c.objs.forEach((o) => o.destroy()); return c.h; });
-      const placed = [];
-      let y = top;
-      for (let i = 0; i < heights.length; i += 2) {
-        const rowH = Math.max(heights[i], heights[i + 1] || 0);
-        placed.push({ col: 0, y, h: rowH }, { col: 1, y, h: rowH });
-        y += rowH + 10;
-      }
-      if (y - 10 > limit && f > 0.76) continue;
-      CREDITS_SECTIONS.forEach((sec, i) => objs.push(...this.creditCard(sec, this.px + 20 + placed[i].col * (colW + colGap), placed[i].y, colW, f, placed[i].h).objs));
-      break;
+      const rows = [];
+      for (let i = 0; i < heights.length; i += 2) rows.push({ secs: [i, i + 1].filter((k) => k < heights.length), h: Math.max(heights[i], heights[i + 1] || 0) });
+      return rows;
+    };
+    const fits = (rs) => rs.reduce((h, r) => h + r.h + 10, 0) - 10 <= limit - top;
+    let f = 1, rows = null;
+    for (const step of [1, 0.94, 0.88, 0.82, 0.76]) {
+      f = step; rows = rowsAt(f);
+      if (fits(rows)) break;
+    }
+    if (!fits(rows)) { f = 1; rows = rowsAt(f); } // pages at full size read better than one page at the smallest
+    const pages = [];
+    let page = [], used = 0;
+    for (const r of rows) {
+      if (page.length && used + r.h > limit - top) { pages.push(page); page = []; used = 0; }
+      page.push(r); used += r.h + 10;
+    }
+    if (page.length) pages.push(page);
+    this.creditPage = Math.max(0, Math.min(pages.length - 1, this.creditPage || 0));
+    let y = top;
+    for (const r of pages[this.creditPage] || []) {
+      r.secs.forEach((k, col) => objs.push(...this.creditCard(CREDITS_SECTIONS[k], this.px + 20 + col * (colW + colGap), y, colW, f, r.h).objs));
+      y += r.h + 10;
+    }
+    if (pages.length > 1) {
+      objs.push(...addPager(s, { x: this.px + W - 110, y: this.py + HEADER + 34, spread: 48, w: 40, h: 36, size: 17,
+        page: this.creditPage, pages: pages.length, onPage: (n) => { this.creditPage = n; this.show('credits'); } }));
     }
     this.add(objs);
   }

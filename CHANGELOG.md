@@ -2,6 +2,36 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.19.8
+
+Scalability audit, stage 1: every card grid and tab row pages instead of spilling out of its window, and the
+Achievements text no longer overlaps. No save or database change.
+
+### Changes
+
+- **Grids that grow** (Brady's scalability audit, stage 1; his call: overflow gets pages, not scrolling). New
+  src/logic/paging.js (pure: `paginate`, `pageOf`, `pageOfIndex`, `gridSlot`, `gridRows`, `fitCount`) and
+  src/objects/Pager.js `addPager`, the shared page switcher (blue rounded arrows and "n / m"), now used by How to Play
+  and What's New instead of their own copies. Windows that assumed a fixed count now page: AchievementsWindow.js
+  (`COLS` x `ROWS` 2 x 5 cards a page, pager bottom right, opens on the page with the first reward to claim; tab width
+  shrinks with more groups), FuelStationWindow.js (`COLS` x `ROWS` 2 x 3 spells, arrows and "n / m" in the Spells band;
+  `GRID_H` from `ROWS`), ProfileWindow.js (at most `STAT_PAGE_ROWS` 4 rows of lifetime stats, so the window stays on
+  a 720-high screen; more page in the card), SettingsWindow.js credits (when shrinking to 0.76 still doesn't fit, the
+  card rows page at full size, pager beside the tabs) and PatchNotesWindow.js (past `MAX_TABS` 14 updates the Latest
+  tab stays and the older ones page behind arrows at the row's ends; today's 13 tabs look the same). UIScene's target
+  priority buttons take `ceil(PRIORITIES.length / 2)` rows instead of 2.
+- **Long text**: uiDraw.js `fitOrTrim` (shrinks to 0.72 at most, then cuts with an ellipsis) and `clampHeight` (drops
+  words with an ellipsis until a wrapped text fits); the Achievements cards use both.
+- tests/v0198-paging.test.js: paging for 0, 1, odd, 10, 50, 100, 500 and 1,000 items, and which windows use it.
+  Checked in the browser with temporary mock content (43 achievements, 9 spells, 21 updates, doubled credits,
+  16 stats) on desktop and at 844 x 390.
+
+### Bug Fixes
+
+- **Achievement text overlap**: the description was centered at a fixed height, so a second line ran up into the
+  name, and the progress bar sat under the text. The name is now top-anchored, the description under it (12 px past
+  two lines), and an unearned achievement's bar and count sit under its reward, where Claim / Claimed go once earned.
+
 ## 0.19.7
 
 The windows still in the old look now match the RV Lab and Fuel Station. No save or database change.

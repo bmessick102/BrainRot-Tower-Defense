@@ -13,6 +13,16 @@ short, not over-explained, no parentheses, Bitcoin and Shakes. tests/v018-writin
 A new building, perk tree or stat screen uses the shared stats per category (defense, hero, economy, village) listed in
 docs/design/building-stats.md: which stats each category shows, where each number comes from, and a checklist.
 
+## UI that grows (v0.19.8)
+
+- A list, card grid or tab row never assumes how many items it has. Lay it out with src/logic/paging.js (`pageOf`,
+  `gridSlot`, `gridRows`) and, when it can outgrow its window, page it with src/objects/Pager.js `addPager` (Brady:
+  pages, not scrolling). Never `forEach` straight into fixed rows.
+- New windows use the RV Lab / Fuel Station look from src/objects/uiDraw.js: `drawCard`, `drawHeaderBand`, `drawTray`.
+- Text that can be long (names, descriptions, numbers) goes through `fitOrTrim` or `clampHeight`, not just `fitWidth`.
+- Check it with temporary mock content (0, 1, odd counts, many, very long names) on desktop and at 844 x 390, and keep
+  the mock content out of the commit.
+
 ## Patch notes (the in-game "What's New") and CHANGELOG.md
 
 Every release that players will notice updates **both**:

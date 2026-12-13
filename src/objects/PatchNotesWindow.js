@@ -4,6 +4,8 @@
 // page), each entry with a picture (the building, enemy or spell it's about), a bold title, the version it came in and
 // a short note. The same blue page arrows as the shop and How to Play; "Got it!" closes it. TitleScene opens it once
 // per version and from its button.
+import { addPager } from './Pager.js';
+import { pageOf, pageOfIndex } from '../logic/paging.js';
 import { Modal } from './Modal.js';
 import { Button } from './Button.js';
 import { drawShowcaseCard, drawGlossy, fitIcon, fitWidth, addHeroBadge } from './uiDraw.js';
@@ -18,6 +20,7 @@ import { readKey, writeKey, SAVE_KEYS } from '../logic/save.js';
 const W = 900, H = 640, HEADER = 60;
 const TABS_H = 58, TAB_H = 40, TAB_W = 170, TAB_GAP = 10; // the update tabs under the title
 const LATEST_TAB_W = 130; // the Latest tab's width once the tabs get narrow (v0.17)
+const MAX_TABS = 14, TAB_ARROW_W = 40; // more updates than this: the older tabs page (v0.19.8)
 const ROW_H = 84, ICON = 72, HEAD_H = 36;
 const ROOM = H - HEADER - TABS_H - 18 - 74; // the page's height for rows (between the tabs and the footer)
 
@@ -75,18 +78,37 @@ export class PatchNotesWindow {
     this.show(0);
   }
 
-  /** The update tabs under the title: green for the open one; tabs shrink to fit if there are many. */
+  /**
+   * The update tabs under the title: green for the open one; tabs shrink to fit if there are many. Past MAX_TABS
+   * (v0.19.8) the Latest tab stays first and the older ones page behind small arrows at the row's ends, so a new minor
+   * update never squeezes the row past readable.
+   */
   drawTabs(m) {
-    const s = this.scene, n = this.releases.length;
+    const s = this.scene, all = this.releases.map((rel, i) => ({ rel, i }));
+    let shown = all, arrows = 0;
+    if (all.length > MAX_TABS) {
+      const per = MAX_TABS - 3; // the Latest tab, then `per` older ones between the two arrows
+      const older = all.slice(1);
+      if (this.tabPage === undefined) this.tabPage = this.tab > 0 ? pageOfIndex(this.tab - 1, per) : 0;
+      const p = pageOf(older, per, this.tabPage);
+      this.tabPage = p.page;
+      shown = [all[0], ...p.items];
+      arrows = TAB_ARROW_W + 6;
+      const y = m.y + HEADER + 18 + TAB_H / 2, nav = { radius: 10, color: COLORS.buttonBlue, disabledColor: COLORS.buttonBlueDisabled };
+      const turn = (d) => { this.tabPage += d; this.show(this.page); };
+      m.add(new Button(s, m.x + 34 + TAB_ARROW_W / 2, y, TAB_ARROW_W, TAB_H, '', () => turn(-1), { icon: 'left', ...nav }).setEnabled(p.page > 0));
+      m.add(new Button(s, m.x + W - 34 - TAB_ARROW_W / 2, y, TAB_ARROW_W, TAB_H, '', () => turn(1), { icon: 'right', ...nav }).setEnabled(p.page < p.pages - 1));
+    }
+    const n = shown.length;
     // v0.17: twelve tabs. Once they get narrow, the Latest tab keeps room for its "v0.17 · Latest" label and the
     // older ones share the rest, with smaller gaps.
-    const gap = n > 10 ? 6 : TAB_GAP, room = W - 68 - gap * (n - 1);
+    const gap = n > 10 ? 6 : TAB_GAP, room = W - 68 - arrows * 2 - gap * (n - 1);
     let w = Math.min(TAB_W, room / n), first = w;
     if (w < LATEST_TAB_W && n > 1) { first = LATEST_TAB_W; w = (room - first) / (n - 1); }
     const y = m.y + HEADER + 18 + TAB_H / 2;
-    this.releases.forEach((rel, i) => {
-      const bw = i === 0 ? first : w, x = i === 0 ? first / 2 : first + gap + (i - 1) * (w + gap) + w / 2;
-      const btn = new Button(s, m.x + 34 + x, y, bw, TAB_H, releaseLabel(rel, i),
+    shown.forEach(({ rel, i }, k) => {
+      const bw = k === 0 ? first : w, x = k === 0 ? first / 2 : first + gap + (k - 1) * (w + gap) + w / 2;
+      const btn = new Button(s, m.x + 34 + arrows + x, y, bw, TAB_H, releaseLabel(rel, i),
         () => { if (i !== this.tab) this.showRelease(i); },
         { color: i === this.tab ? COLORS.buttonGood : COLORS.buttonDark, fontSize: 18, radius: 10 });
       if (btn.label) fitWidth(btn.label, bw - 14); // (v0.14: nine tabs, so "v0.14 · Latest" shrinks to fit its narrower tab)
@@ -152,13 +174,10 @@ export class PatchNotesWindow {
     }
     // Footer: page arrows and count (blue like every pager), and Got it!
     const fy = m.y + H - 44;
-    const arrow = { radius: 10, color: COLORS.buttonBlue, disabledColor: COLORS.buttonBlueDisabled };
-    const prev = new Button(s, m.x + 60, fy, 52, 46, '', () => this.show(this.page - 1), { icon: 'left', ...arrow }).setEnabled(this.page > 0);
-    const next = new Button(s, m.x + 190, fy, 52, 46, '', () => this.show(this.page + 1), { icon: 'right', ...arrow }).setEnabled(this.page < this.pages - 1);
-    const count = s.add.text(m.x + 125, fy - 2, `${this.page + 1} / ${this.pages}`, textStyle(19)).setOrigin(0.5);
+    const pager = addPager(s, { x: m.x + 125, y: fy, page: this.page, pages: this.pages, onPage: (n) => this.show(n) });
     const done = new Button(s, m.x + W - 120, fy, 190, 52, this.page < this.pages - 1 ? 'Next' : 'Got it!',
       () => (this.page < this.pages - 1 ? this.show(this.page + 1) : m.close()), { color: COLORS.buttonGood, fontSize: 22 });
-    m.add(prev, next, count, done);
+    m.add(...pager, done);
   }
 
   close() {

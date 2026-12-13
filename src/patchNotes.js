@@ -20,8 +20,8 @@ const allEntries = (release) => release.sections.flatMap((s) => s.entries);
 
 export const PATCH_NOTES = {
   release: '0.19',
-  version: '0.19.7',
-  title: "What's New in v0.19.7",
+  version: '0.19.8',
+  title: "What's New in v0.19.8",
   sections: [
     { type: 'feature', entries: [
       { version: '0.19.6', icon: { enemy: 'nick' }, title: 'New boss: Nick Eh 30, wave 110',
@@ -90,6 +90,8 @@ export const PATCH_NOTES = {
         text: 'Health 110 to 200, damage 90 to 140, and a little faster.' }
     ] },
     { type: 'fix', entries: [
+      { version: '0.19.8', icon: { texture: 'ui_achievement' }, title: 'Achievement text ran into the names',
+        text: 'A two-line description overlapped the achievement name, and progress bars covered the text. The description now sits under the name, and progress shows under the reward.' },
       { version: '0.19.7', icon: { texture: 'ui_settings_button' }, title: 'A window could open behind another one',
         text: 'After closing a window under another, the next one could open behind the one still showing. New windows now always open on top.' },
       { version: '0.19.0', icon: { building: 'townHall', level: 6 }, title: 'A village saved by a newer version kept asking to reload',

@@ -2128,7 +2128,7 @@ export class UIScene extends Phaser.Scene {
           { fontSize: 16, radius: 9, color: p === now ? COLORS.buttonGood : COLORS.buttonDark });
         box.add(chip);
       });
-      y += (bh + 6) * 2 + 2;
+      y += (bh + 6) * Math.ceil(PRIORITIES.length / 2) + 2; // two to a row, however many priorities there are
     }
     const hint = this.add.text(INFO_COL, y, aims ? PRIORITY_HINT[priorityOf(b)] : 'It doesn\u2019t aim, so it has no target priority.',
       bodyStyle(13, COLORS.inkDim, { fontStyle: 'bold', wordWrap: { width: INFO_COL_W } }));

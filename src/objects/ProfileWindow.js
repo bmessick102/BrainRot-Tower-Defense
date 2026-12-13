@@ -3,6 +3,8 @@
 // them), and lifetime stats for the whole account. Achievements and the Leaderboard open on top of it. From the title
 // (no village being played, gs null) it leaves out what the title already has or can't do: no Leaderboard button (the
 // title row has one), and Achievements open to look at only, claimed by playing the village.
+import { addPager } from './Pager.js';
+import { pageOf, gridSlot, gridRows } from '../logic/paging.js';
 import { Modal } from './Modal.js';
 import { Button } from './Button.js';
 import { AchievementsWindow } from './AchievementsWindow.js';
@@ -37,7 +39,9 @@ const STATS = [
 // per STAT_COLS stats, so the window's height follows the list (a new stat can't spill out of the bottom).
 const LEAGUES_TOP = 362, LEAGUES_H = 148;
 const STATS_TOP = LEAGUES_TOP + LEAGUES_H + 14, STAT_ROW = 30, STATS_HEAD = 46, BOTTOM_PAD = 18, STAT_COLS = 3;
-const H = STATS_TOP + STATS_HEAD + Math.ceil(STATS.length / STAT_COLS) * STAT_ROW + BOTTOM_PAD;
+// v0.19.8: at most STAT_PAGE_ROWS rows show (the window stays on screen); more stats than that page in the card.
+const STAT_PAGE_ROWS = 4, STAT_ROWS = Math.min(STAT_PAGE_ROWS, gridRows(STATS.length, STAT_COLS));
+const H = STATS_TOP + STATS_HEAD + STAT_ROWS * STAT_ROW + BOTTOM_PAD;
 
 /** A light card with a title, for one section of the window. */
 function card(scene, m, x, y, w, h, title) {
@@ -166,10 +170,15 @@ export class ProfileWindow {
 
     // ---- lifetime stats ----
     y = m.y + STATS_TOP;
-    const rows = Math.ceil(STATS.length / STAT_COLS), statH = STAT_ROW;
-    card(s, m, left, y, inner, STATS_HEAD + rows * statH, 'Lifetime stats, all villages');
-    STATS.forEach(([name, get], i) => {
-      const col = i % STAT_COLS, row = Math.floor(i / STAT_COLS);
+    const statH = STAT_ROW, pg = pageOf(STATS, STAT_COLS * STAT_ROWS, this.statPage || 0);
+    this.statPage = pg.page;
+    card(s, m, left, y, inner, STATS_HEAD + STAT_ROWS * statH, 'Lifetime stats, all villages');
+    if (pg.pages > 1) {
+      m.add(addPager(s, { x: left + inner - 80, y: y + 20, spread: 46, w: 34, h: 28, size: 15, page: pg.page, pages: pg.pages,
+        onPage: (n) => { this.statPage = n; this.render(); } }));
+    }
+    pg.items.forEach(([name, get], i) => {
+      const { col, row } = gridSlot(i, STAT_COLS);
       const sx = left + 16 + col * (inner / STAT_COLS), sy = y + 40 + row * statH, sw = inner / STAT_COLS - 32;
       m.add(s.add.text(sx, sy, name, bodyStyle(15, COLORS.inkDim)));
       m.add(s.add.text(sx + sw, sy, formatGold(get(stats) || 0), bodyStyle(16, COLORS.ink, { fontStyle: 'bold' })).setOrigin(1, 0));

@@ -7,6 +7,7 @@
 // there to pour it out). Its perk tree opens from the Abilities button on the building (v0.18, Brady: the window's
 // Perks tab is gone), like every other building's. It redraws on RP, brewing, upgrades and waves. Rules live in
 // src/logic/spells.js.
+import { pageOf, pageOfIndex, gridSlot } from '../logic/paging.js';
 import { Modal, confirmDialog } from './Modal.js';
 import { currencyCost } from './CurrencyCost.js';
 import { Button } from './Button.js';
@@ -28,7 +29,8 @@ const W = 920, H = 574;
 const INFO_Y = 84, TOP = 112;
 const COL_HEAD = 36;                                   // the glossy band over the spell nodes (like a path header)
 const CARD_W = 262, CARD_H = 96, CARD_GAP = 10;
-const GRID_H = COL_HEAD + 8 + CARD_H * 3 + CARD_GAP * 2;
+const COLS = 2, ROWS = 3; // spell cards per page: more spells than this page behind arrows in the band (v0.19.8)
+const GRID_H = COL_HEAD + 8 + CARD_H * ROWS + CARD_GAP * (ROWS - 1);
 const PANEL_W = W - 22 - (CARD_W * 2 + CARD_GAP) - 16 - 22;
 const TRAY_Y = TOP + GRID_H + 12, TRAY_H = 78;
 const SLOT_R = 24;
@@ -41,6 +43,7 @@ const REFRESH_ON = ['researchPointsChanged', 'spellBrewed', 'spellDiscarded', 'b
 export function openFuelStationWindow(scene, gs, { onClose = null } = {}) {
   let selected = SPELL_KINDS.find((k) => spellUnlocked(gs, k)) || SPELL_KINDS[0];
   let unfollow = () => {};
+  let page = pageOfIndex(SPELL_KINDS.indexOf(selected), COLS * ROWS);
   const m = new Modal(scene, { width: W, height: H, title: 'Fuel Station', header: 56, depth: 1000,
     onClose: () => { unfollow(); if (onClose) onClose(); } });
 
@@ -58,11 +61,22 @@ export function openFuelStationWindow(scene, gs, { onClose = null } = {}) {
     hg.fillStyle(COLORS.frame, 1).fillRoundedRect(gx, gy, gw, COL_HEAD - 2, 10);
     hg.fillStyle(BREW_COLOR, 1).fillRoundedRect(gx + 2, gy + 2, gw - 4, COL_HEAD - 6, 9);
     hg.fillStyle(0xffffff, 0.22).fillRoundedRect(gx + 6, gy + 4, gw - 12, 7, 4);
-    m.add(scene.add.text(gx + gw / 2, gy + (COL_HEAD - 2) / 2, lvl ? `Spells · Fuel Station level ${lvl}` : 'Spells', textStyle(16)).setOrigin(0.5));
-    SPELL_KINDS.forEach((kind, i) => {
-      const cx = gx + (i % 2) * (CARD_W + CARD_GAP), cy = gy + COL_HEAD + 8 + Math.floor(i / 2) * (CARD_H + CARD_GAP);
+    const bandLabel = m.add(scene.add.text(gx + gw / 2, gy + (COL_HEAD - 2) / 2, lvl ? `Spells · Fuel Station level ${lvl}` : 'Spells', textStyle(16)).setOrigin(0.5));
+    const pg = pageOf(SPELL_KINDS, COLS * ROWS, page);
+    page = pg.page;
+    pg.items.forEach((kind, i) => {
+      const { col, row } = gridSlot(i, COLS);
+      const cx = gx + col * (CARD_W + CARD_GAP), cy = gy + COL_HEAD + 8 + row * (CARD_H + CARD_GAP);
       drawNode(scene, m, gs, kind, cx, cy, kind === selected, () => { selected = kind; refresh(); });
     });
+    if (pg.pages > 1) {
+      // Small arrows at the band's ends turn the page; "n / m" goes after the band's name.
+      const nav = { radius: 8, color: COLORS.buttonBlue, disabledColor: COLORS.buttonBlueDisabled }, ay = gy + (COL_HEAD - 2) / 2;
+      m.add(new Button(scene, gx + 22, ay, 36, COL_HEAD - 10, '', () => { page--; refresh(); }, { icon: 'left', ...nav }).setEnabled(pg.page > 0));
+      m.add(new Button(scene, gx + gw - 22, ay, 36, COL_HEAD - 10, '', () => { page++; refresh(); }, { icon: 'right', ...nav }).setEnabled(pg.page < pg.pages - 1));
+      bandLabel.setText(`${bandLabel.text} · ${pg.page + 1} / ${pg.pages}`);
+      fitWidth(bandLabel, gw - 100);
+    }
 
     drawDetails(scene, m, gs, selected, gx + gw + 16, gy, PANEL_W, GRID_H);
     drawSlotTray(scene, m, gs, m.x + 22, m.y + TRAY_Y, W - 44, TRAY_H);

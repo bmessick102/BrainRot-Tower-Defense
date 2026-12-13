@@ -15,6 +15,7 @@
 // Keys: 1-5 switch tabs; in a grid, left / right move between cards, up / down switch category, Enter opens a card;
 // on a page, left / right browse, up / down jump category, Esc or Backspace goes back to the grid; Esc in a grid
 // goes back to the title.
+import { addPager } from '../objects/Pager.js';
 import Phaser from 'phaser';
 import { CONFIG } from '../config.js';
 import { IS_TOUCH } from '../device.js';
@@ -805,11 +806,8 @@ export class HowToPlayScene extends Phaser.Scene {
    * the shop): rounded blue arrows that grey out at the first and last page, and "2 / 5" in the game's bold type.
    */
   pager(b, pages) {
-    const P = PAGER, arrow = { radius: 10, color: COLORS.buttonBlue, disabledColor: COLORS.buttonBlueDisabled };
-    const prev = new Button(this, P.x - P.spread, P.y, P.w, P.h, '', () => this.turnPage(-1), { icon: 'left', ...arrow }).setEnabled(b.page > 0);
-    const next = new Button(this, P.x + P.spread, P.y, P.w, P.h, '', () => this.turnPage(1), { icon: 'right', ...arrow }).setEnabled(b.page < pages - 1);
-    const count = this.add.text(P.x, P.y - 2, `${b.page + 1} / ${pages}`, textStyle(19)).setOrigin(0.5);
-    this.page.add([prev, next, count]);
+    const P = PAGER;
+    this.page.add(addPager(this, { x: P.x, y: P.y, spread: P.spread, w: P.w, h: P.h, page: b.page, pages, onPage: (n) => this.turnPage(n - b.page) }));
   }
 
   /**
