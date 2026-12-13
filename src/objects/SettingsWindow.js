@@ -3,7 +3,7 @@
 import { Button } from './Button.js';
 import { addVolumeSlider } from './VolumeSlider.js';
 import { addGraphicsToggle } from './GraphicsToggle.js';
-import { drawWindow, drawGlossy } from './uiDraw.js';
+import { drawWindow, drawGlossy, drawCard, drawHeaderBand } from './uiDraw.js';
 import { COLORS, bodyStyle, textStyle } from '../theme.js';
 import { getMusicLevel, getSfxLevel, setMusicLevel, setSfxLevel } from '../audio.js';
 import { saveSettings } from '../logic/save.js';
@@ -83,34 +83,43 @@ export class SettingsWindow {
   buildSettings() {
     const s = this.scene, cx = VIEW.width / 2;
     const save = () => saveSettings(this.storage, { music: getMusicLevel(), sfx: getSfxLevel() });
-    const x = cx - 80, sw = 250; // the sliders stay centered whatever the window's width
-    this.add(addVolumeSlider(s, { x, y: this.py + 188, width: sw, label: 'Music', get: getMusicLevel, set: (v) => { setMusicLevel(v); save(); }, depth: DEPTH + 1 }));
-    this.add(addVolumeSlider(s, { x, y: this.py + 248, width: sw, label: 'Effects', get: getSfxLevel, set: (v) => { setSfxLevel(v); save(); }, depth: DEPTH + 1 }));
-    this.add(addGraphicsToggle(s, { x, y: this.py + 308, width: sw, storage: this.storage, depth: DEPTH + 1 }));
-
+    // v0.19.7: the RV Lab / Fuel Station look: each group on a light card under a glossy header band.
     const g = s.add.graphics();
-    g.fillStyle(COLORS.bodyShade, 1).fillRect(this.px + 24, this.py + 374, W - 48, 2);
+    const ix = this.px + 24, iw = W - 48;
+    drawHeaderBand(g, ix, this.py + 122, iw, 32, COLORS.buttonBlue);
+    drawCard(g, ix, this.py + 160, iw, 180, { band: COLORS.buttonBlue });
+    const section = this.account ? 'Account' : 'Saved Game';
+    const tone = this.account ? COLORS.buttonGood : COLORS.buttonDanger;
+    drawHeaderBand(g, ix, this.py + 350, iw, 32, tone);
+    drawCard(g, ix, this.py + 388, iw, H - 388 - 14, { band: tone });
+    if (this.account) g.fillStyle(COLORS.frame, 0.16).fillRect(ix + 16, this.py + 464, iw - 32, 2);
     this.add(g);
+    this.add(s.add.text(cx, this.py + 137, 'Sound and Graphics', textStyle(17)).setOrigin(0.5));
+    this.add(s.add.text(cx, this.py + 365, section, textStyle(17)).setOrigin(0.5));
+    const x = cx - 80, sw = 250; // the sliders stay centered whatever the window's width
+    this.add(addVolumeSlider(s, { x, y: this.py + 202, width: sw, label: 'Music', get: getMusicLevel, set: (v) => { setMusicLevel(v); save(); }, depth: DEPTH + 1 }));
+    this.add(addVolumeSlider(s, { x, y: this.py + 254, width: sw, label: 'Effects', get: getSfxLevel, set: (v) => { setSfxLevel(v); save(); }, depth: DEPTH + 1 }));
+    this.add(addGraphicsToggle(s, { x, y: this.py + 306, width: sw, storage: this.storage, depth: DEPTH + 1 }));
 
-    const by = this.py + H - 62;
+    const by = this.py + H - 54;
     if (this.account) {
-      this.add(s.add.text(this.px + 30, this.py + 402, `Signed in as ${this.account.username}`, bodyStyle(19)).setOrigin(0, 0.5));
-      this.add(s.add.text(this.px + 30, this.py + 426, this.account.email || '', bodyStyle(15, COLORS.inkDim)).setOrigin(0, 0.5));
+      this.add(s.add.text(this.px + 44, this.py + 422, `Signed in as ${this.account.username}`, bodyStyle(19)).setOrigin(0, 0.5));
+      this.add(s.add.text(this.px + 44, this.py + 446, this.account.email || '', bodyStyle(15, COLORS.inkDim)).setOrigin(0, 0.5));
       // v0.7: Find Players, and whether others can look at your villages.
       if (this.onFindPlayers) {
-        this.add(new Button(s, this.px + W - 30 - 100, this.py + 412, 200, 44, 'Find Players', () => { const go = this.onFindPlayers; this.close(); go(); }, { color: COLORS.buttonBlue, fontSize: 19 }));
+        this.add(new Button(s, this.px + W - 44 - 100, this.py + 434, 200, 44, 'Find Players', () => { const go = this.onFindPlayers; this.close(); go(); }, { color: COLORS.buttonBlue, fontSize: 19 }));
       }
-      if (this.backend && this.backend.getPublicBases) this.buildPrivacy(by + 16);
+      if (this.backend && this.backend.getPublicBases) this.buildPrivacy(this.py + 496);
       return;
     }
     if (this.confirming) {
-      this.add(s.add.text(cx, this.py + 410, 'Delete your saved village? This can\'t be undone.', bodyStyle(18, COLORS.inkBad)).setOrigin(0.5));
+      this.add(s.add.text(cx, this.py + 428, 'Delete your saved village? This can\'t be undone.', bodyStyle(18, COLORS.inkBad)).setOrigin(0.5));
       this.add(new Button(s, cx - 110, by, 200, 54, 'Delete', () => this.deleteSave(), { color: COLORS.buttonDanger, fontSize: 21 }));
       this.add(new Button(s, cx + 110, by, 200, 54, 'Cancel', () => { this.confirming = false; this.show('settings'); }, { color: COLORS.buttonDark, fontSize: 21 }));
       return;
     }
     const info = this.notice || (this.hasSave ? 'Starts you over from the tutorial. Settings are kept.' : 'There is no saved game.');
-    this.add(s.add.text(cx, this.py + 410, info, bodyStyle(17, this.notice ? COLORS.inkGood : COLORS.inkDim)).setOrigin(0.5));
+    this.add(s.add.text(cx, this.py + 428, info, bodyStyle(17, this.notice ? COLORS.inkGood : COLORS.inkDim)).setOrigin(0.5));
     const del = new Button(s, cx, by, 300, 54, 'Delete Saved Game', () => { this.confirming = true; this.show('settings'); }, { color: COLORS.buttonDanger, fontSize: 21 });
     del.setEnabled(this.hasSave);
     this.add(del);
@@ -119,9 +128,9 @@ export class SettingsWindow {
   /** "Let others view my villages: On / Off" (v0.7), from the account. */
   buildPrivacy(y) {
     const s = this.scene;
-    this.add(s.add.text(this.px + 30, y, 'Let others view my villages', bodyStyle(18)).setOrigin(0, 0.5));
+    this.add(s.add.text(this.px + 44, y, 'Let others view my villages', bodyStyle(18)).setOrigin(0, 0.5));
     const label = this.publicBases === null ? '…' : this.publicBases ? 'On' : 'Off';
-    const btn = new Button(s, this.px + W - 30 - 70, y, 140, 46, label, async () => {
+    const btn = new Button(s, this.px + W - 44 - 70, y, 140, 42, label, async () => {
       if (this.publicBases === null) return;
       const next = !this.publicBases;
       btn.setEnabled(false);
@@ -135,7 +144,7 @@ export class SettingsWindow {
     }, { color: this.publicBases === false ? COLORS.buttonDark : COLORS.buttonGood, fontSize: 19 });
     btn.setEnabled(this.publicBases !== null);
     this.add(btn);
-    if (this.privacyNote) this.add(s.add.text(this.px + 30, y + 30, this.privacyNote, bodyStyle(14, COLORS.inkBad)).setOrigin(0, 0.5));
+    if (this.privacyNote) this.add(s.add.text(this.px + 44, y + 22, this.privacyNote, bodyStyle(14, COLORS.inkBad)).setOrigin(0, 0.5));
     if (this.publicBases === null && !this.loadingPrivacy) {
       this.loadingPrivacy = true;
       this.backend.getPublicBases()

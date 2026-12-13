@@ -11,13 +11,14 @@ import { Button } from './Button.js';
 import { playClick } from '../audio.js';
 import { COLORS, bodyStyle, textStyle } from '../theme.js';
 import { leagueFor, nextLeague, leagueBadgeSize } from '../logic/leagues.js';
-import { fitIcon, fitWidth } from './uiDraw.js';
+import { fitIcon, fitWidth, drawCard, drawHeaderBand, drawTray } from './uiDraw.js';
 import { profileButton, VISIT_W } from './PlayerCardWindow.js';
 import { LEADERBOARD_PAGE } from '../net/paging.js';
 import { animateDots } from './waitingDots.js';
 
 const W = 640, H = 640, TOP = 40, TOP_N = LEADERBOARD_PAGE, ROW_H = 38, ROW_GAP = 2;
 const MEDALS = [0xffc83a, 0xc9d1da, 0xd08a4a];
+const HEAD_COLOR = 0x8e5bd6; // the column header band: the title screen's purple Leaderboard button
 // Medal sizes by rank: gold is a touch bigger than silver, and bronze a touch smaller, so the podium reads in order.
 const MEDAL_SIZE = [36, 34, 32];
 // Rank badge for ranks 4+: a small dark pill with the number on it (your own row uses the orange button colour).
@@ -87,14 +88,17 @@ export class LeaderboardWindow {
     const cols = { rank: left + 34, badge: left + 82, name: left + 110, hall: left + w - 220, wave: left + w - 110 };
     const hasPower = [...top, mine].some(r => r?.overdrivePower != null);
     if (hasPower) { cols.hall = left + w - 282; cols.power = left + w - 190; }
-    const hy = m.y + 116;
-    m.add(s.add.text(cols.rank, hy, 'Rank', bodyStyle(14, COLORS.inkDim)).setOrigin(0.5));
-    m.add(s.add.text(cols.name, hy, 'Player · Village', bodyStyle(14, COLORS.inkDim)).setOrigin(0, 0.5));
-    m.add(s.add.text(cols.hall, hy, 'Village Hall', bodyStyle(14, COLORS.inkDim)).setOrigin(0.5));
-    if (hasPower) m.add(s.add.text(cols.power, hy, 'Overdrive Power', bodyStyle(13, COLORS.inkDim)).setOrigin(0.5));
-    m.add(s.add.text(cols.wave, hy, 'Wave', bodyStyle(14, COLORS.inkDim)).setOrigin(0.5));
+    // v0.19.7 (Brady: the RV Lab / Fuel Station look): the column names on a glossy header band, each village on a
+    // light card, the league line in the recessed tray at the bottom.
+    const hy = m.y + 120;
+    drawHeaderBand(m.add(s.add.graphics()), left, hy - 14, w, 28, HEAD_COLOR);
+    m.add(s.add.text(cols.rank, hy, 'Rank', textStyle(14)).setOrigin(0.5));
+    m.add(s.add.text(cols.name, hy, 'Player · Village', textStyle(14)).setOrigin(0, 0.5));
+    m.add(s.add.text(cols.hall, hy, 'Village Hall', textStyle(14)).setOrigin(0.5));
+    if (hasPower) m.add(s.add.text(cols.power, hy, 'Overdrive Power', textStyle(13)).setOrigin(0.5));
+    m.add(s.add.text(cols.wave, hy, 'Wave', textStyle(14)).setOrigin(0.5));
 
-    let y = m.y + 136;
+    let y = m.y + 140;
     if (!top.length && this.page === 0) {
       m.add(s.add.text(m.cx, y + 160, 'Nobody is on the board yet.\nSurvive a wave to be the first!', bodyStyle(20, COLORS.inkDim, { align: 'center', lineSpacing: 8 })).setOrigin(0.5));
     }
@@ -110,7 +114,8 @@ export class LeaderboardWindow {
     if (next) parts.push(`${next.name} at wave ${next.minWave}`);
     else if (myLeague) parts.push('the top league!');
     const foot = me > 0 ? parts.join('  ·  ') : `Survive a wave to join the board in ${next.name} league`;
-    const fy = m.y + H - 22;
+    const fy = m.y + H - 26;
+    drawTray(m.add(s.add.graphics()), left, fy - 18, w, 38);
     const ft = m.add(s.add.text(m.cx, fy, foot, bodyStyle(17, COLORS.inkDim)).setOrigin(0.5));
     if (myLeague && s.textures.exists(myLeague.texture)) {
       const img = m.add(s.add.image(ft.x - ft.width / 2 - 22, fy, myLeague.texture));
@@ -121,8 +126,8 @@ export class LeaderboardWindow {
   row(r, x, y, w, cols) {
     const m = this.modal, s = this.scene;
     const g = m.add(s.add.graphics());
-    g.fillStyle(r.isMe ? 0xfff1c4 : r.rank % 2 ? 0xe6e0d2 : 0xdcd5c5, 1).fillRoundedRect(x, y, w, ROW_H, 9);
-    if (r.isMe) g.lineStyle(3, COLORS.button, 1).strokeRoundedRect(x, y, w, ROW_H, 9);
+    drawCard(g, x, y, w, ROW_H, { stripe: r.isMe ? COLORS.button : r.rank <= 3 ? MEDALS[r.rank - 1] : 0xb9b1a2, selected: r.isMe,
+      face: r.isMe ? 0xfff1c4 : 0xfffaf0, radius: 9 });
     const cy = y + ROW_H / 2;
     if (r.rank <= 3 && s.textures.exists(`ui_medal_${r.rank}`)) {
       fitIcon(m.add(s.add.image(cols.rank, cy, `ui_medal_${r.rank}`)), MEDAL_SIZE[r.rank - 1]); // v0.7: the gold / silver / bronze medal

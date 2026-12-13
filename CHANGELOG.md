@@ -2,6 +2,32 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.19.7
+
+The windows still in the old look now match the RV Lab and Fuel Station. No save or database change.
+
+### Changes
+
+- **The RV Lab / Fuel Station look everywhere** (Brady's UI audit): three shared helpers in src/objects/uiDraw.js,
+  `drawCard` (the light node card: soft frame, cream face 0xfffaf0, a left `stripe` or top `band`, gold outline when
+  `selected`, green when `good`), `drawHeaderBand` (the glossy column header) and `drawTray` (the recessed button tray).
+  Restyled with them: Modal.js `confirmDialog` (question on a card with a band in the confirm color, the window sized
+  to the text, buttons in a tray) and `promptDialog` (label and field on a green-banded card); TitleScene's New Game
+  question (now a `confirmDialog`, its own drawWindow dialog removed); GameOverScene (Defeat card and ribbon, Retry and
+  Quit to Title in a tray); LateGameWindow.js `victoryWindow` (trophy card with a gold band, button in a tray);
+  LeaderboardWindow.js (column names on a purple header band, each village on a card with a medal or own-row stripe,
+  the league line in a tray); PlayerSearchWindow.js (blue header band, rows on cards, the pager in a tray);
+  PlayerCardWindow.js (a Villages header band, village rows on cards, the big button in a tray); AchievementsWindow.js
+  (cards with a gold stripe when earned and a green outline when claimable); PauseScene (Resume and Save side by side in
+  a tray, the options on a card under an Options band, Save and Quit in a tray); SettingsWindow.js (Sound and Graphics
+  and Saved Game / Account cards under header bands); AuthScene (the fields on a card, `ROW0` 140 to 150, the button
+  in a tray). Checked on desktop and at 844 x 390.
+
+### Bug Fixes
+
+- **Stacked windows**: `Modal` took its depth from `open.length`, so after a lower window closed the next one could
+  get the same depth as the one still open and draw behind its content. It is now above every open window.
+
 ## 0.19.6
 
 A new boss, Nick Eh 30, who censors your strongest defenses. No save or database change.

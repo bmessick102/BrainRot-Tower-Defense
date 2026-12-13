@@ -10,7 +10,7 @@ import { playClick } from '../audio.js';
 import { COLORS, bodyStyle, textStyle } from '../theme.js';
 import { LEAGUES, leagueFor, leagueBadgeSize } from '../logic/leagues.js';
 import { CONFIG } from '../config.js';
-import { fitIcon, fitWidth } from './uiDraw.js';
+import { fitIcon, fitWidth, drawCard, drawHeaderBand, drawTray } from './uiDraw.js';
 import { profileButton, VISIT_W } from './PlayerCardWindow.js';
 import { SEARCH_PAGE } from '../net/paging.js';
 import { animateDots } from './waitingDots.js';
@@ -168,18 +168,22 @@ export class PlayerSearchWindow {
     const rows = this.results || [];
     const left = m.x + 28, w = W - 56;
     const cols = { badge: left + 26, name: left + 54, hall: left + w - 330, wave: left + w - 235, ach: left + w - 145 };
-    let y = m.y + 236;
+    // v0.19.7 (Brady: the RV Lab / Fuel Station look): the column names on a glossy header band, each player on a light
+    // card (a light hover), the pages in the recessed tray at the bottom.
+    let y = m.y + 234;
+    drawHeaderBand(this.addBody(s.add.graphics()), left, y - 14, w, 28, COLORS.buttonBlue);
     for (const [x, label, o] of [[cols.name, 'Player', 0], [cols.hall, 'Village Hall', 0.5], [cols.wave, 'Wave', 0.5], [cols.ach, 'Achievements', 0.5]]) {
-      this.addBody(s.add.text(x, y, label, bodyStyle(14, COLORS.inkDim)).setOrigin(o, 0.5));
+      this.addBody(s.add.text(x, y, label, textStyle(14)).setOrigin(o, 0.5));
     }
-    y += 18;
+    y += 20;
     if (!rows.length) { this.addBody(s.add.text(m.cx, y + 120, 'No players match.', bodyStyle(19, COLORS.inkDim)).setOrigin(0.5)); return; }
     rows.forEach((r, i) => {
       const ry = y + i * (ROW_H + ROW_GAP), cy = ry + ROW_H / 2;
       const g = this.addBody(s.add.graphics());
       const paint = (hover) => {
-        g.clear().fillStyle(r.isMe ? 0xfff1c4 : hover ? 0xf2ecdf : i % 2 ? 0xe6e0d2 : 0xdcd5c5, 1).fillRoundedRect(left, ry, w, ROW_H, 9);
-        if (r.isMe) g.lineStyle(2, COLORS.button, 1).strokeRoundedRect(left, ry, w, ROW_H, 9);
+        g.clear();
+        drawCard(g, left, ry, w, ROW_H, { stripe: r.isMe ? COLORS.button : COLORS.buttonBlue, selected: r.isMe, face: r.isMe ? 0xfff1c4 : 0xfffaf0, radius: 9 });
+        if (hover) g.fillStyle(0xffffff, 0.35).fillRoundedRect(left + 2, ry + 2, w - 4, ROW_H - 5, 8);
       };
       paint(false);
       const league = leagueFor(r.bestWave);
@@ -200,8 +204,9 @@ export class PlayerSearchWindow {
     // Pages: Back / Next (greyed out at either end), "Page n" between them.
     if (this.page > 0 || this.hasMore) {
       const py = m.y + H - 32;
+      drawTray(this.addBody(s.add.graphics()), m.cx - 150, py - 26, 300, 52);
       const prev = this.addBody(new Button(s, m.cx - 90, py, 44, 36, '', () => this.goPage(this.page - 1), { color: COLORS.buttonBlue, icon: 'left', radius: 9 }));
-      this.addBody(s.add.text(m.cx, py, `Page ${this.page + 1}`, textStyle(18)).setOrigin(0.5));
+      this.addBody(s.add.text(m.cx, py - 1, `Page ${this.page + 1}`, textStyle(19)).setOrigin(0.5));
       const next = this.addBody(new Button(s, m.cx + 90, py, 44, 36, '', () => this.goPage(this.page + 1), { color: COLORS.buttonBlue, icon: 'right', radius: 9 }));
       prev.setEnabled(this.page > 0);
       next.setEnabled(this.hasMore);

@@ -16,7 +16,7 @@ import { authGuard } from '../net/spamGuard.js';
 import { Button } from '../objects/Button.js';
 import { addFullscreenButton } from '../objects/FullscreenButton.js';
 import { addTextField } from '../objects/TextField.js';
-import { drawWindow, drawHudPill } from '../objects/uiDraw.js';
+import { drawWindow, drawHudPill, drawCard, drawTray } from '../objects/uiDraw.js';
 import { animateDots, waitingWord } from '../objects/waitingDots.js';
 import { MUSIC } from '../assetKeys.js';
 import { showTitleBackdrop } from './TitleBackdropScene.js';
@@ -27,7 +27,7 @@ import { VIEW } from '../renderScale.js';
 const W = 520;
 const TOP = 290;            // window top: just under the logo in the title art
 const HEADER = 56;
-const ROW0 = 140;           // first field row, from the window top
+const ROW0 = 150;           // first field row, from the window top (140 before the v0.19.7 field card)
 const ROW_GAP = 54;
 const LABEL_W = 150;
 const LAST_EMAIL = 'ibtd.lastEmail';
@@ -179,8 +179,8 @@ export class AuthScene extends Phaser.Scene {
     const cx = VIEW.width / 2;
     const signup = this.tab === 'signup';
     const rows = signup ? 4 : 2;
-    const msgY = ROW0 + (rows - 1) * ROW_GAP + 40;
-    const h = msgY + 96 + (this.captchaOn ? CAPTCHA_ROW : 0);
+    const msgY = ROW0 + (rows - 1) * ROW_GAP + 44;
+    const h = msgY + 108 + (this.captchaOn ? CAPTCHA_ROW : 0);
     const below = this.unreachable ? OFFLINE_ROW : 0; // Retry / Play Offline under the window
     const top = Math.min(TOP, VIEW.height - 12 - h - below);
     const px = cx - W / 2;
@@ -199,12 +199,14 @@ export class AuthScene extends Phaser.Scene {
       void b;
     }
 
-    // Fields
-    const fx = px + 28 + LABEL_W, fw = W - 56 - LABEL_W;
+    // Fields, on a light card (v0.19.7: the RV Lab / Fuel Station look), and the button in a tray at the bottom.
+    drawCard(g, px + 20, top + ROW0 - 32, W - 40, (rows - 1) * ROW_GAP + 64, { band: COLORS.buttonGood });
+    drawTray(g, px + 20, top + h - 84, W - 40, 74);
+    const fx = px + 34 + LABEL_W, fw = W - 68 - LABEL_W;
     const fields = {};
     const row = (i, key, label, opts) => {
       const y = top + ROW0 + i * ROW_GAP;
-      this.keep(this.add.text(px + 28, y, label, bodyStyle(19)).setOrigin(0, 0.5));
+      this.keep(this.add.text(px + 34, y, label, bodyStyle(19, COLORS.ink, { fontStyle: 'bold' })).setOrigin(0, 0.5));
       fields[key] = this.keep(addTextField(this, fx, y, fw, { ...opts, onEnter: () => this.submit() }));
     };
     const lastEmail = (() => { try { return localStorage.getItem(LAST_EMAIL) || ''; } catch { return ''; } })();

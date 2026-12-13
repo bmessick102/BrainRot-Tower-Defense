@@ -20,8 +20,8 @@ const allEntries = (release) => release.sections.flatMap((s) => s.entries);
 
 export const PATCH_NOTES = {
   release: '0.19',
-  version: '0.19.6',
-  title: "What's New in v0.19.6",
+  version: '0.19.7',
+  title: "What's New in v0.19.7",
   sections: [
     { type: 'feature', entries: [
       { version: '0.19.6', icon: { enemy: 'nick' }, title: 'New boss: Nick Eh 30, wave 110',
@@ -52,6 +52,8 @@ export const PATCH_NOTES = {
         text: 'Gnomes out in your village jump and chirp when you tap them.' }
     ] },
     { type: 'change', entries: [
+      { version: '0.19.7', icon: { texture: 'ui_settings_button' }, title: 'A new look for every window',
+        text: 'Pause, Settings, Defeat, Village Saved, the Leaderboard, Find Players, player cards, Achievements, log in and every yes or no question now look like the RV Lab and Fuel Station.' },
       { version: '0.19.5', icon: { texture: 'deco_tree' }, title: 'Trees, groves and rocks grow back',
         text: 'Every 5 minutes you play, one tree, grove or rock grows back on open grass, never right beside a building or wall. One due in a wave waits for it to end. Each kind stops at the most a village starts with.' },
       { version: '0.19.4', icon: { enemy: 'frigo' }, title: 'Every effect shows a marker',
@@ -88,6 +90,8 @@ export const PATCH_NOTES = {
         text: 'Health 110 to 200, damage 90 to 140, and a little faster.' }
     ] },
     { type: 'fix', entries: [
+      { version: '0.19.7', icon: { texture: 'ui_settings_button' }, title: 'A window could open behind another one',
+        text: 'After closing a window under another, the next one could open behind the one still showing. New windows now always open on top.' },
       { version: '0.19.0', icon: { building: 'townHall', level: 6 }, title: 'A village saved by a newer version kept asking to reload',
         text: 'The message now says that if reloading doesn\'t open it, the update isn\'t out yet. Your village stays safe and opens once it is.' }
     ] }

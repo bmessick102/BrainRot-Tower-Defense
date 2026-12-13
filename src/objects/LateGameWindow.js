@@ -4,7 +4,7 @@ import { overdriveBonus } from '../logic/overdrive.js';
 import { buildingName, HERO_TYPES, typeConfig } from '../logic/buildings.js';
 import { Modal } from './Modal.js';
 import { Button } from './Button.js';
-import { fitIcon, fitWidth } from './uiDraw.js';
+import { fitIcon, fitWidth, drawCard, drawTray } from './uiDraw.js';
 import { ensurePrestigeTexture } from './PrestigeIcon.js';
 import { prestigeBonusPct } from '../logic/prestige.js';
 
@@ -22,19 +22,27 @@ export function overdriveBonusText(level) {
 export const overdriveCosts = c => [{ currency: 'gold', amount: c.bitcoin }, { currency: 'rp', amount: c.shakes }];
 
 export function victoryWindow(scene, state) {
-  const m = new Modal(scene, { width: 592, height: 434, title: 'Village Saved!', closable: false });
-  fitIcon(m.add(scene.add.image(m.cx, m.y + 142, TEX.siegeTrophy)), 126);
-  m.add(scene.add.text(m.cx, m.y + 230, 'The Final Siege is over', textStyle(30, COLORS.textGold)).setOrigin(0.5));
-  m.add(scene.add.text(m.cx, m.y + 274, `Overdrive unlocked · Endless starts at wave ${state.wavesCleared + 1}`,
-    bodyStyle(19, COLORS.ink)).setOrigin(0.5));
-  // v0.19: the Prestige this win gave the account (UIScene works it out again before this opens).
-  const level = state.prestige || 0;
+  // v0.19.7 (Brady: the RV Lab / Fuel Station look): the trophy and what the win opened on a light card with a gold
+  // band, the button in the recessed tray.
+  const level = state.prestige || 0; // v0.19: the Prestige this win gave the account (UIScene works it out again before this opens)
+  const W = 592, CARD_TOP = 76, cardH = level ? 268 : 226, TRAY_H = 82;
+  const m = new Modal(scene, { width: W, height: CARD_TOP + cardH + 14 + TRAY_H + 18, title: 'Village Saved!', closable: false });
+  const g = m.add(scene.add.graphics());
+  drawCard(g, m.x + 20, m.y + CARD_TOP, W - 40, cardH, { band: 0xffc83a });
+  const cy = m.y + CARD_TOP;
+  g.fillStyle(0xffffff, 0.5).fillEllipse(m.cx, cy + 82, 220, 120);
+  fitIcon(m.add(scene.add.image(m.cx, cy + 80, TEX.siegeTrophy)), 126);
+  m.add(scene.add.text(m.cx, cy + 166, 'The Final Siege is over', textStyle(30, COLORS.textGold)).setOrigin(0.5));
+  m.add(scene.add.text(m.cx, cy + 204, `Overdrive unlocked · Endless starts at wave ${state.wavesCleared + 1}`,
+    bodyStyle(19, COLORS.ink, { fontStyle: 'bold' })).setOrigin(0.5));
   if (level) {
-    const t = m.add(scene.add.text(m.cx + 25, m.y + 318, `Prestige ${level} · +${prestigeBonusPct(level)}% Bitcoin and Shakes`,
+    const t = m.add(scene.add.text(m.cx + 25, cy + 244, `Prestige ${level} · +${prestigeBonusPct(level)}% Bitcoin and Shakes`,
       textStyle(20, COLORS.textGold)).setOrigin(0.5));
     fitIcon(m.add(scene.add.image(t.x - t.width / 2 - 28, t.y, ensurePrestigeTexture(scene, level))), 46);
   }
-  m.add(new Button(scene, m.cx, m.y + 381, 292, 54, 'Continue to Endless', () => m.close(), { color: COLORS.buttonGood, fontSize: 21 }));
+  const ty = cy + cardH + 14;
+  drawTray(g, m.x + 20, ty, W - 40, TRAY_H);
+  m.add(new Button(scene, m.cx, ty + TRAY_H / 2 - 1, 292, 56, 'Continue to Endless', () => m.close(), { color: COLORS.buttonGood, fontSize: 21 }));
   return m;
 }
 

@@ -13,7 +13,7 @@ import { addFullscreenButton } from '../objects/FullscreenButton.js';
 import { TEX, MUSIC, SFX } from '../assetKeys.js';
 import { IMAGE_FILES } from '../assetManifest.js';
 import { playMusic, playSfx } from '../audio.js';
-import { drawWindow, drawHudPill, drawBadge, fitIcon } from '../objects/uiDraw.js';
+import { drawHudPill, drawBadge, fitIcon } from '../objects/uiDraw.js';
 import { animateDots } from '../objects/waitingDots.js';
 import { defaultVillageName } from '../logic/villageName.js';
 import { SettingsWindow } from '../objects/SettingsWindow.js';
@@ -498,18 +498,12 @@ export class TitleScene extends Phaser.Scene {
     this.scene.start('GameScene', { mode: 'new' });
   }
 
+  /** "Overwrite your saved game?" (v0.19.7: the shared confirm dialog, in the RV Lab / Fuel Station look). */
   confirmNewGame() {
     if (this.dialog) return;
-    const { width, height } = VIEW;
-    const shade = this.add.rectangle(0, 0, width, height, 0x000000, 0.6).setOrigin(0).setInteractive();
-    const g = this.add.graphics();
-    const pw = 520, ph = 230, px = width / 2 - pw / 2, py = height / 2 - ph / 2, header = 56;
-    drawWindow(g, px, py, pw, ph, { header });
-    const title = this.add.text(width / 2, py + 4 + header / 2, 'New Game', textStyle(30)).setOrigin(0.5);
-    const text = this.add.text(width / 2, py + 100, 'Overwrite your saved game?', bodyStyle(22)).setOrigin(0.5);
-    const close = () => { [shade, g, title, text, yes, no].forEach((o) => o.destroy()); this.dialog = null; };
-    const yes = new Button(this, width / 2 - 110, py + ph - 52, 190, 56, 'Overwrite', () => { close(); this.newGame(); }, { color: COLORS.buttonDanger, fontSize: 22 });
-    const no = new Button(this, width / 2 + 110, py + ph - 52, 190, 56, 'Cancel', close, { color: COLORS.buttonGood, fontSize: 22 });
-    this.dialog = [shade, g, title, text, yes, no];
+    this.dialog = confirmDialog(this, {
+      title: 'New Game', lines: ['Overwrite your saved game?', 'Your village starts over from the beginning.'], confirmLabel: 'Overwrite',
+      onConfirm: () => { this.dialog = null; this.newGame(); }, onCancel: () => { this.dialog = null; }
+    });
   }
 }

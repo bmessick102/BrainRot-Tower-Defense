@@ -1,7 +1,7 @@
 // Village achievements from a player profile. Rewards are paid into the village that earned them.
 import { Modal } from './Modal.js';
 import { Button } from './Button.js';
-import { drawStatBar, drawBadge, fitIcon, fitWidth } from './uiDraw.js';
+import { drawStatBar, drawBadge, fitIcon, fitWidth, drawCard } from './uiDraw.js';
 import { ACHIEVEMENTS, ACHIEVEMENT_GROUPS, achievementProgress, progressValues } from '../logic/achievements.js';
 import { addGold, formatGold } from '../logic/economy.js';
 import { isWaveActive } from '../logic/util.js';
@@ -130,10 +130,9 @@ export class AchievementsWindow {
   card(a, x, y, w, earned, claimable, values, canClaim) {
     const m = this.modal, s = this.scene;
     const g = m.add(s.add.graphics());
-    const face = !earned ? 0xe2dccd : claimable ? 0xfff1c4 : 0xe4f3d2;
-    g.fillStyle(COLORS.frame, 1).fillRoundedRect(x, y, w, CARD_H, 12);
-    g.fillStyle(face, 1).fillRoundedRect(x + 3, y + 3, w - 6, CARD_H - 6, 10);
-    if (claimable) g.lineStyle(3, COLORS.button, 1).strokeRoundedRect(x + 3, y + 3, w - 6, CARD_H - 6, 10);
+    // v0.19.7 (Brady: the RV Lab / Fuel Station look): the Fuel Station's spell-node card: cream when earned, dimmer
+    // when not, a gold stripe once earned, and the green outline while its reward waits to be claimed.
+    drawCard(g, x, y, w, CARD_H, { stripe: earned ? GOLD : 0xb9b1a2, good: claimable, face: !earned ? 0xe3dccd : claimable ? 0xfff1c4 : 0xfffaf0 });
 
     // Icon: the achievement trophy, full color when earned, grey when not (a drawn medal if the art is missing).
     const mx = x + 40, my = y + CARD_H / 2;
@@ -147,7 +146,7 @@ export class AchievementsWindow {
     }
 
     const tx = x + 78;
-    m.add(s.add.text(tx, y + 16, a.name, bodyStyle(18, earned ? COLORS.ink : COLORS.inkDim)).setOrigin(0, 0.5));
+    fitWidth(m.add(s.add.text(tx, y + 16, a.name, textStyle(18, earned ? COLORS.text : '#d9d2c4')).setOrigin(0, 0.5)), w - 78 - 128);
     m.add(s.add.text(tx, y + 38, a.desc, bodyStyle(13, COLORS.inkDim, { wordWrap: { width: w - 78 - 128 } })).setOrigin(0, 0.5));
     if (!earned && values) {
       const p = achievementProgress(a, values);

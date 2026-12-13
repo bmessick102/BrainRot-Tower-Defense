@@ -2,7 +2,7 @@
 // red X to close (and ESC: only the top window closes). Content added with add() is cleared by clear().
 // Plus two ready-made dialogs: confirmDialog (yes / no) and promptDialog (type a name).
 import { Button } from './Button.js';
-import { drawWindow, fitWidth } from './uiDraw.js';
+import { drawWindow, fitWidth, drawCard, drawTray } from './uiDraw.js';
 import { addTextField } from './TextField.js';
 import { animateDots } from './waitingDots.js';
 import { COLORS, bodyStyle, textStyle } from '../theme.js';
@@ -30,7 +30,8 @@ export class Modal {
     this.w = width;
     this.h = height;
     this.header = header;
-    this.depth = depth + open.length * 10; // stacked dialogs sit above the window that opened them
+    // Stacked dialogs sit above every window still open (v0.19.7: above the top one too, after a lower one closed).
+    this.depth = Math.max(depth + open.length * 10, ...open.map((o) => o.depth + 10));
     this.onClose = onClose;
     const { width: sw, height: sh } = VIEW;
     this.x = Math.round(sw / 2 - width / 2);
@@ -116,23 +117,32 @@ export class Modal {
   }
 }
 
+// v0.19.7 (Brady: every window in the RV Lab / Fuel Station look): the two dialogs below put their text on a light card
+// with a colored band (the confirm button's color) and their buttons in the recessed tray at the bottom.
+const CARD_TOP = 74, TRAY_H = 80, PAD = 20;
+
 /**
- * Yes / no question. `lines`: the question text (string or array; the first line is drawn bigger).
+ * Yes / no question. `lines`: the question text (string or array; the first line is drawn bigger and bold).
  * onConfirm runs after the dialog closes. Returns the Modal.
  */
 export function confirmDialog(scene, { title, lines, confirmLabel = 'OK', confirmColor = COLORS.buttonDanger, cancelLabel = 'Cancel', onConfirm, onCancel = null, width = 540, costs = null }) {
   const list = Array.isArray(lines) ? lines : [lines];
-  const height = 200 + list.length * 30;
-  const m = new Modal(scene, { width, height, title, header: 56, onClose: onCancel });
-  let y = m.y + 96;
-  list.forEach((line, i) => {
-    m.add(scene.add.text(m.cx, y, line, bodyStyle(i === 0 ? 22 : 17, i === 0 ? COLORS.ink : COLORS.inkDim, { align: 'center', wordWrap: { width: width - 60 } })).setOrigin(0.5));
-    y += i === 0 ? 38 : 28;
-  });
-  const by = m.y + height - 50;
-  const confirm = m.add(new Button(scene, m.cx - 120, by, 210, 54, confirmLabel, () => { m.destroy(); onConfirm(); }, { color: confirmColor, fontSize: 21 }));
+  const m = new Modal(scene, { width, height: 300, title, header: 56, onClose: onCancel });
+  const g = m.add(scene.add.graphics()); // (made first, so the card is drawn under the text)
+  const texts = list.map((line, i) => m.add(scene.add.text(m.cx, 0, line, bodyStyle(i === 0 ? 21 : 17, i === 0 ? COLORS.ink : COLORS.inkDim,
+    { align: 'center', fontStyle: i === 0 ? 'bold' : 'normal', wordWrap: { width: width - PAD * 2 - 44 }, lineSpacing: 2 })).setOrigin(0.5, 0)));
+  const textH = texts.reduce((h, t, i) => h + t.height + (i ? 10 : 0), 0);
+  const cardH = textH + 44;
+  m.resize(CARD_TOP + cardH + 14 + TRAY_H + 18);
+  drawCard(g, m.x + PAD, m.y + CARD_TOP, width - PAD * 2, cardH, { band: confirmColor });
+  let y = m.y + CARD_TOP + 26;
+  for (const t of texts) { t.setY(y); y += t.height + 10; }
+  const ty = m.y + CARD_TOP + cardH + 14;
+  drawTray(g, m.x + PAD, ty, width - PAD * 2, TRAY_H);
+  const by = ty + TRAY_H / 2 - 1;
+  const confirm = m.add(new Button(scene, m.cx - 118, by, 206, 54, confirmLabel, () => { m.destroy(); onConfirm(); }, { color: confirmColor, fontSize: 21 }));
   if (costs?.length) confirm.setCosts(costs, confirmLabel);
-  m.add(new Button(scene, m.cx + 120, by, 210, 54, cancelLabel, () => m.close(), { color: COLORS.buttonDark, fontSize: 21 }));
+  m.add(new Button(scene, m.cx + 118, by, 206, 54, cancelLabel, () => m.close(), { color: COLORS.buttonDark, fontSize: 21 }));
   return m;
 }
 
@@ -141,11 +151,14 @@ export function confirmDialog(scene, { title, lines, confirmLabel = 'OK', confir
  * open (buttons disabled) until it resolves; throw or call setError to show a message and keep it open.
  */
 export function promptDialog(scene, { title, label, value = '', placeholder = '', maxLength = 20, confirmLabel = 'OK', note = '', onConfirm, onCancel = null }) {
-  const width = 540, height = note ? 290 : 262;
+  const width = 540, cardH = note ? 132 : 104;
+  const height = CARD_TOP + cardH + 14 + TRAY_H + 18;
   const m = new Modal(scene, { width, height, title, header: 56, onClose: onCancel });
-  const rowY = m.y + 104;
-  m.add(scene.add.text(m.x + 30, rowY, label, bodyStyle(19)).setOrigin(0, 0.5));
-  const labelW = 130;
+  const g = m.add(scene.add.graphics());
+  drawCard(g, m.x + PAD, m.y + CARD_TOP, width - PAD * 2, cardH, { band: COLORS.buttonGood });
+  const rowY = m.y + CARD_TOP + 40;
+  m.add(scene.add.text(m.x + PAD + 22, rowY, label, textStyle(19)).setOrigin(0, 0.5));
+  const labelW = 110;
   const submit = async () => {
     if (ok.enabled === false) return;
     const v = field.value.trim();
@@ -160,12 +173,15 @@ export function promptDialog(scene, { title, label, value = '', placeholder = ''
       msg.setColor(COLORS.inkBad).setText(e && e.message ? e.message : String(e));
     }
   };
-  const field = m.add(addTextField(scene, m.x + 30 + labelW, rowY, width - 60 - labelW, { value, placeholder, maxLength, onEnter: submit }));
-  const msg = m.add(animateDots(scene, scene.add.text(m.cx, rowY + 46, '', bodyStyle(16, COLORS.inkBad, { align: 'center', wordWrap: { width: width - 60 } })).setOrigin(0.5))); // ("Working…" animates)
-  if (note) m.add(scene.add.text(m.cx, rowY + 74, note, bodyStyle(15, COLORS.inkDim, { align: 'center', wordWrap: { width: width - 60 } })).setOrigin(0.5));
-  const by = m.y + height - 50;
-  const ok = m.add(new Button(scene, m.cx - 120, by, 210, 54, confirmLabel, submit, { color: COLORS.buttonGood, fontSize: 21 }));
-  const cancel = m.add(new Button(scene, m.cx + 120, by, 210, 54, 'Cancel', () => m.close(), { color: COLORS.buttonDark, fontSize: 21 }));
+  const fieldX = m.x + PAD + 22 + labelW;
+  const field = m.add(addTextField(scene, fieldX, rowY, m.x + width - PAD - 18 - fieldX, { value, placeholder, maxLength, onEnter: submit }));
+  const msg = m.add(animateDots(scene, scene.add.text(m.cx, rowY + 40, '', bodyStyle(16, COLORS.inkBad, { align: 'center', wordWrap: { width: width - 80 } })).setOrigin(0.5))); // ("Working…" animates)
+  if (note) m.add(scene.add.text(m.cx, rowY + 68, note, bodyStyle(15, COLORS.inkDim, { align: 'center', wordWrap: { width: width - 80 } })).setOrigin(0.5));
+  const ty = m.y + CARD_TOP + cardH + 14;
+  drawTray(g, m.x + PAD, ty, width - PAD * 2, TRAY_H);
+  const by = ty + TRAY_H / 2 - 1;
+  const ok = m.add(new Button(scene, m.cx - 118, by, 206, 54, confirmLabel, submit, { color: COLORS.buttonGood, fontSize: 21 }));
+  const cancel = m.add(new Button(scene, m.cx + 118, by, 206, 54, 'Cancel', () => m.close(), { color: COLORS.buttonDark, fontSize: 21 }));
   scene.time.delayedCall(50, () => { if (m.frame) field.focus(); });
   return m;
 }

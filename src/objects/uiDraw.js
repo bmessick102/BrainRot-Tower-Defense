@@ -374,3 +374,32 @@ export function addCapacityMeter(scene, x, y, w, group, name, used, cap, textSty
   c.add([label, count]);
   return c;
 }
+
+// ---------- The RV Lab / Fuel Station look (v0.19.7, Brady: every window in it) ----------
+// The parts the Fuel Station window draws by hand (FuelStationWindow.js), shared so the other windows match it.
+
+/**
+ * A light card (the Fuel Station's spell nodes, the RV Lab's panels): a soft frame, a cream face, and a colored
+ * `stripe` down the left edge or `band` across the top. `selected` draws the gold outline, `good` the green one.
+ */
+export function drawCard(g, x, y, w, h, { stripe = null, band = null, selected = false, good = false, face = 0xfffaf0, radius = 11, frameAlpha = 0.32 } = {}) {
+  g.fillStyle(COLORS.frame, selected ? 1 : frameAlpha).fillRoundedRect(x, y, w, h, radius);
+  g.fillStyle(face, 1).fillRoundedRect(x + 2, y + 2, w - 4, h - 5, radius - 1);
+  if (stripe !== null) g.fillStyle(stripe, 1).fillRoundedRect(x + 2, y + 2, 6, h - 5, 3);
+  if (band !== null) g.fillStyle(band, 1).fillRoundedRect(x + 2, y + 2, w - 4, 8, { tl: radius - 1, tr: radius - 1, bl: 0, br: 0 });
+  if (selected) g.lineStyle(3, 0xffc83a, 1).strokeRoundedRect(x - 2, y - 2, w + 4, h + 4, radius + 2);
+  else if (good) g.lineStyle(3, 0x6cbf2c, 1).strokeRoundedRect(x - 2, y - 2, w + 4, h + 4, radius + 2);
+}
+
+/** The glossy header band over a column (the Fuel Station's "Spells" bar, the RV Lab's path headers). */
+export function drawHeaderBand(g, x, y, w, h, color) {
+  g.fillStyle(COLORS.frame, 1).fillRoundedRect(x, y, w, h, 10);
+  g.fillStyle(color, 1).fillRoundedRect(x + 2, y + 2, w - 4, h - 4, 9);
+  g.fillStyle(0xffffff, 0.22).fillRoundedRect(x + 6, y + 4, w - 12, Math.min(7, h * 0.2), 4);
+}
+
+/** The recessed tray (the Fuel Station's "Next raid" strip): buttons and totals sit in it at the bottom of a window. */
+export function drawTray(g, x, y, w, h) {
+  g.fillStyle(COLORS.frame, 0.25).fillRoundedRect(x, y, w, h, 12);
+  g.fillStyle(COLORS.tray, 1).fillRoundedRect(x + 2, y + 3, w - 4, h - 5, 11);
+}

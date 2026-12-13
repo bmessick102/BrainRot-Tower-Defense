@@ -13,7 +13,7 @@ import { isWaveActive } from '../logic/util.js';
 import { Button } from '../objects/Button.js';
 import { addFullscreenButton } from '../objects/FullscreenButton.js';
 import { stopMusic, getMusicLevel, getSfxLevel, setMusicLevel, setSfxLevel } from '../audio.js';
-import { drawWindow } from '../objects/uiDraw.js';
+import { drawWindow, drawCard, drawHeaderBand, drawTray } from '../objects/uiDraw.js';
 import { COLORS, textStyle } from '../theme.js';
 import { session } from '../net/account.js';
 import { VIEW } from '../renderScale.js';
@@ -37,10 +37,19 @@ export class PauseScene extends Phaser.Scene {
     new Button(this, px + pw - 14, py + 14, 52, 50, '', () => this.resume(), { color: COLORS.buttonDanger, icon: 'x', radius: 10 });
     addFullscreenButton(this, px + 14, py + 14); // top-left corner, mirroring the close button
 
-    new Button(this, width / 2, py + 126, 290, 58, 'Resume', () => this.resume(), { color: COLORS.buttonGood, fontSize: 24 });
-    new Button(this, width / 2, py + 196, 290, 58, 'Save', () => this.save(), { color: COLORS.buttonBlue, fontSize: 24 });
-    this.buildVolume(width / 2, py + 272);
-    new Button(this, width / 2, py + ph - 62, 290, 58, 'Save and Quit', () => this.quit(), { color: COLORS.buttonDanger, fontSize: 24 });
+    // v0.19.7: the RV Lab / Fuel Station look. Resume and Save side by side in a tray, the options on a light card
+    // under a glossy header band, Save and Quit in a tray at the bottom.
+    const ix = px + 20, iw = pw - 40;
+    drawTray(g, ix, py + 82, iw, 76);
+    new Button(this, width / 2 - 98, py + 120, 184, 54, 'Resume', () => this.resume(), { color: COLORS.buttonGood, fontSize: 23 });
+    new Button(this, width / 2 + 98, py + 120, 184, 54, 'Save', () => this.save(), { color: COLORS.buttonBlue, fontSize: 23 });
+    const rows = this.gs ? 4 : 3, bandY = py + 176, cardY = bandY + 38;
+    drawHeaderBand(g, ix, bandY, iw, 32, COLORS.buttonBlue);
+    this.add.text(width / 2, bandY + 15, 'Options', textStyle(17)).setOrigin(0.5);
+    drawCard(g, ix, cardY, iw, rows * 60 + 14, { band: COLORS.buttonBlue });
+    this.buildVolume(width / 2, cardY + 40);
+    drawTray(g, ix, py + ph - 96, iw, 76);
+    new Button(this, width / 2, py + ph - 58, 290, 54, 'Save and Quit', () => this.quit(), { color: COLORS.buttonDanger, fontSize: 23 });
 
     this.banner = this.add.text(width / 2, py - 34, '', textStyle(26, COLORS.textGold)).setOrigin(0.5);
     this.input.keyboard.on('keydown-ESC', () => this.resume());
@@ -49,7 +58,7 @@ export class PauseScene extends Phaser.Scene {
   buildVolume(cx, y) {
     const storage = this.gs ? this.gs.storage : getStorage();
     const save = () => saveSettings(storage, { music: getMusicLevel(), sfx: getSfxLevel() });
-    const x = cx - 70, width = 190;
+    const x = cx - 62, width = 174;
     addVolumeSlider(this, { x, y, width, label: 'Music', get: getMusicLevel, set: (v) => { setMusicLevel(v); save(); } });
     addVolumeSlider(this, { x, y: y + 60, width, label: 'Effects', get: getSfxLevel, set: (v) => { setSfxLevel(v); save(); } });
     addGraphicsToggle(this, { x, y: y + 120, width, storage });

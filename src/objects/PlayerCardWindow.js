@@ -6,7 +6,7 @@ import { AchievementsWindow } from './AchievementsWindow.js';
 import { COLORS, bodyStyle, textStyle } from '../theme.js';
 import { leagueFor, leagueBadgeSize } from '../logic/leagues.js';
 import { ACHIEVEMENTS } from '../logic/achievements.js';
-import { fitIcon, fitWidth } from './uiDraw.js';
+import { fitIcon, fitWidth, drawCard, drawHeaderBand, drawTray } from './uiDraw.js';
 import { animateDots } from './waitingDots.js';
 import { ensurePrestigeTexture } from './PrestigeIcon.js';
 import { prestigeFrom } from '../logic/prestige.js';
@@ -99,9 +99,11 @@ export class PlayerCardWindow {
       m.add(s.add.text(tx + tw / 2, y + 54, label, bodyStyle(14, COLORS.inkDim)).setOrigin(0.5));
     });
 
-    y += 88;
-    m.add(s.add.text(left, y, 'Villages', textStyle(19)));
-    y += 30;
+    // v0.19.7: the villages under a glossy header band, each on a light card (the RV Lab / Fuel Station look).
+    y += 86;
+    drawHeaderBand(g, left, y, w, 30, COLORS.buttonBlue);
+    m.add(s.add.text(left + 16, y + 14, 'Villages', textStyle(17)).setOrigin(0, 0.5));
+    y += 38;
     const bottom = m.y + H - 92;
     if (!p.bases.length) {
       const why = p.publicBases || p.isMe ? 'No villages to show yet.' : `${p.username} keeps their villages private.`;
@@ -114,10 +116,9 @@ export class PlayerCardWindow {
       const ry = y + i * (rowH + 4);
       if (ry + rowH > bottom) return;
       const on = b.id === marked;
-      g.fillStyle(on ? 0xfff1c4 : 0xe6e0d2, 1).fillRoundedRect(left, ry, w, rowH, 9);
-      if (on) g.lineStyle(2, COLORS.button, 1).strokeRoundedRect(left, ry, w, rowH, 9);
+      drawCard(g, left, ry, w, rowH, { stripe: on ? COLORS.button : 0xb9b1a2, selected: on, face: on ? 0xfff1c4 : 0xfffaf0, radius: 9 });
       // Its leaderboard rank (v0.8.5; a village with no wave yet isn't on the board).
-      const rank = m.add(s.add.text(left + 12, ry + rowH / 2, b.rank ? `#${b.rank}` : '-', textStyle(16, b.rank ? COLORS.textGold : COLORS.textDim)).setOrigin(0, 0.5));
+      const rank = m.add(s.add.text(left + 16, ry + rowH / 2, b.rank ? `#${b.rank}` : '-', textStyle(16, b.rank ? COLORS.textGold : COLORS.textDim)).setOrigin(0, 0.5));
       const name = m.add(s.add.text(left + 66, ry + rowH / 2, b.name, bodyStyle(17, COLORS.ink, { fontStyle: 'bold' })).setOrigin(0, 0.5));
       fitWidth(rank, 50);
       fitWidth(name, w - 470);
@@ -138,6 +139,7 @@ export class PlayerCardWindow {
     // The big button: their best village.
     if (this.onVisit) {
       const best = p.bases[0];
+      drawTray(g, left, m.y + H - 84, w, 76);
       const btn = m.add(new Button(s, m.cx, m.y + H - 46, 330, 56, best ? 'Visit Best Village' : 'No Village to Visit', () => best && this.visit(p, best.id), { color: COLORS.buttonGood, fontSize: 21 }));
       if (!best) btn.setEnabled(false);
     }
