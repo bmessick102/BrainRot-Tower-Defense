@@ -42,6 +42,8 @@ export const PATCH_NOTES = {
     { type: 'change', entries: [
       { version: '0.19.0', icon: { texture: 'ui_overdrive' }, title: 'A new look for Overdrive',
         text: 'The RV Lab\'s Overdrive tab looks like Research: pick a defense or hero in the strip, see its next five levels as circles and what each adds, then upgrade.' },
+      { version: '0.19.0', icon: { building: 'rvlab', level: 10 }, title: 'New pictures for every perk and Mastery tier',
+        text: 'Each perk and Mastery tier in the RV Lab has its own picture, also when you research it and on visited buildings. They load when you open a building\'s perks, so the game starts just as fast.' },
       { version: '0.19.0', icon: { enemy: 'chimp' }, title: 'Patapim leaves the regular waves',
         text: 'He no longer walks in normal waves from wave 41 or in the Sieges at 50 and 75, and the Jungle Stampede theme is gone. You meet him as a boss now.' },
       { version: '0.19.0', icon: { texture: 'guide_portrait' }, title: 'An Overdrive guide',

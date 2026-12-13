@@ -18,6 +18,8 @@ import { masteryLevel, masteryTier, masteryPathName } from '../logic/merge.js';
 import { abilityIcon } from '../objects/MergeIcons.js';
 import { animateDots } from '../objects/waitingDots.js';
 import { ownedVillageName } from '../logic/villageName.js';
+import { requestImages } from '../assetLoader.js';
+import { imagePath } from '../assetPlan.js';
 
 export class VisitHudScene extends Phaser.Scene {
   constructor() {
@@ -171,6 +173,14 @@ export class VisitHudScene extends Phaser.Scene {
         y += 22;
       }
       const pathB = b.masteryPath === 'b';
+      // Its Mastery icons stream in like the RV Lab's (deferred, src/assetPlan.js): asked for once, then the card
+      // redraws if it still shows this building; the merged ability's icon stands in meanwhile.
+      const want = [];
+      for (let tier = 1; tier <= mastery; tier++) {
+        const k = `ui_perk_${b.type}_${pathB ? 'n' : 'm'}${tier}`;
+        if (!this.textures.exists(k) && imagePath(k)) want.push(k);
+      }
+      if (want.length) requestImages(want, { front: true }).then((ok) => { if (ok && this.card === c && this.card.building === b) this.showBuilding(b); });
       for (let tier = 1; tier <= mastery; tier++) {
         const info = masteryTier(b.type, tier, b.masteryPath); // (v0.19: its Mastery path)
         const icon = `ui_perk_${b.type}_${pathB ? 'n' : 'm'}${tier}`;
@@ -184,7 +194,7 @@ export class VisitHudScene extends Phaser.Scene {
     blocker.input.hitArea.setSize(W, y);
     const scale = Math.min(1, (VIEW.height - 110) / y);
     c.setScale(scale).setPosition(16, VIEW.height - 34 - y * scale);
-    c.cardW = W; c.cardH = y;
+    c.cardW = W; c.cardH = y; c.building = b;
     this.card = c;
   }
 

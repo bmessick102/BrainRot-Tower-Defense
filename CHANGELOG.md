@@ -102,6 +102,13 @@ device from the villages' `finaleBeaten`, so the leaderboard doesn't show it yet
   `balance` takes a pill height (both balances stack in the top row). Bars from `overdriveBars` (perkStats.js) on
   `overdriveShowcase(state, type)`, the highest level building. Upgrade opens the new "Upgrade Overdrive?" window
   (src/objects/OverdriveConfirmWindow.js, the PerkConfirmWindow look). The locked tab still shows every track, greyed.
+- **Perk and Mastery icons installed** (Brady's 485 pictures): `ui_perk_<type>_<a|b|c><1-5>` for all 26 perk trees
+  except the RV Lab's own (its 15, prompts 87-89 in docs/design/v0.18.0-perk-icon-prompts.md, still use the type's
+  picture), and Mastery `_m` / `_n<1-5>` for the 11 merged defenses. Sources in art-source/ui/ as 384 px PNGs (the
+  1254 px originals stay out of git); `npm run prepare-art` makes 128 px WebP, 5.7 MB for all, about 12 KB each. They
+  stay deferred: never in `coreImages()` or `reachableImageKeys`, so startup and the background stream are unchanged;
+  the Research window asks for one type's 15-25 when it shows that type (`wantIcons`), and the visit card asks for
+  the Mastery tiers it shows and redraws (VisitHudScene `showBuilding`). tests/assetPlan.test.js checks all of this.
 - **Overdrive guide** (Brady: "when overdrive levels are unlocked add a tutorial sequence for it"):
   src/logic/overdriveGuide.js, steps open / buy / power like the Fuel Station's guide. Starts on the victory clear (the
   `waveCleared` event with `finaleBeaten`) or on loading a village that won before v0.19 with no Overdrive (with some it

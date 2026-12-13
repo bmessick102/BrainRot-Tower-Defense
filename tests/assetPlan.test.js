@@ -36,6 +36,17 @@ describe('asset plan', () => {
     for (const e of PATCH_RELEASES.flatMap((r) => r.entries)) if (e.icon.building) expect(isDeferredImage(levelArtKey(e.icon.building, e.icon.level || 1))).toBe(false);
   });
 
+  it('the perk and Mastery icons (v0.19): small, never at startup or in the background, asked for one type at a time', () => {
+    const perk = IMAGE_FILES.filter((f) => f.key.startsWith('ui_perk_'));
+    expect(perk.length).toBeGreaterThan(400);
+    expect(coreImages().some((f) => f.key.startsWith('ui_perk_'))).toBe(false);
+    for (let hall = 1; hall <= 20; hall++) expect(reachableImageKeys(hall).some((k) => k.startsWith('ui_perk_'))).toBe(false);
+    // Shown about 50 px: 128 px files, a few KB each, so a type's 25 icons stay a small download.
+    let total = 0;
+    for (const f of perk) total += fs.statSync(path.join('public', f.path)).size;
+    expect(total / perk.length).toBeLessThan(20 * 1024);
+  });
+
   it('music and ambience load when they play (not the title music); sound effects are core', () => {
     expect(isDeferredAudio('music_attack')).toBe(true);
     expect(isDeferredAudio('ambient_day')).toBe(true);
@@ -67,7 +78,8 @@ describe('asset plan', () => {
     expect(vh3).toContain('bld_cannon_lv2');           // levels 3-4
     expect(vh3).not.toContain(levelArtKey('cannon', 9)); // not yet
     expect(vh3.every(isDeferredImage)).toBe(true);
-    // At the top hall it's every deferred picture (the heroes' altars reach their last picture at Level 17, v0.11).
-    expect(new Set(reachableImageKeys(CONFIG.rules.maxTownHallLevel))).toEqual(new Set(IMAGE_FILES.map((f) => f.key).filter(isDeferredImage)));
+    // At the top hall it's every deferred building picture (the heroes' altars reach their last picture at Level 17,
+    // v0.11); the perk icons wait for the RV Lab to ask (above).
+    expect(new Set(reachableImageKeys(CONFIG.rules.maxTownHallLevel))).toEqual(new Set(IMAGE_FILES.map((f) => f.key).filter((k) => isDeferredImage(k) && !k.startsWith('ui_perk_'))));
   });
 });
