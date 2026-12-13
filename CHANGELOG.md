@@ -33,8 +33,8 @@ saves are untouched.
   keeps the parade walking. EnemyView exports `FACES_LEFT`.
 - **Select, then PLAY** (VillagesWindow `select`, `onSelect`): each village's Play button is now Select (the selected
   one shows an orange, disabled "Selected"); New Village's "Create & Play" is "Create", which selects it. Both close the
-  window and restart the menu with `{ selected: true }`, and the village banner pops and flashes. The banner opens
-  Villages when tapped (online). The first-village prompt from PLAY still says Create & Play.
+  window and restart the menu with `{ selected: true }`, and the village banner pops and flashes. The banner is only a
+  label: the Villages button opens Villages. The first-village prompt from PLAY still says Create & Play.
 - **Profile card** (top-left, 330 x 86): league badge, name, Prestige icon from `session.prestigeLevel`, and a bar
   from this league's `minWave` to the next league's (`leagueProgress`; full at WarLord). Tap: Profile. Log Out and
   Reconnect sit under it; the offline notes moved above the banner.

@@ -177,8 +177,8 @@ export class TitleScene extends Phaser.Scene {
   }
 
   /**
-   * The banner above PLAY with the caption on it. Online it is a button too: Villages, to pick another (v0.21). Just
-   * back from selecting one, it pops and flashes so the change shows.
+   * The banner above PLAY with the caption on it (only a label: the Villages button picks another, Brady). Just back
+   * from selecting one, it pops and flashes so the change shows.
    */
   buildVillageBanner(text, bad) {
     const cx = VIEW.width / 2, y = HUB.bannerY;
@@ -188,12 +188,6 @@ export class TitleScene extends Phaser.Scene {
     const g = this.add.graphics().setDepth(5);
     drawRibbon(g, 0, -19, w, 36, bad ? 0x6b2a24 : 0x6a3f9e);
     g.setPosition(cx, y);
-    if (this.online) {
-      const zone = this.add.zone(cx, y + 6, w + 40, 46).setDepth(7).setInteractive({ useHandCursor: true });
-      zone.on('pointerover', () => g.setAlpha(0.88));
-      zone.on('pointerout', () => g.setAlpha(1));
-      zone.on('pointerdown', () => { if (this.windowOpen || this.loggingOut || this.opening) return; playSfx(this, SFX.uiClick); this.openVillages(); });
-    }
     if (this.justSelected) {
       const flash = this.add.graphics().setDepth(6).setPosition(cx, y).setBlendMode(Phaser.BlendModes.ADD);
       flash.fillStyle(0xffffff, 0.55).fillRoundedRect(-w / 2, -19, w, 36, 10);

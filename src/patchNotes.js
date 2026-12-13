@@ -31,7 +31,7 @@ export const PATCH_NOTES = {
       { version: '0.21.0', icon: { texture: 'title_flyer' }, title: 'A new loading screen',
         text: 'The logo moves to the corner and one bar runs along a tray at the bottom, from loading to connecting. Short stories about the village take turns with tips.' },
       { version: '0.21.0', icon: { building: 'townHall', level: 4 }, title: 'Select a village, then press Play',
-        text: 'In Villages, Select picks the village you play. Press Play on the menu to go in. Tap the banner above Play to open Villages.' },
+        text: 'In Villages, Select picks the village you play. Press Play on the menu to go in, and the banner above Play shows which one it is.' },
       { version: '0.21.0', icon: { texture: 'ui_league_gold' }, title: 'Your profile card on the menu',
         text: 'Your league badge, your name and a bar that fills toward the next league. Tap it to open your profile.' },
       { version: '0.21.0', icon: { texture: 'ui_time_dusk' }, title: 'New pictures for the day and night clock',
