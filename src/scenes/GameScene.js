@@ -226,7 +226,10 @@ export class GameScene extends Phaser.Scene {
     this.scene.launch('UIScene');
     this.playPhaseMusic();
 
-    this.events.on(Phaser.Scenes.Events.RESUME, () => { this.resumedAt = this.time.now; });
+    // (Phaser keeps a scene's own event listeners when it restarts, so each one here comes off at shutdown: v0.19.9.)
+    const onResumed = () => { this.resumedAt = this.time.now; };
+    this.events.on(Phaser.Scenes.Events.RESUME, onResumed);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.RESUME, onResumed));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => gs.offContext(this));
 
     // Logged in with a village open: count stats, record the furthest wave and award achievements.
@@ -259,8 +262,13 @@ export class GameScene extends Phaser.Scene {
     // The title music has stopped or faded by now: free its memory (it reloads for the title screen).
     this.time.delayedCall(2000, () => releaseMusic(this, MUSIC.title));
     // The planning track is timed to the countdown, so it pauses with the game.
-    this.events.on(Phaser.Scenes.Events.PAUSE, () => pauseMusic(MUSIC.planning));
-    this.events.on(Phaser.Scenes.Events.RESUME, () => resumeMusic(MUSIC.planning));
+    const onPaused = () => pauseMusic(MUSIC.planning), onResumedMusic = () => resumeMusic(MUSIC.planning);
+    this.events.on(Phaser.Scenes.Events.PAUSE, onPaused);
+    this.events.on(Phaser.Scenes.Events.RESUME, onResumedMusic);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.events.off(Phaser.Scenes.Events.PAUSE, onPaused);
+      this.events.off(Phaser.Scenes.Events.RESUME, onResumedMusic);
+    });
   }
 
   /**

@@ -32,10 +32,33 @@ export function navSignature(state) {
   return state.buildings.map((b) => `${b.id}:${b.col},${b.row},${fpW(b)},${fpH(b)},${b.level},${b.destroyed ? 1 : 0}`).join('|');
 }
 
+// The fields navSignature names, per building, in one flat array (v0.19.9, scalability audit stage 5): comparing it
+// value by value tells the same thing as comparing the signature strings without building one on every call (getNav
+// runs many times per step, and a full village has hundreds of buildings).
+const SNAP = 7;
+function navSnapshot(state) {
+  const out = new Array(state.buildings.length * SNAP);
+  state.buildings.forEach((b, i) => {
+    const j = i * SNAP;
+    out[j] = b.id; out[j + 1] = b.col; out[j + 2] = b.row; out[j + 3] = fpW(b); out[j + 4] = fpH(b); out[j + 5] = b.level; out[j + 6] = !!b.destroyed;
+  });
+  return out;
+}
+function navCurrent(state, snap) {
+  const list = state.buildings;
+  if (!snap || snap.length !== list.length * SNAP) return false;
+  for (let i = 0, j = 0; i < list.length; i++, j += SNAP) {
+    const b = list[i];
+    if (snap[j] !== b.id || snap[j + 1] !== b.col || snap[j + 2] !== b.row || snap[j + 5] !== b.level || snap[j + 6] !== !!b.destroyed
+      || snap[j + 3] !== fpW(b) || snap[j + 4] !== fpH(b)) return false;
+  }
+  return true;
+}
+
 /** Tile occupancy and step costs, rebuilt only when the buildings change. */
 export function getNav(state) {
-  const sig = navSignature(state);
-  if (state._nav && state._nav.sig === sig) return state._nav;
+  if (state._nav && navCurrent(state, state._nav.snap)) return state._nav;
+  const sig = navSignature(state), snap = navSnapshot(state);
   const occ = new Array(COLS * ROWS).fill(null);
   const cost = new Float32Array(COLS * ROWS).fill(1);
   const costJump = new Float32Array(COLS * ROWS).fill(1); // for wall jumpers: walls cost nothing extra
@@ -51,7 +74,7 @@ export function getNav(state) {
       }
     }
   }
-  state._nav = { sig, occ, cost, costJump, fields: new Map() };
+  state._nav = { sig, snap, occ, cost, costJump, fields: new Map() };
   return state._nav;
 }
 

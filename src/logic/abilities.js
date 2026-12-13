@@ -164,17 +164,24 @@ export function mergeFx(list) {
   return out;
 }
 
+// v0.19.9 (scalability audit, stage 5): the last answer per picks array, so the hot path (many calls per building per
+// step) builds no key string. It is checked pick by pick, so changing an array in place still gives the right answer.
+const fxByPicks = new WeakMap();
+
 /** Everything a building's owned tiers do (cached by type and tiers). */
 export function abilityFx(b) {
   if (!b || !hasAbilities(b.type)) return EMPTY;
   const picks = picksOf(b);
   if (!picks.length) return EMPTY;
+  const last = fxByPicks.get(picks);
+  if (last && last.type === b.type && last.picks.length === picks.length && last.picks.every((p, i) => p === picks[i])) return last.fx;
   const key = `${b.type}|${picks.join('')}`;
   let fx = fxCache.get(key);
   if (!fx) {
     fx = Object.freeze(mergeFx(picks.map((p, i) => tierInfo(b.type, p, i + 1).fx)));
     fxCache.set(key, fx);
   }
+  fxByPicks.set(picks, { type: b.type, picks: picks.slice(), fx });
   return fx;
 }
 const EMPTY = Object.freeze({});

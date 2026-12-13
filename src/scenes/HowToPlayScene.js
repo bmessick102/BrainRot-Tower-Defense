@@ -459,10 +459,13 @@ export class HowToPlayScene extends Phaser.Scene {
 
     // The Effects tab's markers move like they do in the game (EffectMarks.js), redrawn every frame.
     this.tipMarks = [];
-    this.events.on('update', (time) => {
+    // (Phaser keeps a scene's event listeners when it restarts: without the off below, every visit added one more.)
+    const drawMarks = (time) => {
       this.tipMarks = this.tipMarks.filter((t) => t.g.scene);
       for (const t of this.tipMarks) drawEffectMarks(t.g, [t.mark], { x: t.cx, top: t.cy - 12, feet: t.cy + 14, head: t.cy + 4, w: 28, time, k: 1.3 });
-    });
+    };
+    this.events.on('update', drawMarks);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off('update', drawMarks));
 
     this.showTab('basics');
   }

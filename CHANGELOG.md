@@ -4,7 +4,7 @@ The version shows in the bottom-left corner of every screen (`package.json` `ver
 
 ## Unreleased
 
-Scalability audit stages 2 to 4, live on main without a version bump: nothing players see changed, so What's New
+Scalability audit stages 2 to 5, live on main without a version bump: nothing players see changed, so What's New
 doesn't reopen. They ship in the next patch's notes. No database change.
 
 ### Changes
@@ -37,6 +37,19 @@ doesn't reopen. They ship in the next patch's notes. No database change.
   five, so nothing looks different. tests/v0199-perkTrees.test.js swaps the Cannon's tree for two paths of 3 and 2
   tiers. More than three paths or five tiers needs a design call first (the RV Lab level gate `labMaxTier` and the
   window's room).
+- **Faster battle steps** (stage 5): `abilityFx` keeps its last answer per picks array in a WeakMap, checked pick by
+  pick, instead of building a key string on every call; `getNav` compares a flat snapshot of the same building fields
+  `navSignature` names instead of building that string on every call (the string is still made when the grid is
+  rebuilt). Same results: scripts/sim-maxed-base.mjs `--mode=live --waves=150 --seeds=7` clears with the same losses
+  in the same 835 game seconds, 14.5 s of run time instead of 16.9 s. tests/v0199-perfCaches.test.js checks both
+  caches notice every change.
+
+### Bug Fixes
+
+- **Listeners that piled up** (stage 5): Phaser keeps a scene's own event listeners when the scene restarts.
+  GameScene added three pause/resume listeners each time a village opened, and How to Play added one more `update`
+  handler each visit, so after N visits its effect markers were redrawn N times a frame. Both now come off at
+  shutdown.
 
 ## 0.19.8
 
