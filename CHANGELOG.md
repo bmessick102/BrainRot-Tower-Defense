@@ -2,13 +2,48 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
-## Unreleased
+## 0.21.0
+
+The loading screen and the main menu reworked (Brady: a full-screen splash with a tray along the bottom, and a hub of
+round buttons around a big PLAY), loading lines that alternate lore and tips, and the clock icons. No database change;
+saves are untouched.
 
 ### Changes
 
+- **Main menu hub** (TitleScene `buildHub`, `buildVillageBanner`, `buildProfileCard`, `pressPlay`, `openAchievements`;
+  layout constants `HUB`; new src/logic/menuLayout.js `rowSlots` / `columnSlots` / `leagueProgress`; new
+  src/objects/MenuButton.js `addRoundButton` plus drawn stand-in shapes for PLAY, Find Players and Settings). The
+  START GAME sign and the button row are gone. Online: Villages, Leaderboard | PLAY (r 70) | How to Play, Profile
+  (r 44, Profile has the `profileNews` count) along the bottom; Settings, Achievements, Find Players down the left
+  (the last two only when connected; Achievements opens `AchievementsWindow` with `gs: null`, to look at). The
+  caption is on a ribbon above PLAY (red when the save can't be read). Offline: How to Play | PLAY | Settings, New Game
+  on the left with a save, Log In top-left when a server is set up. What's New is a round button top-right with a
+  "New" ribbon until this version's notes are seen. Each round button shows `ui_menu_<id>` once that picture exists
+  (prepare-art rule: 192 px box), else a picture the game has (`bld_townHall_lv4`, `ui_medal_1`, the league badge,
+  `ui_achievement`, `ui_stat_star`) or a drawn shape.
+- **Profile card** (top-left, 330 x 86): league badge, name, Prestige icon from `session.prestigeLevel`, and a bar
+  from this league's `minWave` to the next league's (`leagueProgress`; full at WarLord). Tap: Profile. Log Out and
+  Reconnect sit under it; the offline notes moved above the banner.
+- **Loading screen** (new src/objects/LoadingTray.js `addLoadingTray`, `LOAD_SHARE` 0.9, `TRAY`): a dark tray along
+  the bottom, the purple bar on its top edge with a gold Loading / Connecting tag, the line under it changing every
+  4.5 s. BootScene's file progress fills 90% of the bar; AuthScene keeps the tray up while it connects (creeping on
+  toward full) and fills it before the menu opens. Its progress, line and turn count live in the registry so the bar
+  never jumps back between the two scenes. BootScene `drawLoadingBar` and AuthScene's Connecting pill are gone.
+- **Backdrop modes** (TitleBackdropScene `setBackdropMode(scene, 'loading' | 'menu')`, registry `titleBackdropMode`):
+  the logo sits top-left at 330 wide while loading and top-center at 280 on the menu, login and How to Play, tweening
+  between the two. When Brady's `title_splash` (loading key art, slow zoom) or `menu_hub` (the plaza, with the wizard,
+  archer and gnome standing on it at `HUB_CAST`, a tap makes one hop) exist, they cover the animated scene in their
+  mode and the camera shake stops; without them the animated scene shows. La Vaca Saturno moved to (432, 176) to clear
+  the corner logo. prepare-art rule: 1280 wide, no trim.
+- **Loading lines** (src/loadingTips.js `LOADING_LORE`, 14 lines, `pickLoadingLine`): lore and tips take turns.
 - **Clock icons**: Brady's `ui_time_day` / `ui_time_dusk` / `ui_time_night` / `ui_time_dawn` (art-source/ui/, 96 px
   boxes) replace the drawn sun and moon in the HUD clock. scripts/prepare-art.mjs gets rules for them and for the
   coming `ui_effect_<key>` How to Play badges (256 px boxes).
+
+### Bug Fixes
+
+- **Outdated loading tips**: the tips that said destroyed buildings stay in ruins and that every 3rd wave is special
+  were rewritten or removed, and the save and Retry tips now say what the game does.
 
 ## 0.20.0
 

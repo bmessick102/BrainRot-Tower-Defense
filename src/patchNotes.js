@@ -19,23 +19,23 @@
 const allEntries = (release) => release.sections.flatMap((s) => s.entries);
 
 export const PATCH_NOTES = {
-  release: '0.20',
-  version: '0.20.0',
-  title: "What's New in v0.20",
+  release: '0.21',
+  version: '0.21.0',
+  title: "What's New in v0.21",
   sections: [
     { type: 'change', entries: [
-      { version: '0.20.0', icon: { building: 'mine', level: 6 }, title: 'A new Stats tab for every building',
-        text: 'Every number is a bar now, like Bitcoin inside, gnome workers or Hype. Your perks show as chips with their icons, Mastery fits in one row, and nothing repeats the Info tab.' },
-      { version: '0.20.0', icon: { spell: 'freeze' }, title: 'How to Play: Effects in cards',
-        text: 'Effects browse like the Enemies tab. Tap a card to see what an effect does, what it shows on and what causes it.' },
-      { version: '0.20.0', icon: { texture: 'ui_stat_star' }, title: "What's New in a few tabs",
-        text: 'Updates are grouped into a few tabs. Inside each one, every patch has its own heading, newest first, with its changes under it.' },
-      { version: '0.20.0', icon: { texture: 'ui_prestige_3' }, title: 'Prestige and Overdrive on your profile',
-        text: 'Shorter, with an icon each and an info button that explains them. Overdrive Power has a moving blue spark ring.' }
+      { version: '0.21.0', icon: { texture: 'title_logo' }, title: 'A new main menu',
+        text: 'A big Play button in the middle, with your village on a banner above it. Villages, Leaderboard, How to Play and Profile sit beside it, and Settings, Achievements and Find Players down the left.' },
+      { version: '0.21.0', icon: { hero: true }, title: 'A new loading screen',
+        text: 'The logo moves to the corner and one bar runs along a tray at the bottom, from loading to connecting. Short stories about the village take turns with tips.' },
+      { version: '0.21.0', icon: { texture: 'ui_league_gold' }, title: 'Your profile card on the menu',
+        text: 'Your league badge, your name and a bar that fills toward the next league. Tap it to open your profile.' },
+      { version: '0.21.0', icon: { texture: 'ui_time_dusk' }, title: 'New pictures for the day and night clock',
+        text: 'The clock shows a sun by day, a sunset at dusk, a moon at night and a sunrise at dawn.' }
     ] },
     { type: 'fix', entries: [
-      { version: '0.20.0', icon: { texture: 'ui_stat_time' }, title: 'The day and night clock changed width as the time ticked',
-        text: 'It keeps one size now, so nothing beside it moves.' }
+      { version: '0.21.0', icon: { texture: 'ui_stat_time' }, title: 'Some loading tips described old rules',
+        text: 'One said destroyed buildings stay in ruins and one said every 3rd wave is special. The tips match the game now.' }
     ] }
   ],
   get entries() { return allEntries(this); }
@@ -43,6 +43,28 @@ export const PATCH_NOTES = {
 
 /** Older updates, newest first: one What's New tab each. Players can read them any time. */
 export const PATCH_HISTORY = [
+  {
+    release: '0.20',
+    version: '0.20.0',
+    title: "What's New in v0.20",
+    sections: [
+      { type: 'change', entries: [
+        { version: '0.20.0', icon: { building: 'mine', level: 6 }, title: 'A new Stats tab for every building',
+          text: 'Every number is a bar now, like Bitcoin inside, gnome workers or Hype. Your perks show as chips with their icons, Mastery fits in one row, and nothing repeats the Info tab.' },
+        { version: '0.20.0', icon: { spell: 'freeze' }, title: 'How to Play: Effects in cards',
+          text: 'Effects browse like the Enemies tab. Tap a card to see what an effect does, what it shows on and what causes it.' },
+        { version: '0.20.0', icon: { texture: 'ui_stat_star' }, title: "What's New in a few tabs",
+          text: 'Updates are grouped into a few tabs. Inside each one, every patch has its own heading, newest first, with its changes under it.' },
+        { version: '0.20.0', icon: { texture: 'ui_prestige_3' }, title: 'Prestige and Overdrive on your profile',
+          text: 'Shorter, with an icon each and an info button that explains them. Overdrive Power has a moving blue spark ring.' }
+      ] },
+      { type: 'fix', entries: [
+        { version: '0.20.0', icon: { texture: 'ui_stat_time' }, title: 'The day and night clock changed width as the time ticked',
+          text: 'It keeps one size now, so nothing beside it moves.' }
+      ] }
+    ],
+    get entries() { return allEntries(this); }
+  },
   {
     release: '0.19',
     version: '0.19.9',

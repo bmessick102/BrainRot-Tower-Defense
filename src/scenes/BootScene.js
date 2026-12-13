@@ -11,7 +11,7 @@ import { getStorage } from '../state/GameState.js';
 import { setMusicLevel, setSfxLevel, whenStartTapped, jingleWaitingForTap } from '../audio.js';
 import { IS_TOUCH } from '../device.js';
 import { COLORS, FONT, textStyle, shade } from '../theme.js';
-import { pickTip } from '../loadingTips.js';
+import { addLoadingTray, LOAD_SHARE, TRAY } from '../objects/LoadingTray.js';
 import { LOADED_EVENT, LOADED_FLAG } from './TitleBackdropScene.js';
 import { requestImages, markBrokenImages, picturesUnsupported } from '../assetLoader.js';
 import { VIEW } from '../renderScale.js';
@@ -44,26 +44,7 @@ const BUILDING_LOOK = {
   caseoAltar: { color: 0x7a6bff, label: 'CO' }
 };
 
-const TIP_MS = 4500; // how long each loading tip stays up
-const LOADING_UI_DEPTH = 1000; // the bar and tips draw above everything else
-const LOAD_PURPLE = 0x9b4fd6;
-
-/** Long pill-shaped progress bar: dark frame and trough, glossy purple fill (p = 0..1). */
-function drawLoadingBar(g, x, y, w, h, p) {
-  const r = h / 2;
-  g.clear();
-  g.fillStyle(0x000000, 0.4).fillRoundedRect(x + 1, y + 4, w, h, r);          // drop shadow
-  g.fillStyle(COLORS.frame, 1).fillRoundedRect(x, y, w, h, r);                // outline
-  const ix = x + 4, iy = y + 4, iw = w - 8, ih = h - 8, ir = ih / 2;
-  g.fillStyle(0x241a30, 1).fillRoundedRect(ix, iy, iw, ih, ir);               // empty trough
-  g.fillStyle(0x000000, 0.35).fillRoundedRect(ix, iy, iw, ih * 0.4, { tl: ir, tr: ir, bl: 0, br: 0 });
-  const fw = Math.max(0, Math.min(1, p)) * iw;
-  if (fw <= 0) return;
-  const w2 = Math.max(ih, fw); // never thinner than a circle, so the rounded ends stay round
-  g.fillStyle(shade(LOAD_PURPLE, 0.7), 1).fillRoundedRect(ix, iy, w2, ih, ir);          // bottom lip
-  g.fillStyle(LOAD_PURPLE, 1).fillRoundedRect(ix, iy, w2, ih - 4, (ih - 4) / 2);              // face
-  g.fillStyle(0xffffff, 0.35).fillRoundedRect(ix + 6, iy + 3, Math.max(0, w2 - 12), ih * 0.3, ih * 0.15); // shine
-}
+const LOADING_UI_DEPTH = 1000; // the loading tray draws above everything else
 
 const css = (hex, alpha = 1) => `rgba(${(hex >> 16) & 255},${(hex >> 8) & 255},${hex & 255},${alpha})`;
 
@@ -100,44 +81,19 @@ export class BootScene extends Phaser.Scene {
    * tip also sit at the top depth here.
    */
   buildLoadingScreen() {
-    const { width, height } = VIEW;
-    const items = [];
-    // Darken the bottom so the bar and tip read clearly over the art.
-    const shadeG = this.add.graphics();
-    const fadeTop = height - 200;
-    for (let i = 0; i < 20; i++) shadeG.fillStyle(0x000000, 0.035 * (i + 1)).fillRect(0, fadeTop + i * 10, width, 10);
-    items.push(shadeG);
-
-    const bar = { w: 760, h: 40, cx: width / 2, cy: height - 118 };
-    const barG = this.add.graphics();
-    const label = this.add.text(bar.cx, bar.cy - 2, 'Loading', textStyle(26)).setOrigin(0.5);
-    const tip = this.add.text(width / 2, bar.cy + 40, pickTip(), textStyle(20, COLORS.text, { align: 'center', wordWrap: { width: 900 } })).setOrigin(0.5, 0);
-    items.push(barG, label, tip);
-    items.forEach((o, i) => o.setDepth(LOADING_UI_DEPTH + i)); // shade, bar, label, tip: above everything
-
-    const draw = (p) => drawLoadingBar(barG, bar.cx - bar.w / 2, bar.cy - bar.h / 2, bar.w, bar.h, p);
-    draw(0);
-    this.load.on('progress', draw);
-
-    const rotate = this.time.addEvent({
-      delay: TIP_MS, loop: true,
-      callback: () => this.tweens.add({
-        targets: tip, alpha: 0, duration: 200, yoyo: true,
-        onYoyo: () => tip.setText(pickTip(tip.text))
-      })
-    });
+    // v0.20.x (Brady): the Clash-style tray (LoadingTray.js): the files fill its bar to LOAD_SHARE, then AuthScene
+    // carries on with the same bar while it connects.
+    const tray = addLoadingTray(this, { depth: LOADING_UI_DEPTH, label: 'Loading' });
+    this.load.on('progress', (p) => tray.setProgress(p * LOAD_SHARE));
     this.load.once('complete', () => {
+      tray.fillTo(LOAD_SHARE, 200);
       // v0.15.3: a browser that blocks sound until the first tap: the full bar asks for one ("Tap to start"), and that
-      // tap plays the startup jingle (index.html). Then (at once when sound was allowed) the bar goes and the
-      // "Connecting…" screen (AuthScene) starts while the jingle plays; it opens the main menu only after the jingle
-      // and its short pause (AuthScene.toTitle, audio.js whenJingleDone).
-      if (jingleWaitingForTap()) {
-        label.setText(IS_TOUCH ? 'Tap to start' : 'Click to start');
-        this.tweens.add({ targets: label, scale: 1.08, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-      }
+      // tap plays the startup jingle (index.html). Then (at once when sound was allowed) the tray goes and AuthScene
+      // puts it back up while it connects; it opens the main menu only after the jingle and its short pause
+      // (AuthScene.toTitle, audio.js whenJingleDone).
+      if (jingleWaitingForTap()) tray.setLabel(IS_TOUCH ? 'Tap to start' : 'Click to start').pulse(true);
       whenStartTapped(() => {
-        rotate.remove();
-        items.forEach((o) => { if (o.scene) o.destroy(); });
+        tray.destroy();
         // The title picture's mortar fires its last shot (its man then hovers there on the title menu).
         this.registry.set(LOADED_FLAG, true);
         this.game.events.emit(LOADED_EVENT);
@@ -158,7 +114,7 @@ export class BootScene extends Phaser.Scene {
     if (missing.length && this.bootRound < 3 && !picturesUnsupported()) {
       this.bootRound++;
       console.warn(`${missing.length} core pictures failed, retrying (round ${this.bootRound})`);
-      if (!this.retryText) this.retryText = animateDots(this, this.add.text(VIEW.width / 2, VIEW.height - 40, 'Some pictures are slow to load, trying again…', textStyle(20)).setOrigin(0.5).setDepth(LOADING_UI_DEPTH + 5));
+      if (!this.retryText) this.retryText = animateDots(this, this.add.text(VIEW.width / 2, TRAY.y - 56, 'Some pictures are slow to load, trying again…', textStyle(20)).setOrigin(0.5).setDepth(LOADING_UI_DEPTH + 5));
       this.time.delayedCall(1500 + 1500 * this.bootRound, () => {
         for (const f of missing) this.load.image(FILE_KEY_ALIASES[f.key] || f.key, `${BASE}${f.path}?r=${this.bootRound}`);
         this.load.once('complete', () => this.create());

@@ -1,8 +1,9 @@
-// Title: the START GAME sign, with a caption saying what it starts, and a row of buttons below.
-// Logged in (the usual way): START GAME plays your current village (or makes your first one); the row has
-// Villages (pick, make, delete), Leaderboard, How to Play, Settings; your name and Log Out
-// sit top-left. Offline (no server set up): START GAME continues the browser's save or starts fresh, and
-// the row is New Game (only with a save; asks before overwriting), How to Play, Settings.
+// Title: the main menu, a hub (v0.21): a big PLAY in the middle of a row of round buttons, the village it plays on a
+// banner above it, a column of round buttons on the left, the profile card top-left, What's New top-right.
+// Logged in (the usual way): PLAY plays your current village (or makes your first one); the row has Villages (pick,
+// make, delete), Leaderboard, How to Play, Profile; the column Settings, Achievements, Find Players; Log Out sits
+// under the card. Offline (no server set up): PLAY continues the browser's save or starts fresh, How to Play and
+// Settings either side, New Game (only with a save; asks before overwriting) on the left.
 // Playing offline as an account (the server couldn't be reached; session.offline): the logged-in layout, on
 // that account's device copies, with a Reconnect button and a note that progress is sent at the next login.
 import Phaser from 'phaser';
@@ -10,10 +11,13 @@ import { loadGame, deleteGame, isNewerSave, readKey, SAVE_KEYS } from '../logic/
 import { getStorage } from '../state/GameState.js';
 import { Button } from '../objects/Button.js';
 import { addFullscreenButton } from '../objects/FullscreenButton.js';
-import { TEX, MUSIC, SFX } from '../assetKeys.js';
+import { MUSIC, SFX } from '../assetKeys.js';
 import { IMAGE_FILES } from '../assetManifest.js';
 import { playMusic, playSfx } from '../audio.js';
-import { drawHudPill, drawBadge, fitIcon } from '../objects/uiDraw.js';
+import { drawHudPill, drawRibbon, fitIcon, fitOrTrim } from '../objects/uiDraw.js';
+import { addRoundButton, drawPlayShape, drawSearchShape, drawGearShape } from '../objects/MenuButton.js';
+import { rowSlots, columnSlots, leagueProgress } from '../logic/menuLayout.js';
+import { AchievementsWindow } from '../objects/AchievementsWindow.js';
 import { animateDots } from '../objects/waitingDots.js';
 import { defaultVillageName } from '../logic/villageName.js';
 import { SettingsWindow } from '../objects/SettingsWindow.js';
@@ -30,7 +34,7 @@ import { ProfileWindow } from '../objects/ProfileWindow.js';
 import { profileNews, markProfileSeen } from '../net/profileNews.js';
 import { Modal, confirmDialog, promptDialog } from '../objects/Modal.js';
 import { leagueFor, leagueBadgeSize } from '../logic/leagues.js';
-import { showTitleBackdrop } from './TitleBackdropScene.js';
+import { showTitleBackdrop, setBackdropMode } from './TitleBackdropScene.js';
 import { takeTakeover } from '../objects/LockOverlay.js';
 import { requestImages } from '../assetLoader.js';
 import { villageImageKeys } from '../assetPlan.js';
@@ -39,6 +43,17 @@ import { VIEW } from '../renderScale.js';
 // Opening a village waits at most this long for its building pictures (they stream in: src/assetPlan.js); after
 // that it opens anyway, with lower-level pictures standing in until the rest arrive.
 const VILLAGE_ART_WAIT_MS = 10000;
+
+// The hub (v0.21): where things sit, in the 1280 x 720 view.
+const HUB = {
+  playY: 612, playR: 70,          // PLAY, big, in the middle of the bottom row
+  rowY: 634, rowR: 44,            // the rest of the row (x: menuLayout rowSlots)
+  labelSize: 19,
+  bannerY: 508, bannerMaxW: 560,  // the village's banner above PLAY
+  columnX: 62, columnTop: 232, columnStep: 116, columnR: 36,
+  newsY: 40, newsR: 30,           // What's New, top-right beside full screen
+  card: { x: 12, y: 10, w: 330, h: 86 }
+};
 
 export class TitleScene extends Phaser.Scene {
   constructor() {
@@ -53,6 +68,7 @@ export class TitleScene extends Phaser.Scene {
     // visit a village from the leaderboard or Find Players never closed them, so closing the player card on the
     // way back thought one was still open and every button stayed locked).
     this.leaderboard = null;
+    this.newsButton = null;
     this.search = null;
     this.offline = !!(data && data.offline) || !session.configured; // no server set up: always offline
     this.justLoggedIn = !!(data && data.justLoggedIn);
@@ -79,7 +95,7 @@ export class TitleScene extends Phaser.Scene {
     // Logged in with no village open, the storage would fall through to the browser's old save: skip it.
     const save = this.online && !this.base ? { status: 'none', data: null } : loadGame(this.storage);
     this.hasSave = save.status === 'ok';
-    // Start fetching this village's building pictures now, so they're in by the time START GAME is pressed.
+    // Start fetching this village's building pictures now, so they're in by the time PLAY is pressed.
     if (this.hasSave) requestImages(villageImageKeys(save.data.buildings), { front: true });
     this.settings = null;
     this.windowOpen = false;
@@ -87,6 +103,7 @@ export class TitleScene extends Phaser.Scene {
     // Background: the animated title picture (its own scene, drawn under this one), with a soft shade toward
     // the bottom behind the buttons.
     showTitleBackdrop(this);
+    setBackdropMode(this, 'menu');
     const shadeH = 240, steps = 24, shadeG = this.add.graphics();
     for (let i = 0; i < steps; i++) { // whole-pixel strips that never overlap (overlaps show as lines)
       const y0 = Math.round((i * shadeH) / steps), y1 = Math.round(((i + 1) * shadeH) / steps);
@@ -95,52 +112,19 @@ export class TitleScene extends Phaser.Scene {
 
     // The title picture's logo already shows the game name; without the logo art it's written out.
     if (!IMAGE_FILES.some((f) => f.key === 'title_logo')) {
-      this.add.text(width / 2, 150, 'Italian Brainrot\nTower Defense', textStyle(64, COLORS.textGold, { align: 'center' })).setOrigin(0.5);
+      this.add.text(width / 2, 80, 'Italian Brainrot\nTower Defense', textStyle(40, COLORS.textGold, { align: 'center' })).setOrigin(0.5);
     }
 
-    this.buildStartButton(width / 2, 478);
+    // v0.21 (Brady): the menu is a hub. PLAY big in the middle of a row of round buttons along the bottom, the
+    // village it plays on a banner above it, a column of round buttons down the left, the profile card top-left,
+    // What's New and full screen top-right. Layout numbers: logic/menuLayout.js.
+    const caption = this.captionFor(save);
+    if (caption) this.buildVillageBanner(caption.text, caption.bad);
+    this.buildHub();
     addFullscreenButton(this, width - 36, 34);
-    // What's New: this release's patch notes (they also open by themselves once per version, below).
-    new Button(this, width - 36 - 34 - 12 - 80, 34, 160, 44, "What's New", () => { if (!this.windowOpen) this.openPatchNotes(); }, { color: COLORS.buttonBlue, fontSize: 18, radius: 10 });
-    // Say what START GAME does (and where you are); a broken save gets a warning.
-    let caption, bad = save.status === 'invalid';
-    if (this.notice) { caption = this.notice; bad = true; }
-    else if (this.online) {
-      const b = this.base;
-      caption = !b ? 'No village yet  ·  START GAME makes your first one'
-        : this.hasSave ? `${b.name}  ·  Wave ${Math.max(1, nightWaveNumber(save.data))}  ·  Village Hall ${save.data.townHallLevel}`
-          : bad ? `${b.name}  ·  save can’t be read  ·  kept safe` : `${b.name}  ·  new village`;
-    } else {
-      caption = this.hasSave ? `Continue  ·  Wave ${nightWaveNumber(save.data)}  ·  Village Hall ${save.data.townHallLevel}`
-        : bad ? 'Save can’t be read  ·  kept safe' : null;
-    }
-    if (caption) {
-      const cap = this.add.text(width / 2, 596, caption, textStyle(19, bad ? COLORS.textBad : COLORS.text)).setOrigin(0.5);
-      const pill = this.add.graphics();
-      drawHudPill(pill, width / 2 - cap.width / 2 - 18, 596 - 17, cap.width + 36, 34);
-      cap.setDepth(1); // above the pill drawn after it
-    }
-
-    const row = this.online ? [
-      ['Villages', () => this.openVillages(), COLORS.button],
-      ['Leaderboard', () => this.openLeaderboard(), 0x8e5bd6],
-      ['How to Play', () => this.scene.start('HowToPlayScene'), COLORS.buttonBlue],
-      ['Settings', () => this.openSettings(), COLORS.buttonDark]
-    ] : [
-      // New Game only matters when there's a save to replace; without one, START GAME already does it.
-      ...(this.hasSave ? [['New Game', () => this.confirmNewGame(), COLORS.button]] : []),
-      ['How to Play', () => this.scene.start('HowToPlayScene'), COLORS.buttonBlue],
-      ['Settings', () => this.openSettings(), COLORS.buttonDark]
-    ];
-    const bw = this.online ? 192 : 200, gap = this.online ? 16 : 22;
-    const total = row.length * bw + (row.length - 1) * gap;
-    this.rowButtons = {};
-    row.forEach(([label, fn, color], i) => {
-      this.rowButtons[label] = new Button(this, width / 2 - total / 2 + bw / 2 + i * (bw + gap), 656, bw, 52, label, () => { if (!this.windowOpen) fn(); }, { fontSize: 21, color });
-    });
 
     if (this.online) {
-      this.buildAccountPill();
+      this.buildProfileCard();
       // "Reload here and take over" (LockOverlay.js): straight back into that village, taking it from the other tab.
       const takeover = takeTakeover();
       if (takeover && session.baseById(takeover)) { this.playVillage(session.baseById(takeover)); return; }
@@ -148,7 +132,7 @@ export class TitleScene extends Phaser.Scene {
       if (this.justLoggedIn && !session.bases.length && session.legacyVillage() && !session.legacyDeclined) this.offerImport();
     } else if (session.configured) {
       // Playing this browser's own save because the server couldn't be reached: a way back to the login.
-      new Button(this, 90, 32, 150, 42, 'Log In', () => { if (!this.windowOpen) this.scene.start('AuthScene'); }, { color: COLORS.buttonBlue, fontSize: 18, radius: 10 });
+      new Button(this, 94, 36, 160, 48, 'Log In', () => { if (!this.windowOpen) this.scene.start('AuthScene'); }, { color: COLORS.buttonBlue, fontSize: 20, radius: 12 });
     }
 
     playMusic(this, MUSIC.title);
@@ -169,46 +153,142 @@ export class TitleScene extends Phaser.Scene {
     }
   }
 
+  // ---------- the hub (v0.21) ----------
+  /** What PLAY does and where: the village's name, wave and hall, or a warning (`bad`). Null: nothing to say. */
+  captionFor(save) {
+    const bad = save.status === 'invalid';
+    if (this.notice) return { text: this.notice, bad: true };
+    if (this.online) {
+      const b = this.base;
+      if (!b) return { text: 'No village yet  ·  Play makes your first one', bad };
+      if (this.hasSave) return { text: `${b.name}  ·  Wave ${Math.max(1, nightWaveNumber(save.data))}  ·  Village Hall ${save.data.townHallLevel}`, bad };
+      return { text: bad ? `${b.name}  ·  save can’t be read  ·  kept safe` : `${b.name}  ·  new village`, bad };
+    }
+    if (this.hasSave) return { text: `Continue  ·  Wave ${nightWaveNumber(save.data)}  ·  Village Hall ${save.data.townHallLevel}`, bad };
+    return bad ? { text: 'Save can’t be read  ·  kept safe', bad } : null;
+  }
+
+  /** The banner above PLAY with the caption on it. */
+  buildVillageBanner(text, bad) {
+    const t = this.add.text(VIEW.width / 2, HUB.bannerY, text, textStyle(20, bad ? COLORS.textBad : COLORS.text)).setOrigin(0.5).setDepth(6);
+    fitOrTrim(t, HUB.bannerMaxW);
+    const w = Math.min(HUB.bannerMaxW, t.displayWidth) + 56;
+    drawRibbon(this.add.graphics().setDepth(5), VIEW.width / 2, HUB.bannerY - 19, w, 36, bad ? 0x6b2a24 : 0x6a3f9e);
+  }
+
+  /** PLAY, the bottom row and the left column, What's New. */
+  buildHub() {
+    const { width } = VIEW;
+    const free = () => !this.windowOpen && !this.loggingOut && !this.opening;
+    const round = (x, y, r, fn, o) => addRoundButton(this, x, y, r, () => { if (free()) fn(); }, { enabled: free, ...o });
+    const menuIcon = (id, ...more) => [`ui_menu_${id}`, ...more];
+    const news = this.online ? profileNews(session) : null;
+    const league = this.online ? leagueFor(session.stats.bestWave) : null;
+    const B = {
+      villages: { label: 'Villages', icons: menuIcon('villages', 'bld_townHall_lv4'), iconFill: 0.82, color: COLORS.button, fn: () => this.openVillages() },
+      leaderboard: { label: 'Leaderboard', icons: menuIcon('leaderboard', 'ui_medal_1'), color: 0x8e5bd6, fn: () => this.openLeaderboard() },
+      howtoplay: { label: 'How to Play', icons: menuIcon('howtoplay'), glyph: '?', color: COLORS.buttonBlue, fn: () => this.scene.start('HowToPlayScene') },
+      profile: { label: 'Profile', icons: menuIcon('profile', league && league.texture, 'ui_hero_crown'), color: 0x2f9e8f, badge: news ? news.count : 0, fn: () => this.openProfile() },
+      newgame: { label: 'New Game', icons: menuIcon('newgame'), glyph: '+', color: COLORS.button, fn: () => this.confirmNewGame() },
+      settings: { label: 'Settings', icons: menuIcon('settings'), draw: drawGearShape, color: COLORS.buttonDark, fn: () => this.openSettings() },
+      achievements: { label: 'Achievements', icons: menuIcon('achievements', 'ui_achievement'), color: 0xc9892a, fn: () => this.openAchievements() },
+      findplayers: { label: 'Find Players', icons: menuIcon('findplayers'), draw: drawSearchShape, color: COLORS.buttonBlue, fn: () => this.openSearch() }
+    };
+    const connected = this.online && !session.offline;
+    // Online: the village's things left of PLAY, learning and you right of it. Offline: How to Play and Settings
+    // either side; New Game (only with a save to replace: PLAY already starts fresh without one) heads the column.
+    const left = this.online ? ['villages', 'leaderboard'] : ['howtoplay'];
+    const right = this.online ? ['howtoplay', 'profile'] : ['settings'];
+    const column = this.online ? ['settings', ...(connected ? ['achievements', 'findplayers'] : [])] : (this.hasSave ? ['newgame'] : []);
+    const row = rowSlots(left.length, right.length, { cx: width / 2 });
+    const side = (id, x, y, r) => { const b = B[id]; round(x, y, r, b.fn, { ...b, labelSize: HUB.labelSize }); };
+    left.forEach((id, i) => side(id, row.left[i], HUB.rowY, HUB.rowR));
+    right.forEach((id, i) => side(id, row.right[i], HUB.rowY, HUB.rowR));
+    columnSlots(column.length, { top: HUB.columnTop, step: HUB.columnStep }).forEach((y, i) => side(column[i], HUB.columnX, y, HUB.columnR));
+    round(row.play, HUB.playY, HUB.playR, () => this.pressPlay(), {
+      label: 'PLAY', labelSize: 30, icons: ['ui_menu_play'], iconFill: 0.8, draw: drawPlayShape, color: COLORS.buttonGood, depth: 6
+    });
+    // What's New: this release's patch notes (they also open by themselves once per version), a ribbon until seen.
+    this.newsButton = round(width - 36 - 26 - 16 - HUB.newsR, HUB.newsY, HUB.newsR, () => this.openPatchNotes(), {
+      label: 'What’s New', labelSize: 17, icons: ['ui_menu_whatsnew', 'ui_stat_star'], color: COLORS.buttonBlue,
+      ribbon: patchNotesSeen(this.storage) ? null : 'New'
+    });
+  }
+
+  /** PLAY: the current village online, or this browser's save (or a new game) offline. */
+  pressPlay() {
+    if (this.online) this.startOnline();
+    else if (this.hasSave) this.continueGame();
+    else if (loadGame(this.storage).status === 'invalid') {
+      // This browser's save can't be read (v0.15.5): say so; New Game keeps it in the backup slot.
+      this.windowOpen = true;
+      this.showUnreadable(isNewerSave(readKey(this.storage, SAVE_KEYS.save)), () => this.newGame());
+    } else this.newGame();
+  }
+
+  /** Achievements from the title: to look at; rewards are claimed in the village (no village is being played here). */
+  openAchievements() {
+    this.windowOpen = true;
+    new AchievementsWindow(this, { session, gs: null, onClose: () => { this.windowOpen = false; } });
+  }
+
   // ---------- account (online) ----------
-  /** Top-left: who's logged in (v0.19: a button that opens the Profile), and Log Out. */
-  buildAccountPill() {
-    // Your league badge (from your furthest wave) on the left of the pill.
-    const league = leagueFor(session.stats.bestWave);
-    const hasBadge = !!(league && this.textures.exists(league.texture));
-    const tx = hasBadge ? 70 : 30;
-    if (hasBadge) {
-      const img = this.add.image(40, 32, league.texture).setDepth(2);
-      fitIcon(img, leagueBadgeSize(league, 58));
+  /**
+   * Top-left: the profile card (v0.21): league badge, name, the bar toward the next league, Prestige. Tapping it opens
+   * the Profile. Log Out (and Reconnect when playing offline) under it.
+   */
+  buildProfileCard() {
+    const C = HUB.card, x = C.x, y = C.y;
+    const lp = leagueProgress(session.stats.bestWave);
+    const prestige = session.prestigeLevel(null);
+    const g = this.add.graphics().setDepth(4);
+    drawHudPill(g, x, y, C.w, C.h);
+    // The badge in a round frame on the left.
+    const px = x + C.h / 2, py = y + C.h / 2, pr = C.h / 2 - 6;
+    g.fillStyle(COLORS.frame, 1).fillCircle(px, py, pr + 2);
+    g.fillStyle(0x3a3150, 1).fillCircle(px, py, pr);
+    if (lp.league && this.textures.exists(lp.league.texture)) fitIcon(this.add.image(px, py, lp.league.texture).setDepth(5), leagueBadgeSize(lp.league, pr * 2));
+    else this.add.text(px, py, '?', textStyle(30, COLORS.textDim)).setOrigin(0.5).setDepth(5);
+    const tx = x + C.h + 6, tw = C.w - C.h - 20;
+    const name = this.add.text(tx, y + 20, session.user.username, textStyle(22)).setOrigin(0, 0.5).setDepth(5);
+    let nameW = tw;
+    if (prestige > 0 && this.textures.exists(`ui_prestige_${Math.min(5, prestige)}`)) {
+      fitIcon(this.add.image(x + C.w - 22, y + 20, `ui_prestige_${Math.min(5, prestige)}`).setDepth(5), 30);
+      nameW -= 30;
     }
-    const name = this.add.text(tx, 40, session.user.username, textStyle(22)).setOrigin(0, 0.5).setDepth(1);
-    const small = this.add.text(tx, 18, hasBadge ? `${league.name} League` : 'Signed in as', textStyle(13, hasBadge ? COLORS.textGold : COLORS.textDim)).setOrigin(0, 0.5).setDepth(1);
-    const w = Math.max(name.width, small.width) + tx + 4 - 14;
-    drawHudPill(this.add.graphics(), 14, 6, w, 52);
-    // v0.19 (Brady): the pill is the Profile's button, like the one in game: a light wash on hover, and the red badge
-    // with what's new (rewards to claim, achievements or a league not seen yet) on its corner.
-    const hover = this.add.graphics().setDepth(1).setVisible(false);
-    hover.fillStyle(0xffffff, 0.12).fillRoundedRect(14, 6, w, 52, 26);
-    const n = profileNews(session).count;
-    if (n) {
-      drawBadge(this.add.graphics().setDepth(3), 14 + w + 2, 10, 15);
-      this.add.text(14 + w + 2, 10, n > 99 ? '99+' : String(n), textStyle(16)).setOrigin(0.5).setDepth(3);
-    }
-    const zone = this.add.zone(14, 6, w, 52).setOrigin(0).setDepth(4).setInteractive({ useHandCursor: true });
+    fitOrTrim(name, nameW);
+    const sub = lp.league ? `${lp.league.name} League` : 'No league yet';
+    this.add.text(tx, y + 44, sub, textStyle(14, COLORS.textGold)).setOrigin(0, 0.5).setDepth(5);
+    // The bar toward the next league.
+    const by = y + 58, bh = 18;
+    g.fillStyle(COLORS.frame, 1).fillRoundedRect(tx - 2, by - 2, tw + 4, bh + 4, (bh + 4) / 2);
+    g.fillStyle(0x2a2236, 1).fillRoundedRect(tx, by, tw, bh, bh / 2);
+    const fw = Math.round(tw * lp.frac);
+    if (fw >= bh) g.fillStyle(0x9b5de5, 1).fillRoundedRect(tx, by, fw, bh, bh / 2);
+    if (fw >= bh) g.fillStyle(0xffffff, 0.25).fillRoundedRect(tx + 4, by + 2, fw - 8, bh * 0.35, 3);
+    const label = lp.next ? `${lp.text} to ${lp.next.name}` : lp.text;
+    fitOrTrim(this.add.text(tx + tw / 2, by + bh / 2, label, textStyle(13)).setOrigin(0.5).setDepth(5), tw - 10);
+    // Tap: the Profile.
+    const hover = this.add.graphics().setDepth(5).setVisible(false);
+    hover.fillStyle(0xffffff, 0.1).fillRoundedRect(x, y, C.w, C.h, C.h / 2);
+    const zone = this.add.zone(x, y, C.w, C.h).setOrigin(0).setDepth(6).setInteractive({ useHandCursor: true });
     zone.on('pointerover', () => hover.setVisible(true));
     zone.on('pointerout', () => hover.setVisible(false));
     zone.on('pointerdown', () => { playSfx(this, SFX.uiClick); this.openProfile(); });
-    new Button(this, 14 + w + 70 + (n ? 10 : 0), 32, 120, 42, 'Log Out', () => this.logOut(), { color: COLORS.buttonDark, fontSize: 18, radius: 10 });
+
+    const ly = y + C.h + 28;
+    new Button(this, x + 60, ly, 120, 40, 'Log Out', () => this.logOut(), { color: COLORS.buttonDark, fontSize: 17, radius: 10 });
     if (session.offline) {
       // Played from this device's copies (the server couldn't be reached): Reconnect tries the login again.
-      new Button(this, 14 + w + 70 + 130 + (n ? 10 : 0), 32, 130, 42, 'Reconnect', () => {
+      new Button(this, x + 60 + 130, ly, 130, 40, 'Reconnect', () => {
         if (this.windowOpen || this.loggingOut) return;
         session.endOffline();
         this.scene.start('AuthScene');
-      }, { color: COLORS.buttonBlue, fontSize: 18, radius: 10 });
-      this.add.text(16, 72, 'Playing offline: progress stays on this device and is sent when you log in again', textStyle(14, COLORS.textBad)).setOrigin(0, 0.5);
-    } else if (session.syncState === 'offline') {
-      this.add.text(16, 72, 'Not connected: progress is kept on this device for now', textStyle(14, COLORS.textBad)).setOrigin(0, 0.5);
+      }, { color: COLORS.buttonBlue, fontSize: 17, radius: 10 });
     }
+    const note = session.offline ? 'Playing offline: progress stays on this device and is sent when you log in again'
+      : session.syncState === 'offline' ? 'Not connected: progress is kept on this device for now' : null;
+    if (note) this.add.text(VIEW.width / 2, HUB.bannerY - 52, note, textStyle(15, COLORS.textBad)).setOrigin(0.5).setDepth(6);
   }
 
   /**
@@ -282,7 +362,7 @@ export class TitleScene extends Phaser.Scene {
     });
   }
 
-  /** START GAME (online): the current village, or make the first one. */
+  /** PLAY (online): the current village, or make the first one. */
   startOnline() {
     const b = session.activeBase;
     if (b) { this.playVillage(b); return; }
@@ -385,67 +465,10 @@ export class TitleScene extends Phaser.Scene {
     });
   }
 
-  /** Start Game: gentle idle wobble; on hover it grows, glows gold, and stops wobbling; it squashes when pressed. */
-  buildStartButton(x, y) {
-    const start = this.add.image(x, y, TEX.startButton);
-    const base = 290 / start.frame.width;
-    start.setScale(base).setInteractive({ useHandCursor: true, pixelPerfect: true, alphaTolerance: 40 });
-
-    // Gold glow (WebGL only; canvas renderer just gets the scale effect).
-    let glow = null;
-    if (start.preFX) {
-      start.preFX.padding = 24;
-      glow = start.preFX.addGlow(0xffd84a, 0, 0, false, 0.1, 18);
-    }
-    const wobble = this.tweens.add({ targets: start, angle: { from: -1.5, to: 1.5 }, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    let pressed = false;
-    let scaleTween = null;
-    let glowTween = null;
-
-    const to = (scale, glowStrength, duration = 160, ease = 'Back.easeOut') => {
-      if (scaleTween) scaleTween.stop();
-      scaleTween = this.tweens.add({ targets: start, scale: base * scale, duration, ease });
-      if (glow) {
-        if (glowTween) glowTween.stop();
-        glowTween = this.tweens.add({ targets: glow, outerStrength: glowStrength, duration });
-      }
-    };
-
-    start.on('pointerover', () => {
-      if (pressed) return;
-      wobble.pause();
-      this.tweens.add({ targets: start, angle: 0, duration: 120 });
-      to(1.1, 5);
-    });
-    start.on('pointerout', () => {
-      if (pressed) return;
-      to(1, 0, 180, 'Cubic.easeOut');
-      wobble.resume();
-    });
-    start.on('pointerdown', () => {
-      if (pressed || this.windowOpen || this.loggingOut) return;
-      pressed = true;
-      playSfx(this, SFX.uiClick);
-      if (scaleTween) scaleTween.stop();
-      scaleTween = this.tweens.add({
-        targets: start, scale: base * 0.96, duration: 80, yoyo: true, ease: 'Quad.easeOut',
-        onComplete: () => {
-          pressed = false;
-          if (this.online) this.startOnline();
-          else if (this.hasSave) this.continueGame();
-          else if (loadGame(this.storage).status === 'invalid') {
-            // This browser's save can't be read (v0.15.5): say so; New Game keeps it in the backup slot.
-            this.windowOpen = true;
-            this.showUnreadable(isNewerSave(readKey(this.storage, SAVE_KEYS.save)), () => this.newGame());
-          } else this.newGame();
-        }
-      });
-    });
-  }
-
   /** The Patch Notes window (PatchNotesWindow.js); opening it marks this version's notes as seen. */
   openPatchNotes() {
     this.windowOpen = true;
+    if (this.newsButton) this.newsButton.clearMark(); // (opening marks them seen)
     this.patchNotes = new PatchNotesWindow(this, { storage: this.storage, onClose: () => { this.windowOpen = false; this.patchNotes = null; } });
   }
 

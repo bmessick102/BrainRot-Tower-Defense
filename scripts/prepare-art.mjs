@@ -136,6 +136,7 @@ const TARGETS = [
   { match: /^ui_capacity_(defense|economy|trap)$/, width: 128, fit: 'box', trim: true, needsAlpha: true },
   { match: /^ui_armor_shield$/, width: 64, fit: 'box', trim: true, needsAlpha: true },     // v0.8.5: the shield by an armored enemy's health bar
   { match: /^ui_stat_[a-z_]+$/, width: 96, fit: 'box', trim: true, needsAlpha: true },     // v0.15: icons beside the upgrade / merge windows' stat bars (shown about 38 px)
+  { match: /^ui_menu_[a-z]+$/, width: 192, fit: 'box', trim: true, needsAlpha: true }, // v0.21: the title menu's round buttons (art-source/ui); drawn stand-ins without them
   { match: /^ui_time_(day|dusk|night|dawn)$/, width: 96, fit: 'box', trim: true, needsAlpha: true }, // v0.20: the HUD clock's phase icons (shown about 24 px; UIScene draws a sun or moon without them)
   { match: /^ui_effect_[a-zA-Z]+$/, width: 256, fit: 'box', trim: true, needsAlpha: true }, // v0.20: How to Play's effect badges (shown up to 176 px; the drawn marker stands in without them)
   { match: /^ui_showcase_tile$/, width: 512, trim: true, needsAlpha: true },  // v0.15: the grass block under the picture in the upgrade / merge windows (shown 276 px wide)
@@ -158,6 +159,8 @@ const TARGETS = [
   // Animated title / loading screen (art-source/title, see src/objects/TitleBackdrop.js). PreloadScene loads these
   // before anything else, so they're sized close to how big they show on the 1280x720 screen to keep that first load small.
   { match: /^title_bg$/, width: 1280, trim: false, needsAlpha: false },
+  // v0.21: the loading screen's key art and the main menu's plaza (art-source/title), each over the whole screen.
+  { match: /^(title_splash|menu_hub)$/, width: 1280, trim: false, needsAlpha: false },
   // The village map, one picture per time of day (art-source/map/<key>.webp, the full-size 6680 x 3768 tiled paintings;
   // drawn at MAP.imageWidth x imageHeight). Shipped 2672 wide: many phones can't use a texture over 4096 px, and the four
   // maps stay in graphics memory together for the day / night crossfade (at full size that's ~400 MB).

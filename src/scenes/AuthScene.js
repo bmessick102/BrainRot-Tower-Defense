@@ -16,10 +16,11 @@ import { authGuard } from '../net/spamGuard.js';
 import { Button } from '../objects/Button.js';
 import { addFullscreenButton } from '../objects/FullscreenButton.js';
 import { addTextField } from '../objects/TextField.js';
-import { drawWindow, drawHudPill, drawCard, drawTray } from '../objects/uiDraw.js';
-import { animateDots, waitingWord } from '../objects/waitingDots.js';
+import { drawWindow, drawCard, drawTray } from '../objects/uiDraw.js';
+import { animateDots } from '../objects/waitingDots.js';
 import { MUSIC } from '../assetKeys.js';
-import { showTitleBackdrop } from './TitleBackdropScene.js';
+import { showTitleBackdrop, setBackdropMode } from './TitleBackdropScene.js';
+import { addLoadingTray, LOAD_SHARE } from '../objects/LoadingTray.js';
 import { playMusic, whenJingleDone, playClick } from '../audio.js';
 import { COLORS, bodyStyle, textStyle } from '../theme.js';
 import { VIEW } from '../renderScale.js';
@@ -78,6 +79,7 @@ export class AuthScene extends Phaser.Scene {
 
   create() {
     const { width, height } = VIEW;
+    this.tray = null;
     showTitleBackdrop(this); // the animated title picture, drawn under this scene
     this.add.rectangle(0, 0, width, height, 0x000000, 0.25).setOrigin(0);
     playMusic(this, MUSIC.title);
@@ -85,18 +87,22 @@ export class AuthScene extends Phaser.Scene {
     addFullscreenButton(this, width - 36, 34);
 
     if (!session.configured) { this.showOffline(); return; }
-    if (session.loggedIn) { this.pill('Connecting…'); this.toTitle(); return; }
+    // v0.20.x: the loading tray stays up while it connects (LoadingTray.js), its bar going on from where the files
+    // left it; it fills when the menu is on its way.
+    if (session.loggedIn) { this.connectingTray(); this.toTitle(); return; }
 
     // A saved login skips the form.
-    const wait = this.pill('Connecting…');
+    const wait = this.connectingTray();
     session.restore().then((user) => {
       if (!this.sys.isActive()) return;
-      if (user) { this.toTitle({ justLoggedIn: true }); return; } // ("Connecting…" stays up until then)
-      wait.forEach((o) => o.destroy());
+      if (user) { this.toTitle({ justLoggedIn: true }); return; } // ("Connecting" stays up until then)
+      wait.destroy();
+      this.tray = null;
       this.showForm();
     }).catch((e) => {
       if (!this.sys.isActive()) return;
-      wait.forEach((o) => o.destroy());
+      wait.destroy();
+      this.tray = null;
       this.message = e.message || 'Can’t reach the server.';
       this.unreachable = isNetworkError(e);
       this.showForm();
@@ -108,17 +114,20 @@ export class AuthScene extends Phaser.Scene {
    * connecting step runs while it plays, but the menu never opens over it. At once when it's long done.
    */
   toTitle(data) {
-    whenJingleDone(() => { if (this.sys.isActive()) this.scene.start('TitleScene', data); });
+    whenJingleDone(() => {
+      if (!this.sys.isActive()) return;
+      if (!this.tray) { this.scene.start('TitleScene', data); return; }
+      this.tray.fillTo(1, 260); // (the bar completes, then the menu)
+      this.time.delayedCall(300, () => { if (this.sys.isActive()) this.scene.start('TitleScene', data); });
+    });
   }
 
-  /** A small dark caption pill centered at y (a waiting message's dots animate: waitingDots.js). Returns its objects. */
-  pill(text, y = 470) {
-    const word = waitingWord(text);
-    const t = this.add.text(VIEW.width / 2, y, word ? `${word}...` : text, textStyle(22)).setOrigin(0.5).setDepth(2);
-    const g = this.add.graphics().setDepth(1);
-    drawHudPill(g, t.x - t.width / 2 - 22, y - 20, t.width + 44, 40); // (sized for the longest, "Word...")
-    animateDots(this, t.setText(text));
-    return [t, g];
+  /** The loading tray, "Connecting", its bar creeping on toward full while it waits. Returns the tray. */
+  connectingTray() {
+    setBackdropMode(this, 'loading');
+    this.tray = addLoadingTray(this, { depth: 10, label: 'Connecting' });
+    this.tray.fillTo(Math.max(this.tray.progress, LOAD_SHARE) + (1 - LOAD_SHARE) * 0.7, 2500);
+    return this.tray;
   }
 
   clearUi() {
@@ -164,6 +173,7 @@ export class AuthScene extends Phaser.Scene {
 
   // ---------- no server ----------
   showOffline() {
+    setBackdropMode(this, 'menu');
     const cx = VIEW.width / 2, h = 300;
     drawWindow(this.add.graphics(), cx - W / 2, TOP, W, h, { header: HEADER });
     this.add.text(cx, TOP + 4 + HEADER / 2, 'Online Play', textStyle(30)).setOrigin(0.5);
@@ -175,6 +185,7 @@ export class AuthScene extends Phaser.Scene {
 
   // ---------- log in / sign up ----------
   showForm() {
+    setBackdropMode(this, 'menu'); // (the logo small at the top, out of the form's way)
     this.clearUi();
     const cx = VIEW.width / 2;
     const signup = this.tab === 'signup';

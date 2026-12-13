@@ -3,6 +3,7 @@
 // draws under every screen that shows it and keeps running (no restart, no second logo drop) as they change.
 // PreloadScene loads TITLE_ART_KEYS before anything else, so the whole picture is up while the game loads.
 // It stops itself as soon as the game (GameScene) starts.
+// v0.21: two modes, 'loading' and 'menu' (setBackdropMode): where the logo sits, and Brady's cover art once it exists.
 // While the game loads, the mortar sits loaded and idle (it used to fire every few seconds, which on a slow phone
 // meant several shots before anything was ready). When loading finishes (BootScene emits LOADED_EVENT and sets the
 // registry flag LOADED_FLAG), it fires its one shot and he stays hovering, arms out, at the top of his arc; the
@@ -13,6 +14,7 @@
 // the right facing left; the crocodile plane and the balloon up top, La Vaca Saturno hovering over the heroes left of
 // the logo (as the mortar's man hovers over the enemies right of it); the bottom center kept clear for the bar
 // and tips. Draw order (back to front) is DEPTH below. Design size 1280x720.
+import { playClick } from '../audio.js';
 import Phaser from 'phaser';
 import { isLowQuality, onQualityChange } from '../quality.js';
 
@@ -29,11 +31,13 @@ const ART = {
   flyerPose: 'title_flyer_pose',   // ...arms out, hovering at the top of his last arc once loading is done
   bomber: 'enemy_bomber',          // crocodile plane
   balloon: 'enemy_balloon',
-  vaca: 'enemy_vaca'               // La Vaca Saturno (v0.6), flying over the heroes
+  vaca: 'enemy_vaca',              // La Vaca Saturno (v0.6), flying over the heroes
+  splash: 'title_splash',          // v0.20.x: the loading screen's key art (Brady's), over the scene while it loads
+  hub: 'menu_hub'                  // v0.20.x: the main menu's village plaza (Brady's), over the scene on the menu
 };
 /** Every texture the backdrop shows; PreloadScene loads these before the loading screen appears. */
 export const TITLE_ART_KEYS = [
-  ...Object.values(ART),
+  ...Object.values(ART), // (title_splash and menu_hub load only once they exist: PreloadScene loads what the manifest has)
   'enemy_grunt', 'enemy_tank', 'enemy_shark', 'enemy_toilet', 'enemy_thief', 'enemy_breaker',
   'enemy_patapim', 'enemy_pork', 'enemy_skeleton' // v0.6: Brr Brr Patapim, John Pork, Rahhh Skeleton
 ];
@@ -47,7 +51,26 @@ export const LOADED_EVENT = 'ibtd-assets-loaded';
 export const LOADED_FLAG = 'assetsLoaded';
 
 // ---------- draw order (back to front); the loading bar and tips draw above all of it ----------
-const DEPTH = { bg: 0, flyers: 10, enemies: 20, heroes: 30, mortar: 40, flyer: 45, particles: 50, vignette: 55, logo: 60 };
+const DEPTH = { bg: 0, flyers: 10, enemies: 20, heroes: 30, mortar: 40, flyer: 45, particles: 50, cover: 52, cast: 53, vignette: 55, logo: 60 };
+
+// ---------- modes (v0.20.x, Brady: a Clash-style loading screen and a Bloons-style menu hub) ----------
+// 'loading' (BootScene, AuthScene): the logo small at the top left; Brady's key art (title_splash) over the scene once
+// it exists, slowly zooming. 'menu' (TitleScene, How to Play): the logo smaller at the top center, between the profile
+// card and What's New; Brady's plaza (menu_hub) over the scene once it exists, with the heroes standing on it (HUB_CAST,
+// a tap makes one hop). Without the pictures the animated scene shows in both. setBackdropMode switches; the mode is
+// kept in the registry so a backdrop started later picks it up.
+const MODE_KEY = 'titleBackdropMode';
+const LOGO_SPOT = { loading: { x: 196, y: 98, w: 330 }, menu: { x: 640, y: 82, w: 280 } };
+const COVER_OF = { loading: ART.splash, menu: ART.hub };
+const COVER_FADE_MS = 450;
+const SPLASH_ZOOM = { to: 1.06, ms: 20000 };       // the key art's slow push in (yoyo)
+// The heroes on the plaza: feet at (x, y), h px tall. Placed for the painting's open ground; tuned once it's in.
+const HUB_CAST = [
+  { key: ART.wizard, x: 250, y: 548, h: 300 },
+  { key: ART.archer, x: 1050, y: 548, h: 260, flip: true },
+  { key: ART.gnome, x: 400, y: 566, h: 150 }
+];
+const HOP = { px: 26, ms: 180 };
 
 // ---------- background ----------
 const BG_DRIFT_PX = 10;            // slow sideways drift, each way
@@ -55,9 +78,7 @@ const BG_DRIFT_MS = 9000;          // one way (yoyo)
 const BG_OVERSCAN = 1.04;          // scaled up past the screen so drift and camera shake never show an edge
 
 // ---------- logo ----------
-const LOGO_X = 640, LOGO_Y = 198;  // center: the top edge sits just under the plane's band (y 7-79)
-const LOGO_WIDTH = 430;
-const LOGO_DROP_FROM_Y = -220;
+const LOGO_DROP_FROM_Y = -220;   // (where it lands: LOGO_SPOT, by mode)
 const LOGO_DROP_DELAY_MS = 250, LOGO_DROP_MS = 1300;
 const LOGO_PULSE = 1.03, LOGO_PULSE_MS = 1500;
 
@@ -110,7 +131,7 @@ const PLANE = {
 // La Vaca Saturno (v0.6): flies in from the left once the logo has dropped and hovers in the open sky between the
 // castle tower and the logo, above the archer's bow: the enemy side's flyer over the heroes, mirroring the mortar's man
 // over the enemies (about his size). x, y: her center.
-const VACA = { x: 302, y: 154, h: 138, fromX: -170, inDelayMs: LOGO_DROP_DELAY_MS + 700, inMs: 1900, bobPx: 8, bobMs: 1900, swayDeg: 4 };
+const VACA = { x: 432, y: 176, h: 128, fromX: -170, inDelayMs: LOGO_DROP_DELAY_MS + 700, inMs: 1900, bobPx: 8, bobMs: 1900, swayDeg: 4 };
 
 // ---------- mortar (bottom left, in front of the heroes) ----------
 // x, y: the bottom tip of its stone base. The firing picture is drawn so its base sits exactly on the idle one.
@@ -163,6 +184,13 @@ export function showTitleBackdrop(scene) {
   if (!scene.scene.isActive('TitleBackdropScene')) scene.scene.launch('TitleBackdropScene');
 }
 
+/** Switch the backdrop to 'loading' or 'menu' (v0.20.x): the logo's spot and the cover art. */
+export function setBackdropMode(scene, mode) {
+  scene.registry.set(MODE_KEY, mode);
+  const b = scene.scene.get('TitleBackdropScene');
+  if (b && b.sys.isActive() && b.applyMode) b.applyMode(mode);
+}
+
 export class TitleBackdropScene extends Phaser.Scene {
   constructor() {
     super('TitleBackdropScene');
@@ -177,6 +205,9 @@ export class TitleBackdropScene extends Phaser.Scene {
     this.buildMortar();
     this.buildEmbers();
     this.buildVignette();
+    this.mode = this.registry.get(MODE_KEY) || 'loading';
+    this.logo = null; this.logoLanded = false; this.logoPulse = null; // (the scene object outlives a restart)
+    this.buildCover();
     this.buildLogo();
     // Low graphics quality (quality.js): the always-on ambient effects (rising embers, orb sparkles) stop.
     this.applyQuality(isLowQuality());
@@ -405,7 +436,7 @@ export class TitleBackdropScene extends Phaser.Scene {
         { scaleX: 1, scaleY: 1, y: MORTAR.y, duration: RECOIL.springMs, ease: 'Back.easeOut' }
       ]
     });
-    this.cameras.main.shake(SHAKE.ms, SHAKE.intensity);
+    if (!this.covered) this.cameras.main.shake(SHAKE.ms, SHAKE.intensity);
     this.flyToHover(x, y);
   }
 
@@ -470,12 +501,78 @@ export class TitleBackdropScene extends Phaser.Scene {
 
   buildLogo() {
     if (!this.has(ART.logo)) return;
-    const logo = this.add.image(LOGO_X, LOGO_DROP_FROM_Y, ART.logo).setDepth(DEPTH.logo);
-    const s = LOGO_WIDTH / logo.frame.width;
-    logo.setScale(s);
+    const spot = LOGO_SPOT[this.mode] || LOGO_SPOT.loading;
+    const logo = this.logo = this.add.image(spot.x, LOGO_DROP_FROM_Y, ART.logo).setDepth(DEPTH.logo);
+    logo.setScale(spot.w / logo.frame.width);
     this.tweens.add({
-      targets: logo, y: LOGO_Y, delay: LOGO_DROP_DELAY_MS, duration: LOGO_DROP_MS, ease: 'Bounce.easeOut',
-      onComplete: () => this.tweens.add({ targets: logo, scale: s * LOGO_PULSE, duration: LOGO_PULSE_MS, ease: 'Sine.easeInOut', yoyo: true, repeat: -1 })
+      targets: logo, y: spot.y, delay: LOGO_DROP_DELAY_MS, duration: LOGO_DROP_MS, ease: 'Bounce.easeOut',
+      onComplete: () => { this.logoLanded = true; this.pulseLogo(); }
     });
+  }
+
+  /** The logo's slow breathing, at its spot's size. */
+  pulseLogo() {
+    const s = (LOGO_SPOT[this.mode] || LOGO_SPOT.loading).w / this.logo.frame.width;
+    if (this.logoPulse) this.logoPulse.stop();
+    this.logo.setScale(s);
+    this.logoPulse = this.tweens.add({ targets: this.logo, scale: s * LOGO_PULSE, duration: LOGO_PULSE_MS, ease: 'Sine.easeInOut', yoyo: true, repeat: -1 });
+  }
+
+  // ---------- modes (v0.20.x) ----------
+  /** The cover pictures (only those that exist), hidden until their mode shows them, and the plaza's heroes. */
+  buildCover() {
+    this.covers = {};
+    for (const [mode, key] of Object.entries(COVER_OF)) {
+      if (!this.has(key)) continue;
+      const img = this.add.image(W / 2, H / 2, key).setDepth(DEPTH.cover).setAlpha(0).setVisible(false);
+      const fit = Math.max(W / img.frame.width, H / img.frame.height) * (mode === 'loading' ? 1 : BG_OVERSCAN);
+      img.setScale(fit);
+      img.baseScale = fit;
+      this.covers[mode] = img;
+    }
+    this.cast = [];
+    if (this.covers.menu) {
+      for (const c of HUB_CAST) {
+        if (!this.has(c.key)) continue;
+        const img = this.figure(c.key, c.x, c.y, c.h, DEPTH.cast).setFlipX(!!c.flip).setVisible(false);
+        img.setInteractive({ useHandCursor: true, pixelPerfect: true, alphaTolerance: 40 });
+        img.on('pointerdown', () => {
+          if (img.hopping) return;
+          playClick(this);
+          img.hopping = true;
+          this.tweens.add({ targets: img, y: c.y - HOP.px, duration: HOP.ms, ease: 'Quad.easeOut', yoyo: true, onComplete: () => { img.hopping = false; } });
+        });
+        this.breathe(img);
+        this.cast.push(img);
+      }
+    }
+    this.applyMode(this.mode, false);
+  }
+
+  /** Show mode `mode`: its cover (cross-faded) or the animated scene, the plaza's heroes, the logo at its spot. */
+  applyMode(mode, animate = true) {
+    const prev = this.mode;
+    this.mode = mode;
+    const ms = animate ? COVER_FADE_MS : 0;
+    for (const [m, img] of Object.entries(this.covers || {})) {
+      const on = m === mode;
+      this.tweens.killTweensOf(img);
+      if (on) {
+        img.setVisible(true);
+        this.tweens.add({ targets: img, alpha: 1, duration: ms });
+        if (m === 'loading') {
+          img.setScale(img.baseScale);
+          this.tweens.add({ targets: img, scale: img.baseScale * SPLASH_ZOOM.to, duration: SPLASH_ZOOM.ms, ease: 'Sine.easeInOut', yoyo: true, repeat: -1 });
+        }
+      } else if (img.visible) this.tweens.add({ targets: img, alpha: 0, duration: ms, onComplete: () => img.setVisible(false) });
+    }
+    this.covered = !!(this.covers && this.covers[mode]); // (the scene under it doesn't shake the camera)
+    for (const img of this.cast || []) img.setVisible(mode === 'menu');
+    if (this.logo && prev !== mode && this.logoLanded) {
+      const spot = LOGO_SPOT[mode] || LOGO_SPOT.loading;
+      if (this.logoPulse) this.logoPulse.stop();
+      this.tweens.add({ targets: this.logo, x: spot.x, y: spot.y, scale: spot.w / this.logo.frame.width, duration: animate ? 500 : 0, ease: 'Cubic.easeInOut',
+        onComplete: () => this.pulseLogo() });
+    }
   }
 }

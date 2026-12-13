@@ -48,7 +48,7 @@ import { rpText } from '../logic/researchPoints.js';
 import { SELL_SHARE } from '../logic/sell.js';
 import { SPELL_KINDS, spellConfig, spellName, spellEffect } from '../logic/spells.js';
 import { addSpellIcon } from '../objects/SpellIcons.js';
-import { showTitleBackdrop } from './TitleBackdropScene.js';
+import { showTitleBackdrop, setBackdropMode } from './TitleBackdropScene.js';
 import { MERGE_TYPES, masteryLabLevels } from '../logic/merge.js';
 import { labMaxTier, labLevelForTier } from '../logic/abilities.js';
 import { MERGE_GEAR } from '../objects/BuildingView.js';
@@ -397,6 +397,7 @@ export class HowToPlayScene extends Phaser.Scene {
     this.game.events.on(ASSETS_ADDED, onArt);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.game.events.off(ASSETS_ADDED, onArt));
     showTitleBackdrop(this); // the animated title picture (still running from the title screen), drawn under this scene
+    setBackdropMode(this, 'menu');
     this.add.rectangle(0, 0, width, height, 0x000000, 0.55).setOrigin(0);
 
     const g = this.add.graphics();
