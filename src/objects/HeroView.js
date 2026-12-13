@@ -24,6 +24,7 @@ import { SFX, TEX, PROJECTILE_KEYS } from '../assetKeys.js';
 import { darkness } from './DayNight.js';
 import { sfxVolume } from '../audio.js';
 import { EFFECT_COLORS, mixColor, heroEffects, topEffect, effectTint } from '../effectColors.js';
+import { marksFor, drawEffectMarks } from './EffectMarks.js';
 
 // Each hero's look. keys: the picture per pose; height: on-screen height of each pose; facesRight: which way each
 // picture faces (it's flipped to face where the hero is going / the enemy being hit); noFlip: poses never flipped.
@@ -214,6 +215,7 @@ export class HeroView {
     this.selectUntil = 0;
     this.glow = scene.add.image(0, 0, TEX.light).setBlendMode('SCREEN').setTint(NIGHT_GLOW_COLOR).setVisible(false);
     this.stars = scene.add.graphics().setDepth(5002);
+    this.marks = scene.add.graphics().setDepth(5002); // v0.19.4: heal and chill markers (EffectMarks.js)
     // Anger puffs while Brisket Feast is active (in the rage color, v0.16.0).
     this.anger = scene.add.particles(0, 0, TEX.light, {
       lifespan: 650, frequency: 70, speedY: { min: -90, max: -40 }, speedX: { min: -35, max: 35 },
@@ -307,6 +309,14 @@ export class HeroView {
     // Sanctuary Aura heal green, Frigo's chill; the highest in priority shows, blended at most 55% toward it.
     const fx = topEffect(heroEffects(h));
     this.sprite.setTint(fx ? effectTint(fx, { ambient: tint, strength: 0.8 + 0.2 * Math.sin(time * 0.01) }) : tint);
+    // v0.19.4: healing pluses and a frost snowflake as markers too (Brisket Feast has its anger puffs, Encore Cloak
+    // its notes), over his health bar.
+    const marks = h.status === 'down' ? [] : marksFor(heroEffects(h).filter((k) => k === 'heal' || k === 'chilled'));
+    this.marks.setVisible(marks.length > 0);
+    if (marks.length) {
+      const top = this.sprite.y - this.sprite.displayHeight;
+      drawEffectMarks(this.marks, marks, { x: s.x, feet: this.sprite.y, top, head: top - 20, w: this.sprite.displayWidth, time, k: 1.25 });
+    }
     // Encore Cloak: she shimmers, half see-through, with music notes floating up around her.
     this.sprite.setAlpha(cloaked ? 0.55 + 0.15 * Math.sin(time * 0.012) : 1);
     if (this.notes) {
@@ -490,6 +500,7 @@ export class HeroView {
     if (this.readyIcon) this.readyIcon.destroy();
     this.glow.destroy();
     this.stars.destroy();
+    this.marks.destroy();
     this.anger.destroy();
     if (this.notes) this.notes.destroy();
     for (const v of this.boltViews.values()) v.img.destroy();

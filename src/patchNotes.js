@@ -20,8 +20,8 @@ const allEntries = (release) => release.sections.flatMap((s) => s.entries);
 
 export const PATCH_NOTES = {
   release: '0.19',
-  version: '0.19.3',
-  title: "What's New in v0.19.3",
+  version: '0.19.4',
+  title: "What's New in v0.19.4",
   sections: [
     { type: 'feature', entries: [
       { version: '0.19.0', icon: { enemy: 'patapim' }, title: 'Brr Brr Patapim is a boss, from wave 90',
@@ -40,10 +40,14 @@ export const PATCH_NOTES = {
         text: 'Clear waves with 3 stars in a row for bonus Shakes: +10% from the second, up to +50%. A wave with fewer stars just starts the streak again.' },
       { version: '0.19.0', icon: { texture: 'ui_achievement' }, title: 'Open your Profile from the title screen',
         text: 'Tap your name at the top left of the title screen to see your Profile, leagues, stats and achievements without opening a village.' },
+      { version: '0.19.4', icon: { texture: 'ui_achievement' }, title: 'How to Play: Effects',
+        text: 'A new Effects tab shows every effect marker and what it does.' },
       { version: '0.19.2', icon: { texture: 'villager_gnome' }, title: 'Tap a gnome',
         text: 'Gnomes out in your village jump and chirp when you tap them.' }
     ] },
     { type: 'change', entries: [
+      { version: '0.19.4', icon: { enemy: 'frigo' }, title: 'Every effect shows a marker',
+        text: 'Frozen, burning, poisoned, healing, rage and every other effect now shows a small marker over what it hits, as well as its color. Up to two show at once.' },
       { version: '0.19.0', icon: { texture: 'ui_overdrive' }, title: 'A new look for Overdrive',
         text: 'The RV Lab\'s Overdrive tab looks like Research: pick a defense or hero in the strip, see its next five levels as circles and what each adds, then upgrade.' },
       { version: '0.19.0', icon: { building: 'rvlab', level: 10 }, title: 'New pictures for every perk and Mastery tier',

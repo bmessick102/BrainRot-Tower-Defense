@@ -21,6 +21,7 @@ import { mergePulseTint } from '../logic/mergeHighlight.js';
 import { requestImages, imageRequested } from '../assetLoader.js';
 import { artGroup, isDeferredImage, ART_TIERS } from '../assetPlan.js';
 import { EFFECT_COLORS, BLEND_CAP, buildingEffects, topEffect, effectTint } from '../effectColors.js';
+import { marksFor, drawEffectMarks } from './EffectMarks.js';
 import { fitBottom, PLOT_RIM } from './artFit.js';
 
 const OVERLAY_DEPTH = 5000;
@@ -543,7 +544,7 @@ export class BuildingView {
     if (this.silencedGfx) this.drawSilenced(b, front.x, top - 36, time);
     if (b.stunT > 0 || this.stunGfx) this.drawStun(b, front.x, top + 24, time);
     if (b.dazzleT > 0 || this.dazzleGfx) this.drawDazzle(b, front.x, top + 24, time);
-    if (b.type === 'mine' || b.type === 'shakeCollector') this.drawHaste(this.bellBoosted(b), front.x, top + 24, time);
+    this.drawMarks(b, front.x, front.y, top, time);
 
     if (this.coin) {
       const shake = b.type === 'shakeCollector';
@@ -918,29 +919,18 @@ export class BuildingView {
   }
 
   /**
-   * Haste on a boosted collector (v0.19.3, Brady: show that it's boosted): pink chevrons (the haste color) rising over
-   * it on a loop, on top of the haste tint. `on`: bellBoosted.
+   * v0.19.4 (Brady): up to two effect markers (EffectMarks.js) over the tint: healing pluses, a frost snowflake, the
+   * rage anger mark, haste's rising pink chevrons (a Drop the Beat defense, or a Bitcoin Mine or Shake Collector the
+   * Village Bell boosts: bellBoosted). Stun, hearts, Arcane Aegis, invisibility and silence keep their own pictures.
    */
-  drawHaste(on, x, y, time) {
-    if (!this.hasteGfx) {
-      if (!on) return;
-      this.hasteGfx = this.scene.add.graphics().setDepth(OVERLAY_DEPTH + 1);
-    }
-    const g = this.hasteGfx;
-    g.setVisible(on);
-    if (!on) return;
-    g.clear();
-    const rx = Math.max(18, this.sprite.displayWidth * 0.2);
-    for (let i = 0; i < 3; i++) {
-      const rise = (time * 0.0009 + i / 3) % 1; // each chevron rises and fades, then starts again
-      const cx = x + (i - 1) * rx * 0.8, cy = y - 10 - rise * 36, w = 8, h = 5;
-      const a = rise < 0.2 ? rise / 0.2 : 1 - (rise - 0.2) / 0.8;
-      for (const [dy, alpha] of [[0, 1], [6, 0.6]]) { // a double chevron: the lower one fainter
-        const pts = [{ x: cx - w, y: cy + h + dy }, { x: cx, y: cy + dy }, { x: cx + w, y: cy + h + dy }];
-        g.lineStyle(5.5, 0x5a0a3e, 0.55 * a * alpha).strokePoints(pts, false);
-        g.lineStyle(3, EFFECT_COLORS.haste, a * alpha).strokePoints(pts, false);
-      }
-    }
+  drawMarks(b, x, feet, top, time) {
+    const effects = b.destroyed ? [] : buildingEffects(b, { defense: !!CONFIG.defenses[b.type], damaged: b.hp < maxHp(b), boosted: this.bellBoosted(b) })
+      .filter((k) => k !== 'stunned' && k !== 'silenced');
+    const marks = marksFor(effects);
+    if (!marks.length) { if (this.markGfx) this.markGfx.setVisible(false); return; }
+    if (!this.markGfx) this.markGfx = this.scene.add.graphics().setDepth(OVERLAY_DEPTH + 1);
+    this.markGfx.setVisible(true).setAlpha(this.baseAlpha * this.fade);
+    drawEffectMarks(this.markGfx, marks, { x, feet, top, head: top + 4, w: this.sprite.displayWidth, time, phase: b.col * 0.37 + b.row * 0.61, k: 1.6 });
   }
 
   drawDazzle(b, x, y, time) {
@@ -1100,7 +1090,7 @@ export class BuildingView {
     if (this.silencedGfx) this.silencedGfx.destroy();
     if (this.stunGfx) this.stunGfx.destroy();
     if (this.dazzleGfx) this.dazzleGfx.destroy();
-    if (this.hasteGfx) this.hasteGfx.destroy();
+    if (this.markGfx) this.markGfx.destroy();
     if (this.mergeGlow) this.mergeGlow.destroy();
     if (this.odGlow) { this.odGlow.destroy(); this.odTag.destroy(); }
     if (this.spinGlow) { this.spinGlow.destroy(); this.spinHaze.destroy(); }

@@ -11,6 +11,7 @@ import { HealthBar, HP_TEAM } from './HealthBar.js';
 import { groundDepth } from './depth.js';
 import { isLowQuality } from '../quality.js';
 import { EFFECT_COLORS, enemyEffects, topEffect, effectTint } from '../effectColors.js';
+import { marksFor, drawEffectMarks } from './EffectMarks.js';
 
 const ENEMY_BADGE = 0x8e1f2a; // level badge on enemy health bars (buildings' is blue)
 
@@ -258,6 +259,7 @@ export class EnemyView {
     this.drawBoosts(e, s, depth);
     this.drawVuln(e, s, depth, time);
     this.drawKnock(e, s, depth);
+    this.drawMarks(e, time, depth);
     if (this.flashUntil && time > this.flashUntil) this.flashUntil = 0;
     if (!this.flashUntil) {
       // Moonlit at night. Effects (v0.16.0, src/effectColors.js): one color per effect, the highest in priority
@@ -393,6 +395,24 @@ export class EnemyView {
    * under a flyer's body), fading as the pin runs out.
    */
   /** Leveled up by Steve (e.boosts): one gold chevron per level, side by side over its head (above the HP bar). */
+  /**
+   * v0.19.4 (Brady): up to two effect markers (EffectMarks.js) for what it's under: frost, stars, flames, bubbles...;
+   * a stalled wave's enraged enemies get the red anger mark. Overhead ones sit over its health bar, the F.L.O.C.K eye
+   * and Steve's level chevrons.
+   */
+  drawMarks(e, time, depth) {
+    const w = this.scene.gs && this.scene.gs.wave;
+    const on = e.alive && !e.underground && !(e.rising && !this.rose);
+    const marks = on ? marksFor(enemyEffects(e, { netted: nettedIds(this.scene).has(e.id) }), w && w.enraged ? 'enraged' : null) : [];
+    if (!marks.length) { if (this.markGfx) this.markGfx.setVisible(false); return; }
+    if (!this.markGfx) this.markGfx = this.scene.add.graphics();
+    const sp = this.sprite, top = sp.y - sp.displayHeight;
+    const bar = e.hit || (e.maxArmor && e.armor > 0);
+    const head = top - (bar ? 22 : 8) - ((e.markBonus || 0) > 0 ? 16 : 0) - ((e.boosts || 0) > 0 ? 12 : 0);
+    this.markGfx.setVisible(true).setDepth(depth + 0.2).setAlpha(this.alpha);
+    drawEffectMarks(this.markGfx, marks, { x: sp.x, feet: sp.y, top, head, w: sp.displayWidth, time, phase: this.phase, k: 1.15 });
+  }
+
   drawBoosts(e, s, depth) {
     const n = e.alive ? e.boosts || 0 : 0;
     if (n <= 0 || e.underground) { if (this.boostGfx) this.boostGfx.setVisible(false); return; }
@@ -454,6 +474,7 @@ export class EnemyView {
   }
 
   destroy() {
+    if (this.markGfx) this.markGfx.destroy();
     if (this.vulnGfx) this.vulnGfx.destroy();
     if (this.knockGfx) this.knockGfx.destroy();
     if (this.pinGfx) this.pinGfx.destroy();

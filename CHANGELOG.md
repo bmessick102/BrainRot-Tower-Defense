@@ -2,6 +2,30 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.19.4
+
+A marker for every effect that only tinted before, and a How to Play page for them. No save or database change.
+
+### New Features
+
+- **How to Play: Effects tab** (Brady: "in the same style as the rest of the game menus"): a sixth tab, between
+  Enemies and Leagues (`TABS`, `TAB.w` 200 to 178, gap 14 to 12; key 6), built by `buildEffects` with `tipColumns`:
+  Stopped and hurt, Weakened, Boosts, each tip's icon the live marker (`tipIcon({ mark })`, redrawn every frame from
+  `this.tipMarks`). Numbers from config: the enrage `after` (90 s) and the rage spell's name.
+
+### Changes
+
+- **Effect markers** (Brady: "make sure that every effect that is on buildings/enemies has some sort of UI indicator";
+  two at once): new src/objects/EffectMarks.js draws one marker per effect, in its `EFFECT_COLORS` color with a dark
+  edge: frozen ice shards and a snowflake, chilled a snowflake, stunned circling stars, burning rising flames, shocked
+  flickering zig-zags, poison rising bubbles, oiled falling drips, hacked glitch squares, silenced a grey "no" badge,
+  heal rising pluses, rage an anger mark with sparks, haste rising double chevrons, and the red anger mark on a
+  stalled wave's enraged enemies. `marksFor` picks the two highest in `EFFECT_PRIORITY` (two overhead ones sit side
+  by side); low graphics quality draws each still. EnemyView `drawMarks` (over the health bar, the F.L.O.C.K eye and
+  level chevrons; `k` 1.15), BuildingView `drawMarks` (heal, chilled, rage, haste; the stun stars, hearts, Aegis,
+  invisibility and silenced badge keep their own; `k` 1.6; replaces 0.19.3's `drawHaste`, so Drop the Beat defenses
+  get the chevrons too) and HeroView (heal and chilled; Feast and Encore Cloak keep their puffs and notes; `k` 1.25).
+
 ## 0.19.3
 
 Mastery's Bitcoin follows each merge's fee, and boosted collectors show haste. No save or database change: tiers

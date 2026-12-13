@@ -49,6 +49,8 @@ import { MERGE_TYPES, masteryLabLevels } from '../logic/merge.js';
 import { labMaxTier, labLevelForTier } from '../logic/abilities.js';
 import { MERGE_GEAR } from '../objects/BuildingView.js';
 import { abilityIcon } from '../objects/MergeIcons.js';
+import { drawEffectMarks } from '../objects/EffectMarks.js';
+import { EFFECT_COLORS } from '../effectColors.js';
 import { VIEW, VIEW_W, renderScale } from '../renderScale.js';
 import {
   ENEMY_TABS, BUILDING_TABS, enemyTabKinds, buildingTabKinds, enemyCategoryOf, buildingCategoryOf, enemySpace,
@@ -68,9 +70,10 @@ const TABS = [
   { key: 'buildings', label: 'Buildings' },
   { key: 'upgrades', label: 'Upgrades' },
   { key: 'enemies', label: 'Enemies' },
+  { key: 'effects', label: 'Effects' }, // v0.19.4 (Brady): every effect's marker and what it means
   { key: 'leagues', label: 'Leagues' }
 ];
-const TAB = { y: 134, w: 200, h: 44, gap: 14 };
+const TAB = { y: 134, w: 178, h: 44, gap: 12 }; // (v0.19.4: six tabs, 200 wide for five before)
 const LEFT = 76, RIGHT = 1204;                 // content edges
 const CONTENT_TOP = 174, CONTENT_BOTTOM = 600; // the Back button's top is ~609
 // The Buildings and Enemies tabs (v0.16.0): a row of category tabs over the card grid, which pages (arrows and dots
@@ -433,7 +436,7 @@ export class HowToPlayScene extends Phaser.Scene {
     const open = () => { const br = b(); if (br && br.mode === 'grid') this.openFocused(); };
     this.input.keyboard.on('keydown-ENTER', open);
     this.input.keyboard.on('keydown-SPACE', open);
-    ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE'].forEach((k, i) => this.input.keyboard.on(`keydown-${k}`, () => this.showTab(TABS[i].key)));
+    ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX'].forEach((k, i) => this.input.keyboard.on(`keydown-${k}`, () => this.showTab(TABS[i].key)));
     // Paging a grid: the mouse wheel, or a swipe across it.
     this.input.on('wheel', (p, over, dx, dy) => {
       const br = b();
@@ -453,6 +456,13 @@ export class HowToPlayScene extends Phaser.Scene {
     this.scale.on('resize', onResize);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off('resize', onResize));
 
+    // The Effects tab's markers move like they do in the game (EffectMarks.js), redrawn every frame.
+    this.tipMarks = [];
+    this.events.on('update', (time) => {
+      this.tipMarks = this.tipMarks.filter((t) => t.g.scene);
+      for (const t of this.tipMarks) drawEffectMarks(t.g, [t.mark], { x: t.cx, top: t.cy - 12, feet: t.cy + 14, head: t.cy + 4, w: 28, time, k: 1.3 });
+    });
+
     this.showTab('basics');
   }
 
@@ -463,6 +473,7 @@ export class HowToPlayScene extends Phaser.Scene {
     this.detail = null;
     if (key === 'basics') this.buildBasics();
     else if (key === 'upgrades') this.buildUpgrades();
+    else if (key === 'effects') this.buildEffects();
     else if (key === 'leagues') this.buildLeagues();
     else { this.browsers[key].mode = 'grid'; this.buildBrowser(key); }
   }
@@ -569,8 +580,21 @@ export class HowToPlayScene extends Phaser.Scene {
       footing: showcaseFooting(type, level), cx, groundY: bottom - below, maxW: w, maxAbove: h - below, maxBelow: below });
   }
 
-  /** A tip's icon: the first loaded picture in `keys`, else a colored badge with a letter. */
-  tipIcon(cx, cy, size, { keys = [], color = COLORS.button, letter = '?' }) {
+  /**
+   * A tip's icon: the first loaded picture in `keys`, else a colored badge with a letter; `mark`: an effect's marker
+   * (EffectMarks.js) on a light badge, moving (v0.19.4).
+   */
+  tipIcon(cx, cy, size, { keys = [], color = COLORS.button, letter = '?', mark = null }) {
+    if (mark) {
+      const g = this.add.graphics();
+      g.fillStyle(COLORS.frame, 1).fillCircle(cx, cy + 1, size / 2 - 2);
+      g.fillStyle(color, 1).fillCircle(cx, cy, size / 2 - 4);
+      g.fillStyle(0xfffaf0, 1).fillCircle(cx, cy, size / 2 - 7);
+      const m = this.add.graphics();
+      this.page.add([g, m]);
+      this.tipMarks.push({ g: m, mark, cx, cy });
+      return;
+    }
     const key = keys.find((k) => k && this.textures.exists(k) && k !== '__MISSING');
     if (key) { this.page.add(fitIcon(this.add.image(cx, cy, key), size, size)); return; }
     const g = this.add.graphics();
@@ -634,6 +658,36 @@ export class HowToPlayScene extends Phaser.Scene {
           text: 'Shakes pay for perks, heroes, spells and merges. Extra past your cap is lost.' },
         { icon: { keys: [statIconKey('gnomes')], color: COLORS.buttonGood, letter: 'G' }, title: 'Gnomes',
           text: 'They mine extra Bitcoin and repair your buildings.' }
+      ]]
+    ]);
+  }
+
+  // ---------- Effects (v0.19.4) ----------
+  /** Every effect's marker, as it shows over enemies, buildings and heroes, and what it does. */
+  buildEffects() {
+    const C = EFFECT_COLORS, en = CONFIG.rules.enrage, rage = CONFIG.fuelStation.spells.rage;
+    const m = (mark, color) => ({ mark, color });
+    this.tipColumns([
+      ['Stopped and hurt', [
+        { icon: m('frozen', C.frozen), title: 'Frozen', text: 'Ice shards and a snowflake: frozen solid, it can\'t move or attack.' },
+        { icon: m('stunned', C.stunned), title: 'Stunned', text: 'Circling stars: it stops for a moment.' },
+        { icon: m('burning', C.burning), title: 'Burning', text: 'Flames: fire hurts it over time.' },
+        { icon: m('shocked', C.shocked), title: 'Shocked', text: 'Sparks: just struck by lightning.' },
+        { icon: m('poison', C.poison), title: 'Poisoned', text: 'Green bubbles: poison hurts it over time.' }
+      ]],
+      ['Weakened', [
+        { icon: m('chilled', C.chilled), title: 'Chilled', text: 'A snowflake: it moves and attacks slower. Frigo Camillo chills your defenses too.' },
+        { icon: m('oiled', C.oiled), title: 'Oiled', text: 'Orange drips: soaked in the Diddypult\'s oil, it takes extra damage.' },
+        { icon: m('hacked', C.hacked), title: 'Hacked', text: 'Purple glitches: it stops and fights the enemies around it.' },
+        { icon: m('silenced', C.silenced), title: 'Silenced', text: 'A grey badge: it can\'t attack for a moment.' },
+        { icon: m('enraged', 0xff4a3a), title: 'Enraged', text: `A red mark: a wave past ${en.after} seconds hits harder and moves faster. End it quick.` }
+      ]],
+      ['Boosts', [
+        { icon: m('heal', C.heal), title: 'Healing', text: 'Green pluses: it gets health back. Enemies can heal too.' },
+        { icon: m('rage', C.rage), title: 'Rage', text: `An anger mark: ${rage.name} or Brisket Feast makes it attack faster and hit harder.` },
+        { icon: m('haste', C.haste), title: 'Haste', text: 'Pink arrows: Drop the Beat speeds up defenses, the Village Bell speeds up Mines and Collectors.' },
+        { icon: { keys: [], color: 0x8e5bd6, letter: '2' }, title: 'Two at once', text: 'Up to two markers show over anything with more than one effect.' },
+        { icon: { keys: [], color: 0x6c7a89, letter: '◐' }, title: 'Colors', text: 'Everything under an effect is also tinted its color.' }
       ]]
     ]);
   }
