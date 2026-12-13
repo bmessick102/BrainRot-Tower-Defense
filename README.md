@@ -4,6 +4,8 @@ A single-player base-builder tower defense for the browser (desktop, and phones 
 
 Built from [docs/BUILD_CHARTER.md](docs/BUILD_CHARTER.md) with JavaScript (ES modules), Phaser 3.90, and Vite. Players log in with email and password; their villages, achievements and the leaderboard are stored in [Supabase](https://supabase.com) (see [Online features](#online-features-accounts-villages-achievements-leaderboard)). Without a Supabase project set up, the game offers offline play with the save in the browser's `localStorage`.
 
+Adding an enemy, building, perk tree, hero or window? [SCALABILITY_GUIDE.md](SCALABILITY_GUIDE.md) says where each piece goes.
+
 ## Quick start (for someone who has never seen the project)
 
 **What it is:** a single-player base-builder tower defense that runs in the browser. You mine Bitcoin (the gold), build and upgrade towers, walls and heroes on an isometric grid and survive the enemy waves. Accounts, villages (saves), achievements and the leaderboard are stored online in Supabase. Built with JavaScript (ES modules), Phaser 3.90 (game engine), Vite (dev server and build) and Vitest (tests). It is a university project (CSC 3070 Software Engineering); the credits are under [Team](#team).

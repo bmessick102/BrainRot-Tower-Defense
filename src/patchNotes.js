@@ -20,8 +20,8 @@ const allEntries = (release) => release.sections.flatMap((s) => s.entries);
 
 export const PATCH_NOTES = {
   release: '0.19',
-  version: '0.19.8',
-  title: "What's New in v0.19.8",
+  version: '0.19.9',
+  title: "What's New in v0.19.9",
   sections: [
     { type: 'feature', entries: [
       { version: '0.19.6', icon: { enemy: 'nick' }, title: 'New boss: Nick Eh 30, wave 110',
@@ -79,7 +79,9 @@ export const PATCH_NOTES = {
       { version: '0.19.5', icon: { texture: 'ui_achievement' }, title: 'New page arrows in How to Play',
         text: 'The Buildings and Enemies pages turn with the same arrows and page count as the rest of the game.' },
       { version: '0.19.0', icon: { building: 'cannon', level: 10 }, title: 'A new look for visited buildings',
-        text: 'When you visit a village, a building\'s card shows it on its grass tile, with its ability and Mastery tiers in gold boxes like the RV Lab.' }
+        text: 'When you visit a village, a building\'s card shows it on its grass tile, with its ability and Mastery tiers in gold boxes like the RV Lab.' },
+      { version: '0.19.9', icon: { building: 'cannon' }, title: 'Big battles take less work',
+        text: 'Large waves on big villages now need less work every frame.' }
     ] },
     { type: 'balance', entries: [
       { version: '0.19.3', icon: { building: 'catapult', level: 5 }, title: 'Mastery costs Bitcoin by the merge',
@@ -90,6 +92,8 @@ export const PATCH_NOTES = {
         text: 'Health 110 to 200, damage 90 to 140, and a little faster.' }
     ] },
     { type: 'fix', entries: [
+      { version: '0.19.9', icon: { enemy: 'grunt' }, title: 'How to Play got slower each time you opened it',
+        text: 'Every visit added more drawing work to its Effects tab. It now does the same work however often you open it.' },
       { version: '0.19.8', icon: { texture: 'ui_achievement' }, title: 'Achievement text ran into the names',
         text: 'A two-line description overlapped the achievement name, and progress bars covered the text. The description now sits under the name, and progress shows under the reward.' },
       { version: '0.19.7', icon: { texture: 'ui_settings_button' }, title: 'A window could open behind another one',

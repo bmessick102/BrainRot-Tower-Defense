@@ -23,6 +23,19 @@ docs/design/building-stats.md: which stats each category shows, where each numbe
 - Check it with temporary mock content (0, 1, odd counts, many, very long names) on desktop and at 844 x 390, and keep
   the mock content out of the commit.
 
+## Content that grows (v0.19.9)
+
+SCALABILITY_GUIDE.md says where a new enemy, building, perk tree, hero, spell or asset goes. In short:
+
+- New content starts as a config entry. Type lists come from the config through src/logic/registry.js `orderedKeys`:
+  don't add another hand-written list of every enemy or building.
+- Perk trees can have 1-3 paths of 1-5 tiers. Ask `pathKeysOf`, `tierCountOf`, `maxTierOf`; never loop over
+  `PATH_KEYS` or up to `MAX_TIER` for a type's tree.
+- Never delete an id a save can hold: map it in save.js `RENAMED`, or leave it to `retireUnknownContent`.
+- A scene's own listeners (`this.events.on`, `this.game.events.on`, `this.scale.on`, window) come off at shutdown, and a
+  new battle list on the state is emptied when a wave starts.
+- Keep heroes and abilities as their own logic modules (Brady): no generic ability engine.
+
 ## Patch notes (the in-game "What's New") and CHANGELOG.md
 
 Every release that players will notice updates **both**:

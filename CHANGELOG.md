@@ -2,10 +2,16 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
-## Unreleased
+## 0.19.9
 
-Scalability audit stages 2 to 5, live on main without a version bump: nothing players see changed, so What's New
-doesn't reopen. They ship in the next patch's notes. No database change.
+The rest of the scalability audit: content lists follow the config, saves survive renamed or removed content, perk
+trees of any size, faster battle steps, scene listeners that no longer pile up, and SCALABILITY_GUIDE.md. Stages 2-5
+went live on main one by one before this version bump. No database change.
+
+### New Features
+
+- **SCALABILITY_GUIDE.md**: where a new enemy, building, perk tree, hero, spell, decor, achievement or asset goes,
+  the UI helpers, collections and listeners, and saves. CLAUDE.md "Content that grows" points to it.
 
 ### Changes
 
