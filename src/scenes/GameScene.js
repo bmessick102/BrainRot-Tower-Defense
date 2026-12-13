@@ -1601,7 +1601,7 @@ export class GameScene extends Phaser.Scene {
     if (!pl) return;
     if (!pl.valid) {
       playSfx(this, SFX.invalid);
-      if (pl.reason === 'Clear the tree first') this.gs.emit('layoutRejected', { reason: 'Clear the tree first: tap it and remove it' }); // v0.16
+      if (/^Clear the (tree|rocks) first$/.test(pl.reason)) this.gs.emit('layoutRejected', { reason: `${pl.reason}: ${pl.reason.includes('rocks') ? 'tap them and remove them' : 'tap it and remove it'}` }); // v0.16
       return;
     }
     if (pl.mode === 'row' && this.layout) {
@@ -1812,6 +1812,12 @@ export class GameScene extends Phaser.Scene {
         this.tweens.add({ targets: parts, y: y0 - 46, duration: 1500, ease: 'Sine.easeOut' });
         this.tweens.add({ targets: parts, alpha: 0, delay: 700, duration: 800, onComplete: () => parts.forEach((o) => o.destroy()) });
       }
+    });
+    // v0.19.5: a tree, grove or rock grew back after a few minutes of play (logic/decor.js stepDecorRegrow): it pops up.
+    on('decorGrown', (d) => {
+      this.decorLayer.setList(this.gs.decor);
+      this.decorLayer.grow(d);
+      playSfx(this, SFX.place);
     });
     on('baseReset', () => this.decorLayer.setList(this.gs.decor));
     // DJ Babyface drops the beat: a party ring over its range, a big label, and the boosted defenses pop.
@@ -2208,6 +2214,24 @@ export class GameScene extends Phaser.Scene {
       v.pop();
       playSfxCapped(this, SFX.rizzlerDazzle, 2, { volume: 0.8 });
     });
+    // v0.19.5 the 67 Kid: his charged throw (a cyan ring where he stands and his "six seven"), the split where it lands
+    // (a cyan burst), and each building it Brainrots (its swirl and cyan tint stay while it lasts: EffectMarks.js).
+    on('sixSevenCharged', (d) => {
+      const s = enemyPos(d);
+      splashRing(this, s.x, s.y - 18, 0.55, EFFECT_COLORS.brainrot, { duration: 420, depth: 2710 });
+      playSfxClip(this, SFX.sixSeven, { maxAtOnce: 1, minGapMs: 1200, volume: 0.85 });
+    });
+    on('sixSevenSplit', (d) => {
+      const s = gridToScreen(d.x, d.y);
+      splashRing(this, s.x, s.y - 20, 0.8, EFFECT_COLORS.brainrot, { duration: 380, depth: 2711 });
+    });
+    on('buildingBrainrotted', (d) => {
+      const v = d.defense && this.views.buildings.get(d.id);
+      if (!v) return;
+      const t = v.topCenter();
+      floatText(this, t.x, t.y - 30, 'Brainrotted!', effectCss('brainrot'), 15);
+      v.pop();
+    });
     // A dazzled defense shoots another defense: a pink tracer from it to its target and a small pink puff there.
     on('dazzleShot', (d) => {
       const a = this.views.buildings.get(d.fromId), b = this.views.buildings.get(d.toId);
@@ -2241,6 +2265,7 @@ export class GameScene extends Phaser.Scene {
     });
     on('projectileFired', (d) => {
       if (d.kind === 'cookie') { playSfxCapped(this, SFX.rizzlerCookie, 2, { volume: 0.7 }); return; } // v0.17: the Rizzler throws
+      if (d.kind === 'six7' || d.kind === 'six7charged') return; // v0.19.5: quiet, like a Slinger (a charged one: 'sixSevenCharged')
       // A MultiTurret ball (0.15 s apart, less at 2x/4x): a clip, so playSfx's same-sound gap doesn't swallow balls.
       if (d.kind === 'multiball') playSfxClip(this, SFX.multiTurretFire, { minGapMs: 0, maxAtOnce: 4 });
       else playSfx(this, d.kind === 'spear' ? SFX.spearFire[Math.floor(Math.random() * SFX.spearFire.length)] : FIRE_SFX[d.kind]);

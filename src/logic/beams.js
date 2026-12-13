@@ -18,6 +18,7 @@ import { CONFIG } from '../config.js';
 import { ABILITY_RULES } from '../abilityConfig.js';
 import { isValidTarget, damageEnemy, areaDamage, findEnemy, applySlow, applySplash, burnEnemy, isSpinning } from './combat.js';
 import { levelStats, maxHp } from './buildings.js';
+import { slowPctOf } from './sixSeven.js'; // (Frigo's chill or the 67 Kid's Brainrot)
 import { abilityFx, towerDamageMult } from './abilities.js';
 import { footprintCenter, distanceToFootprint } from './grid.js';
 import { distance } from './iso.js';
@@ -33,7 +34,7 @@ export function isBeam(type) {
 }
 
 export function beamDamagePerSecond(b) {
-  return levelStats(b.type, b.level).dps * towerDamageMult(b) * (1 - Math.max(0, Math.min(90, b.frigoSlow || 0)) / 100);
+  return levelStats(b.type, b.level).dps * towerDamageMult(b) * (1 - slowPctOf(b) / 100);
 }
 
 /** Heat stage (0-based) after locking onto one enemy for \`seconds\`, and its damage multiplier. */

@@ -7,7 +7,7 @@ import { V017_LEVEL_COSTS, V017_MERGE_GOLD } from './legacyPrices.js';
 import { collectorStockCap } from './shakes.js';
 import { isRectOnGrass, footprintsOverlap } from './grid.js';
 import { MAP } from '../mapTiles.js';
-import { validDecorSeed, newDecorSeed, generateDecor, validDecorList, cleanDecor } from './decor.js';
+import { validDecorSeed, newDecorSeed, generateDecor, validDecorList, cleanDecor, validRegrow } from './decor.js';
 import { validStreak } from './waveStars.js';
 import { bellRuinSpot, serializeBell, validBellState, deserializeBell } from './bell.js';
 import { GRID_SIZE, LEGACY_GRID, GRID_40 } from '../gridConfig.js';
@@ -42,7 +42,9 @@ import { validBattleNumber } from './battleStats.js';
 // Version 13 (v0.18): capacity buildings record what they cost (`paid`, for selling); see migrateV12.
 // Version 14 (v0.18): the RV Lab went from 5 levels to 10 and the Fuel Station from 8 to 12; see migrateV13.
 // Version 15 (v0.19): Brr Brr Patapim became a boss, met afresh when he leads a Boss Wave; see migrateV14.
-export const SAVE_VERSION = 15;
+// Version 16 (v0.19.5): the decor list may hold Small Rocks (`rocks`), so an older game says "saved by a newer version"
+// instead of "can't be read"; see migrateV15.
+export const SAVE_VERSION = 16;
 
 // v0.18 (save 14): where older RV Lab and Fuel Station levels land, so a village keeps every perk tier and spell it
 // could use. The lab's Level L (it researched tier L) becomes 2L - 1 (tier L opens there); the station's Level L becomes
@@ -69,6 +71,11 @@ export function levelAllowance(type, hall) {
  * Version 14 -> 15 (v0.19): Brr Brr Patapim left the normal waves to become a boss. A village that met him in a wave
  * forgets him (`debuted`), so he debuts leading its next Boss Wave from wave 90 like a new boss.
  */
+/** Version 15 -> 16 (v0.19.5): nothing changes; rocks come later, as obstacles grow back (decor.js stepDecorRegrow), with the optional decorRegrow timer. */
+export function migrateV15(obj) {
+  return { ...obj, version: 16 };
+}
+
 export function migrateV14(obj) {
   const debuted = Array.isArray(obj.debuted) ? obj.debuted.filter((k) => k !== 'patapim') : obj.debuted;
   return { ...obj, version: 15, ...(debuted !== undefined ? { debuted } : {}) };
@@ -158,6 +165,7 @@ export function serializeGame(state, now = new Date()) {
     masteryPath: serializeMasteryPath(state),   // v0.19: types on Mastery Path B ({ cannon: 'b' }); missing in older saves (Path A)
     bell: serializeBell(state),                 // the Village Bell's ring and guide (bell.js); v0.16
     decor: (state.decor || []).map((d) => ({ kind: d.kind, col: d.col, row: d.row })), // trees, groves, fireflies left (decor.js); v0.16
+    ...(validRegrow(state.decorRegrow) && state.decorRegrow ? { decorRegrow: { t: Math.round(state.decorRegrow.t * 10) / 10, n: state.decorRegrow.n } } : {}), // v0.19.5: obstacles growing back (decor.js)
     buildings: state.buildings.map((b) => {
       const out = { id: b.id, type: b.type, level: b.level, col: b.col, row: b.row };
       if (COLLECTOR_TYPES.includes(b.type)) out.stock = Math.round((b.stock || 0) * 100) / 100; // a mine's gold, a Shake Collector's Shakes (v0.14)
@@ -416,7 +424,7 @@ export function validateSave(obj) {
   // changes validity, but ignored on load (v0.8.3 removed free resets; an unused one is dropped).
   if (!validMastery(obj.mastery) || !validMasteryPath(obj.masteryPath) || !validFreeRespecs(obj.freeRespecs)) return false;
   if (obj.decorSeed !== undefined && !validDecorSeed(obj.decorSeed)) return false;
-  if (!validBellState(obj.bell) || !validDecorList(obj.decor)) return false; // v0.16
+  if (!validBellState(obj.bell) || !validDecorList(obj.decor) || !validRegrow(obj.decorRegrow)) return false; // v0.16; v0.19.5 decorRegrow
   if (!validStreak(obj.streak)) return false; // v0.19
   if (obj.wallLevel !== undefined && (!isInt(obj.wallLevel) || obj.wallLevel < 1 || obj.wallLevel > Math.min(maxLevel('wall'), Math.max(1, obj.townHallLevel)))) return false;
 
@@ -513,6 +521,7 @@ export function deserializeGame(obj) {
     odGuide: obj.odGuide || 0,
     bell: deserializeBell(obj.bell), // v0.16: the Village Bell's ring and guide
     decor: Array.isArray(obj.decor) ? cleanDecor(obj.decor, buildings) : null, // v0.16 (null: GameState makes it)
+    decorRegrow: obj.decorRegrow ? { t: obj.decorRegrow.t, n: obj.decorRegrow.n } : null, // v0.19.5 (null: a new timer)
     wallLevel: walls,
     decorSeed: validDecorSeed(obj.decorSeed) ? obj.decorSeed : null, // null: a save from before v0.9.1 (GameState makes one)
     // null = a save from before debut waves (GameState fills it in for its hall: waves.js legacyDebuted).
@@ -544,6 +553,7 @@ export function parseSave(text) {
   if (obj && typeof obj === 'object' && obj.version === 12) obj = migrateV12(obj); // v0.18: `paid` from v0.17's prices
   if (obj && typeof obj === 'object' && obj.version === 13) obj = migrateV13(obj); // v0.18: 10 lab levels, 12 station levels
   if (obj && typeof obj === 'object' && obj.version === 14) obj = migrateV14(obj); // v0.19: Brr Brr Patapim is a boss
+  if (obj && typeof obj === 'object' && obj.version === 15) obj = migrateV15(obj); // v0.19.5: Small Rocks in the decor
   // A planned wave from an entrance the map no longer has (v0.9.1 dropped the left waterfall): plan it again on load.
   if (obj && typeof obj === 'object' && obj.wavePlan && Array.isArray(obj.wavePlan.paths) && !obj.wavePlan.paths.every((x) => PATHS.includes(x))) obj = { ...obj, wavePlan: null };
   if (!validateSave(obj)) return { status: 'invalid', data: null };

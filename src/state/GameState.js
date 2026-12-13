@@ -20,7 +20,7 @@ import { simulate } from '../logic/simulate.js';
 import { emptyEndless } from '../logic/endless.js';
 import { purchaseOverdrive } from '../logic/overdrive.js';
 import { deserializeGame, serializeGame, matchingEndlessBase, rewindEndless, writeKey, writeGame, SAVE_KEYS, loadTipsSetting, saveTipsSetting } from '../logic/save.js';
-import { newDecorSeed, generateDecor, withDecor, checkRemoveDecor, decorKind, decorId } from '../logic/decor.js';
+import { newDecorSeed, generateDecor, withDecor, checkRemoveDecor, decorKind, decorId, newRegrowState } from '../logic/decor.js';
 import { newBellState, getBell, bellRuinSpot, ringBell, bellGuideEvent, skipBellGuide, startBellGuideIfDue } from '../logic/bell.js';
 import { addResearchPoints } from '../logic/researchPoints.js';
 import { isWaveActive } from '../logic/util.js';
@@ -103,6 +103,7 @@ export class GameState {
     if (name === 'townHallUpgraded' || (name === 'tutorialChanged' && data && data.done)) startBellGuideIfDue(this);
     if (name === 'labGuideChanged' || name === 'fuelGuideChanged' || name === 'bellGuideChanged' || name === 'odGuideChanged') this.save();
     if (name === 'waveStarted') heroesWaveStarted(this);
+    if (name === 'decorGrown') this.save(); // v0.19.5: an obstacle grew back (decor.js stepDecorRegrow)
     if (name === 'waveCleared' && !this.finaleBeaten) { heroesAfterWave(this); this.save(); }
     // Each night's wave: the checkpoint (for Retry) is the base as dusk falls.
     if (name === 'waveTriggered') { if (!this.finaleBeaten) this.writeCheckpoint(); this.save(); }
@@ -140,6 +141,7 @@ export class GameState {
     this.wallLevel = 1;          // every wall's level (Upgrade Walls raises them all; new walls start at it), saved
     this.decorSeed = newDecorSeed(); // where the village's grass tufts grow (decor.js; purely visual), saved
     this.decor = [];             // v0.16: trees, groves and fireflies left in the village ({ kind, col, row }, decor.js), saved
+    this.decorRegrow = newRegrowState(); // v0.19.5: play time toward the next obstacle growing back (decor.js), saved
     this.bell = newBellState();  // v0.16: the Village Bell's ring (once per break, its boost's time left) and guide (bell.js), saved
     this.wave = createIdleWave();
     this.wavePlan = null;        // the next wave's spawn corners ({ number, paths }, waves.js), saved
@@ -199,6 +201,7 @@ export class GameState {
     this.decorSeed = data.decorSeed ?? newDecorSeed(); // (an older save gets one now; it's saved with the village from then on)
     this.bell = data.bell || newBellState();
     this.decor = data.decor || []; // (save.js migrateV9 made an older village's)
+    this.decorRegrow = data.decorRegrow || newRegrowState(); // v0.19.5 (an older save starts the timer now)
     this.research = data.research;
     this.mastery = data.mastery || {};
     this.masteryPath = data.masteryPath || {};

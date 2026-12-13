@@ -66,6 +66,10 @@ export const PROJECTILE_KEYS = {
   spear: 'proj_spear',
   slinger: 'proj_slinger',
   cookie: 'proj_cookie',    // v0.17: the Rizzler's cookie
+  six7: 'proj_six7',        // v0.19.5: the 67 Kid's 67...
+  six7charged: 'proj_six7charged', // ...his charged one...
+  six: 'proj_six',          // ...and the 6 and 7 it splits into
+  seven: 'proj_seven',
   bomb: 'proj_bomb',
   ksi: 'proj_ksi',          // the KSI Tower's bottle
   ksiBounce: 'proj_ksi',    // ...bouncing on (KSI Avalanche)
@@ -179,6 +183,7 @@ export const SFX = {
   patapimQuake: 'sfx_patapim_quake',      // the earthquake (Lirili Larila since v0.7; Brr Brr Patapim before): a clip per quake
   bicusArmorBreak: 'sfx_bicus_armor_break', // Bri Bri Bicus Dicus's armor breaking (v0.7); v0.19 also a Keys O Algo being hit
   keysPack: 'sfx_keys_pack',             // v0.19: a Keys O Algo pack linking up (Key Ring)
+  sixSeven: 'sfx_sixseven',              // v0.19.5: the 67 Kid throws a charged 67 (Brady's clip)
   quandaleDash: 'sfx_quandale_dash',        // Quandale Dingle starts a dash (v0.8)
   steveLevelUp: 'sfx_steve_level_up',      // v0.17: Steve levels up the crowd around him
   rizzlerCookie: 'sfx_rizzler_cookie',     // v0.17: the Rizzler throws a cookie (at most 2 at once)

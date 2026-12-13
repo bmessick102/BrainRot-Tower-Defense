@@ -16,6 +16,7 @@ import { CONFIG } from '../config.js';
 import { ABILITIES, ABILITY_COSTS, MAX_TIER, PATH_KEYS, picksFor } from '../abilityConfig.js';
 import { defenseRange, typeConfig, maxHp, mergedConfigOf, mergeDpsMult, masteryFxOf } from './buildings.js';
 import { isWaveActive } from './util.js';
+import { slowPctOf } from './sixSeven.js';
 import { researchPoints, needRpReason } from './researchPoints.js';
 
 export { ABILITIES, MAX_TIER, PATH_KEYS, picksFor };
@@ -218,8 +219,9 @@ export function towerFireInterval(b) {
     + (b._heroDecree || 0)                                                 // the Brisket King's Royal Decree
     + (b._queenWarmup || 0)                                                // the Hatsune Queen's Warm-Up
     + (b._hallAura || 0);                                                  // the Village Hall's Command (hallPerks.js)
-  // Frigo Camillo's cold aura (specialEnemies.js): slower shots while one is near.
-  const chill = 1 - Math.max(0, Math.min(90, b.frigoSlow || 0)) / 100;
+  // Frigo Camillo's cold aura (specialEnemies.js): slower shots while one is near; v0.19.5 the 67 Kid's Brainrot
+  // (sixSeven.js): the stronger of the two counts.
+  const chill = 1 - slowPctOf(b) / 100;
   // A merged defense: CONFIG.merges[type].fireIntervalMult, and the Mortar's Quick Reload Mastery.
   const merged = mergedConfigOf(b);
   const mergeK = merged ? (merged.fireIntervalMult || 1) * (masteryFxOf(b).fireIntervalMult || 1) : 1;

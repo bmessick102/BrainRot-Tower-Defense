@@ -64,7 +64,7 @@ export function findOverlapPadded(buildings, col, row, w, h, gap, ignoreId = nul
 export function canPlaceRect(buildings, col, row, w, h, ignoreId = null, map = MAP, gap = CONFIG.rules.buildingGap) {
   if (!isRectOnGrass(col, row, w, h, map)) return { ok: false, reason: 'Not on grass' };
   const hit = findOverlapRect(buildings, col, row, w, h, ignoreId);
-  if (hit) return { ok: false, reason: hit.decor ? 'Clear the tree first' : 'Space taken' }; // (v0.16: a tree or grove, decor.js decorBlockers)
+  if (hit) return { ok: false, reason: hit.decor ? (hit.kind === 'rocks' ? 'Clear the rocks first' : 'Clear the tree first') : 'Space taken' }; // (v0.16: a tree or grove, decor.js decorBlockers; v0.19.5 rocks)
   if (gap > 0 && findOverlapPadded(buildings, col, row, w, h, gap, ignoreId)) return { ok: false, reason: 'Too close to another building' };
   return { ok: true, reason: '' };
 }

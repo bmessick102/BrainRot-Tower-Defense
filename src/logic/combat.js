@@ -12,6 +12,7 @@ import { repeatBitcoin } from './endless.js';
 import { overdriveMult } from './overdrive.js';
 import { hallStompCheck } from './hallPerks.js';
 import { stepDazzled } from './dazzle.js'; // v0.17: the Rizzler's dazzle
+import { chargeThrow, landSixSeven } from './sixSeven.js'; // v0.19.5: the 67 Kid's charged 67
 import { addGold, setGold, storageDrainAmount } from './economy.js';
 import { emit, nextId, random } from './util.js';
 import { enrageFactor, nightLootMult } from './enrage.js';
@@ -847,6 +848,7 @@ export function fireEnemyProjectile(state, e, building) {
   // La Vaca Saturno's bouncing boulder and Big Yahu's missile (specialEnemies.js).
   if (cfg.bounce) return fireBoulderAt(state, e, building, dmg);
   if (cfg.missileStrike) return fireMissileAt(state, e, building, dmg);
+  const charged = cfg.charge ? chargeThrow(state, e) : false; // v0.19.5: the 67 Kid's every 7th throw
   const p = {
     id: nextId(state, 'p'),
     owner: 'enemy',
@@ -863,7 +865,8 @@ export function fireEnemyProjectile(state, e, building) {
     p.elapsed = 0;
     p.flightTime = CONFIG.projectiles.bomber.dropTime;
   } else {
-    p.kind = cfg.shot || 'slinger'; // (v0.17: the Rizzler's cookie, shot: 'cookie')
+    p.kind = charged ? 'six7charged' : cfg.shot || 'slinger'; // (v0.17: the Rizzler's cookie, shot: 'cookie')
+    if (charged) { p.charged = true; p.splitDamage = dmg * cfg.charge.split.damageMult; p.damage = dmg * cfg.charge.damageMult; }
     p.homing = true;
     p.speed = (CONFIG.projectiles[p.kind] || CONFIG.projectiles.slinger).speed;
   }
@@ -1412,6 +1415,7 @@ function stepEnemyProjectile(state, p, dt) {
     if (d <= step) {
       p.x = c.x; p.y = c.y; p.done = true;
       damageBuilding(state, b, p.damage, findEnemy(state, p.sourceId));
+      if (p.charged || p.piece) landSixSeven(state, p, b); // v0.19.5: Brainrot, and a charged 67 splits
     } else {
       p.x += ((c.x - p.x) / d) * step;
       p.y += ((c.y - p.y) / d) * step;

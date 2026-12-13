@@ -105,9 +105,10 @@ const TARGETS = [
   // Ground decoration (art-source/decor): the grass tuft scattered over the field (v0.9.1, src/objects/Ground.js).
   // v0.16 decor: trees and groves stand a tile or more tall, so they're kept bigger; the night fireflies are a soft glow,
   // so they're not trimmed (a crop at the faint edge would cut the glow off sharply).
-  { match: /^deco_(tree|grove)$/, width: 256, trim: true, needsAlpha: true },
+  { match: /^deco_(tree|grove|rocks)$/, width: 256, trim: true, needsAlpha: true },
   { match: /^deco_fireflies$/, width: 256, trim: false, needsAlpha: true },
   { match: /^deco_/, width: 128, trim: true, needsAlpha: true },
+  { match: /^proj_(six7|six7charged|six|seven)$/, width: 112, trim: true, needsAlpha: true }, // v0.19.5: the 67 Kid's throws: his 67, the charged one, and the 6 and 7 it splits into
   { match: /^proj_(slinger|bomb|cookie)$/, width: 48, trim: true, needsAlpha: true }, // (v0.17: the Rizzler's cookie)
   { match: /^proj_cannon$/, width: 48, trim: true, needsAlpha: true },
   { match: /^proj_mortar$/, width: 64, trim: true, needsAlpha: true },

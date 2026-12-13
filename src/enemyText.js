@@ -37,6 +37,8 @@ export const ENEMY_DESCRIPTIONS = {
   rizzler: 'Stays back and throws cookies at your defenses. Every few seconds he dazzles the one he hits: it glows pink and shoots your other defenses for a while.',
   // v0.19
   keys: 'A gang of walking keys that comes in packs of five to seven. Keys close together link into a Key Ring and take less damage, so split them up or blast them all at once.',
+  // v0.19.5
+  sixseven: 'Stays back and throws 67s at your defenses. When he glows, his next one is charged: it splits onto the defenses next to it and leaves them all Brainrotted, attacking slower. Reach him first.',
   // v0.17 boss
   tropy: 'A flying cat lobster and a raid boss. It flies over everything straight to your Village Hall. Shot down, it crashes and drops an army, so bring it down outside your walls.'
 };
@@ -47,7 +49,7 @@ export const ENEMY_CATEGORIES = [
   { key: 'ground', label: 'Ground', kinds: ['grunt', 'slinger', 'shark', 'thief', 'ballerina', 'keys', 'bicus', 'frigo', 'quandale'] },
   { key: 'air', label: 'Air', kinds: ['bomber', 'fruli', 'balloon', 'vaca', 'bombo'] },
   { key: 'tanks', label: 'Tanks & Bosses', kinds: ['tank', 'lirili', 'patapim', 'grimace', 'glurbo', 'babycar', 'tropy'] },
-  { key: 'special', label: 'Special', kinds: ['breaker', 'toilet', 'pork', 'skeleton', 'bobrini', 'steve', 'yahu', 'rizzler'] },
+  { key: 'special', label: 'Special', kinds: ['breaker', 'toilet', 'pork', 'skeleton', 'bobrini', 'steve', 'yahu', 'rizzler', 'sixseven'] },
   // v0.7: the troops other enemies bring with them (never in a wave's queue).
   { key: 'summoned', label: 'Summoned', kinds: ['neegy', 'bones', 'chimp'] }
 ];
@@ -85,6 +87,8 @@ export const ENEMY_ABILITIES = {
   rizzler: { name: 'Dazzle', text: (c) => `Every ${c.dazzle.every} s, his target shoots your other defenses for ${c.dazzle.seconds} s at ${Math.round(c.dazzle.damageMult * 100)}% damage.` },
   // v0.19
   keys: { name: 'Key Ring', text: (c) => `With ${c.ring.links} other keys within ${c.ring.radius} tiles, it takes ${Math.round(c.ring.reduction * 100)}% less damage.` },
+  // v0.19.5
+  sixseven: { name: 'Charged 67', text: (c) => `Every ${c.charge.every}th 67 also hits ${c.charge.split.count} buildings nearby. All 3 attack ${c.charge.brainrot.slowPct}% slower for ${c.charge.brainrot.seconds} s.` },
   // v0.17 boss
   tropy: { name: 'Crash Landing', text: (c) => `Shot down, it crashes for ${c.crash.damage} within ${c.crash.radius} tiles and drops ${c.deathSpawn.base}+ troops.` }
 };

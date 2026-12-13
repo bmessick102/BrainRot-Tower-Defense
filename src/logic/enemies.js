@@ -53,7 +53,7 @@ export function hallWaveGrowth(from, to, which = 'count') {
 // Re-exported: they live in combat.js so a Wall Breaker can blow up from any death (being shot included).
 export { matchesTypes, enemyDamageVs, explode };
 
-export const ENEMY_KINDS = ['grunt', 'slinger', 'bomber', 'tank', 'shark', 'thief', 'breaker', 'balloon', 'neegy', 'babycar', 'tropy', 'toilet', 'pork', 'skeleton', 'bones', 'vaca', 'yahu', 'patapim', 'lirili', 'chimp', 'bicus', 'frigo', 'bombo', 'quandale', 'grimace', 'ballerina', 'fruli', 'glurbo', 'bobrini', 'steve', 'rizzler', 'keys'];
+export const ENEMY_KINDS = ['grunt', 'slinger', 'bomber', 'tank', 'shark', 'thief', 'breaker', 'balloon', 'neegy', 'babycar', 'tropy', 'toilet', 'pork', 'skeleton', 'bones', 'vaca', 'yahu', 'patapim', 'lirili', 'chimp', 'bicus', 'frigo', 'bombo', 'quandale', 'grimace', 'ballerina', 'fruli', 'glurbo', 'bobrini', 'steve', 'rizzler', 'keys', 'sixseven'];
 // A Neegy dropped by a balloon floats down for this long (no moving or attacking) before it lands.
 export const LANDING_SECONDS = 0.7;
 
@@ -349,6 +349,7 @@ function stepEnemyBody(state, e, dt, nav) {
   if (cfg.pirouette) stepPirouette(state, e, cfg, dt); // Ballerina Cappuccina spins whatever else she's doing (v0.16)
   if (cfg.levelUp) stepLevelUp(state, e, cfg, dt);     // v0.17: Steve levels up the crowd around him
   if (cfg.dazzle) stepDazzleAbility(state, e, cfg, dt); // v0.17: the Rizzler dazzles the defense he's throwing at
+  if (cfg.charge && e.abilityPoseT > 0) e.abilityPoseT = Math.max(0, e.abilityPoseT - dt); // v0.19.5: the 67 Kid's glow
   stepLevelFlash(e, dt);
   if (e.healFlashT > 0) e.healFlashT = Math.max(0, e.healFlashT - dt); // healed by Coconut Water: the glow fades
   if (e.pinT > 0) e.pinT = Math.max(0, e.pinT - dt); // pinned by a Ballista Bolt: drawn while it lasts (the hold is e.held)

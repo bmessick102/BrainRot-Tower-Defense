@@ -2,6 +2,56 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.19.5
+
+A new enemy, the 67 Kid, a new obstacle, Small Rocks, and removed obstacles growing back every 5 minutes of play.
+**Save version 16** (no database change).
+
+### New Features
+
+- **67 Kid** (`sixseven`, "Brainrot Thrower", Brady's art and sound): from wave 38 (`fromWave` 38, `baseCount` 1),
+  Space 4, 400 HP, speed 0.9, 20 damage every 1.3 s from 5 tiles, bounty 20, defenses first (the Rizzler's `prefers`).
+  New src/logic/sixSeven.js: every `charge.every` (7th) throw is charged (`chargeThrow` from combat.js
+  `fireEnemyProjectile`): `six7charged`, 2x damage; where it lands (`landSixSeven` from `stepEnemyProjectile`) it
+  splits into a `six` and a `seven` to the 2 nearest other buildings within 3 tiles (defenses first, never walls or
+  ruins) for 1x damage. All three are **Brainrotted** for 6.7 s (`b.brainrotT`, `b.brainrotSlow` 40): `slowPctOf`
+  takes the stronger of it and Frigo's `frigoSlow`, read by abilities.js `towerFireInterval` and beams.js. He glows
+  (`enemy_sixseven_ability`, his attack picture) from the 6th throw (`e.chargeReady`) to 0.6 s after the 7th; no
+  `_attack` picture, so plain throws keep his idle pose. Art: `enemy_sixseven` / `_ability` / `_death` (drawn 54 px
+  tall), `proj_six7`, `proj_six7charged`, and `proj_six` / `proj_seven` cut from his ability icon
+  (`ui_enemy_ability_sixseven`) at 112 px (prepare-art target). `sfx_sixseven` plays on a charged throw (once per
+  1.2 s). New effect `brainrot` (0x38e4ff, before chilled in `EFFECT_PRIORITY`) with a turning cyan swirl
+  (EffectMarks.js); How to Play: Ground card ("Charged 67") and a Brainrotted row in Effects, Weakened.
+
+- **Small Rocks** (Brady's picture, `art-source/decor/deco_rocks.png`, 256 px wide via the `deco_(tree|grove|rocks)`
+  prepare-art target): `CONFIG.decor.kinds.rocks`, 1x1, 4-6 per new village, `removeCost` 150, `shakes` 4, `blocks`.
+  `DECOR_KINDS` places them last, so a seed's trees, groves and fireflies land where they always did. Blocked spots
+  say "Clear the rocks first" (grid.js `canPlaceRect`, layout.js `shiftLayout`; GameScene adds "tap them and remove
+  them"). DecorView `DECOR_ART.rocks` (width 1.2, base 0.9, front 0.3); removing one squashes it into a puff of grey
+  dust instead of tipping over (`fall`, shared `puff`), with the tree's `sfx_tree_removed`. An older village has no
+  rocks until they grow back.
+
+### Changes
+
+- **How to Play pager** (Brady: "the same new style as the rest of the application"): the Buildings and Enemies grids'
+  round arrows, page dots and "Page n / m" are now PatchNotesWindow's pager: rounded blue arrows (52 x 46, radius 10,
+  `buttonBlueDisabled` at the ends) with a bold "n / m" between (`PAGER`); the detail page's arrows are rounded too.
+- **Crowd cap is exact** (waves.js `applyCrowdCap`): each kind rounds on its own, so the 33rd kind took a capped wave
+  to 406 of 400; the kinds rounded up the most now give one back each until it's at the cap (none below 1).
+- **Obstacles grow back** (Brady: "make it so all obstacles spawn back in over time", then "time based rather than
+  wave based"): decor.js `stepDecorRegrow(state, dt, waveActive)`, run by simulate.js after `stepClock` while
+  `isClockRunning` (so not before the hall is rebuilt or in the early tutorial, and never offline: the game has no
+  offline time). `state.decorRegrow` `{ t, n }` counts play time; every `CONFIG.decor.regrow.everySeconds` (300)
+  `growDecor` picks a blocking kind below the top of its `count` (tree 10, grove 5, rocks 6; fireflies never) and
+  places it on free grass with `buildingGap` (1) tiles to spare round every building and wall, clear of other decor,
+  `entranceGap` from the entrances and `hallGap` from the Village Hall, seeded by `decorSeed` and `n`. One due in a
+  wave waits for it to end; with every kind full the timer holds at 300 s, so a piece grows right after one is
+  removed. Emits `decorGrown`, which GameState saves on; GameScene adds the sprite and DecorView `grow` pops it up
+  (Back.easeOut) with a puff, with `sfx_place`.
+- **Save version 16** (save.js `migrateV15`): new optional `decorRegrow` `{ t, n }` (`validRegrow`; an older save
+  starts a new timer). The version marks saves that may hold `rocks`, which 0.19.4 would refuse in `validDecorList`,
+  so an older client shows "saved by a newer version" instead.
+
 ## 0.19.4
 
 A marker for every effect that only tinted before, and a How to Play page for them. No save or database change.

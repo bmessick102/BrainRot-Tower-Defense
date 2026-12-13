@@ -176,6 +176,10 @@ export const CONFIG = {
     multiball: { speed: 14 },      // the MultiTurret's small cannonballs (v0.16; combat.js DEFENSE_PROJECTILE)
     slinger: { speed: 10 },
     cookie: { speed: 9 },          // v0.17: the Rizzler's cookie (spins like the Slinger's shuriken)
+    six7: { speed: 9 },            // v0.19.5: the 67 Kid's 67...
+    six7charged: { speed: 7.5 },   // ...his charged one (every 7th throw), heavier and slower...
+    six: { speed: 11 },            // ...and the 6 and 7 it splits into when it lands (sixSeven.js)
+    seven: { speed: 11 },
     bomber: { dropTime: 0.4 },
     vaca: { flightTime: 0.8, bounceTime: 0.35 }, // La Vaca Saturno's boulder: the throw, then each bounce
     missile: { fallTime: 1.5 }                   // Big Yahu's missile: the red target shows this long before it lands
@@ -463,8 +467,16 @@ export const CONFIG = {
     kinds: {
       tree: { name: 'Tree', size: 1, count: [6, 10], removeCost: 100, shakes: 3, blocks: true },
       grove: { name: 'Tree Grove', size: 2, count: [3, 5], removeCost: 300, shakes: 8, blocks: true },
-      fireflies: { name: 'Fireflies', size: 1, count: [4, 6], blocks: false }
-    }
+      fireflies: { name: 'Fireflies', size: 1, count: [4, 6], blocks: false },
+      // v0.19.5 (Brady's picture): mossy boulders with mushrooms and flowers, between a tree and a grove.
+      rocks: { name: 'Small Rocks', size: 1, count: [4, 6], removeCost: 150, shakes: 4, blocks: true }
+    },
+    // v0.19.5 (Brady: "all obstacles spawn back in over time", "time based rather than wave based"): every
+    // `everySeconds` of play (while the day/night clock runs, saved with the village), one removed tree, grove or rock
+    // grows back (a kind below its count's top, decor.js stepDecorRegrow) on free grass at least `buildingGap` tiles from
+    // every building and wall, and like new decor away from the entrances and the Village Hall. One due in a wave waits
+    // for the wave to end.
+    regrow: { everySeconds: 300, buildingGap: 1 }
   },
   // The Brisket King's altar (src/logic/hero.js): the building the hero guards and levels up with (its level
   // is his level; heroHp / heroDamage per level). He walks out to fight ground enemies inside guardRange
@@ -2045,6 +2057,32 @@ export const CONFIG = {
       attackInterval: 1,
       attackRange: 0.5,
       bounty: 4
+    },
+    // v0.19.5: the 67 Kid (Brady's art and sound), a ranged debuffer. Stays back and throws 67s (shot: 'six7') at
+    // defenses first. Every charge.every-th throw is charged (he glows as the next one is ready): charge.damageMult x
+    // damage, and where it lands it splits into a 6 and a 7 that fly to the split.count nearest other buildings within
+    // split.radius tiles (defenses first, never walls) for split.damageMult x damage. Every building those three hit is
+    // Brainrotted for brainrot.seconds: a defense attacks brainrot.slowPct% slower (b.brainrotT; with Frigo Camillo's
+    // chill the stronger one counts). His niche: the one enemy that weakens a whole group of defenses from range, and
+    // it lasts after he's gone, so the rest of the wave walks into a slower base. Fragile like a support (100 HP per
+    // Space): reach him before the seventh throw (sixSeven.js).
+    sixseven: {
+      name: "67 Kid",
+      role: "Brainrot Thrower",
+      space: 4,
+      radius: 0.27,
+      type: "ranged",
+      shot: "six7",
+      prefers: ["cannon", "archer", "mortar", "wizard", "firework", "spear", "multiTurret", "ksi", "flock", "ra", "catapult"],
+      charge: { every: 7, damageMult: 2, poseSeconds: 0.6, split: { count: 2, radius: 3, damageMult: 1 }, brainrot: { seconds: 6.7, slowPct: 40 } },
+      fromWave: 38,
+      baseCount: 1,
+      hp: 400,
+      speed: 0.9,
+      damage: 20,
+      attackInterval: 1.3,
+      attackRange: 5,
+      bounty: 20
     },
     // A pure damage tank: slow, 300 per hit, and it goes for the nearest building of any kind, walls included when a
     // wall is the closest (targetsWalls).

@@ -192,7 +192,7 @@ function countQueues(queues) {
  * instead of one type arriving back-to-back.
  */
 // Every kind a wave queues (Neegies only come from balloons), in the order their shares are dealt to the paths.
-const QUEUE_ORDER = ['babycar', 'tropy', 'grimace', 'glurbo', 'patapim', 'lirili', 'tank', 'frigo', 'bicus', 'quandale', 'breaker', 'skeleton', 'pork', 'bobrini', 'steve', 'grunt', 'keys', 'ballerina', 'slinger', 'yahu', 'rizzler', 'thief', 'toilet', 'shark', 'bomber', 'fruli', 'bombo', 'vaca', 'balloon'];
+const QUEUE_ORDER = ['babycar', 'tropy', 'grimace', 'glurbo', 'patapim', 'lirili', 'tank', 'frigo', 'bicus', 'quandale', 'breaker', 'skeleton', 'pork', 'bobrini', 'steve', 'grunt', 'keys', 'ballerina', 'slinger', 'yahu', 'rizzler', 'sixseven', 'thief', 'toilet', 'shark', 'bomber', 'fruli', 'bombo', 'vaca', 'balloon'];
 
 export function buildSpawnQueues(comp, paths, packsOut = null, leadOut = null) {
   const share = Object.fromEntries(paths.map((p) => [p, Object.fromEntries(ENEMY_KINDS.map((k) => [k, 0]))]));
@@ -446,6 +446,11 @@ export function applyCrowdCap(comp) {
   const out = { ...comp };
   const f = cap / total;
   for (const k of kinds) if ((comp[k] || 0) > 0) out[k] = Math.max(1, Math.round(comp[k] * f));
+  // Each kind rounds on its own, so many kinds could add up past the cap (v0.19.5: the 33rd kind did): the ones
+  // rounded up the most give one back each until the wave is at the cap (none below 1).
+  let over = kinds.reduce((n, k) => n + (out[k] || 0), 0) - cap;
+  const byRoundUp = kinds.filter((k) => out[k] > 1).sort((a, b) => (out[b] - comp[b] * f) - (out[a] - comp[a] * f));
+  for (const k of byRoundUp) { if (over <= 0) break; out[k] -= 1; over -= 1; }
   const after = kinds.reduce((s, k) => s + (out[k] || 0) * CONFIG.enemies[k].hp, 0);
   out.pack = round2(before / after);
   return out;

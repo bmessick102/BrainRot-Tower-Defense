@@ -29,7 +29,8 @@ export const EFFECT_COLORS = {
   vulnerable: 0xff4d6d, // Hex, Spotlight, Tenderizer, net / freeze vulnerability: a crimson outline, not a tint
   hacked: 0xc58cff,     // F.L.O.C.K Override: keeps its violet
   dazzled: 0xff3fa4,    // v0.17: dazzled by the Rizzler: hot pink with hearts (a defense shooting its own side)
-  zeroG: 0x7a6bff       // v0.18: floating in Captain Case-O's Zero-G: a cool violet (the column shares it)
+  zeroG: 0x7a6bff,      // v0.18: floating in Captain Case-O's Zero-G: a cool violet (the column shares it)
+  brainrot: 0x38e4ff    // v0.19.5: Brainrotted by the 67 Kid's charged 67: his electric cyan (a swirl marker sets it apart from chill)
 };
 
 /** Other effects found in the code, mapped to the nearest color above. */
@@ -63,7 +64,7 @@ export const EFFECT_ALIASES = {
 export const EFFECT_PRIORITY = [
   'frozen', 'zeroG', 'stunned', 'dazzled', 'invincible', 'hidden', 'spinning', 'shocked', 'burning',
   // the rest: short flashes first, then holds, then lasting states, then buffs
-  'knockback', 'heal', 'netted', 'pinned', 'hacked', 'goo', 'poison', 'oiled', 'chilled', 'silenced', 'rage', 'haste'
+  'knockback', 'heal', 'netted', 'pinned', 'hacked', 'goo', 'poison', 'oiled', 'brainrot', 'chilled', 'silenced', 'rage', 'haste'
 ];
 
 /** Each spell's effect: its dome, its glyphs and its tints share that color. */
@@ -168,6 +169,7 @@ export function buildingEffects(b, { defense = true, damaged = true, boosted = f
   if (b._mageAegis) out.push('invincible');
   if (b.spellInvisT > 0) out.push('hidden');
   if ((b.spellHealT > 0 || b._auraHealT > 0) && damaged) out.push('heal');
+  if (b.brainrotT > 0 && defense) out.push('brainrot'); // v0.19.5: the 67 Kid (sixSeven.js)
   if (b.frigoSlow > 0 && defense) out.push('chilled');
   if (b.silencedT > 0) out.push('silenced');
   if (b.spellRageT > 0) out.push('rage');

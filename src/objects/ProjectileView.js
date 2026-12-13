@@ -11,7 +11,8 @@ import { attachFireballFx, attachRocketFx, attachFrostFx } from './Effects.js';
 const DISPLAY_WIDTH = {
   cannon: 14, archer: 34, mortar: 34, wizard: 34, firework: 28, catapult: 16, spear: 52, slinger: 18, cookie: 20, bomb: 18, pellet: 8, boulder: 26, bomblet: 18,
   ksi: 11, ksiBounce: 9, vaca: 24, missile: 30,
-  multiball: 9 // a MultiTurret's small cannonball (v0.16)
+  multiball: 9, // a MultiTurret's small cannonball (v0.16)
+  six7: 28, six7charged: 40, six: 15, seven: 15 // v0.19.5: the 67 Kid's 67, his charged one, and its two pieces
 };
 const MEGA_BALL_WIDTH = 40; // a Mega Cannon's cannonball (Rolling Thunder), nearly three times a cannonball
 // Other shots from merged defenses are drawn this much bigger than their kind's width (the Missile Silo's rockets).
@@ -42,9 +43,9 @@ const SHURIKEN_SPIN = 0.35; // radians per frame the Slinger's shuriken turns in
 // The bomb picture's nose points left (180°): turn it so the nose leads the way down.
 const BOMB_NOSE_ANGLE = Math.PI;
 // Flight height in pixels for straight shots.
-const SHOT_HEIGHT = { cannon: 30, archer: 40, wizard: 44, firework: 52, slinger: 14, cookie: 18, ksi: 44, multiball: 30 };
+const SHOT_HEIGHT = { cannon: 30, archer: 40, wizard: 44, firework: 52, slinger: 14, cookie: 18, ksi: 44, multiball: 30, six7: 24, six7charged: 26 };
 // Homing shots that still arc a little on the way (the KSI Tower's bottle is thrown, not shot).
-const HOMING_ARC = { ksi: 36 };
+const HOMING_ARC = { ksi: 36, six7: 22, six7charged: 30, six: 26, seven: 26 }; // (v0.19.5: the 67s are thrown, the pieces bounce off)
 // Big Yahu's missile drops from this high above the spot it lands on (px).
 const MISSILE_DROP = 460;
 const MORTAR_ARC = 150;
@@ -174,6 +175,9 @@ export class ProjectileView {
       if (dir !== null) this.image.setRotation(dir - BOMB_NOSE_ANGLE);
     }
     if (p.kind === 'slinger' || p.kind === 'cookie') this.image.rotation += SHURIKEN_SPIN;
+    // v0.19.5: a 67 stays readable (never upside down or mirrored): it rocks a little as it flies; its pieces tumble.
+    if (p.kind === 'six7' || p.kind === 'six7charged') this.image.setRotation(Math.sin(this.scene.time.now * 0.012 + (this.wob ??= Math.random() * 6)) * 0.22);
+    if (p.kind === 'six' || p.kind === 'seven') this.image.rotation += p.kind === 'six' ? 0.16 : -0.16;
     if (LOBBED[p.kind] || p.kind === 'ksi') this.image.rotation += this.barrel ? BARREL_SPIN : p.kind === 'catapult' || p.kind === 'ksi' || p.kind === 'ksiBounce' ? 0.18 : 0.12;
     // A bouncing boulder leaves from the ground again at each hop.
     if (p.kind === 'vaca' && p.fromBlast && !this.bouncing) { this.bouncing = true; this.launchOff = { x: 0, y: -6 }; }

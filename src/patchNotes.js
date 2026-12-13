@@ -20,12 +20,14 @@ const allEntries = (release) => release.sections.flatMap((s) => s.entries);
 
 export const PATCH_NOTES = {
   release: '0.19',
-  version: '0.19.4',
-  title: "What's New in v0.19.4",
+  version: '0.19.5',
+  title: "What's New in v0.19.5",
   sections: [
     { type: 'feature', entries: [
       { version: '0.19.0', icon: { enemy: 'patapim' }, title: 'Brr Brr Patapim is a boss, from wave 90',
         text: 'He leads the Boss Wave at 90 and comes back in later Boss Waves and Sieges. He drops Chimpanzinis as he walks and roars out six more at two thirds and one third health.' },
+      { version: '0.19.5', icon: { enemy: 'sixseven' }, title: 'New enemy: 67 Kid, wave 38',
+        text: 'Throws 67s at your defenses from range. When he glows, his next one splits onto two more buildings and leaves all three Brainrotted: they attack 40% slower for 6.7 s. Reach him first.' },
       { version: '0.19.0', icon: { enemy: 'keys' }, title: 'New enemy: Keys O Algo, wave 21',
         text: 'A ground swarm of walking keys that comes in packs of five to seven. Keys close together link into a Key Ring and take 40% less damage, so split them up or hit them all at once.' },
       { version: '0.19.0', icon: { texture: 'ui_prestige_3' }, title: 'Prestige for every village that beats wave 150',
@@ -40,12 +42,16 @@ export const PATCH_NOTES = {
         text: 'Clear waves with 3 stars in a row for bonus Shakes: +10% from the second, up to +50%. A wave with fewer stars just starts the streak again.' },
       { version: '0.19.0', icon: { texture: 'ui_achievement' }, title: 'Open your Profile from the title screen',
         text: 'Tap your name at the top left of the title screen to see your Profile, leagues, stats and achievements without opening a village.' },
+      { version: '0.19.5', icon: { texture: 'deco_rocks' }, title: 'New obstacle: Small Rocks',
+        text: 'Mossy boulders now dot the grass beside the trees. Like trees, they block building. Clear them between waves for 150 Bitcoin and get 4 Shakes back.' },
       { version: '0.19.4', icon: { texture: 'ui_achievement' }, title: 'How to Play: Effects',
         text: 'A new Effects tab shows every effect marker and what it does.' },
       { version: '0.19.2', icon: { texture: 'villager_gnome' }, title: 'Tap a gnome',
         text: 'Gnomes out in your village jump and chirp when you tap them.' }
     ] },
     { type: 'change', entries: [
+      { version: '0.19.5', icon: { texture: 'deco_tree' }, title: 'Trees, groves and rocks grow back',
+        text: 'Every 5 minutes you play, one tree, grove or rock grows back on open grass, never right beside a building or wall. One due in a wave waits for it to end. Each kind stops at the most a village starts with.' },
       { version: '0.19.4', icon: { enemy: 'frigo' }, title: 'Every effect shows a marker',
         text: 'Frozen, burning, poisoned, healing, rage and every other effect now shows a small marker over what it hits, as well as its color. Up to two show at once.' },
       { version: '0.19.0', icon: { texture: 'ui_overdrive' }, title: 'A new look for Overdrive',
@@ -66,6 +72,8 @@ export const PATCH_NOTES = {
         text: 'After the Final Siege, the guide shows how to buy Overdrive. Villages that already won meet it when they open, unless they bought Overdrive.' },
       { version: '0.19.0', icon: { hero: true }, title: 'New hero pages',
         text: 'Hero pages look like the building pages now: the hero on its tile, stat bars and facts, and every ability in its own gold box.' },
+      { version: '0.19.5', icon: { texture: 'ui_achievement' }, title: 'New page arrows in How to Play',
+        text: 'The Buildings and Enemies pages turn with the same arrows and page count as the rest of the game.' },
       { version: '0.19.0', icon: { building: 'cannon', level: 10 }, title: 'A new look for visited buildings',
         text: 'When you visit a village, a building\'s card shows it on its grass tile, with its ability and Mastery tiers in gold boxes like the RV Lab.' }
     ] },

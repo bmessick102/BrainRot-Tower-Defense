@@ -8,7 +8,9 @@ import { stepHallAura } from './hallPerks.js';
 import { DEFENSE_TYPES } from './buildings.js';
 import { produceMines, produceHallIncome } from './economy.js';
 import { produceShakeCollectors, produceHallShakes } from './shakes.js';
-import { stepClock } from './dayNight.js';
+import { stepClock, isClockRunning } from './dayNight.js';
+import { stepDecorRegrow, decorKind } from './decor.js';
+import { emit, isWaveActive } from './util.js';
 import { stepWaveSpawning, checkWaveCleared } from './waves.js';
 import { stepEnemies, removeDeadEnemies } from './enemies.js';
 import { stepDefenses, stepProjectiles, stepPools } from './combat.js';
@@ -40,6 +42,11 @@ export function simulate(state, dt, recoveryDt = dt) {
   recoveryDt = Number.isFinite(recoveryDt) ? Math.min(dt, Math.max(0, recoveryDt)) : dt;
   attackBy(null); // v0.19: damage counts for a building only inside its own steps (battleStats.js)
   stepClock(state, dt);
+  // v0.19.5: every few minutes of play a removed tree, grove or rock grows back (decor.js; GameState saves it).
+  if (isClockRunning(state)) {
+    const grown = stepDecorRegrow(state, dt, isWaveActive(state));
+    if (grown) emit(state, 'decorGrown', { ...grown, size: decorKind(grown.kind).size });
+  }
   // Gnome jobs for this step (also read by the gnome sprites; not saved).
   const gnomes = assignGnomes(state);
   state._gnomes = gnomes;

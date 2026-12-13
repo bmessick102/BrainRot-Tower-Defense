@@ -25,6 +25,8 @@
 //                              a level, up to levelUp.maxLevel (more health, damage and speed) (levelUp.js).
 //   Rizzler (rizzler)        - v0.17 Dazzle: every dazzle.every s of attacking, the defense he throws cookies at
 //                              shoots its own side's defenses for dazzle.seconds at dazzle.damageMult damage (dazzle.js).
+//   67 Kid (sixseven)        - v0.19.5 every 7th throw is charged: it splits onto the 2 nearest buildings and
+//                              Brainrots all three, attacking slower (sixSeven.js).
 //   Keys O Algo (keys)       - v0.19 Key Ring: a key with ring.links or more other keys within ring.radius tiles is
 //                              linked (e.ringed, e.ringLinks: their ids) and takes ring.reduction less damage
 //                              (combat.js) (stepKeyRings).
@@ -35,6 +37,7 @@ import { distance } from './iso.js';
 import { towerRange } from './abilities.js';
 import { emit, nextId, random } from './util.js';
 import { createPool } from './combat.js';
+import { stepBrainrot } from './sixSeven.js';
 
 const cfgOf = (e) => CONFIG.enemies[e.kind];
 
@@ -103,6 +106,7 @@ export function stepSpecialEnemies(state, dt) {
       if (!b.silencedT) emit(state, 'flockUnsilenced', { id: b.id });
     }
   }
+  stepBrainrot(state, dt); // v0.19.5: the 67 Kid's Brainrot runs down (sixSeven.js)
   stepChillAuras(state);
   stepGooTrails(state);
   stepKeyRings(state);

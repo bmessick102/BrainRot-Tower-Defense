@@ -25,7 +25,8 @@ const DISPLAY_HEIGHT = {
   // v0.17 boss: Tropy, about as big as Da Baby Car (106 x 78 px) or a little bigger, measured by visible area.
   tropy: 98,
   steve: 58, rizzler: 56, // v0.17: Steve a burly miner, Rizzler a tall kid (his idle picture is narrow)
-  keys: 46 // v0.19: Keys O Algo, a small walking key (tall and narrow)
+  keys: 46, // v0.19: Keys O Algo, a small walking key (tall and narrow)
+  sixseven: 54 // v0.19.5: the 67 Kid, a kid a little shorter than the Rizzler
 };
 // A dropped Neegy starts this far up (px) and floats down over its landing time.
 const DROP_HEIGHT = 95;
@@ -67,7 +68,10 @@ const POSE_HEIGHT_BY_KIND = {
   thief: { death: 0.68 }, ballerina: { spin: 1.2 },
   babycar: { death: 1.25 }, tropy: { attack: 0.91, death: 0.51 },
   // v0.17: Steve crouches into his swing; Rizzler winds up low to throw (both measured against the idle figure).
-  steve: { attack: 0.85, ability: 1, death: 0.8 }, rizzler: { attack: 0.84, ability: 1, death: 0.8 }
+  steve: { attack: 0.85, ability: 1, death: 0.8 }, rizzler: { attack: 0.84, ability: 1, death: 0.8 },
+  // v0.19.5: the 67 Kid's glowing picture is the same figure in its aura (as tall as his idle one); lying down, his
+  // defeated picture (stars over his head) is matched by his length.
+  sixseven: { ability: 1, death: 0.9 }
 };
 // Ballerina's Pirouette (e.spinT > 0): the picture flips this often (ms) and wobbles in scale; a light foam swirl.
 const SPIN_FLIP_MS = 70;
@@ -235,6 +239,7 @@ export class EnemyView {
     const spinning = e.spinT > 0 && e.alive; // Ballerina's Pirouette (v0.16)
     if (this.keys.spin && spinning) pose = 'spin';
     if (this.keys.ability && e.abilityPoseT > 0 && e.alive) pose = 'ability'; // v0.17: Steve's Level Up!, Rizzler's Dazzle
+    if (this.keys.ability && e.chargeReady && e.alive) pose = 'ability'; // v0.19.5: the 67 Kid glows: his next 67 is charged
     if (pose !== this.pose) this.setPose(pose);
     // Face the direction of travel (a boss keeps the facing it came in with).
     if (this.realArt && !this.fixedFacing && this.lastX !== null && Math.abs(s.x - this.lastX) > 0.05) {

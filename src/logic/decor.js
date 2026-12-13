@@ -61,10 +61,11 @@ export function coveredTiles(buildings) {
 // ---------- v0.16: trees, groves and fireflies (CONFIG.decor) ----------
 // A village's decor is a saved list of { kind, col, row } (state.decor), made once from its decor seed (a new village in
 // GameState.startNew, an older one on its first v0.16 load: save.js migrateV9) on free grass, and only ever shortened
-// (a tree or grove removed stays gone). Trees and groves block building (grid.js canPlaceRect, through decorBlockers);
+// (a tree or grove removed stays gone; v0.19.5: until one grows back, stepDecorRegrow). Trees and groves block building (grid.js canPlaceRect, through decorBlockers);
 // fireflies never block and hide under a building put on them. Enemies walk through all of it (it isn't on the nav map).
 const DK = () => CONFIG.decor;
-export const DECOR_KINDS = ['grove', 'tree', 'fireflies']; // placing order: the biggest first
+export const DECOR_KINDS = ['grove', 'tree', 'fireflies', 'rocks']; // placing order: the biggest first (v0.19.5: rocks
+// last, so an existing seed still places its trees, groves and fireflies where it always did)
 
 /** A decor kind's numbers (CONFIG.decor.kinds), or null. */
 export const decorKind = (kind) => DK().kinds[kind] || null;
@@ -166,7 +167,67 @@ export function cleanDecor(list, buildings = []) {
   return out;
 }
 
-/** Can this tree / grove be removed now? { ok, reason, cost, shakes }. */
+/** v0.19.5: the regrowth timer ({ t: seconds of play toward the next piece, n: pieces grown so far }), saved. */
+export const newRegrowState = () => ({ t: 0, n: 0 });
+
+/** A saved regrowth timer: missing (older saves) or { t, n } with t a finite number >= 0 and n a whole number >= 0. */
+export function validRegrow(v) {
+  return v === undefined || (!!v && typeof v === 'object' && typeof v.t === 'number' && Number.isFinite(v.t) && v.t >= 0
+    && Number.isInteger(v.n) && v.n >= 0);
+}
+
+/**
+ * v0.19.5: grow one removed obstacle back: a blocking kind with fewer pieces than the top of its count (picked at
+ * random), on free grass with regrow.buildingGap tiles to spare round every building and wall, clear of the other
+ * decor, entranceGap tiles from the entrances and hallGap from the Village Hall's center. Seeded from the decor seed
+ * and `key` (the timer's count), so it's the same every time. Adds it to state.decor and returns it, or null (every
+ * kind at its top, or no room).
+ */
+export function growDecor(state, key) {
+  const rg = DK().regrow;
+  if (!rg || !Array.isArray(state.decor)) return null;
+  const kinds = DECOR_KINDS.filter((k) => decorBlocks(k) && state.decor.filter((d) => d.kind === k).length < decorKind(k).count[1]);
+  if (!kinds.length) return null;
+  const r = rng(((validDecorSeed(state.decorSeed) ? state.decorSeed : 12345) ^ Math.imul(key + 1, 0x9e3779b1)) >>> 0);
+  const kind = kinds[Math.floor(r() * kinds.length)], size = decorKind(kind).size, gap = rg.buildingGap;
+  const away = Object.values(PATHS).map((p) => ({ x: p.entrance[0], y: p.entrance[1], gap: DK().entranceGap }));
+  const hall = (state.buildings || []).find((b) => b && b.type === 'townHall');
+  if (hall) { const f = fpOf(hall); away.push({ x: f.col + f.w / 2, y: f.row + f.h / 2, gap: DK().hallGap }); }
+  const taken = [
+    ...(state.buildings || []).filter((b) => b && Number.isInteger(b.col)).map(fpOf).map((f) => ({ col: f.col - gap, row: f.row - gap, w: f.w + 2 * gap, h: f.h + 2 * gap })),
+    ...state.decor.map(decorFootprint)
+  ];
+  const lo = DECOR.edge, span = GRID_SIZE - 2 * DECOR.edge;
+  for (let tries = 0; tries < 600; tries++) {
+    const col = lo + Math.floor(r() * span), row = lo + Math.floor(r() * span);
+    if (!spotOk(col, row, size, taken, away)) continue;
+    const piece = { kind, col, row };
+    state.decor.push(piece);
+    return piece;
+  }
+  return null;
+}
+
+/**
+ * v0.19.5: the regrowth timer, each step while the day/night clock runs (simulate.js): every regrow.everySeconds of
+ * play one obstacle grows back (growDecor). A piece due during a wave waits for the wave to end. With every kind at
+ * its top the timer waits, full, so a piece grows soon after one is removed. Returns the piece grown, or null.
+ */
+export function stepDecorRegrow(state, dt, waveActive = false) {
+  const rg = DK().regrow;
+  if (!rg || !(dt > 0)) return null;
+  if (!state.decorRegrow || !validRegrow(state.decorRegrow)) state.decorRegrow = newRegrowState();
+  const g = state.decorRegrow;
+  g.t = Math.min(rg.everySeconds, g.t + dt);
+  if (g.t < rg.everySeconds || waveActive) return null;
+  const piece = growDecor(state, g.n);
+  if (!piece) return null;
+  g.t = 0;
+  g.n += 1;
+  return piece;
+}
+
+/** Can this tree / grove / rock be removed now? { ok, reason, cost, shakes }. */
 export function checkRemoveDecor(state, d) {
   const k = d && decorKind(d.kind);
   if (!k || !k.blocks || !(state.decor || []).some((o) => decorId(o) === decorId(d))) return { ok: false, reason: "Can't be removed", cost: null, shakes: 0 };

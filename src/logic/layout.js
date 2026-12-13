@@ -162,9 +162,8 @@ export function shiftLayout(state, draft, dc, dr) {
     return { ok: false, reason: "Can't shift that way: something would leave the grass" };
   }
   const trees = decorBlockers(state.decor);
-  if (placed.some((b) => trees.some((t) => footprintsOverlap({ col: b.col + dc, row: b.row + dr, w: fpW(b), h: fpH(b) }, t)))) {
-    return { ok: false, reason: 'Clear the tree first' };
-  }
+  const inWay = trees.find((t) => placed.some((b) => footprintsOverlap({ col: b.col + dc, row: b.row + dr, w: fpW(b), h: fpH(b) }, t)));
+  if (inWay) return { ok: false, reason: inWay.kind === 'rocks' ? 'Clear the rocks first' : 'Clear the tree first' };
   for (const b of placed) {
     const p = draft.pos[b.id];
     draft.pos[b.id] = { ...p, col: p.col + dc, row: p.row + dr };

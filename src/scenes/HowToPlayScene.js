@@ -81,7 +81,7 @@ const CONTENT_TOP = 174, CONTENT_BOTTOM = 600; // the Back button's top is ~609
 // stats across under them, and a button back to the grid.
 const SUBTAB = { y: CONTENT_TOP + 18, h: 40, gap: 10 };
 const GRID = { x: LEFT, y: CONTENT_TOP + 50, w: RIGHT - LEFT, h: CONTENT_BOTTOM + 2 - (CONTENT_TOP + 50) };
-const PAGER = { x: 1010, y: 720 - 82, spread: 150, size: 48 };
+const PAGER = { x: 1010, y: 720 - 82, spread: 65, w: 52, h: 46 }; // (v0.19.5: the pager every window shares, PatchNotesWindow)
 const SWIPE_PX = 50;   // view px a drag across the grid must cover to turn the page
 const WHEEL_MS = 260;  // the mouse wheel turns at most one page this often
 // A detail page (v0.18, Brady: the Upgrade and Research windows' look, PurchasePreview.js): on the left the name over
@@ -665,7 +665,7 @@ export class HowToPlayScene extends Phaser.Scene {
   // ---------- Effects (v0.19.4) ----------
   /** Every effect's marker, as it shows over enemies, buildings and heroes, and what it does. */
   buildEffects() {
-    const C = EFFECT_COLORS, en = CONFIG.rules.enrage, rage = CONFIG.fuelStation.spells.rage;
+    const C = EFFECT_COLORS, en = CONFIG.rules.enrage, rage = CONFIG.fuelStation.spells.rage, k67 = CONFIG.enemies.sixseven.charge.brainrot;
     const m = (mark, color) => ({ mark, color });
     this.tipColumns([
       ['Stopped and hurt', [
@@ -677,6 +677,7 @@ export class HowToPlayScene extends Phaser.Scene {
       ]],
       ['Weakened', [
         { icon: m('chilled', C.chilled), title: 'Chilled', text: 'A snowflake: it moves and attacks slower. Frigo Camillo chills your defenses too.' },
+        { icon: m('brainrot', C.brainrot), title: 'Brainrotted', text: `A cyan swirl: hit by the 67 Kid's charged 67, a defense attacks ${k67.slowPct}% slower for ${k67.seconds} s.` },
         { icon: m('oiled', C.oiled), title: 'Oiled', text: 'Orange drips: soaked in the Diddypult\'s oil, it takes extra damage.' },
         { icon: m('hacked', C.hacked), title: 'Hacked', text: 'Purple glitches: it stops and fights the enemies around it.' },
         { icon: m('silenced', C.silenced), title: 'Silenced', text: 'A grey badge: it can\'t attack for a moment.' },
@@ -750,8 +751,9 @@ export class HowToPlayScene extends Phaser.Scene {
     this.page.add(this.detail);
     const midY = SHOW.tileY - 70;
     const step = (d) => b.show((b.index + d + b.count) % b.count);
-    const prev = new Button(this, SHOW.x + 20, midY, 44, 44, '', () => step(-1), { color: COLORS.buttonBlue, circle: true, icon: 'left' });
-    const next = new Button(this, SHOW.x + SHOW.w - 20, midY, 44, 44, '', () => step(1), { color: COLORS.buttonBlue, circle: true, icon: 'right' });
+    const arrow = { color: COLORS.buttonBlue, radius: 10 }; // (v0.19.5: the shared rounded arrows, not circles)
+    const prev = new Button(this, SHOW.x + 20, midY, 44, 44, '', () => step(-1), { ...arrow, icon: 'left' });
+    const next = new Button(this, SHOW.x + SHOW.w - 20, midY, 44, 44, '', () => step(1), { ...arrow, icon: 'right' });
     this.backBtn = new Button(this, LEFT + 125, VIEW.height - 78, 250, 48, '', () => this.backToGrid(), { color: COLORS.buttonBlue, fontSize: 20 });
     this.page.add([prev, next, this.backBtn]);
     b.show(b.index, false);
@@ -797,26 +799,16 @@ export class HowToPlayScene extends Phaser.Scene {
     if (L.pages > 1) this.pager(b, L.pages);
   }
 
-  /** Page arrows with a dot per page between them (the shown page's dot filled); the dots can be clicked. */
+  /**
+   * Page arrows with the page count between them, in the look every pager shares (v0.19.5, Brady: like What's New and
+   * the shop): rounded blue arrows that grey out at the first and last page, and "2 / 5" in the game's bold type.
+   */
   pager(b, pages) {
-    const P = PAGER;
-    const prev = new Button(this, P.x - P.spread, P.y, P.size, P.size, '', () => this.turnPage(-1), { color: COLORS.buttonBlue, circle: true, icon: 'left' });
-    const next = new Button(this, P.x + P.spread, P.y, P.size, P.size, '', () => this.turnPage(1), { color: COLORS.buttonBlue, circle: true, icon: 'right' });
-    if (b.page === 0) prev.setAlpha(0.45);
-    if (b.page === pages - 1) next.setAlpha(0.45);
-    this.page.add([prev, next]);
-    const gap = Math.min(26, (P.spread * 2 - P.size - 20) / pages), x0 = P.x - (gap * (pages - 1)) / 2;
-    const g = this.add.graphics();
-    this.page.add(g);
-    for (let i = 0; i < pages; i++) {
-      const x = x0 + i * gap, on = i === b.page;
-      g.fillStyle(COLORS.frame, 1).fillCircle(x, P.y, on ? 9 : 7);
-      g.fillStyle(on ? 0xffd04a : 0xf6f1e6, 1).fillCircle(x, P.y, on ? 7 : 5);
-      const z = this.add.zone(x, P.y, gap, 30).setInteractive({ useHandCursor: true });
-      z.on('pointerup', () => { playClick(this); b.page = i; this.refreshBrowser(); });
-      this.page.add(z);
-    }
-    this.page.add(this.add.text(P.x, P.y + 24, `Page ${b.page + 1} / ${pages}`, bodyStyle(13, COLORS.text)).setOrigin(0.5, 0));
+    const P = PAGER, arrow = { radius: 10, color: COLORS.buttonBlue, disabledColor: COLORS.buttonBlueDisabled };
+    const prev = new Button(this, P.x - P.spread, P.y, P.w, P.h, '', () => this.turnPage(-1), { icon: 'left', ...arrow }).setEnabled(b.page > 0);
+    const next = new Button(this, P.x + P.spread, P.y, P.w, P.h, '', () => this.turnPage(1), { icon: 'right', ...arrow }).setEnabled(b.page < pages - 1);
+    const count = this.add.text(P.x, P.y - 2, `${b.page + 1} / ${pages}`, textStyle(19)).setOrigin(0.5);
+    this.page.add([prev, next, count]);
   }
 
   /**

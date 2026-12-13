@@ -9,6 +9,7 @@
 //   silenced  a grey "no" badge overhead                             heal      green plus signs rising
 //   rage      a purple anger mark overhead, sparks rising            haste     pink double chevrons rising
 //   enraged   a red anger mark overhead (a stalled wave's enemies; not an effect, so the caller passes it)
+//   brainrot  a cyan swirl turning overhead (v0.19.5: the 67 Kid's charged 67)
 // Effects that already have their own picture (Zero-G, hidden, Pirouette, knockback, Sky Net, pins, goo, the
 // building's stun stars, hearts, Arcane Aegis and silenced badge) get none here. Low graphics quality draws each
 // marker still, one symbol, without the moving copies.
@@ -20,10 +21,10 @@ const RED = 0xff4a3a;
 
 /** The effects that get a marker here. */
 export const MARKED_EFFECTS = new Set(['frozen', 'chilled', 'stunned', 'burning', 'shocked', 'poison', 'oiled', 'hacked',
-  'silenced', 'heal', 'rage', 'haste', 'enraged']);
+  'silenced', 'heal', 'rage', 'haste', 'enraged', 'brainrot']);
 
 // The markers that sit over the head (two of them side by side), the rest on the body.
-const OVERHEAD = new Set(['frozen', 'chilled', 'stunned', 'hacked', 'silenced', 'rage', 'enraged']);
+const OVERHEAD = new Set(['frozen', 'chilled', 'stunned', 'hacked', 'silenced', 'rage', 'enraged', 'brainrot']);
 const MAX_MARKS = 2;
 
 /** A unit's markers: its effects that have one, highest first, at most two (`extra`: 'enraged', last). */
@@ -90,6 +91,20 @@ function chevrons(g, x, y, w, color, a) {
 }
 
 /** The 💢 anger mark: four bent strokes round a centre. */
+/** A swirl (Brainrot): a spiral of `turns` turns out to radius r, turned by `spin` radians, inked under. */
+function swirl(g, x, y, r, color, a, spin = 0) {
+  const pts = [], turns = 1.75, n = 26;
+  for (let i = 0; i <= n; i++) {
+    const f = i / n, ang = spin + f * turns * Math.PI * 2, rr = r * (0.12 + 0.88 * f);
+    pts.push([x + Math.cos(ang) * rr, y + Math.sin(ang) * rr * 0.8]);
+  }
+  for (const [w, c, al] of [[4.6, INK, 0.55 * a], [2.4, color, a]]) {
+    g.lineStyle(w, c, al);
+    for (let i = 1; i <= n; i++) g.lineBetween(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]);
+  }
+  g.fillStyle(0xffffff, a).fillCircle(pts[n][0], pts[n][1], Math.max(1.4, r * 0.16));
+}
+
 function anger(g, x, y, r, color, a) {
   for (const [w, c, al] of [[5, INK, 0.5 * a], [2.8, color, a]]) {
     g.lineStyle(w, c, al);
@@ -206,6 +221,9 @@ export function drawEffectMark(g, effect, { x, feet, top, head, hx = x, w = 40, 
     }
     case 'haste':
       rising(3, 1100, top + Math.min(24, h * 0.3), top - 14, (cx, cy, a) => chevrons(g, cx, cy, 7.5 * k, EFFECT_COLORS.haste, a));
+      break;
+    case 'brainrot':
+      swirl(g, hx, head - 4 + bob, 7 * k, EFFECT_COLORS.brainrot, 1, low ? 0 : -t * 0.006);
       break;
     case 'enraged': {
       const s = 1 + (low ? 0 : 0.12 * Math.sin(t * 0.014));

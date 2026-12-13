@@ -60,7 +60,7 @@ describe('Brr Brr Patapim, the third boss', () => {
 
 describe('older saves (save 14 -> 15)', () => {
   it('forget a Patapim met in a wave, so he debuts as a boss', () => {
-    expect(SAVE_VERSION).toBe(15);
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(15); // (v0.19.5: 16)
     expect(migrateV14({ version: 14, debuted: ['pork', 'patapim', 'tropy'] })).toEqual({ version: 15, debuted: ['pork', 'tropy'] });
     expect(migrateV14({ version: 14 })).toEqual({ version: 15 });
     const gs = new GameState();
