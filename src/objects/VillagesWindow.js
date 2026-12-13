@@ -1,5 +1,6 @@
 // "Your Villages": the account's villages (up to MAX_BASES), each with its Village Hall picture, level and
-// waves, a Rename button beside its name, a Play button and a Delete button (asks first). Below: New Village, and Import from this device
+// waves, a Rename button beside its name, a Select button and a Delete button (asks first). v0.21 (Brady): Select
+// picks the village the menu's PLAY enters (it used to be Play, straight into the game); the selected one says so. Below: New Village, and Import from this device
 // when the browser still has a village saved from before accounts, or a backup of one of this account's villages
 // (a device copy that lost to a newer server copy: Restore puts it back into its village). Other accounts'
 // device copies are never offered. Offline (session.offline), only backups can be restored.
@@ -30,13 +31,13 @@ export class VillagesWindow {
    * @param {Phaser.Scene} scene
    * @param {object} o
    * @param {import('../net/session.js').Session} o.session
-   * @param {(base: object) => void} o.onPlay the window has closed; start this village
-   * @param {() => void} [o.onClose] closed without playing (the list may have changed)
+   * @param {(base: object) => void} o.onSelect the window has closed; this village is now the selected one
+   * @param {() => void} [o.onClose] closed without selecting (the list may have changed)
    */
-  constructor(scene, { session, onPlay, onClose = null }) {
+  constructor(scene, { session, onSelect, onClose = null }) {
     this.scene = scene;
     this.session = session;
-    this.onPlay = onPlay;
+    this.onSelect = onSelect;
     this.message = '';
     this.modal = new Modal(scene, { width: W, height: H, title: 'Your Villages', y: 50, onClose });
     this.render();
@@ -79,7 +80,7 @@ export class VillagesWindow {
     }
   }
 
-  /** One village: picture, name, progress, Play / Delete. */
+  /** One village: picture, name, progress, Select (or Selected) / Delete. */
   row(b, x, y, w) {
     const m = this.modal, s = this.scene;
     const active = b.id === this.session.activeId;
@@ -101,29 +102,26 @@ export class VillagesWindow {
     } catch { /* no picture */ }
 
     const name = m.add(s.add.text(x + 84, y + 24, b.name, textStyle(22)).setOrigin(0, 0.5));
-    // The name, its Rename button and the Play button all share the row: a long name shrinks to leave room.
+    // The name, its Rename button and the Select button all share the row: a long name shrinks to leave room.
     const maxName = w - 230 - 84 - 12 - 78 - 8;
     fitWidth(name, maxName);
     const detail = b.save
       ? `Village Hall ${th}  ·  Wave ${Math.max(1, b.wave || 0)}  ·  Best wave survived: ${b.bestWave || 0}`
       : 'New village · not started yet';
-    // It has to end before the Play button (x + w - 230): shorter wording, then a smaller font, if it doesn't fit.
+    // It has to end before the Select button (x + w - 230): shorter wording, then a smaller font, if it doesn't fit.
     const room = w - 84 - 230;
     const line = s.add.text(x + 84, y + 52, detail, bodyStyle(15, COLORS.inkDim)).setOrigin(0, 0.5);
     if (b.save && line.width > room) line.setText(`Village Hall ${th}  ·  Wave ${Math.max(1, b.wave || 0)}  ·  Best: ${b.bestWave || 0}`);
     fitWidth(line, room);
     m.add(line);
-    // Rename, just right of the name; then "Last played" if it still fits before the Play button.
+    // Rename, just right of the name.
     const rx = x + 84 + name.displayWidth + 12, rw = 78;
     m.add(new Button(s, rx + rw / 2, y + 24, rw, 28, 'Rename', () => this.rename(b), { color: COLORS.buttonDark, fontSize: 14, radius: 8 }));
-    if (active) {
-      const tag = s.add.text(rx + rw + 12, y + 24, 'Last played', bodyStyle(14, COLORS.inkAccent)).setOrigin(0, 0.5);
-      if (tag.x + tag.displayWidth > x + w - 240) tag.destroy();
-      else m.add(tag);
-    }
 
     const cy = y + ROW_H / 2 - 1;
-    m.add(new Button(s, x + w - 172, cy, 116, 48, 'Play', () => this.play(b), { color: COLORS.buttonGood, fontSize: 21 }));
+    const pick = new Button(s, x + w - 172, cy, 116, 48, active ? 'Selected' : 'Select', () => this.select(b), { color: COLORS.buttonGood, disabledColor: COLORS.button, fontSize: active ? 18 : 21, invalidFeedback: false });
+    if (active) pick.setEnabled(false);
+    m.add(pick);
     m.add(new Button(s, x + w - 60, cy, 96, 48, 'Delete', () => this.confirmDelete(b), { color: COLORS.buttonDanger, fontSize: 18 }));
   }
 
@@ -132,10 +130,11 @@ export class VillagesWindow {
     if (this.msg && this.msg.active) this.msg.setText(text);
   }
 
-  play(b) {
+  /** Select: this village is the one PLAY enters; back to the menu. */
+  select(b) {
     this.session.selectBase(b.id);
     this.modal.destroy();
-    this.onPlay(b);
+    this.onSelect(b);
   }
 
   rename(b) {
@@ -180,12 +179,11 @@ export class VillagesWindow {
       label: 'Name',
       value: `Village ${n + 1}`,
       maxLength: BASE_NAME_MAX,
-      confirmLabel: 'Create & Play',
+      confirmLabel: 'Create',
       note: 'Starts from the ruined Village Hall, with the tutorial.',
       onConfirm: async (name) => {
-        const b = await this.session.createBase(name);
-        this.modal.destroy();
-        this.onPlay(b);
+        const b = await this.session.createBase(name); // (and selects it)
+        this.select(b);
       }
     });
   }

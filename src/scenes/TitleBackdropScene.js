@@ -17,6 +17,13 @@
 import { playClick } from '../audio.js';
 import Phaser from 'phaser';
 import { isLowQuality, onQualityChange } from '../quality.js';
+import { CONFIG } from '../config.js';
+import { textStyle } from '../theme.js';
+import { drawHudPill } from '../objects/uiDraw.js';
+import { FACES_LEFT } from '../objects/EnemyView.js';
+import { enemyKey } from '../assetKeys.js';
+import { heroByKind } from '../heroList.js';
+import { plazaHeroes, metEnemies, nextEnemy, paradeGroup } from '../logic/plazaCast.js';
 
 // ---------- art (texture keys; all loaded by PreloadScene) ----------
 const ART = {
@@ -51,25 +58,34 @@ export const LOADED_EVENT = 'ibtd-assets-loaded';
 export const LOADED_FLAG = 'assetsLoaded';
 
 // ---------- draw order (back to front); the loading bar and tips draw above all of it ----------
-const DEPTH = { bg: 0, flyers: 10, enemies: 20, heroes: 30, mortar: 40, flyer: 45, particles: 50, cover: 52, cast: 53, vignette: 55, logo: 60 };
+const DEPTH = { bg: 0, flyers: 10, enemies: 20, heroes: 30, mortar: 40, flyer: 45, particles: 50, cover: 52, cast: 53, plazaBg: 25, vignette: 55, logo: 60 };
 
-// ---------- modes (v0.20.x, Brady: a Clash-style loading screen and a Bloons-style menu hub) ----------
-// 'loading' (BootScene, AuthScene): the logo small at the top left; Brady's key art (title_splash) over the scene once
-// it exists, slowly zooming. 'menu' (TitleScene, How to Play): the logo smaller at the top center, between the profile
-// card and What's New; Brady's plaza (menu_hub) over the scene once it exists, with the heroes standing on it (HUB_CAST,
-// a tap makes one hop). Without the pictures the animated scene shows in both. setBackdropMode switches; the mode is
-// kept in the registry so a backdrop started later picks it up.
+// ---------- modes (v0.21, Brady: a Clash-style loading screen and a Bloons-style menu hub) ----------
+// 'loading' (BootScene, AuthScene connecting): the logo small at the top left, over the animated scene, or under
+// Brady's key art (title_splash) once it exists, slowly zooming. 'menu' (TitleScene, the login form, How to Play): the
+// logo smaller at the top center, and the live plaza: Brady's empty plaza (menu_hub; until it exists the title's own
+// painted landscape, title_bg) with your heroes on the left, a parade of the enemies you've met on the right and the
+// next one to meet as a dark silhouette (logic/plazaCast.js; TitleScene says who with setBackdropCast). Tap anyone:
+// their name, and a hop. setBackdropMode switches; mode and cast are kept in the registry for a backdrop started later.
 const MODE_KEY = 'titleBackdropMode';
+const CAST_KEY = 'titleBackdropCast';
 const LOGO_SPOT = { loading: { x: 196, y: 98, w: 330 }, menu: { x: 640, y: 82, w: 280 } };
-const COVER_OF = { loading: ART.splash, menu: ART.hub };
 const COVER_FADE_MS = 450;
 const SPLASH_ZOOM = { to: 1.06, ms: 20000 };       // the key art's slow push in (yoyo)
-// The heroes on the plaza: feet at (x, y), h px tall. Placed for the painting's open ground; tuned once it's in.
-const HUB_CAST = [
-  { key: ART.wizard, x: 250, y: 548, h: 300 },
-  { key: ART.archer, x: 1050, y: 548, h: 260, flip: true },
-  { key: ART.gnome, x: 400, y: 566, h: 150 }
+// The plaza (feet at x, y; h px tall), placed around the menu's buttons: heroes left of PLAY, the parade right of it.
+// The title's own cast stays on the menu (Brady): Gandolf, the archer, the Blade Gnome and the Litman mortar keep their
+// spots on the left, above the plaza picture (DEPTH.plazaBg sits under them and over the lineup of enemies). Your
+// heroes stand in the middle distance, one per unlocked hero in HEROES order (with all four: the Brisket King, the
+// Hatsune Queen, the Locklair Mage's statue, Captain Case-O). A 5th hero needs a spot added here.
+const HERO_SPOTS = [
+  { x: 560, y: 484, h: 168 }, { x: 648, y: 476, h: 156 }, { x: 482, y: 470, h: 146 }, { x: 726, y: 472, h: 152 }
 ];
+const HERO_STATUE_SCALE = 0.9;                     // a hero with no standing picture shows its altar (the Locklair Mage's statue)
+const PARADE_SLOTS = [{ x: 925, y: 586 }, { x: 1032, y: 558 }, { x: 1135, y: 594 }, { x: 1228, y: 564 }];
+const PARADE = { h: 186, bossH: 212, airH: 120, maxW: 210, airLift: 150, everyMs: 16000, inMs: 1900, outMs: 1700, staggerMs: 170, offPx: 560, stepPx: 7, stepMs: 190 };
+const TEASER = { x: 818, y: 462, h: 112, alpha: 0.85 }; // the next enemy, far off between your heroes and the parade
+const TAG_MS = 1800;
+const LUNGE = { everyMs: [2600, 4200], px: 12, deg: 3, ms: 130 }; // the heroes' idle strike
 const HOP = { px: 26, ms: 180 };
 
 // ---------- background ----------
@@ -184,7 +200,14 @@ export function showTitleBackdrop(scene) {
   if (!scene.scene.isActive('TitleBackdropScene')) scene.scene.launch('TitleBackdropScene');
 }
 
-/** Switch the backdrop to 'loading' or 'menu' (v0.20.x): the logo's spot and the cover art. */
+/** Who stands on the menu's plaza (v0.21): { heroes: [hero kinds], wave } (the furthest wave reached). */
+export function setBackdropCast(scene, cast) {
+  scene.registry.set(CAST_KEY, cast);
+  const b = scene.scene.get('TitleBackdropScene');
+  if (b && b.sys.isActive() && b.applyCast) b.applyCast(cast);
+}
+
+/** Switch the backdrop to 'loading' or 'menu' (v0.21): the logo's spot and the cover art. */
 export function setBackdropMode(scene, mode) {
   scene.registry.set(MODE_KEY, mode);
   const b = scene.scene.get('TitleBackdropScene');
@@ -518,38 +541,28 @@ export class TitleBackdropScene extends Phaser.Scene {
     this.logoPulse = this.tweens.add({ targets: this.logo, scale: s * LOGO_PULSE, duration: LOGO_PULSE_MS, ease: 'Sine.easeInOut', yoyo: true, repeat: -1 });
   }
 
-  // ---------- modes (v0.20.x) ----------
-  /** The cover pictures (only those that exist), hidden until their mode shows them, and the plaza's heroes. */
+  // ---------- modes (v0.21) ----------
+  /** The covers: the loading key art if it exists; the plaza (menu_hub, else title_bg). Hidden until their mode. */
   buildCover() {
     this.covers = {};
-    for (const [mode, key] of Object.entries(COVER_OF)) {
-      if (!this.has(key)) continue;
-      const img = this.add.image(W / 2, H / 2, key).setDepth(DEPTH.cover).setAlpha(0).setVisible(false);
+    this.plaza = [];
+    this.paraders = [];
+    this.plazaCast = null;
+    this.paradeTimer = null;
+    this.tag = null;
+    const keys = { loading: this.has(ART.splash) ? ART.splash : null, menu: this.has(ART.hub) ? ART.hub : this.has(ART.bg) ? ART.bg : null };
+    for (const [mode, key] of Object.entries(keys)) {
+      if (!key) continue;
+      const img = this.add.image(W / 2, H / 2, key).setDepth(mode === 'menu' ? DEPTH.plazaBg : DEPTH.cover).setAlpha(0).setVisible(false);
       const fit = Math.max(W / img.frame.width, H / img.frame.height) * (mode === 'loading' ? 1 : BG_OVERSCAN);
       img.setScale(fit);
       img.baseScale = fit;
       this.covers[mode] = img;
     }
-    this.cast = [];
-    if (this.covers.menu) {
-      for (const c of HUB_CAST) {
-        if (!this.has(c.key)) continue;
-        const img = this.figure(c.key, c.x, c.y, c.h, DEPTH.cast).setFlipX(!!c.flip).setVisible(false);
-        img.setInteractive({ useHandCursor: true, pixelPerfect: true, alphaTolerance: 40 });
-        img.on('pointerdown', () => {
-          if (img.hopping) return;
-          playClick(this);
-          img.hopping = true;
-          this.tweens.add({ targets: img, y: c.y - HOP.px, duration: HOP.ms, ease: 'Quad.easeOut', yoyo: true, onComplete: () => { img.hopping = false; } });
-        });
-        this.breathe(img);
-        this.cast.push(img);
-      }
-    }
     this.applyMode(this.mode, false);
   }
 
-  /** Show mode `mode`: its cover (cross-faded) or the animated scene, the plaza's heroes, the logo at its spot. */
+  /** Show mode `mode`: its cover (cross-faded) or the animated scene, the plaza, the logo at its spot. */
   applyMode(mode, animate = true) {
     const prev = this.mode;
     this.mode = mode;
@@ -566,13 +579,159 @@ export class TitleBackdropScene extends Phaser.Scene {
         }
       } else if (img.visible) this.tweens.add({ targets: img, alpha: 0, duration: ms, onComplete: () => img.setVisible(false) });
     }
-    this.covered = !!(this.covers && this.covers[mode]); // (the scene under it doesn't shake the camera)
-    for (const img of this.cast || []) img.setVisible(mode === 'menu');
+    this.covered = mode === 'loading' && !!this.covers.loading; // (the key art hides the mortar: no camera shake)
+    // The plaza's characters are made the first time the menu shows (their pictures load after this scene starts).
+    if (mode === 'menu' && this.covers.menu && !this.plazaCast) this.applyCast(this.registry.get(CAST_KEY) || { heroes: [], wave: 0 });
+    if (prev !== mode || !animate) {
+      for (const o of this.plaza) {
+        if (o.fade) o.fade.stop();
+        if (mode === 'menu') { o.setVisible(true).setAlpha(0); o.fade = this.tweens.add({ targets: o, alpha: o.fullAlpha ?? 1, duration: ms }); }
+        else o.setVisible(false);
+      }
+    }
+    if (this.paradeTimer) this.paradeTimer.paused = mode !== 'menu';
     if (this.logo && prev !== mode && this.logoLanded) {
       const spot = LOGO_SPOT[mode] || LOGO_SPOT.loading;
       if (this.logoPulse) this.logoPulse.stop();
       this.tweens.add({ targets: this.logo, x: spot.x, y: spot.y, scale: spot.w / this.logo.frame.width, duration: animate ? 500 : 0, ease: 'Cubic.easeInOut',
         onComplete: () => this.pulseLogo() });
     }
+  }
+
+  // ---------- the plaza (v0.21) ----------
+  /** Put `cast` ({ heroes, wave }) on the plaza; the same cast again changes nothing (the parade keeps walking). */
+  applyCast(cast) {
+    if (!this.covers || !this.covers.menu) return;
+    const heroes = cast && cast.heroes && cast.heroes.length ? cast.heroes : plazaHeroes(null);
+    const wave = Math.max(0, (cast && cast.wave) || 0);
+    const id = `${heroes.join(',')}|${wave}`;
+    if (this.plazaCast === id) return;
+    this.plazaCast = id;
+    for (const o of this.plaza) { this.tweens.killTweensOf(o); o.destroy(); }
+    this.plaza = [];
+    if (this.paradeTimer) this.paradeTimer.remove();
+    this.paradeTimer = null;
+    for (const t of this.heroTimers || []) t.remove();
+    this.heroTimers = [];
+    this.paraders = [];
+
+    heroes.slice(0, HERO_SPOTS.length).forEach((kind, i) => {
+      const h = heroByKind(kind);
+      if (!h) return;
+      const spot = HERO_SPOTS[i];
+      // In their attack pose (Brady), else standing; a hero with no picture of its own shows its altar (the statue).
+      const pose = h.pic && [`${h.pic}_attack`, h.pic].find((k) => this.has(k));
+      const key = pose || (this.has(`bld_${h.altar}_lv1`) ? `bld_${h.altar}_lv1` : null);
+      if (!key) return;
+      const img = this.figure(key, spot.x, spot.y, spot.h * (pose ? 1 : HERO_STATUE_SCALE), DEPTH.cast + spot.y / 1000);
+      this.breathe(img);
+      if (pose) this.lunge(img);
+      this.tappable(img, h.title.charAt(0).toUpperCase() + h.title.slice(1));
+      this.plaza.push(img);
+    });
+
+    const next = nextEnemy(wave);
+    if (next && this.has(enemyKey(next.kind))) {
+      const t = this.figure(enemyKey(next.kind), TEASER.x, TEASER.y, TEASER.h, DEPTH.cast).setTintFill(0x14101c);
+      t.fullAlpha = TEASER.alpha;
+      t.setFlipX(!FACES_LEFT.has(enemyKey(next.kind)));
+      this.tappable(t, `???  ·  Wave ${next.wave}`);
+      this.plaza.push(t);
+      // Its label, always up: when it comes.
+      const ly = TEASER.y - TEASER.h - 18; // (over its head: the parade walks in front of its feet)
+      const label = this.add.text(TEASER.x, ly, `Next: wave ${next.wave}`, textStyle(15)).setOrigin(0.5).setDepth(DEPTH.cast + 1.001);
+      const pill = this.add.graphics().setDepth(DEPTH.cast + 1);
+      drawHudPill(pill, TEASER.x - label.width / 2 - 12, ly - 13, label.width + 24, 26);
+      this.plaza.push(pill, label);
+    }
+
+    this.paradeKinds = metEnemies(wave).filter((k) => this.has(enemyKey(k)));
+    this.lastGroup = [];
+    this.marchIn();
+    this.paradeTimer = this.time.addEvent({ delay: PARADE.everyMs, loop: true, callback: () => { this.marchOut(); this.marchIn(); } });
+    this.paradeTimer.paused = this.mode !== 'menu';
+    for (const o of this.plaza) o.setVisible(this.mode === 'menu').setAlpha(o.fullAlpha ?? 1);
+  }
+
+  /** The next group walks in from the right to the parade's spots, facing the heroes. */
+  marchIn() {
+    const group = paradeGroup(this.paradeKinds, PARADE_SLOTS.length, this.lastGroup);
+    this.lastGroup = group;
+    this.paraders = group.map((kind, i) => {
+      const slot = PARADE_SLOTS[i], key = enemyKey(kind), c = CONFIG.enemies[kind];
+      const air = c.type === 'air', h = air ? PARADE.airH : c.boss || (c.space || 0) >= 10 ? PARADE.bossH : PARADE.h;
+      const y = slot.y - (air ? PARADE.airLift : 0);
+      const img = this.figure(key, slot.x + PARADE.offPx, y, h, DEPTH.cast + slot.y / 1000 - 0.0005).setVisible(this.mode === 'menu');
+      if (img.displayWidth > PARADE.maxW) img.setScale(img.scale * PARADE.maxW / img.displayWidth); // (wide ones: the plane)
+      img.setFlipX(!FACES_LEFT.has(key)); // facing left, toward the heroes
+      this.tappable(img, c.name);
+      this.walk(img, slot.x, PARADE.inMs, i * PARADE.staggerMs, () => {
+        img.walking = false;
+        if (air) img.bob = this.tweens.add({ targets: img, y: y - 10, duration: 1300, ease: 'Sine.easeInOut', yoyo: true, repeat: -1 });
+        else this.breathe(img); // (idle once they've arrived)
+      });
+      this.plaza.push(img);
+      return img;
+    });
+  }
+
+  /** The group on the plaza turns round and walks off to the right, then is gone. */
+  marchOut() {
+    for (const [i, img] of (this.paraders || []).entries()) {
+      img.setFlipX(!img.flipX);
+      this.walk(img, img.x + PARADE.offPx, PARADE.outMs, i * PARADE.staggerMs * 0.5, () => {
+        this.plaza = this.plaza.filter((o) => o !== img);
+        img.destroy();
+      });
+    }
+    this.paraders = [];
+  }
+
+  /** A hero's idle: every few seconds a quick strike toward the enemies (a lunge right and back). */
+  lunge(img) {
+    const x0 = img.x;
+    this.heroTimers.push(this.time.addEvent({ delay: between(LUNGE.everyMs), loop: true, callback: () => {
+      if (!img.active || img.hopping) return;
+      this.tweens.add({ targets: img, x: x0 + LUNGE.px, angle: LUNGE.deg, duration: LUNGE.ms, ease: 'Quad.easeOut', yoyo: true, onComplete: () => { img.x = x0; img.angle = 0; } });
+    } }));
+  }
+
+  /** Walk `img` to x (a little bob each step). */
+  walk(img, x, ms, delay, done) {
+    // (only its own movement stops: Phaser's killTweensOf would stop the breathing and the fade too)
+    for (const t of [img.bob, ...(img.steps || [])]) if (t) t.stop();
+    img.walking = true;
+    const y0 = img.baseY ?? (img.baseY = img.y);
+    img.y = y0;
+    img.steps = [
+      this.tweens.add({ targets: img, x, duration: ms, delay, ease: 'Sine.easeInOut', onComplete: () => { img.y = y0; done(); } }),
+      this.tweens.add({ targets: img, y: y0 - PARADE.stepPx, duration: PARADE.stepMs, delay, ease: 'Sine.easeOut', yoyo: true, repeat: Math.floor(ms / (PARADE.stepMs * 2)) - 1 })
+    ];
+  }
+
+  /** Tap a plaza character: a click, a hop, and its name over its head for a moment. */
+  tappable(img, name) {
+    img.setInteractive({ useHandCursor: true, pixelPerfect: true, alphaTolerance: 40 });
+    img.on('pointerdown', () => {
+      playClick(this);
+      this.showTag(img, name);
+      if (img.hopping || img.walking) return;
+      img.hopping = true;
+      const y0 = img.y;
+      this.tweens.add({ targets: img, y: y0 - HOP.px, duration: HOP.ms, ease: 'Quad.easeOut', yoyo: true, onComplete: () => { img.hopping = false; img.y = y0; } });
+    });
+  }
+
+  showTag(img, name) {
+    if (this.tag) this.tag.destroy();
+    const x = img.x, y = img.y - img.displayHeight - 18;
+    const tag = this.tag = this.add.container(x, Math.max(30, y)).setDepth(DEPTH.logo + 1);
+    const t = this.add.text(0, 0, name, textStyle(18)).setOrigin(0.5);
+    const g = this.add.graphics();
+    drawHudPill(g, -t.width / 2 - 14, -16, t.width + 28, 32);
+    tag.add([g, t]);
+    tag.setScale(0.6);
+    this.tweens.add({ targets: tag, scale: 1, duration: 160, ease: 'Back.easeOut' });
+    this.time.delayedCall(TAG_MS, () => { if (tag.active) this.tweens.add({ targets: tag, alpha: 0, duration: 250, onComplete: () => tag.destroy() }); });
   }
 }

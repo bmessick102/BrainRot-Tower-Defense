@@ -37,7 +37,7 @@ const FLY_HEIGHT = 24;
 const FLY_HEIGHT_BY_KIND = { balloon: 80, vaca: 46, bombo: 44, tropy: 80 }; // v0.17: Tropy flies as high as the balloon
 // Pictures drawn facing left, by texture key (the rest face right or front). Each pose has its own
 // picture, so facing is per picture: enemies always face where they're going.
-const FACES_LEFT = new Set([
+export const FACES_LEFT = new Set([
   'enemy_bomber', 'enemy_shark', 'enemy_balloon', 'enemy_babycar',
   'enemy_shark_attack', 'enemy_shark_death', 'enemy_tank_death', 'enemy_thief_death',
   'enemy_bones', 'enemy_bones_attack',

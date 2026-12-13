@@ -26,8 +26,12 @@ export const PATCH_NOTES = {
     { type: 'change', entries: [
       { version: '0.21.0', icon: { texture: 'title_logo' }, title: 'A new main menu',
         text: 'A big Play button in the middle, with your village on a banner above it. Villages, Leaderboard, How to Play and Profile sit beside it, and Settings, Achievements and Find Players down the left.' },
-      { version: '0.21.0', icon: { hero: true }, title: 'A new loading screen',
+      { version: '0.21.0', icon: { hero: true }, title: 'The menu comes alive',
+        text: 'Your heroes stand on the menu in their attack poses, the enemies you have met march past a few at a time, and a shadow shows the next one coming. Tap anyone to see their name.' },
+      { version: '0.21.0', icon: { texture: 'title_flyer' }, title: 'A new loading screen',
         text: 'The logo moves to the corner and one bar runs along a tray at the bottom, from loading to connecting. Short stories about the village take turns with tips.' },
+      { version: '0.21.0', icon: { building: 'townHall', level: 4 }, title: 'Select a village, then press Play',
+        text: 'In Villages, Select picks the village you play. Press Play on the menu to go in. Tap the banner above Play to open Villages.' },
       { version: '0.21.0', icon: { texture: 'ui_league_gold' }, title: 'Your profile card on the menu',
         text: 'Your league badge, your name and a bar that fills toward the next league. Tap it to open your profile.' },
       { version: '0.21.0', icon: { texture: 'ui_time_dusk' }, title: 'New pictures for the day and night clock',

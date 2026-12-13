@@ -21,6 +21,20 @@ saves are untouched.
   "New" ribbon until this version's notes are seen. Each round button shows `ui_menu_<id>` once that picture exists
   (prepare-art rule: 192 px box), else a picture the game has (`bld_townHall_lv4`, `ui_medal_1`, the league badge,
   `ui_achievement`, `ui_stat_star`) or a drawn shape.
+- **Live plaza** (TitleBackdropScene `applyCast` / `marchIn` / `marchOut` / `lunge`, `setBackdropCast`; new
+  src/logic/plazaCast.js `plazaHeroes`, `metEnemies`, `nextEnemy`, `paradeGroup`): in menu mode the plaza picture
+  (`menu_hub`, else `title_bg`) sits at `DEPTH.plazaBg` 25, over the enemy lineup and under the title's own cast, so
+  Gandolf, the archer, the Blade Gnome and the Litman mortar stay on the left with their animations (Brady). The heroes
+  whose altar the selected village has stand in the middle distance in their `_attack` pictures (the Locklair Mage as
+  his Level 1 statue), breathing with a strike every 2.6-4.2 s (`HERO_SPOTS`, `LUNGE`). On the right 4 enemies met by
+  the furthest wave (at least the first 5 kinds, no troops another enemy brings) march in, breathe, and march off every
+  16 s for a new group (`PARADE_SLOTS`, `PARADE`); the next enemy to meet stands as a dark silhouette with "Next: wave
+  N" (`TEASER`). Tap anyone: a click, a hop and their name. TitleScene sends `{ heroes, wave }`; the same cast again
+  keeps the parade walking. EnemyView exports `FACES_LEFT`.
+- **Select, then PLAY** (VillagesWindow `select`, `onSelect`): each village's Play button is now Select (the selected
+  one shows an orange, disabled "Selected"); New Village's "Create & Play" is "Create", which selects it. Both close the
+  window and restart the menu with `{ selected: true }`, and the village banner pops and flashes. The banner opens
+  Villages when tapped (online). The first-village prompt from PLAY still says Create & Play.
 - **Profile card** (top-left, 330 x 86): league badge, name, Prestige icon from `session.prestigeLevel`, and a bar
   from this league's `minWave` to the next league's (`leagueProgress`; full at WarLord). Tap: Profile. Log Out and
   Reconnect sit under it; the offline notes moved above the banner.
@@ -31,9 +45,8 @@ saves are untouched.
   never jumps back between the two scenes. BootScene `drawLoadingBar` and AuthScene's Connecting pill are gone.
 - **Backdrop modes** (TitleBackdropScene `setBackdropMode(scene, 'loading' | 'menu')`, registry `titleBackdropMode`):
   the logo sits top-left at 330 wide while loading and top-center at 280 on the menu, login and How to Play, tweening
-  between the two. When Brady's `title_splash` (loading key art, slow zoom) or `menu_hub` (the plaza, with the wizard,
-  archer and gnome standing on it at `HUB_CAST`, a tap makes one hop) exist, they cover the animated scene in their
-  mode and the camera shake stops; without them the animated scene shows. La Vaca Saturno moved to (432, 176) to clear
+  between the two. Brady's `title_splash` (loading key art, slow zoom), once it exists, covers the whole animated scene
+  while loading and stops the camera shake; the menu shows the live plaza. La Vaca Saturno moved to (432, 176) to clear
   the corner logo. prepare-art rule: 1280 wide, no trim.
 - **Loading lines** (src/loadingTips.js `LOADING_LORE`, 14 lines, `pickLoadingLine`): lore and tips take turns.
 - **Clock icons**: Brady's `ui_time_day` / `ui_time_dusk` / `ui_time_night` / `ui_time_dawn` (art-source/ui/, 96 px

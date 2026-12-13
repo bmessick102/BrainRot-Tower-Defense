@@ -34,7 +34,8 @@ import { ProfileWindow } from '../objects/ProfileWindow.js';
 import { profileNews, markProfileSeen } from '../net/profileNews.js';
 import { Modal, confirmDialog, promptDialog } from '../objects/Modal.js';
 import { leagueFor, leagueBadgeSize } from '../logic/leagues.js';
-import { showTitleBackdrop, setBackdropMode } from './TitleBackdropScene.js';
+import { showTitleBackdrop, setBackdropMode, setBackdropCast } from './TitleBackdropScene.js';
+import { plazaHeroes } from '../logic/plazaCast.js';
 import { takeTakeover } from '../objects/LockOverlay.js';
 import { requestImages } from '../assetLoader.js';
 import { villageImageKeys } from '../assetPlan.js';
@@ -76,10 +77,11 @@ export class TitleScene extends Phaser.Scene {
     this.reopenFrom = (data && data.reopenFrom) || null;     // ...over the window it was opened from ('leaderboard' / 'search')
     this.reopenBase = (data && data.reopenBase) || null;     // ...on the village they visited (marked on the card)
     this.notice = (data && data.notice) || '';
+    this.justSelected = !!(data && data.selected); // back from Villages' Select: the banner flashes the new village
     // These are one-time requests. Phaser keeps a scene's last start data when it's started again without any (Quit to
     // Title, How to Play's Back, Game Over), so left in place they replayed: after a visit, every later trip back to the
     // title screen reopened that player's card (v0.9.2 fix). `offline` is a mode and stays.
-    if (data) for (const k of ['justLoggedIn', 'reopenPlayer', 'reopenFrom', 'reopenBase', 'notice']) delete data[k];
+    if (data) for (const k of ['justLoggedIn', 'reopenPlayer', 'reopenFrom', 'reopenBase', 'notice', 'selected']) delete data[k];
   }
 
   create() {
@@ -103,6 +105,12 @@ export class TitleScene extends Phaser.Scene {
     // Background: the animated title picture (its own scene, drawn under this one), with a soft shade toward
     // the bottom behind the buttons.
     showTitleBackdrop(this);
+    // The plaza (v0.21): this village's heroes, and the enemies met up to the furthest wave reached.
+    const villageWave = this.hasSave ? nightWaveNumber(save.data) : 0;
+    setBackdropCast(this, {
+      heroes: plazaHeroes(this.hasSave ? save.data.buildings : null),
+      wave: Math.max(villageWave, this.online ? session.stats.bestWave || 0 : 0)
+    });
     setBackdropMode(this, 'menu');
     const shadeH = 240, steps = 24, shadeG = this.add.graphics();
     for (let i = 0; i < steps; i++) { // whole-pixel strips that never overlap (overlaps show as lines)
@@ -168,12 +176,34 @@ export class TitleScene extends Phaser.Scene {
     return bad ? { text: 'Save can’t be read  ·  kept safe', bad } : null;
   }
 
-  /** The banner above PLAY with the caption on it. */
+  /**
+   * The banner above PLAY with the caption on it. Online it is a button too: Villages, to pick another (v0.21). Just
+   * back from selecting one, it pops and flashes so the change shows.
+   */
   buildVillageBanner(text, bad) {
-    const t = this.add.text(VIEW.width / 2, HUB.bannerY, text, textStyle(20, bad ? COLORS.textBad : COLORS.text)).setOrigin(0.5).setDepth(6);
+    const cx = VIEW.width / 2, y = HUB.bannerY;
+    const t = this.add.text(cx, y, text, textStyle(20, bad ? COLORS.textBad : COLORS.text)).setOrigin(0.5).setDepth(6);
     fitOrTrim(t, HUB.bannerMaxW);
     const w = Math.min(HUB.bannerMaxW, t.displayWidth) + 56;
-    drawRibbon(this.add.graphics().setDepth(5), VIEW.width / 2, HUB.bannerY - 19, w, 36, bad ? 0x6b2a24 : 0x6a3f9e);
+    const g = this.add.graphics().setDepth(5);
+    drawRibbon(g, 0, -19, w, 36, bad ? 0x6b2a24 : 0x6a3f9e);
+    g.setPosition(cx, y);
+    if (this.online) {
+      const zone = this.add.zone(cx, y + 6, w + 40, 46).setDepth(7).setInteractive({ useHandCursor: true });
+      zone.on('pointerover', () => g.setAlpha(0.88));
+      zone.on('pointerout', () => g.setAlpha(1));
+      zone.on('pointerdown', () => { if (this.windowOpen || this.loggingOut || this.opening) return; playSfx(this, SFX.uiClick); this.openVillages(); });
+    }
+    if (this.justSelected) {
+      const flash = this.add.graphics().setDepth(6).setPosition(cx, y).setBlendMode(Phaser.BlendModes.ADD);
+      flash.fillStyle(0xffffff, 0.55).fillRoundedRect(-w / 2, -19, w, 36, 10);
+      this.tweens.add({ targets: flash, alpha: 0, duration: 700, ease: 'Quad.easeOut', onComplete: () => flash.destroy() });
+      for (const o of [g, t]) {
+        const s0 = o.scale;
+        o.setScale(s0 * 0.6);
+        this.tweens.add({ targets: o, scale: s0, duration: 380, ease: 'Back.easeOut' });
+      }
+    }
   }
 
   /** PLAY, the bottom row and the left column, What's New. */
@@ -315,7 +345,7 @@ export class TitleScene extends Phaser.Scene {
     this.windowOpen = true;
     new VillagesWindow(this, {
       session,
-      onPlay: (b) => this.playVillage(b),
+      onSelect: () => this.scene.restart({ selected: true }), // (v0.21: PLAY enters it)
       onClose: () => this.scene.restart() // the caption may have changed
     });
   }
