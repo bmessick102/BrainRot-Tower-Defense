@@ -2,6 +2,23 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.19.2
+
+Tapping a gnome, and Brady's Key Ring icon. No save or database change.
+
+### New Features
+
+- **Tap a gnome** (Brady: "when you click on a gnome it plays the tutorial pop up sound"): `Villagers.hitTest(wx, wy,
+  pad)` finds the frontmost gnome out in the village under the tap (its picture's box, padded 8 px on touch and 3 on
+  desktop, divided by the zoom); GameScene `handleClick` checks it after the heroes and before buildings and decor, and
+  a building drawn in front of the gnome still wins. The gnome jumps (`poke`, 9 px over 320 ms) and `SFX.guideMessage`
+  (`sfx_guide_message`, the guide's pop-up sound) plays; nothing is selected.
+
+### Changes
+
+- **Key Ring icon**: Brady's `ui_enemy_ability_keys` (art-source/ui/, 192 px WebP) shows on Keys O Algo's How to Play
+  ability row. tests/enemyAbilities.test.js moves `keys` to the icon list.
+
 ## 0.19.1
 
 The RV Lab's Overdrive row gets the Research rows' motion. No save or database change.

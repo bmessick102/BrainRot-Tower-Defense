@@ -144,6 +144,7 @@ const OUTSIDE_TASKS = new Set(['wander', 'mine', 'repair']);
 const STANDBY_BACK = 1.5; // tiles further out a repairer waits while its building is under fire
 const CARRY_COIN_PX = 16;  // size of the coin a gnome carries to storage
 const rand = (a, b) => a + Math.random() * (b - a);
+const POKE_MS = 320, POKE_PX = 9; // a tapped gnome's little jump (v0.19.2)
 
 export class Villagers {
   constructor(scene, gs) {
@@ -414,6 +415,25 @@ export class Villagers {
     return cache.get(id);
   }
 
+  /**
+   * The frontmost gnome out in the village under world point (wx, wy), or null (v0.19.2, Brady: tapping a gnome plays
+   * the guide's pop-up sound). Its picture's box, a few px bigger on touch so the small gnomes are easy to hit.
+   */
+  hitTest(wx, wy, pad = 0) {
+    let best = null;
+    for (const g of this.gnomes.values()) {
+      const s = g.sprite;
+      if (!s.visible || g.anim < 0.5) continue;
+      const r = s.getBounds();
+      if (wx < r.x - pad || wx > r.right + pad || wy < r.y - pad || wy > r.bottom + pad) continue;
+      if (!best || s.depth > best.sprite.depth) best = g;
+    }
+    return best;
+  }
+
+  /** A tapped gnome jumps. */
+  poke(g, time) { g.pokeAt = time; }
+
   draw(time) {
     const boosts = new Map(); // building id -> boosted by a DJ (worked out once a frame)
     for (const g of this.gnomes.values()) {
@@ -436,6 +456,7 @@ export class Villagers {
       // Over a wall: rise up and hop across it (eases up and back down, like the Wall Jumper).
       g.hop += ((this.tileAt(g.x, g.y) === TILE_WALL ? GNOME_HOP_PX : 0) - g.hop) * 0.3;
       bob -= g.hop;
+      if (g.pokeAt !== undefined && time - g.pokeAt < POKE_MS) bob -= Math.sin(Math.PI * (time - g.pokeAt) / POKE_MS) * POKE_PX;
       let depth = groundDepth(this.gs.buildings, g.x, g.y);
       // Mid-hop, draw over the wall it's jumping (its pillar and the links to its neighbors).
       if (g.hop > 4) depth = Math.max(depth, Math.floor(g.x) + Math.floor(g.y) + 3.01);

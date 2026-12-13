@@ -479,6 +479,7 @@ export const IMAGE_FILES = [
   { key: 'ui_enemy_ability_breaker', path: 'assets/images/ui/ui_enemy_ability_breaker.webp' },
   { key: 'ui_enemy_ability_frigo', path: 'assets/images/ui/ui_enemy_ability_frigo.webp' },
   { key: 'ui_enemy_ability_grimace', path: 'assets/images/ui/ui_enemy_ability_grimace.webp' },
+  { key: 'ui_enemy_ability_keys', path: 'assets/images/ui/ui_enemy_ability_keys.webp' },
   { key: 'ui_enemy_ability_lirili', path: 'assets/images/ui/ui_enemy_ability_lirili.webp' },
   { key: 'ui_enemy_ability_patapim', path: 'assets/images/ui/ui_enemy_ability_patapim.webp' },
   { key: 'ui_enemy_ability_pork', path: 'assets/images/ui/ui_enemy_ability_pork.webp' },

@@ -20,8 +20,8 @@ const allEntries = (release) => release.sections.flatMap((s) => s.entries);
 
 export const PATCH_NOTES = {
   release: '0.19',
-  version: '0.19.1',
-  title: "What's New in v0.19.1",
+  version: '0.19.2',
+  title: "What's New in v0.19.2",
   sections: [
     { type: 'feature', entries: [
       { version: '0.19.0', icon: { enemy: 'patapim' }, title: 'Brr Brr Patapim is a boss, from wave 90',
@@ -39,7 +39,9 @@ export const PATCH_NOTES = {
       { version: '0.19.0', icon: { texture: 'ui_achievement' }, title: 'Bonus Shakes for 3-star streaks',
         text: 'Clear waves with 3 stars in a row for bonus Shakes: +10% from the second, up to +50%. A wave with fewer stars just starts the streak again.' },
       { version: '0.19.0', icon: { texture: 'ui_achievement' }, title: 'Open your Profile from the title screen',
-        text: 'Tap your name at the top left of the title screen to see your Profile, leagues, stats and achievements without opening a village.' }
+        text: 'Tap your name at the top left of the title screen to see your Profile, leagues, stats and achievements without opening a village.' },
+      { version: '0.19.2', icon: { texture: 'villager_gnome' }, title: 'Tap a gnome',
+        text: 'Gnomes out in your village jump and chirp when you tap them.' }
     ] },
     { type: 'change', entries: [
       { version: '0.19.0', icon: { texture: 'ui_overdrive' }, title: 'A new look for Overdrive',
@@ -50,6 +52,8 @@ export const PATCH_NOTES = {
         text: 'A new perk fills its path and bursts into light. Researched paths glow, the last tier of every row wears a turning gold halo, and every circle\'s rim takes its path\'s color.' },
       { version: '0.19.1', icon: { texture: 'ui_overdrive' }, title: 'Overdrive in motion too',
         text: 'Energy flows along the Overdrive row toward your next levels, and buying a level makes the front circle burst into light.' },
+      { version: '0.19.2', icon: { texture: 'ui_enemy_ability_keys' }, title: 'An icon for the Key Ring',
+        text: 'Keys O Algo\'s Key Ring has its own picture in How to Play.' },
       { version: '0.19.0', icon: { enemy: 'chimp' }, title: 'Patapim leaves the regular waves',
         text: 'He no longer walks in normal waves from wave 41 or in the Sieges at 50 and 75, and the Jungle Stampede theme is gone. You meet him as a boss now.' },
       { version: '0.19.0', icon: { texture: 'guide_portrait' }, title: 'An Overdrive guide',

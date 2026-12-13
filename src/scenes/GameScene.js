@@ -1127,6 +1127,14 @@ export class GameScene extends Phaser.Scene {
       if (altar) { playVoiceLine(this, [SFX.caseoSelect], 'caseoSelect'); this.caseoView.selectPose(this.time.now); this.select(altar.id); }
       return;
     }
+    // v0.19.2 (Brady): a gnome in front of what's under it jumps and plays the guide's pop-up sound; nothing is selected.
+    const gnome = this.villagers.hitTest(w.x, w.y, (this.touchMode ? 8 : 3) / this.cameras.main.zoom);
+    const bSprite = b && this.views.buildings.get(b.id)?.sprite;
+    if (gnome && (!bSprite || gnome.sprite.depth >= bSprite.depth)) {
+      this.villagers.poke(gnome, this.time.now);
+      playSfxClip(this, SFX.guideMessage, { maxAtOnce: 1, minGapMs: 200 });
+      return;
+    }
     if (!b) {
       // v0.16: a tree or grove: selected, for the quick bar's Remove.
       const d = this.pickDecor(w.x, w.y);

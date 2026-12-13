@@ -5,10 +5,10 @@ import { CONFIG } from '../src/config.js';
 import { IMAGE_FILES } from '../src/assetManifest.js';
 import { isDeferredImage } from '../src/assetPlan.js';
 
-const ICONED = ['thief', 'breaker', 'babycar', 'toilet', 'balloon', 'pork', 'skeleton', 'vaca', 'yahu', 'lirili', 'patapim', 'bicus', 'frigo', 'bombo', 'quandale', 'grimace', 'ballerina', 'bobrini', 'steve', 'rizzler']; // (v0.16: + Pirouette, Coconut Water; v0.17: + Level Up, Dazzle, Brady's icons)
+const ICONED = ['thief', 'breaker', 'babycar', 'toilet', 'balloon', 'pork', 'skeleton', 'vaca', 'yahu', 'lirili', 'patapim', 'bicus', 'frigo', 'bombo', 'quandale', 'grimace', 'ballerina', 'bobrini', 'steve', 'rizzler', 'keys']; // (v0.16: + Pirouette, Coconut Water; v0.17: + Level Up, Dazzle, Brady's icons; v0.19.2: + Key Ring)
 // v0.17 boss (Tropy): its ability icon is still to be drawn (docs/design/v0.17.0-icon-prompts.md); until then How to Play
 // shows its own picture in the icon's place.
-const BOSSES = ['tropy', 'keys']; // (v0.19 Keys O Algo's Key Ring: no icon drawn yet either)
+const BOSSES = ['tropy'];
 const SPECIAL = [...ICONED, ...BOSSES];
 const PLAIN = ['grunt', 'slinger', 'tank', 'bomber', 'shark', 'bones', 'neegy', 'chimp', 'fruli', 'glurbo'];
 
