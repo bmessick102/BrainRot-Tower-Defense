@@ -34,12 +34,20 @@ export const PATCH_NOTES = {
     { type: 'change', entries: [
       { version: '0.22.1', icon: { building: 'sniper', level: 10 }, title: 'The Sniper Tower has 10 levels',
         text: 'Like the other towers: a new look every 2 levels, and it grows as it levels up. Your Sniper Towers keep their strength and move up 5 levels.' },
+      { version: '0.22.1', icon: { texture: 'ui_menu_settings' }, title: 'Sounds last up to 4 seconds',
+        text: 'Voice lines and other long sound effects now play for up to 4 seconds before they fade, up from 3.' },
+      { version: '0.22.1', icon: { enemy: 'rizzler' }, title: "The Rizzler's rizz is louder",
+        text: 'You hear it clearly now when he dazzles one of your defenses.' },
       { version: '0.22.1', icon: { enemy: 'breaker' }, title: 'Boneca Ambalabu has a new call',
         text: 'Boneca Ambalabu announces itself with a new sound when it shows up in a wave and when you tap it on the menu.' },
       { version: '0.22.1', icon: { texture: 'ui_ability_rail_shot' }, title: "The Railgun Spire's laser has its own sound",
         text: 'A charge-up hum builds while the laser locks on and peaks as the slug fires.' },
       { version: '0.22.0', icon: { building: 'mageAltar', level: 1 }, title: "The Locklair Mage's staff glows on the menu",
         text: "His staff gem glows and sparkles on the main menu, like Gandolf's." }
+    ] },
+    { type: 'fix', entries: [
+      { version: '0.22.1', icon: { texture: 'ui_achievement' }, title: 'The village name in Achievements was hard to read',
+        text: 'It was dark on a dark outline. It is white now, like the other window titles.' }
     ] }
   ],
   get entries() { return allEntries(this); }

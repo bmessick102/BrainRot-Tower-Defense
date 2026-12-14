@@ -26,20 +26,20 @@ const OUT = path.join(ROOT, 'public', 'assets', 'audio');
 
 const LOOPS = new Set(['sfx_bomber_flying', 'sfx_ra_beam', 'sfx_hero_snore', 'sfx_catapult_pool', 'sfx_caseo_minigun']); // (v0.18: Captain Case-O's minigun, looped while he fires)
 // Seconds kept: a little past the longest maxSeconds the game plays them for (GameScene).
-const CLIPS = { sfx_patapim_quake: 2.5, sfx_pork_call: 3, sfx_skeleton_rage: 2.8, sfx_lirili_voice: 3,
+const CLIPS = { sfx_patapim_quake: 2.5, sfx_pork_call: 4, sfx_skeleton_rage: 2.8, sfx_lirili_voice: 4,
   // v0.21.6 (Brady): the enemy voice clips supplied as 10-19 s songs, cut to their first line (VOICE_MAX_SECONDS)
-  sfx_ballerina_voice: 3, sfx_bomber_voice: 3, sfx_bombo_voice: 3, sfx_slinger_voice: 3, sfx_vaca_voice: 3,
-  sfx_breaker_deployed: 3 }; // v0.22.1: Boneca Ambalabu's new call (Brady's 13 s clip)
+  sfx_ballerina_voice: 4, sfx_bomber_voice: 4, sfx_bombo_voice: 4, sfx_slinger_voice: 4, sfx_vaca_voice: 4,
+  sfx_breaker_deployed: 4 }; // v0.22.1: Boneca Ambalabu's new call (Brady's 13 s clip)
 // Clips kept from their END (v0.22.1): the last `seconds`, faded in over `fadeIn` s. The Railgun Spire's charge-up is a
 // 20 s build; its last 1.3 s, the climax, fit the 1.2 s laser lock and peak as the slug fires.
 const CLIP_END = { sfx_rail_charge: { seconds: 1.3, fadeIn: 0.5 } };
 // Clips whose original opens with silence (up to 0.8 s): it's cut first, so the seconds kept are all sound.
 const CLIP_FROM_SOUND = new Set(['sfx_ballerina_voice', 'sfx_bomber_voice', 'sfx_bombo_voice', 'sfx_slinger_voice', 'sfx_vaca_voice', 'sfx_bobrini_voice', 'sfx_breaker_deployed']);
 const FADE = 0.15;
-const SFX_MAX_SECONDS = 3;
+const SFX_MAX_SECONDS = 4; // (v0.21.7: 3; v0.22.2, Brady: 4)
 // Effects supplied much quieter than the rest: raised by this many dB (v0.18: Captain Case-O's overheat hiss peaked
 // at -19 dB), with a limiter so the loudest part can't clip.
-const GAIN_DB = { sfx_caseo_overheat: 15 };
+const GAIN_DB = { sfx_caseo_overheat: 15, sfx_rizzler_dazzle: 6 }; // (v0.22.2, Brady: the Rizzler's rizz louder)
 // Tracks that end abruptly in the original: a quick fade-out over their last seconds (v0.15: the startup jingle; its
 // v0.15.8 version fades out on its own, so none is needed now).
 const FADE_OUT = {};

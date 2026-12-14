@@ -98,7 +98,7 @@ const HOP = { px: 26, ms: 180 };
 // Spam guard for tap sounds (v0.21.5, Brady): a character stays quiet until its last sound has finished (at least
 // minMs), taps closer than gapMs are ignored, and at most maxAtOnce tap sounds play together.
 // v0.21.6 (Brady): no tap sound plays longer than maxSeconds (it fades out over fadeMs).
-const TAP = { gapMs: 250, minMs: 400, maxAtOnce: 2, maxSeconds: 3, fadeMs: 300 };
+const TAP = { gapMs: 250, minMs: 400, maxAtOnce: 2, maxSeconds: 4, fadeMs: 300 }; // (v0.22.2: 4 s, was 3)
 
 // ---------- background ----------
 const BG_DRIFT_PX = 10;            // slow sideways drift, each way

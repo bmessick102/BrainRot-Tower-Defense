@@ -104,7 +104,7 @@ export class AchievementsWindow {
 
     // Only this village's achievements (v0.18, Brady: arrows to the other villages showed rewards that couldn't be
     // claimed from here).
-    const villageLabel = m.add(s.add.text(m.cx, m.y + 88, base?.name || 'Village', textStyle(21, COLORS.ink)).setOrigin(0.5));
+    const villageLabel = m.add(s.add.text(m.cx, m.y + 88, base?.name || 'Village', textStyle(21)).setOrigin(0.5));
     fitWidth(villageLabel, 295);
 
     // Tabs, each with a red badge counting rewards ready to claim.

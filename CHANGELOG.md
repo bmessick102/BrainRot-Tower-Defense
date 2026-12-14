@@ -26,6 +26,17 @@ Ambalabu has a new call. Save version 17 (a v0.22.0 Sniper Tower moves up 5 leve
 - **Boneca Ambalabu's call** (the Wall Breaker, `breaker`): Brady's new clip replaces `sfx_breaker_deployed` (played once
   per wave when the first one spawns, and on a menu tap), its first 3 s from the first sound (`CLIPS`, `CLIP_FROM_SOUND`);
   src/logic/tapLoudness.js re-measured. Its explosion (`sfx_breaker_blast`) is unchanged.
+- **Sounds up to 4 s** (Brady): prepare-audio `SFX_MAX_SECONDS` 3 -> 4, the voice `CLIPS` 3 -> 4 (Lirili Larila, John Pork,
+  Ballerina Cappuccina, Bombadillo Crocadillo, Bombombini Gusini, Cappuccino Assasino, La Vaca Saturno, Boneca
+  Ambalabu), GameScene's John Pork call `maxSeconds` 4, the menu's `TAP.maxSeconds` 4. 38 effects re-cut from their
+  originals; the clips cut shorter to match the game (Patapim's quake 2.5 s, the Skeleton's rage 2.8 s) keep theirs.
+- **The Rizzler's rizz louder** (Brady): `sfx_rizzler_dazzle` raised 6 dB with a limiter (prepare-audio `GAIN_DB`) and
+  played at full volume (was 0.8).
+
+### Bug Fixes
+
+- **Achievements: the village name was hard to read** (AchievementsWindow): it was dark ink under textStyle's dark
+  outline; it's white with the outline now, like the other window titles.
 
 ## 0.22.0
 

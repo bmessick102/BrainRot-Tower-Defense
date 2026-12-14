@@ -2075,7 +2075,7 @@ export class GameScene extends Phaser.Scene {
         floatText(this, t.x, t.y - 10, 'Silenced!', '#ff8a8a', 15);
         v.pop();
       }
-      playSfxClip(this, SFX.porkCall, { maxAtOnce: 1, minGapMs: 800, maxSeconds: 3 }); // (v0.21.7: the file is 3 s)
+      playSfxClip(this, SFX.porkCall, { maxAtOnce: 1, minGapMs: 800, maxSeconds: 4 }); // (v0.22.2: sounds up to 4 s)
     });
     // Rahhh Skeleton's summoning bash: a bone-white ring around him and a puff of dirt where each Skeleton climbs out.
     on('skeletonSummon', (d) => {
@@ -2212,7 +2212,7 @@ export class GameScene extends Phaser.Scene {
       splashRing(this, t.x, t.y + 24, 0.7, EFFECT_COLORS.dazzled, { duration: 420, depth: 2710 });
       floatText(this, t.x, t.y - 30, 'Dazzled!', effectCss('dazzled'), 15);
       v.pop();
-      playSfxCapped(this, SFX.rizzlerDazzle, 2, { volume: 0.8 });
+      playSfxCapped(this, SFX.rizzlerDazzle, 2); // (v0.22.2, Brady: louder: full volume, and the file 6 dB up)
     });
     // v0.19.5 the 67 Kid: his charged throw (a cyan ring where he stands and his "six seven"), the split where it lands
     // (a cyan burst), and each building it Brainrots (its swirl and cyan tint stay while it lasts: EffectMarks.js).
