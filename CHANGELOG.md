@@ -2,6 +2,26 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.21.4
+
+The menu and loading pictures at twice the detail, and the Locklair statue moved off the Village Hall on the menu. No
+database change; saves are untouched.
+
+### Changes
+
+- **Sharper menu and loading pictures**: Brady's 2x upscales of `title_splash` and `menu_hub` (art-source/title/,
+  3344 x 1882) ship 2560 wide instead of 1280 (scripts/prepare-art.mjs; 2560 = the desktop `RENDER_SCALE_CAP` of
+  2 x 1280). The covers are scaled to the screen by their own size, so no code changed.
+- **The archer behind Gandolf** (Brady): the title archer's depth is `DEPTH.heroes - 1` (was + 1), still over the
+  plaza picture at `DEPTH.plazaBg` 25.
+
+### Bug Fixes
+
+- **Locklair statue on the Village Hall** (TitleBackdropScene `HERO_SPOTS`): on the wall top at x 586 the grey statue
+  stood against the Hall's red stairs and lions and read as part of it. Its spot moves to the grass at the path's left
+  edge below the Shake Collector, (828, 474), at h 172 (was 136; Brady: bigger); Case-O, who hovers, takes (586, 448). `TEASER` moves to x 946 and the
+  parade to x 980 / 1058 / 1140 / 1224 so neither walks over the statue.
+
 ## 0.21.3
 
 Gandolf and the archer are smaller and planted on the menu picture. No database change; saves are untouched.

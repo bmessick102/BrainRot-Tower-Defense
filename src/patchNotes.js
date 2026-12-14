@@ -20,8 +20,8 @@ const allEntries = (release) => release.sections.flatMap((s) => s.entries);
 
 export const PATCH_NOTES = {
   release: '0.21',
-  version: '0.21.3',
-  title: "What's New in v0.21.3",
+  version: '0.21.4',
+  title: "What's New in v0.21.4",
   sections: [
     { type: 'change', entries: [
       { version: '0.21.0', icon: { texture: 'title_logo' }, title: 'A new main menu',
@@ -34,6 +34,8 @@ export const PATCH_NOTES = {
         text: 'In Villages, Select picks the village you play. Press Play on the menu to go in, and the banner above Play shows which one it is.' },
       { version: '0.21.0', icon: { texture: 'ui_league_gold' }, title: 'Your profile card on the menu',
         text: 'Your league badge, your name and a bar that fills toward the next league. Tap it to open your profile.' },
+      { version: '0.21.4', icon: { texture: 'title_splash' }, title: 'Sharper menu and loading pictures',
+        text: 'The main menu and loading pictures are twice as detailed, so they stay crisp on big screens.' },
       { version: '0.21.1', icon: { texture: 'title_splash' }, title: 'A new picture on the loading screen',
         text: 'Your heroes hold the line against a charging horde while the game loads.' },
       { version: '0.21.0', icon: { texture: 'ui_time_dusk' }, title: 'New pictures for the day and night clock',
@@ -42,6 +44,8 @@ export const PATCH_NOTES = {
         text: 'Each card on the Effects tab of How to Play has its own picture now, from Frozen to Haste.' }
     ] },
     { type: 'fix', entries: [
+      { version: '0.21.4', icon: { building: 'mageAltar' }, title: 'The Locklair statue stood on the Village Hall',
+        text: 'On the menu it now stands on the grass by the path, a little bigger, where you can see it.' },
       { version: '0.21.3', icon: { texture: 'title_wizard' }, title: 'Gandolf and the archer looked too big on the menu',
         text: 'They are smaller now, with Gandolf on the mossy stone and the archer on top of the wall.' },
       { version: '0.21.2', icon: { hero: true }, title: 'Menu characters floated above the ground',

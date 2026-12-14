@@ -77,13 +77,16 @@ const SPLASH_ZOOM = { to: 1.06, ms: 20000 };       // the key art's slow push in
 // spots on the left, above the plaza picture (DEPTH.plazaBg sits under them and over the lineup of enemies). Your
 // heroes stand in the middle distance, one per unlocked hero in HEROES order (with all four: the Brisket King, the
 // Hatsune Queen, the Locklair Mage's statue, Captain Case-O). A 5th hero needs a spot added here.
-const HERO_SPOTS = [ // standing on top of the low stone wall in front of the Village Hall, right of the archer's arrow
-  { x: 672, y: 450, h: 156 }, { x: 762, y: 448, h: 146 }, { x: 586, y: 448, h: 136 }, { x: 842, y: 448, h: 140 }
+// The King and Queen stand on top of the low stone wall in front of the Village Hall; the Locklair statue (grey stone,
+// lost against the Hall) stands on the grass by the path below the Shake Collector (v0.21.4); Case-O hovers over the
+// wall in front of the Hall, right of the archer's arrow.
+const HERO_SPOTS = [
+  { x: 672, y: 450, h: 156 }, { x: 762, y: 448, h: 146 }, { x: 828, y: 474, h: 172 }, { x: 586, y: 448, h: 140 }
 ];
 const HERO_STATUE_SCALE = 0.9;                     // a hero with no standing picture shows its altar (the Locklair Mage's statue)
-const PARADE_SLOTS = [{ x: 930, y: 592, airLift: 70 }, { x: 1046, y: 642 }, { x: 1134, y: 604 }, { x: 1222, y: 652 }]; // on menu_hub's dirt path, below the Bitcoin rubble
+const PARADE_SLOTS = [{ x: 980, y: 596, airLift: 70 }, { x: 1058, y: 642 }, { x: 1140, y: 606 }, { x: 1224, y: 652 }]; // on menu_hub's dirt path, below the Bitcoin rubble
 const PARADE = { h: 186, bossH: 212, airH: 120, maxW: 210, airLift: 150, everyMs: 16000, inMs: 1900, outMs: 1700, staggerMs: 170, offPx: 560, stepPx: 7, stepMs: 190 };
-const TEASER = { x: 924, y: 452, h: 92, alpha: 0.85 }; // the next enemy, far off between your heroes and the parade
+const TEASER = { x: 946, y: 452, h: 92, alpha: 0.85 }; // the next enemy, far off between your heroes and the parade
 const TAG_MS = 1800;
 const LUNGE = { everyMs: [2600, 4200], px: 12, deg: 3, ms: 130 }; // the heroes' idle strike
 const HERO_HOVER = { lift: 78, bobPx: 8, bobMs: 1500, shadowW: 70, shadowH: 16 }; // a hero that floats (HEROES `hovers`: Captain Case-O)
@@ -384,7 +387,7 @@ export class TitleBackdropScene extends Phaser.Scene {
       }).setDepth(DEPTH.heroes + 0.6);
       this.update();
     }
-    if (this.has(ART.archer)) this.breathe(this.figure(ART.archer, ARCHER.x, ARCHER.y, ARCHER.h, DEPTH.heroes + 1));
+    if (this.has(ART.archer)) this.breathe(this.figure(ART.archer, ARCHER.x, ARCHER.y, ARCHER.h, DEPTH.heroes - 1)); // (behind Gandolf, Brady v0.21.4; still over the plaza picture)
     // The gnome stands in the foreground beside the mortar, so he's drawn just in front of it.
     if (this.has(ART.gnome)) this.breathe(this.figure(ART.gnome, GNOME.x, GNOME.y, GNOME.h, DEPTH.mortar + 1));
   }

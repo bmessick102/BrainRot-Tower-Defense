@@ -160,7 +160,9 @@ const TARGETS = [
   // before anything else, so they're sized close to how big they show on the 1280x720 screen to keep that first load small.
   { match: /^title_bg$/, width: 1280, trim: false, needsAlpha: false },
   // v0.21: the loading screen's key art and the main menu's plaza (art-source/title), each over the whole screen.
-  { match: /^(title_splash|menu_hub)$/, width: 1280, trim: false, needsAlpha: false },
+  // Both ship 2560 wide (v0.21.4, Brady's 2x upscales): the canvas draws up to 2 x 1280 on desktops (renderScale
+  // RENDER_SCALE_CAP), and the cover is scaled to the screen by its own size.
+  { match: /^(title_splash|menu_hub)$/, width: 2560, trim: false, needsAlpha: false },
   // The village map, one picture per time of day (art-source/map/<key>.webp, the full-size 6680 x 3768 tiled paintings;
   // drawn at MAP.imageWidth x imageHeight). Shipped 2672 wide: many phones can't use a texture over 4096 px, and the four
   // maps stay in graphics memory together for the day / night crossfade (at full size that's ~400 MB).
