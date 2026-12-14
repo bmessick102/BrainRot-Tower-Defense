@@ -4,9 +4,18 @@ The version shows in the bottom-left corner of every screen (`package.json` `ver
 
 ## 0.22.3
 
-The Sniper Tower stands a little smaller in the village and shows bigger in the menus. No save or database change.
+The Sniper Tower stands a little smaller in the village and shows bigger in the menus, the Railgun Spire has Brady's
+beefier picture, and Small Rocks fit their tile. No save or database change.
 
 ### Changes
+
+- **New Railgun Spire picture** (Brady): `bld_sniper_merged` replaced, 1.62 tall per wide (was 1.80), 384 x 622. At
+  `art.scale` 1.56 it fills about 0.91 of its tile's width on the map like the merged Locklair (0.91), base inside the
+  tile; in the Info panel and RV Lab it now shows about as big as the Locklair Citadel. `MERGED_MUZZLE.bld_sniper_merged`
+  re-measured from its red lens: 0.572 / 0.837 (was 0.755 / 0.824), so the laser and slug leave its eye.
+- **Small Rocks inside their tile** (Brady): DecorView `DECOR_ART.rocks` width 1.2 -> 0.76 tiles, `base` 0.9 -> 1,
+  `front` 0.3 -> 0.74: the largest size whose grass patch (each column's lowest pixel and the patch's sides in its lower
+  45%) stays inside 96% of the tile's diamond.
 
 - **Sniper Tower size** (Brady): `SPRITE_SCALE.sniper` 0.58 -> 0.54, so Level 10 is about 0.74 of its plot wide (was
   0.79); the Railgun Spire's `art.scale` 1.45 -> 1.56 keeps it the same size on the map (about 0.90).

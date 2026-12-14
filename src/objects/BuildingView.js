@@ -175,7 +175,7 @@ export const MERGED_MUZZLE = {
   bld_cannon_merged_dl: { x: 0.26, y: 0.65 }, bld_cannon_merged_dr: { x: 0.74, y: 0.65 },
   bld_cannon_merged_ul: { x: 0.14, y: 0.80 }, bld_cannon_merged_ur: { x: 0.86, y: 0.80 },
   bld_archer_merged: { x: 0.47, y: 0.88 },
-  bld_sniper_merged: { x: 0.755, y: 0.824 }, // v0.22: the Railgun Spire's red laser eye (Rail Shot's laser and slug)
+  bld_sniper_merged: { x: 0.572, y: 0.837 }, // the Railgun Spire's red laser eye (Rail Shot's laser and slug); v0.22.3: Brady's beefier picture, measured from its red lens
   bld_mortar_merged: { x: 0.51, y: 0.82 },
   bld_wizard_merged: { x: 0.41, y: 0.95 },
   bld_firework_merged_left: { x: 0.18, y: 0.80 }, bld_firework_merged_right: { x: 0.82, y: 0.80 },

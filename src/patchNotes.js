@@ -38,6 +38,8 @@ export const PATCH_NOTES = {
         text: 'Like the other towers: a new look every 2 levels, and it grows as it levels up. Your Sniper Towers keep their strength and move up 5 levels.' },
       { version: '0.22.2', icon: { texture: 'ui_effect_burning' }, title: 'Effect pages show what each effect does',
         text: 'Every effect in How to Play now has a page like a building: what it does, bars with its numbers, what causes it and what else to know.' },
+      { version: '0.22.3', icon: { texture: 'bld_sniper_merged' }, title: 'The Railgun Spire has a new look',
+        text: 'A beefier spire with its laser eye on top. It fills its tile like the other merged defenses and shows bigger in the menus.' },
       { version: '0.22.3', icon: { building: 'sniper', level: 10 }, title: 'The Sniper Tower shows bigger in menus',
         text: 'It now stands as tall as there is room for in the Info panel, RV Lab, shop and upgrade windows. In your village it is a little smaller.' },
       { version: '0.22.2', icon: { building: 'sniper', level: 10 }, title: 'The Sniper Tower and Railgun Spire are bigger',
@@ -52,6 +54,8 @@ export const PATCH_NOTES = {
         text: 'A charge-up hum builds while the laser locks on and peaks as the slug fires.' },
       { version: '0.22.2', icon: { texture: 'ui_stat_star' }, title: 'How to Play pictures show up at once',
         text: 'The pictures on the Basics and Upgrades tabs now come in one file with the game, so they all show right away.' },
+      { version: '0.22.3', icon: { texture: 'deco_rocks' }, title: 'Small Rocks fit their tile',
+        text: 'They used to spill over onto the tiles around them. Now they stay on their own tile.' },
       { version: '0.22.0', icon: { building: 'mageAltar', level: 1 }, title: "The Locklair Mage's staff glows on the menu",
         text: "His staff gem glows and sparkles on the main menu, like Gandolf's." }
     ] },

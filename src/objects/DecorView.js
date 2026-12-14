@@ -19,8 +19,11 @@ export const DECOR_ART = {
   tree: { key: 'deco_tree', width: 1.15, base: 0.97, front: 0.45 },     // (v0.16.1: 1.45 before, Brady: smaller)
   grove: { key: 'deco_grove', width: 1.15, base: 0.97, front: 0.4 },     // (v0.16.1: 1.05 before, Brady: slightly bigger)
   fireflies: { key: 'deco_fireflies', width: 1.6 },
-  // v0.19.5 (Brady's picture, 256 x 191): the boulders' bottom edge sits ~8% above the picture's.
-  rocks: { key: 'deco_rocks', width: 1.2, base: 0.9, front: 0.3 }
+  // v0.19.5 (Brady's picture, 256 x 191). v0.22.3 (Brady: inside the one tile it's on): 1.2 tiles wide before, it spilled
+  // over its tile. Measured from the picture's grass patch (each column's lowest pixel and the patch's sides in its lower
+  // 45%), the largest that stays inside 96% of the tile's diamond is 0.76 of a tile wide, its bottom edge 0.74 of the way
+  // from the tile's center to its front corner.
+  rocks: { key: 'deco_rocks', width: 0.76, base: 1, front: 0.74 }
 };
 const FIREFLY_DEPTH = 4900;   // over buildings and enemies, under labels
 const DOTS = 7;               // dots per firefly group
