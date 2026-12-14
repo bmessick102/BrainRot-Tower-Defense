@@ -143,8 +143,10 @@ export class HealthBar {
     const g = this.gfx;
     const w = this.width, h = this.height;
     const x = -w / 2, y = -h / 2, r = h / 2;
-    // With a badge, the trough starts at the badge's right edge so the badge never hides any of the fill.
-    const br = this.badgeR || 0, bx = x + br * 0.4;
+    // With a badge, the trough starts at the badge's right edge so the badge never hides any of the fill. `level` false
+    // (v0.22.3: a building's ring badge stands beside the bar and carries the level): the bar without its badge.
+    const noBadge = level === false;
+    const br = noBadge ? 0 : this.badgeR || 0, bx = x + br * 0.4;
     const ix = br ? bx + br - 2 : x + 2;
     const iy = y + 2, iw = x + w - 2 - ix, ih = h - 4, ir = ih / 2;
     g.clear();
@@ -185,7 +187,11 @@ export class HealthBar {
       }
     } else this.armorShield(false);
 
-    if (this.badgeText && this.badgeStyle === 'crown') {
+    if (this.badgeText && noBadge) {
+      this.badgeText.setText('');
+      if (this.crownImg) this.crownImg.setVisible(false);
+    } else if (this.badgeText && this.badgeStyle === 'crown') {
+      if (this.crownImg) this.crownImg.setVisible(true);
       if (this.crownImg) {
         const cw = br * 2.9;
         this.crownImg.setScale(cw / this.crownImg.frame.width).setPosition(bx, -br * 0.12);

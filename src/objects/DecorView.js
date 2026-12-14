@@ -17,7 +17,11 @@ import { darkness } from './DayNight.js';
 // 256 x 410, deco_grove 256 x 272): the tree's roots and flowers end ~4% above its bottom edge, the grove's stones ~3%.
 export const DECOR_ART = {
   tree: { key: 'deco_tree', width: 1.15, base: 0.97, front: 0.45 },     // (v0.16.1: 1.45 before, Brady: smaller)
-  grove: { key: 'deco_grove', width: 1.15, base: 0.97, front: 0.4 },     // (v0.16.1: 1.05 before, Brady: slightly bigger)
+  // v0.22.3 (Brady: its base fits the 2 x 2 board): its ground patch (rocks, mushrooms, ferns) is a diamond as wide as the
+  // picture, so the picture is the footprint's width (1.15 before, v0.16.1; 1.05 before that) and its bottom edge sits 0.81
+  // of the way to the front corner (it sat 0.53 of the way, the patch behind the board): checked on the map with the board
+  // drawn, only the ferns' tips reach its side corners.
+  grove: { key: 'deco_grove', width: 1.0, base: 1, front: 0.81 },
   fireflies: { key: 'deco_fireflies', width: 1.6 },
   // v0.19.5 (Brady's picture, 256 x 191). v0.22.3 (Brady: inside the one tile it's on): 1.2 tiles wide before, it spilled
   // over its tile. Measured from the picture's grass patch (each column's lowest pixel and the patch's sides in its lower

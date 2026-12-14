@@ -36,6 +36,13 @@ const CHIP_R = 10, PIP_R = 5, PIP_GAP = 12;
 // A merged defense's Mastery pips: stars after the five perk pips, past a small divider, in its Mastery path's color.
 const STAR_EMPTY = 0x8a8a8a; // (no path yet: grey, like an empty perk pip)
 const MASTERY_SEP = 8, STAR_GAP = 13;
+// v0.22.3 (Brady: the label row spread too far sideways): the label is one round badge. RING_R the level badge's radius,
+// then a ring of arcs for the perk tiers (in their path's colors) and, on a merged defense, a thinner outer ring for the
+// Mastery tiers; the badge is the merge gear on a merged one, and an Overdrive level hangs under it as a blue "+N" tab.
+// Icons over a building (a mine's coin, the RV Lab's book, the Bell's icons, a silenced badge) sit ICON_LIFT higher than
+// they did over the flat label row, so they clear the taller badge (always, so they don't jump when it shows).
+const ICON_LIFT = 22;
+const RING_R = 11, PERK_RING = { r: RING_R + 5, w: 4 }, MASTERY_RING = { r: RING_R + 10.5, w: 3 }, RING_GAP = 0.32; // (gap: radians between arcs)
 const FLASH_MIN_GAP_MS = 400;
 const BELL_SWING_MS = 190; // the Village Bell: one half-swing (its swung picture, then the plain one)
 
@@ -518,25 +525,27 @@ export class BuildingView {
     const pipsW = hasPips ? PIP_GAP * this.pipN + 4 + (mastery ? MASTERY_SEP + STAR_GAP * mTiers : 0) : 0;
     const rowY = top - 12;
     // Merged: the gear sits left of the level badge, on the health bar or on the label chip, whichever shows.
-    if (merged !== this.gearOn) { this.gearOn = merged; this.hpBar.setGear(merged ? MERGE_GEAR : null, GEAR_SIZE); this.chipKey = ''; }
-    const gearW = merged && this.scene.textures.exists(MERGE_GEAR) ? GEAR_SIZE + GEAR_GAP : 0;
+    // (The health bar carries the gear only when the ring badge, which is the gear itself on a merged defense, is hidden.)
+    const barGear = merged && !labels;
+    if (barGear !== this.gearOn) { this.gearOn = barGear; this.hpBar.setGear(barGear ? MERGE_GEAR : null, GEAR_SIZE); this.chipKey = ''; }
+    const od = !b.destroyed && b.overdrive > 0 ? b.overdrive : 0;
     if (b.type === 'mageAltar') {
       this.drawHeroBar(b, front.x, rowY, max, picks, labels && hasPips);
       this.heroBarAt = { x: front.x, y: rowY - this.hpBar.height / 2 }; // (MageFx stands his Aegis-ready icon over it)
-    } else if (damaged) {
-      // [health bar][pips], centered together.
-      const barW = this.hpBar.width, gap = labels && pipsW ? 6 : 0, shown = labels ? pipsW : 0;
-      const left = front.x - (barW + gap + shown) / 2 + gearW / 2;
-      this.hpBar.draw(left + barW / 2, rowY - this.hpBar.height / 2, b.hp / max, true, b.level);
-      this.badge.setVisible(labels && pipsW > 0).setPosition(left + barW + gap, rowY);
-      if (labels && pipsW) this.drawChip(picks, null, true, false, mastery);
     } else {
-      this.hpBar.draw(front.x, rowY, 1, false, b.level);
+      // Labelled: the ring badge over the building, and while it's damaged the health bar right of it (without its own
+      // level). Not labelled: the health bar alone while damaged, with the level (and gear) on its left end.
+      const outer = this.ringOuter(hasPips, mastery);
+      const badgeY = rowY - outer + 8;
+      if (labels) this.drawRing(b.level, picks, hasPips, merged, mastery, od);
       this.badge.setVisible(labels);
-      if (labels) {
-        const w = CHIP_R * 2 + (pipsW ? 4 + pipsW : 0);
-        this.badge.setPosition(front.x - w / 2 + gearW / 2, rowY);
-        this.drawChip(picks, b.level, hasPips, merged, mastery);
+      if (damaged && labels) {
+        const barW = this.hpBar.width, gap = 4, left = front.x - (outer * 2 + gap + barW) / 2;
+        this.badge.setPosition(left + outer, badgeY);
+        this.hpBar.draw(left + outer * 2 + gap + barW / 2, badgeY - this.hpBar.height / 2, b.hp / max, true, false);
+      } else {
+        this.badge.setPosition(front.x, badgeY);
+        this.hpBar.draw(front.x, rowY, damaged ? b.hp / max : 1, damaged, b.level);
       }
     }
 
@@ -555,13 +564,13 @@ export class BuildingView {
       if (!b.destroyed) {
         const base = 40 / this.researchIcon.frame.height;
         this.researchIcon.setScale(base * (this.researchReady ? 1.1 + 0.12 * Math.sin(time * 0.008) : 1));
-        this.researchIcon.setPosition(front.x, top - 46 + Math.sin(time * 0.004) * 4);
+        this.researchIcon.setPosition(front.x, top - 46 - ICON_LIFT + Math.sin(time * 0.004) * 4);
       }
     }
 
-    if (this.hypeGfx) this.drawHype(b, front.x, top - 12, time, labels || damaged, labels);
+    if (this.hypeGfx) this.drawHype(b, front.x, top - 12, time, labels || damaged, labels, labels ? this.ringOuter(true, null) * 2 - 4 : HYPE_STACK);
     if (b.type === 'bell') this.drawBellIcons(b, front.x, top, time);
-    if (this.silencedGfx) this.drawSilenced(b, front.x, top - 36, time);
+    if (this.silencedGfx) this.drawSilenced(b, front.x, top - 36 - ICON_LIFT, time);
     if (b.stunT > 0 || this.stunGfx) this.drawStun(b, front.x, top + 24, time);
     if (b.dazzleT > 0 || this.dazzleGfx) this.drawDazzle(b, front.x, top + 24, time);
     this.drawMarks(b, front.x, front.y, top, time);
@@ -576,7 +585,7 @@ export class BuildingView {
         const full = (shake ? collectorFill(b) : mineFill(b)) >= 1; // full: it pulses
         const pulse = full ? 1.25 + 0.2 * Math.sin(time * 0.009) : 1;
         this.coin.setScale(base * pulse);
-        this.coin.setPosition(front.x, top - 44 + Math.sin(time * 0.004) * 4);
+        this.coin.setPosition(front.x, top - 44 - ICON_LIFT + Math.sin(time * 0.004) * 4);
       }
     }
 
@@ -645,6 +654,65 @@ export class BuildingView {
     this.drawChip(picks, null, true);
   }
 
+  /** How far the ring badge reaches from its center: the level badge, its perk ring and a merged one's Mastery ring. */
+  ringOuter(pips, mastery) {
+    return (mastery && pips ? MASTERY_RING.r + MASTERY_RING.w / 2 : pips ? PERK_RING.r + PERK_RING.w / 2 : RING_R) + 2;
+  }
+
+  /**
+   * The ring badge (v0.22.3), drawn around the container's position: a dark disc, the perk ring (one arc per tier from
+   * the top, clockwise: its path's color once researched, dark before), a merged defense's Mastery ring outside it (gold
+   * path A, emerald B, grey before any), the level in the middle on the blue badge, or on the merge gear for a merged
+   * one, and an Overdrive level as a blue "+N" tab at the bottom. Redrawn only on change.
+   */
+  drawRing(level, picks, pips, merged, mastery, overdrive) {
+    const n = this.pipN || MAX_TIER;
+    const key = `ring|${picks.join('')}|${n}|${level}|${pips}|${merged}|${mastery ? `${mastery.have}/${mastery.tiers}${mastery.path || ''}` : ''}|${overdrive}`;
+    if (key === this.chipKey) return;
+    this.chipKey = key;
+    const g = this.chipGfx, sc = this.scene;
+    g.clear();
+    const outer = this.ringOuter(pips, mastery);
+    g.fillStyle(0x000000, 0.5).fillCircle(0, 0, outer);
+    const arcs = (ring, count, colorOf, empty) => {
+      const step = (Math.PI * 2) / count;
+      for (let k = 0; k < count; k++) {
+        const a0 = -Math.PI / 2 + k * step + RING_GAP / 2, a1 = a0 + step - RING_GAP, c = colorOf(k);
+        g.lineStyle(ring.w, c ?? empty, c == null ? 0.85 : 1);
+        g.beginPath(); g.arc(0, 0, ring.r, a0, a1, false); g.strokePath();
+      }
+    };
+    if (pips) arcs(PERK_RING, n, (k) => (picks[k] ? PATH_COLORS[picks[k]] : null), 0x4a4a4a);
+    if (pips && mastery) {
+      const color = mastery.path ? MASTERY_COLORS[mastery.path] : null;
+      arcs(MASTERY_RING, mastery.tiers, (k) => (k < mastery.have ? color : null), 0x4a4a4a);
+    }
+    // The middle: the merge gear (a merged defense) or the blue badge, the level on it.
+    const gear = merged && sc.textures.exists(MERGE_GEAR);
+    if (gear && !this.chipGear) { this.chipGear = sc.add.image(0, 0, MERGE_GEAR); this.badge.addAt(this.chipGear, 1); }
+    if (this.chipGear) this.chipGear.setVisible(gear).setPosition(0, 0).setScale(gear ? (RING_R * 2 + 6) / Math.max(this.chipGear.frame.width, this.chipGear.frame.height) : 1);
+    if (!gear) drawGlossy(g, -RING_R, -RING_R, RING_R * 2, RING_R * 2, COLORS.buttonBlue, { circle: true, lip: 2, shadow: true });
+    this.chipText.setText(String(level)).setPosition(0, -1).setVisible(true);
+    this.badge.bringToTop(this.chipText);
+    // Overdrive: a blue tab hanging from the bottom of the badge.
+    if (overdrive && !this.odBadge) {
+      this.odBadge = sc.add.text(0, 0, '', textStyle(11, '#d6ecff')).setOrigin(0.5);
+      this.odBadgeGfx = sc.add.graphics();
+      this.badge.add([this.odBadgeGfx, this.odBadge]);
+    }
+    if (this.odBadge) {
+      this.odBadge.setVisible(!!overdrive);
+      this.odBadgeGfx.clear();
+      if (overdrive) {
+        this.odBadge.setText(`+${overdrive}`);
+        const w = this.odBadge.width + 10, h = 14, y = outer - 3;
+        this.odBadgeGfx.fillStyle(0x0d2a52, 0.95).fillRoundedRect(-w / 2, y - h / 2, w, h, h / 2);
+        this.odBadgeGfx.lineStyle(1.5, OVERDRIVE_GLOW, 1).strokeRoundedRect(-w / 2, y - h / 2, w, h, h / 2);
+        this.odBadge.setPosition(0, y - 0.5);
+      }
+    }
+  }
+
   drawChip(picks, level, pips, gear = false, mastery = null) {
     const n = this.pipN || MAX_TIER;
     const key = `${picks.join('')}|${n}|${level}|${pips}|${gear}|${mastery ? `${mastery.have}/${mastery.tiers}${mastery.path || ''}` : ''}`;
@@ -652,6 +720,7 @@ export class BuildingView {
     this.chipKey = key;
     const g = this.chipGfx;
     g.clear();
+    if (this.odBadge) { this.odBadge.setVisible(false); this.odBadgeGfx.clear(); }
     // A merged defense's gear, just left of the level badge with a small gap, on a dark gold-rimmed disc (drawn below).
     const showGear = gear && level !== null && this.scene.textures.exists(MERGE_GEAR);
     if (showGear && !this.chipGear) { this.chipGear = this.scene.add.image(0, 0, MERGE_GEAR); this.badge.add(this.chipGear); }
@@ -708,7 +777,7 @@ export class BuildingView {
    * DJ Babyface's hype meter: a slim purple bar over the booth while a wave is on (or while it holds some
    * charge), and a bobbing "DROP!" once it's full and a wave is on (click the booth to drop the beat).
    */
-  drawHype(b, x, rowY, time, rowBusy, labels) {
+  drawHype(b, x, rowY, time, rowBusy, labels, stack = HYPE_STACK) {
     // One slim pill, stacked over the label row (level chip / health bar) when that's showing, or in its place
     // when it isn't, so the two never overlap. During waves it always shows; between waves only on hover /
     // selection. When the meter is full in a wave, the beat-ready icon takes the pill's place.
@@ -718,7 +787,7 @@ export class BuildingView {
     const wave = !!this.scene.gs && isWaveActive(this.scene.gs);
     const show = !b.destroyed && (wave || labels);
     const ready = show && wave && fill >= 1;
-    const y = rowBusy ? rowY - HYPE_STACK : rowY; // the pill's center line
+    const y = rowBusy ? rowY - stack : rowY; // the pill's center line (stack: over the ring badge, v0.22.3)
     this.hypeReady.setVisible(ready);
     if (ready) {
       const base = this.hypeReady.type === 'Image' ? 40 / this.hypeReady.frame.height : 1;
@@ -740,7 +809,7 @@ export class BuildingView {
     const gs = this.scene.gs && this.scene.gs.ringBell ? this.scene.gs : null; // (a visited village's stand-in: neither icon)
     // v0.16.1: both stay in one spot above the level badge's row (hovered or not), like the Bitcoin Mine's coin; they used
     // to sit lower and jump up when hovering showed the badge.
-    const rowY = top - 12; // the level badge's row
+    const rowY = top - 12 - ICON_LIFT; // over the level badge (v0.22.3: lifted over the ring badge)
     const ready = !!gs && !b.destroyed && checkRing(gs).ok && !this.scene.editMode;
     if (this.bellReady) {
       this.bellReady.setVisible(ready);
@@ -1044,7 +1113,8 @@ export class BuildingView {
       if (p.icon) p.icon.setPosition(-w / 2 + 8 + S / 2, 0);
       p.text.setPosition(-w / 2 + 8 + iconW, 0);
     }
-    this.odTag.setVisible(true).setPosition(x, rowY - 24);
+    // (v0.22.3: the ring badge's "+N" tab shows the level; the tag stays only where no badge shows, the Locklair Mage.)
+    this.odTag.setVisible(b.type === 'mageAltar').setPosition(x, rowY - 24);
   }
 
   /**

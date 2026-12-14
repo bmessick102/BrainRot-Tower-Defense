@@ -4,10 +4,23 @@ The version shows in the bottom-left corner of every screen (`package.json` `ver
 
 ## 0.22.3
 
-The Sniper Tower stands a little smaller in the village and shows bigger in the menus, the Railgun Spire has Brady's
-beefier picture, and Small Rocks fit their tile. No save or database change.
+The building label becomes one ring badge, the Sniper Tower stands a little smaller in the village and shows bigger in
+the menus, the Railgun Spire has Brady's beefier picture, and Small Rocks and Tree Groves fit their tiles. No save or
+database change.
 
 ### Changes
+
+- **Ring badge** (Brady: the hover label spread too far sideways, and Overdrive would add more): BuildingView `drawRing`
+  replaces the label row (gear, level badge, 5 perk pips, divider, 5 Mastery stars, "Overdrive N" tag). The level on a
+  blue badge (`RING_R` 11) or on the merge gear for a merged building; `PERK_RING` (r 16, 4 px) one arc per tier in
+  `PATH_COLORS`, dark before; `MASTERY_RING` (r 21.5, 3 px) on merged buildings in `MASTERY_COLORS`; an Overdrive level as
+  a blue "+N" tab under it (the odTag stays only on the Locklair Mage, whose crown bar keeps `drawChip`). Labelled and
+  damaged, the health bar stands right of the badge without its own level (HealthBar `draw` level `false`, new); the bar
+  carries the gear only while the badge is hidden. Coins, the RV Lab's book, the Bell's icons and the silenced badge are
+  `ICON_LIFT` 22 px higher, always; DJ Babyface's hype pill stacks over the badge.
+- **Tree Groves on their tiles** (Brady): DecorView `DECOR_ART.grove` width 1.15 -> 1.0, `base` 0.97 -> 1, `front` 0.4 ->
+  0.81. Its ground patch is a diamond as wide as the picture; it sat behind its 2 x 2 board and spilled past its corners.
+  Checked on the map with the board drawn: only the ferns' tips reach the side corners.
 
 - **New Railgun Spire picture** (Brady): `bld_sniper_merged` replaced, 1.62 tall per wide (was 1.80), 384 x 622. At
   `art.scale` 1.56 it fills about 0.91 of its tile's width on the map like the merged Locklair (0.91), base inside the
