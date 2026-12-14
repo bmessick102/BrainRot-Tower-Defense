@@ -54,10 +54,10 @@ describe('buildings.js', () => {
     expect(checkUpgrade(state, cannon)).toMatchObject({ ok: false, reason: 'Requires VH3' });
   });
 
-  it('has 10 levels (the Catapult 5, the Sniper Tower 5 (v0.22), walls 10, the Tower of Rah 8, the RV Lab 10 and DJ Babyface 5 (v0.18), the Fuel Station 12, the four heroes and the Storage 20) and blocks upgrades at the top level', () => {
+  it('has 10 levels (the Catapult 5, walls 10, the Tower of Rah 8, the RV Lab 10 and DJ Babyface 5 (v0.18), the Fuel Station 12, the four heroes and the Storage 20) and blocks upgrades at the top level', () => {
     const max = CONFIG.rules.maxTownHallLevel;
     expect(max).toBe(20); // v0.8: Village Halls 12-15; v0.11: 16-20
-    for (const type of BUILDING_TYPES) expect(maxLevel(type)).toBe({ townHall: 20, catapult: 5, sniper: 5, wall: 10, ra: 8, rvlab: 10, dj: 5, bell: 10, fuelStation: 12, altar: 20, queenAltar: 20, mageAltar: 20, caseoAltar: 20, storage: 20, shakeStorage: 16 }[type] ?? 10); // (v0.14: the Shake Collector 10, the Shake Storage 16)
+    for (const type of BUILDING_TYPES) expect(maxLevel(type)).toBe({ townHall: 20, catapult: 5, wall: 10, ra: 8, rvlab: 10, dj: 5, bell: 10, fuelStation: 12, altar: 20, queenAltar: 20, mageAltar: 20, caseoAltar: 20, storage: 20, shakeStorage: 16 }[type] ?? 10); // (v0.14: the Shake Collector 10, the Shake Storage 16)
     const s6 = makeStateWithTownHall({ gold: 9999999 }, max);
     const cat = addBuilding(s6, 'catapult', 8, 8, 5);
     expect(checkUpgrade(s6, cat)).toMatchObject({ ok: false, reason: 'Max level' });

@@ -705,6 +705,7 @@ export const AUDIO_FILES = [
   { key: 'sfx_queen_select', path: 'assets/audio/sfx_queen_select.mp3' },
   { key: 'sfx_ra_beam', path: 'assets/audio/sfx_ra_beam.mp3' },
   { key: 'sfx_ra_heat_up', path: 'assets/audio/sfx_ra_heat_up.mp3' },
+  { key: 'sfx_rail_charge', path: 'assets/audio/sfx_rail_charge.mp3' },
   { key: 'sfx_rail_shot', path: 'assets/audio/sfx_rail_shot.mp3' },
   { key: 'sfx_repair', path: 'assets/audio/sfx_repair.mp3' },
   { key: 'sfx_rizzler_cookie', path: 'assets/audio/sfx_rizzler_cookie.mp3' },

@@ -59,7 +59,7 @@ describe('Small Rocks', () => {
   });
 
   it('save version 16: a save with rocks loads, and a version 15 save still loads', () => {
-    expect(SAVE_VERSION).toBe(16);
+    expect(SAVE_VERSION).toBe(17); // (v0.22.1: the Sniper Tower's 10 levels)
     const gs = village();
     gs.decor.push({ kind: 'rocks', col: 40, row: 20 });
     const back = parseSave(JSON.stringify(serializeGame(gs)));
@@ -70,7 +70,7 @@ describe('Small Rocks', () => {
     old.decor = old.decor.filter((d) => d.kind !== 'rocks');
     const v15 = parseSave(JSON.stringify(old));
     expect(v15.status).toBe('ok');
-    expect(v15.data.version).toBe(16);
+    expect(v15.data.version).toBe(SAVE_VERSION); // (migrated on through every later version)
     expect(validDecorList([{ kind: 'rocks', col: 3, row: 4 }])).toBe(true);
     expect(validDecorList([{ kind: 'boulder', col: 3, row: 4 }])).toBe(false);
   });

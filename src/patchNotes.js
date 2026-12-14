@@ -20,8 +20,8 @@ const allEntries = (release) => release.sections.flatMap((s) => s.entries);
 
 export const PATCH_NOTES = {
   release: '0.22',
-  version: '0.22.0',
-  title: "What's New in v0.22",
+  version: '0.22.1',
+  title: "What's New in v0.22.1",
   sections: [
     { type: 'feature', entries: [
       { version: '0.22.0', icon: { building: 'sniper', level: 5 }, title: 'New defense: Sniper Tower, from Village Hall 13',
@@ -32,6 +32,12 @@ export const PATCH_NOTES = {
         text: "Rattled enemies deal less damage, Marked ones are shot first by every defense, and Disrupted ones can't use their ability. How to Play shows them all." }
     ] },
     { type: 'change', entries: [
+      { version: '0.22.1', icon: { building: 'sniper', level: 10 }, title: 'The Sniper Tower has 10 levels',
+        text: 'Like the other towers: a new look every 2 levels, and it grows as it levels up. Your Sniper Towers keep their strength and move up 5 levels.' },
+      { version: '0.22.1', icon: { enemy: 'breaker' }, title: 'Boneca Ambalabu has a new call',
+        text: 'Boneca Ambalabu announces itself with a new sound when it shows up in a wave and when you tap it on the menu.' },
+      { version: '0.22.1', icon: { texture: 'ui_ability_rail_shot' }, title: "The Railgun Spire's laser has its own sound",
+        text: 'A charge-up hum builds while the laser locks on and peaks as the slug fires.' },
       { version: '0.22.0', icon: { building: 'mageAltar', level: 1 }, title: "The Locklair Mage's staff glows on the menu",
         text: "His staff gem glows and sparkles on the main menu, like Gandolf's." }
     ] }

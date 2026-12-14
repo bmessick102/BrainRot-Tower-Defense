@@ -44,7 +44,7 @@ import { validBattleNumber } from './battleStats.js';
 // Version 15 (v0.19): Brr Brr Patapim became a boss, met afresh when he leads a Boss Wave; see migrateV14.
 // Version 16 (v0.19.5): the decor list may hold Small Rocks (`rocks`), so an older game says "saved by a newer version"
 // instead of "can't be read"; see migrateV15.
-export const SAVE_VERSION = 16;
+export const SAVE_VERSION = 17;
 
 // v0.18 (save 14): where older RV Lab and Fuel Station levels land, so a village keeps every perk tier and spell it
 // could use. The lab's Level L (it researched tier L) becomes 2L - 1 (tier L opens there); the station's Level L becomes
@@ -71,6 +71,16 @@ export function levelAllowance(type, hall) {
  * Version 14 -> 15 (v0.19): Brr Brr Patapim left the normal waves to become a boss. A village that met him in a wave
  * forgets him (`debuted`), so he debuts leading its next Boss Wave from wave 90 like a new boss.
  */
+/**
+ * Version 16 -> 17 (v0.22.1): the Sniper Tower went from 5 levels to 10 (Brady: like the other towers). v0.22.0's Level n
+ * has new Level n + 5's damage and health exactly (Level 5 is Level 10, and a Railgun Spire stays merged at the top).
+ */
+export function migrateV16(obj) {
+  const buildings = Array.isArray(obj.buildings) ? obj.buildings.map((b) =>
+    b && typeof b === 'object' && b.type === 'sniper' && isInt(b.level) && b.level >= 1 ? { ...b, level: Math.min(10, b.level + 5) } : b) : obj.buildings;
+  return { ...obj, version: 17, buildings };
+}
+
 /** Version 15 -> 16 (v0.19.5): nothing changes; rocks come later, as obstacles grow back (decor.js stepDecorRegrow), with the optional decorRegrow timer. */
 export function migrateV15(obj) {
   return { ...obj, version: 16 };
@@ -618,6 +628,7 @@ export function parseSave(text) {
   if (obj && typeof obj === 'object' && obj.version === 13) obj = migrateV13(obj); // v0.18: 10 lab levels, 12 station levels
   if (obj && typeof obj === 'object' && obj.version === 14) obj = migrateV14(obj); // v0.19: Brr Brr Patapim is a boss
   if (obj && typeof obj === 'object' && obj.version === 15) obj = migrateV15(obj); // v0.19.5: Small Rocks in the decor
+  if (obj && typeof obj === 'object' && obj.version === 16) obj = migrateV16(obj); // v0.22.1: the Sniper Tower's 10 levels
   // A planned wave from an entrance the map no longer has (v0.9.1 dropped the left waterfall): plan it again on load.
   if (obj && typeof obj === 'object' && obj.wavePlan && Array.isArray(obj.wavePlan.paths) && !obj.wavePlan.paths.every((x) => PATHS.includes(x))) obj = { ...obj, wavePlan: null };
   obj = retireUnknownContent(obj); // v0.19.9: renamed and removed content (see RENAMED)

@@ -1017,8 +1017,9 @@ export const CONFIG = {
     },
     // Sniper Tower (v0.22, docs/design/v0.22.0-sniper-tower.md): the boss and tank killer. One target, chosen by the most
     // health left (it starts on Strong priority, `defaultPriority`), the hardest single hit and the longest direct range,
-    // the slowest shots. No splash, no pierce: a swarm walks past it. Opens at Village Hall 13, before the Diddypult (Brady),
-    // 5 levels, one per Village Hall 13-17 (`townHall`), one picture each (BuildingView LEVELS_PER_ART_BY_TYPE); its
+    // the slowest shots. No splash, no pierce: a swarm walks past it. Opens at Village Hall 13, before the Diddypult (Brady).
+    // 10 levels like the other towers, a picture every 2 (v0.22.1, Brady; v0.22.0 had 5, saves move up 5: save.js
+    // migrateV16, so Levels 6-10 are v0.22.0's Levels 1-5 exactly, and Levels 1-5 work down from Level 6 by 1.25); its
     // picture's rifle points right, so it mirrors toward its target (`mirrorToward`, BuildingView). HP and damage x1.25 a level. Prices: its weight (2) times the
     // doubling curve's top five levels, like every defense (capacity design, section 7).
     sniper: {
@@ -1033,11 +1034,16 @@ export const CONFIG = {
       mirrorToward: true,
       unlockTownHall: 13,
       levels: [
-        { cost: 14400, hp: 2200, damage: 1000, townHall: 13 },
-        { cost: 28800, hp: 2750, damage: 1250, townHall: 14 },
-        { cost: 57600, hp: 3440, damage: 1560, townHall: 15 },
-        { cost: 115200, hp: 4300, damage: 1950, townHall: 16 },
-        { cost: 230400, hp: 5370, damage: 2440, townHall: 17 }
+        { cost: 450, hp: 721, damage: 328 },
+        { cost: 900, hp: 901, damage: 410 },
+        { cost: 1800, hp: 1126, damage: 512 },
+        { cost: 3600, hp: 1408, damage: 640 },
+        { cost: 7200, hp: 1760, damage: 800 },
+        { cost: 14400, hp: 2200, damage: 1000 },
+        { cost: 28800, hp: 2750, damage: 1250 },
+        { cost: 57600, hp: 3440, damage: 1560 },
+        { cost: 115200, hp: 4300, damage: 1950 },
+        { cost: 230400, hp: 5370, damage: 2440 }
       ]
     }
   },
@@ -1518,7 +1524,7 @@ export const CONFIG = {
         facings: { dl: 'bld_multiTurret_merged_dl', dr: 'bld_multiTurret_merged_dr', ul: 'bld_multiTurret_merged_ul', ur: 'bld_multiTurret_merged_ur' }
       }
     },
-    // Railgun Spire (v0.22): two Level 5 Sniper Towers, shots at 2x. Rail Shot (railShot.js): every `rail.every` s it locks
+    // Railgun Spire (v0.22): two Level 10 Sniper Towers, shots at 2x. Rail Shot (railShot.js): every `rail.every` s it locks
     // a laser on the toughest enemy in range (Twin Rails: the 2 toughest) for `rail.aim` s, then a rail slug hits it for
     // `rail.mult` x a shot. Ground and air; bosses take it in full. It never pierces (the Spear Thrower and the Great
     // Pyramid own lines) and never finishes enemies off (the Sniper's own Path A does). Mastery B, Disruptor: the slug
@@ -1531,7 +1537,7 @@ export const CONFIG = {
       abilityShort: 'Every 10 s a laser locks onto the toughest enemy, then a rail slug hits it for 4x.',
       description: 'Two Sniper Towers bolted into one spire. Its shots hit twice as hard, and every few seconds it locks a laser onto the toughest enemy and fires a rail slug.',
       abilityText: 'Every 10 s it locks a red laser onto the toughest enemy in range, then fires a rail slug that hits it for 4x a shot. Ground and air, bosses take it in full.',
-      cost: { gold: 230400, rp: 4500 }, // gold: the Sniper Tower's own last upgrade (Level 5), like every merge
+      cost: { gold: 230400, rp: 4500 }, // gold: the Sniper Tower's own last upgrade (Level 10), like every merge
       hpMult: 2, damageMult: 2, fireIntervalMult: 1, rangeAdd: 1,
       rail: { every: 10, aim: 1.2, mult: 4, targets: 1, bossDisrupt: 0.5 },
       mastery: {
@@ -1557,7 +1563,8 @@ export const CONFIG = {
         }
       },
       // Brady's picture: an armored green spire with a red laser eye on its right; one picture, mirrored toward its target.
-      art: { key: 'bld_sniper_merged', scale: 1.15, standInScale: 1.2, mirrorToward: true } // (its laser eye turns to the enemy's side: BuildingView)
+      // scale 1.3: about as wide as a Level 10 tower (0.58 of its plot) and 18% taller, its base inside the tile's border.
+      art: { key: 'bld_sniper_merged', scale: 1.3, standInScale: 1.4, mirrorToward: true } // (its laser eye turns to the enemy's side: BuildingView)
     }
   },
   // v0.18 (docs/design/v0.18.0-design-capacity.md): Village Halls no longer give a set number of each defense. Each hall

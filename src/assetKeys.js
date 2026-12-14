@@ -212,11 +212,9 @@ export const SFX = {
 
 /**
  * v0.17: the existing sound a new sound plays until its own file is supplied (audio.js withStandIn; the real file wins
- * once it's in the manifest). v0.22: the Railgun Spire's laser charging (its Rail Shot has Brady's sound).
+ * once it's in the manifest). Empty now: v0.22.1 gave the Railgun Spire's laser charge its own sound.
  */
-export const SFX_STAND_IN = {
-  sfx_rail_charge: 'sfx_ra_heat_up' // v0.22: the Railgun Spire's laser charging, until it has its own sound (the Tower of Rah heating up)
-};
+export const SFX_STAND_IN = {};
 
 /** Each Fuel Station spell's cast sound (SpellFx.onCast). */
 export const SPELL_SFX = {

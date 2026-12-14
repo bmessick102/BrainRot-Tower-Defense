@@ -28,9 +28,13 @@ const LOOPS = new Set(['sfx_bomber_flying', 'sfx_ra_beam', 'sfx_hero_snore', 'sf
 // Seconds kept: a little past the longest maxSeconds the game plays them for (GameScene).
 const CLIPS = { sfx_patapim_quake: 2.5, sfx_pork_call: 3, sfx_skeleton_rage: 2.8, sfx_lirili_voice: 3,
   // v0.21.6 (Brady): the enemy voice clips supplied as 10-19 s songs, cut to their first line (VOICE_MAX_SECONDS)
-  sfx_ballerina_voice: 3, sfx_bomber_voice: 3, sfx_bombo_voice: 3, sfx_slinger_voice: 3, sfx_vaca_voice: 3 };
+  sfx_ballerina_voice: 3, sfx_bomber_voice: 3, sfx_bombo_voice: 3, sfx_slinger_voice: 3, sfx_vaca_voice: 3,
+  sfx_breaker_deployed: 3 }; // v0.22.1: Boneca Ambalabu's new call (Brady's 13 s clip)
+// Clips kept from their END (v0.22.1): the last `seconds`, faded in over `fadeIn` s. The Railgun Spire's charge-up is a
+// 20 s build; its last 1.3 s, the climax, fit the 1.2 s laser lock and peak as the slug fires.
+const CLIP_END = { sfx_rail_charge: { seconds: 1.3, fadeIn: 0.5 } };
 // Clips whose original opens with silence (up to 0.8 s): it's cut first, so the seconds kept are all sound.
-const CLIP_FROM_SOUND = new Set(['sfx_ballerina_voice', 'sfx_bomber_voice', 'sfx_bombo_voice', 'sfx_slinger_voice', 'sfx_vaca_voice', 'sfx_bobrini_voice']);
+const CLIP_FROM_SOUND = new Set(['sfx_ballerina_voice', 'sfx_bomber_voice', 'sfx_bombo_voice', 'sfx_slinger_voice', 'sfx_vaca_voice', 'sfx_bobrini_voice', 'sfx_breaker_deployed']);
 const FADE = 0.15;
 const SFX_MAX_SECONDS = 3;
 // Effects supplied much quieter than the rest: raised by this many dB (v0.18: Captain Case-O's overheat hiss peaked
@@ -75,7 +79,11 @@ for (const name of fs.readdirSync(SRC).sort()) {
     how = fade.length ? `96k, ${FADE_OUT[key]} s fade-out` : '96k';
   }
   else if (key.startsWith('ambient_') || LOOPS.has(key)) { encode(src, dst, ['-c:a', 'libmp3lame', '-b:a', '96k', '-ar', '44100', '-ac', '1']); how = '96k mono'; }
-  else if (CLIPS[key] || (key.startsWith('sfx_') && probe(src).seconds > SFX_MAX_SECONDS + 0.05)) {
+  else if (CLIP_END[key]) {
+    const { seconds, fadeIn } = CLIP_END[key], start = Math.max(0, probe(src).seconds - seconds);
+    encode(src, dst, ['-ss', start.toFixed(2), '-af', `afade=t=in:d=${fadeIn}`, '-c:a', 'libmp3lame', '-b:a', '128k']);
+    how = `its last ${seconds} s, faded in`;
+  } else if (CLIPS[key] || (key.startsWith('sfx_') && probe(src).seconds > SFX_MAX_SECONDS + 0.05)) {
     const t = CLIPS[key] || SFX_MAX_SECONDS;
     // Silence cut first (CLIP_FROM_SOUND: the start; TRIM_SILENCE: both ends), so the seconds kept are all sound.
     const lead = CLIP_FROM_SOUND.has(key) ? 'silenceremove=start_periods=1:start_threshold=-50dB,afade=t=in:d=0.005,' : TRIM_SILENCE.has(key) ? `${TRIM_FILTER},` : '';

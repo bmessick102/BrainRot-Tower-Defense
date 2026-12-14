@@ -2,6 +2,31 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.22.1
+
+The Sniper Tower gets 10 levels like the other towers, the Railgun Spire's laser charge gets Brady's sound, and Boneca
+Ambalabu has a new call. Save version 17 (a v0.22.0 Sniper Tower moves up 5 levels); no database change.
+
+### Changes
+
+- **The Sniper Tower has 10 levels** (Brady: like the other towers): its 5 pictures each cover 2 levels (the per-level
+  `ART_LEVELS` / `LEVELS_PER_ART_BY_TYPE` entries are gone), all open from Village Hall 13 (no per-level `townHall`).
+  Levels 6-10 are v0.22.0's Levels 1-5 exactly (damage 1,000 ... 2,440, HP 2,200 ... 5,370); Levels 1-5 work down from
+  Level 6 by 1.25 (328 ... 800 damage, 721 ... 1,760 HP). Prices: weight 2 times the 10-level curve (450 ... 230,400); it
+  merges at Level 10 for the same fee. Save version 17: save.js `migrateV16` moves a saved Sniper Tower up 5 levels (Level
+  5 and a Railgun Spire to 10), so nothing gets weaker.
+- **Sniper Towers grow** (BuildingView `TIER_GROWTH.sniper` 0.05, `SPRITE_SCALE.sniper` 0.55 -> 0.45): they grow on the
+  levels that keep their picture (LEVEL_SIZE, like the other towers), and each picture stands 5% taller than the one
+  before (the v2 pictures get squatter at Levels 7-10, so they had drawn shorter). Level 10 is about 0.57 of its plot
+  wide and the Railgun Spire (`art.scale` 1.15 -> 1.3, `standInScale` 1.4) about 0.58 and 18% taller than Level 10; every
+  round base stays inside the tile's border (checked on the map).
+- **Rail Shot charge sound**: Brady's `sfx_rail_charge` replaces the Tower of Rah stand-in (`SFX_STAND_IN` is empty
+  again). It was a 20 s build, so scripts/prepare-audio.mjs keeps its last 1.3 s, the climax, faded in over 0.5 s (new
+  `CLIP_END`), to fill the 1.2 s laser lock; played at 0.6 volume.
+- **Boneca Ambalabu's call** (the Wall Breaker, `breaker`): Brady's new clip replaces `sfx_breaker_deployed` (played once
+  per wave when the first one spawns, and on a menu tap), its first 3 s from the first sound (`CLIPS`, `CLIP_FROM_SOUND`);
+  src/logic/tapLoudness.js re-measured. Its explosion (`sfx_breaker_blast`) is unchanged.
+
 ## 0.22.0
 
 A new defense, the Sniper Tower (Village Hall 13, before the Diddypult), its merge the Railgun Spire, three new effects,

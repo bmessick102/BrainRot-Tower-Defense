@@ -2491,7 +2491,7 @@ export class GameScene extends Phaser.Scene {
     // the slug (a beam, its boom, a small shake), and "DISRUPTED" over an enemy whose ability it shut off.
     on('enemyFinished', (d) => { const s = at(d); tag(s.x, s.y - 52, 'FINISHED', '#ff6b6b', 15); });
     on('sniperCarry', (d) => this.railFx.carry(d));
-    on('railLock', () => playSfxCapped(this, withStandIn(SFX.railCharge), 2));
+    on('railLock', () => playSfxCapped(this, withStandIn(SFX.railCharge), 2, { volume: 0.6 })); // (Brady's charge-up: loud, so 60%)
     on('railShot', (d) => {
       this.railFx.shot(d);
       playSfxCapped(this, withStandIn(SFX.railShot), 2);
