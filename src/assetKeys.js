@@ -143,6 +143,12 @@ export const SFX = {
   patapimVoice: 'sfx_patapim_voice',       // "Brr brr patapim" (now and then while one is in the wave)
   liriliVoice: 'sfx_lirili_voice',         // "Lirili larila" (cropped to 3 s; now and then while one is in the wave)
   babycarVoice: 'sfx_babycar_voice',       // Da Baby Car's line (now and then while one is in the wave)
+  // v0.21.6 (Brady's clips, cut to their first 3 s by prepare-audio): said now and then in the wave and on the menu
+  ballerinaVoice: 'sfx_ballerina_voice',   // Ballerina Cappuccina
+  bomberVoice: 'sfx_bomber_voice',         // Bombadillo Crocadillo
+  bomboVoice: 'sfx_bombo_voice',           // Bombombini Gusini
+  slingerVoice: 'sfx_slinger_voice',       // Cappuccino Assasino
+  vacaVoice: 'sfx_vaca_voice',             // La Vaca Saturno
   raBeam: 'sfx_spell_heat',                // looping while a Tower of Rah beam burns: the burning sound of the Heat spell (v0.12.4)
   raHeatUp: 'sfx_ra_heat_up',              // a Tower of Rah beam heats up to its next stage
   buildingSelect: 'sfx_building_select', // clicking a building
@@ -256,7 +262,12 @@ export const ENEMY_VOICE = {
   patapim: SFX.patapimVoice,
   lirili: SFX.liriliVoice,
   babycar: SFX.babycarVoice,
-  quandale: SFX.quandaleVoice
+  quandale: SFX.quandaleVoice,
+  ballerina: SFX.ballerinaVoice, // v0.21.6
+  bomber: SFX.bomberVoice,
+  bombo: SFX.bomboVoice,
+  slinger: SFX.slingerVoice,
+  vaca: SFX.vacaVoice
 };
 
 /** Which sound a tower plays when it fires. */

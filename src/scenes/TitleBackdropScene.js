@@ -14,7 +14,7 @@
 // the right facing left; the crocodile plane and the balloon up top, La Vaca Saturno hovering over the heroes left of
 // the logo (as the mortar's man hovers over the enemies right of it); the bottom center kept clear for the bar
 // and tips. Draw order (back to front) is DEPTH below. Design size 1280x720.
-import { playClick, playSfx } from '../audio.js';
+import { playClick, playSfxClip } from '../audio.js';
 import { buildingName } from '../logic/buildings.js';
 import Phaser from 'phaser';
 import { isLowQuality, onQualityChange } from '../quality.js';
@@ -86,7 +86,9 @@ const HERO_SPOTS = [
 ];
 const HERO_STATUE_SCALE = 0.9;                     // a hero with no standing picture shows its altar (the Locklair Mage's statue)
 const PARADE_SLOTS = [{ x: 1012, y: 652 }, { x: 1088, y: 620 }, { x: 1162, y: 660 }, { x: 1238, y: 626 }]; // walkers, on menu_hub's dirt path below the Bitcoin rubble
-const PARADE_AIR = { x0: 1156, x1: 1238, y: 414 }; // flyers hover in a row above the walkers' heads (v0.21.5, Brady)
+// Flyers hover in a row above the walkers' heads (v0.21.5, Brady), every other one `lift` higher, at most maxW wide
+// (v0.21.6: three in the row hid each other, and the plane reached the Locklair statue).
+const PARADE_AIR = { x0: 1112, x1: 1232, y: 414, lift: 58, maxW: 160 };
 const PARADE = { h: 186, bossH: 212, airH: 120, maxW: 210, everyMs: 16000, inMs: 1900, outMs: 1700, staggerMs: 170, offPx: 560, stepPx: 7, stepMs: 190 };
 const TEASER = { x: 1056, y: 452, h: 80, alpha: 0.85 }; // the next enemy, far off between your heroes and the parade
 const TAG_MS = 1800;
@@ -95,7 +97,8 @@ const HERO_HOVER = { lift: 78, bobPx: 8, bobMs: 1500, shadowW: 70, shadowH: 16 }
 const HOP = { px: 26, ms: 180 };
 // Spam guard for tap sounds (v0.21.5, Brady): a character stays quiet until its last sound has finished (at least
 // minMs), taps closer than gapMs are ignored, and at most maxAtOnce tap sounds play together.
-const TAP = { gapMs: 250, minMs: 400, maxAtOnce: 2 };
+// v0.21.6 (Brady): no tap sound plays longer than maxSeconds (it fades out over fadeMs).
+const TAP = { gapMs: 250, minMs: 400, maxAtOnce: 2, maxSeconds: 3, fadeMs: 300 };
 
 // ---------- background ----------
 const BG_DRIFT_PX = 10;            // slow sideways drift, each way
@@ -695,7 +698,8 @@ export class TitleBackdropScene extends Phaser.Scene {
       const key = enemyKey(kind), c = CONFIG.enemies[kind];
       const h = air ? PARADE.airH : c.boss || (c.space || 0) >= 10 ? PARADE.bossH : PARADE.h;
       const img = this.figure(key, sx + PARADE.offPx, y, h, DEPTH.cast + y / 1000 - 0.0005).setVisible(this.mode === 'menu');
-      if (img.displayWidth > PARADE.maxW) img.setScale(img.scale * PARADE.maxW / img.displayWidth); // (wide ones: the plane)
+      const maxW = air ? PARADE_AIR.maxW : PARADE.maxW;
+      if (img.displayWidth > maxW) img.setScale(img.scale * maxW / img.displayWidth); // (wide ones: the plane)
       img.setFlipX(!FACES_LEFT.has(key)); // facing left, toward the heroes
       this.tappable(img, c.name, enemyTapSound(kind));
       this.walk(img, sx, PARADE.inMs, i * PARADE.staggerMs, () => {
@@ -769,11 +773,12 @@ export class TitleBackdropScene extends Phaser.Scene {
     if (now < (img.tapUntil || 0) || now - (this.lastTapAt ?? -Infinity) < TAP.gapMs || this.tapEnds.length >= TAP.maxAtOnce) return;
     const loaded = [sound].flat().filter((k) => k && this.cache.audio.exists(k));
     const key = loaded[Math.floor(Math.random() * loaded.length)];
-    const ends = now + Math.max(TAP.minMs, (key ? this.cache.audio.get(key)?.duration || 0 : 0) * 1000);
+    const ends = now + Math.max(TAP.minMs, Math.min(TAP.maxSeconds, key ? this.cache.audio.get(key)?.duration || 0 : 0) * 1000);
     img.tapUntil = ends;
     this.lastTapAt = now;
     this.tapEnds.push(ends);
-    if (key) playSfx(this, key, { volume: tapVolume(key) }); else playClick(this); // (all at one loudness: tapVolume)
+    if (key) playSfxClip(this, key, { volume: tapVolume(key), maxSeconds: TAP.maxSeconds, fadeMs: TAP.fadeMs, maxAtOnce: TAP.maxAtOnce, minGapMs: 0 });
+    else playClick(this); // (all at one loudness: tapVolume; never past TAP.maxSeconds)
   }
 
   /** A name over a character's head (its picture's bounds, so it works inside the mortar's container too).

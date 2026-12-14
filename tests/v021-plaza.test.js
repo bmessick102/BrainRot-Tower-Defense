@@ -57,6 +57,8 @@ describe('v0.21 menu plaza', () => {
     expect(mixed.map((s) => s.kind)).toEqual(['a', 'b', 'fly1', 'fly2']);
     expect(mixed.filter((s) => s.air)).toEqual([{ kind: 'fly1', air: true, x: 100, y: 5 }, { kind: 'fly2', air: true, x: 200, y: 5 }]);
     expect(paradeSpots(['fly1'], isAir, slots, air)).toEqual([{ kind: 'fly1', air: true, x: 150, y: 5 }]);
+    const lifted = paradeSpots(['fly1', 'fly2', 'fly3'], isAir, slots, { ...air, lift: 3 });
+    expect(lifted.map((s) => [s.x, s.y])).toEqual([[100, 5], [150, 2], [200, 5]]); // every other one higher
   });
 
   it('every menu character has a sound with a file: enemies, heroes and the title cast', () => {

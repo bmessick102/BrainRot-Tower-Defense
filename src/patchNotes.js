@@ -20,16 +20,20 @@ const allEntries = (release) => release.sections.flatMap((s) => s.entries);
 
 export const PATCH_NOTES = {
   release: '0.21',
-  version: '0.21.5',
-  title: "What's New in v0.21.5",
+  version: '0.21.6',
+  title: "What's New in v0.21.6",
   sections: [
     { type: 'change', entries: [
       { version: '0.21.0', icon: { texture: 'title_logo' }, title: 'A new main menu',
         text: 'A big Play button in the middle, with your village on a banner above it. Villages, Leaderboard, How to Play and Profile sit beside it, and Settings, Achievements and Find Players down the left.' },
       { version: '0.21.0', icon: { hero: true }, title: 'The menu comes alive',
         text: 'Your heroes stand on the menu in their attack poses, the enemies you have met march past a few at a time, and a shadow shows the next one coming. Tap anyone to see their name.' },
+      { version: '0.21.6', icon: { enemy: 'bomber' }, title: 'Five enemies found their voice',
+        text: 'Bombadillo Crocadillo, Bombombini Gusini, Cappuccino Assasino, Ballerina Cappuccina and La Vaca Saturno now say their line in battle and on the menu.' },
       { version: '0.21.5', icon: { texture: 'title_wizard' }, title: 'Menu characters have a voice',
         text: 'Point at anyone on the menu to see their name, and click them to hear their sound. Every sound plays at the same gentle volume.' },
+      { version: '0.21.6', icon: { enemy: 'balloon' }, title: 'Shorter menu sounds',
+        text: 'A character you click on the menu plays its sound for 3 seconds at most. The Neegy Balloon plays its Neegy attack and Tripi Tropi the Tropy sound.' },
       { version: '0.21.5', icon: { enemy: 'balloon' }, title: 'Flying enemies fly over the menu parade',
         text: 'On the menu, flying enemies hover above the heads of the group marching in, and the gnome by the mortar is a little bigger on his step.' },
       { version: '0.21.0', icon: { texture: 'title_flyer' }, title: 'A new loading screen',

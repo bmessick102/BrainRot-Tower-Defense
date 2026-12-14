@@ -2,6 +2,28 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.21.6
+
+Voice lines for five enemies, in battle and on the menu, and menu sounds capped at 3 seconds. No database change;
+saves are untouched.
+
+### Changes
+
+- **Five enemy voice lines** (Brady's clips, art-source/audio/): `sfx_bomber_voice` (Bombadillo Crocadillo),
+  `sfx_bombo_voice` (Bombombini Gusini), `sfx_slinger_voice` (Cappuccino Assasino), `sfx_ballerina_voice` (Ballerina
+  Cappuccina), `sfx_vaca_voice` (La Vaca Saturno). Supplied as 10-19 s songs; scripts/prepare-audio.mjs keeps the first
+  3 s (`CLIPS`) from the first sound (new `CLIP_FROM_SOUND`: the bomber's clip opened with 0.38 s of silence,
+  Cappuccino Assasino's with 0.76 s), with a 0.15 s fade. They join `ENEMY_VOICE` (assetKeys.js), so GameScene's
+  `enemyChatter` says them now and then in a wave, and the menu plays them on click. Their in-battle sounds (the
+  bomber's flying hum, the Pirouette, the cow's impact) are unchanged.
+- **Menu sounds at most 3 s** (TitleBackdropScene `TAP.maxSeconds` 3, `fadeMs` 300, through audio.js `playSfxClip`):
+  the bomber's menu sound used to be its 1:55 flying loop; it is now its voice. Tripi Tropi (`tank`) plays
+  `sfx_tropy_arrive` (4.4 s, cut at 3), the Neegy Balloon (`balloon`) its Neegy troops' attack `sfx_neegy_hit`
+  (plazaCast.js `ENEMY_SIGNATURE_SFX`). src/logic/tapLoudness.js re-measured (34 sounds).
+- **Menu flyers spread out** (`PARADE_AIR` x 1112-1232, every other one `lift` 58 px higher, `maxW` 160;
+  `paradeSpots` takes `air.lift`): three flyers in the old 82 px row hid each other, and the plane covered the
+  balloon (a click on the balloon hit the plane).
+
 ## 0.21.5
 
 Menu characters show their name on hover and play their own sound on click, all at one loudness; the parade's flyers

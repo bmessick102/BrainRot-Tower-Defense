@@ -24,7 +24,11 @@ const OUT = path.join(ROOT, 'public', 'assets', 'audio');
 
 const LOOPS = new Set(['sfx_bomber_flying', 'sfx_ra_beam', 'sfx_hero_snore', 'sfx_catapult_pool', 'sfx_caseo_minigun']); // (v0.18: Captain Case-O's minigun, looped while he fires)
 // Seconds kept: a little past the longest maxSeconds the game plays them for (GameScene).
-const CLIPS = { sfx_patapim_quake: 2.5, sfx_pork_call: 3.8, sfx_skeleton_rage: 2.8, sfx_lirili_voice: 3 };
+const CLIPS = { sfx_patapim_quake: 2.5, sfx_pork_call: 3.8, sfx_skeleton_rage: 2.8, sfx_lirili_voice: 3,
+  // v0.21.6 (Brady): the enemy voice clips supplied as 10-19 s songs, cut to their first line (VOICE_MAX_SECONDS)
+  sfx_ballerina_voice: 3, sfx_bomber_voice: 3, sfx_bombo_voice: 3, sfx_slinger_voice: 3, sfx_vaca_voice: 3 };
+// Clips whose original opens with silence (up to 0.8 s): it's cut first, so the seconds kept are all sound.
+const CLIP_FROM_SOUND = new Set(['sfx_ballerina_voice', 'sfx_bomber_voice', 'sfx_bombo_voice', 'sfx_slinger_voice', 'sfx_vaca_voice']);
 const FADE = 0.15;
 // Effects supplied much quieter than the rest: raised by this many dB (v0.18: Captain Case-O's overheat hiss peaked
 // at -19 dB), with a limiter so the loudest part can't clip.
@@ -69,8 +73,9 @@ for (const name of fs.readdirSync(SRC).sort()) {
   else if (key.startsWith('ambient_') || LOOPS.has(key)) { encode(src, dst, ['-c:a', 'libmp3lame', '-b:a', '96k', '-ar', '44100', '-ac', '1']); how = '96k mono'; }
   else if (CLIPS[key]) {
     const t = CLIPS[key];
-    encode(src, dst, ['-t', String(t), '-af', `afade=t=out:st=${(t - FADE).toFixed(2)}:d=${FADE}`, '-c:a', 'libmp3lame', '-b:a', '128k']);
-    how = `trimmed to ${t} s`;
+    const lead = CLIP_FROM_SOUND.has(key) ? 'silenceremove=start_periods=1:start_threshold=-50dB,afade=t=in:d=0.005,' : '';
+    encode(src, dst, ['-af', `${lead}atrim=end=${t},afade=t=out:st=${(t - FADE).toFixed(2)}:d=${FADE}`, '-c:a', 'libmp3lame', '-b:a', '128k']);
+    how = `trimmed to ${t} s${lead ? ' from the first sound' : ''}`;
   } else if (GAIN_DB[key]) {
     encode(src, dst, ['-af', `volume=${GAIN_DB[key]}dB,alimiter=limit=0.95`, '-c:a', 'libmp3lame', '-b:a', '128k']);
     how = `raised ${GAIN_DB[key]} dB`;

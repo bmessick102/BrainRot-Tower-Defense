@@ -58,7 +58,8 @@ export function paradeGroup(kinds, size, previous = [], rand = Math.random) {
 /**
  * Where a parade group stands (v0.21.5, Brady: flyers above the group's heads). Walkers take the ground `slots`
  * (x, y = feet), spread out over them when there are fewer walkers than slots; flyers hover in a row above them, from
- * `air.x0` to `air.x1` at feet height `air.y`. Returns { kind, air, x, y } per kind, walkers first.
+ * `air.x0` to `air.x1` at feet height `air.y`, every other one `air.lift` higher so neighbors never hide each other
+ * (v0.21.6). Returns { kind, air, x, y } per kind, walkers first.
  */
 export function paradeSpots(kinds, isAir, slots, air) {
   const walkers = kinds.filter((k) => !isAir(k)), flyers = kinds.filter((k) => isAir(k)), n = slots.length;
@@ -66,16 +67,18 @@ export function paradeSpots(kinds, isAir, slots, air) {
   const xOf = (j) => (flyers.length === 1 ? (air.x0 + air.x1) / 2 : air.x0 + (air.x1 - air.x0) * j / (flyers.length - 1));
   return [
     ...walkers.slice(0, n).map((kind, i) => ({ kind, air: false, x: slotOf(i).x, y: slotOf(i).y })),
-    ...flyers.map((kind, j) => ({ kind, air: true, x: xOf(j), y: air.y }))
+    ...flyers.map((kind, j) => ({ kind, air: true, x: xOf(j), y: air.y - (j % 2 ? air.lift || 0 : 0) }))
   ];
 }
 
 // ---------- what a tapped menu character sounds like (v0.21.5, Brady) ----------
 /** Enemies with no voice line but a sound of their own (in game). */
 const ENEMY_SIGNATURE_SFX = {
-  pork: SFX.porkCall, skeleton: SFX.skeletonRage, ballerina: SFX.ballerinaSpin, sixseven: SFX.sixSeven,
-  steve: SFX.steveLevelUp, rizzler: SFX.rizzlerDazzle, tropy: SFX.tropyArrive, nick: SFX.nickArrive, keys: SFX.keysPack,
-  bomber: SFX.bomberFlying, breaker: SFX.breakerDeployed, toilet: SFX.toiletSurface, vaca: SFX.vacaImpact, neegy: SFX.neegyHit
+  pork: SFX.porkCall, skeleton: SFX.skeletonRage, sixseven: SFX.sixSeven, steve: SFX.steveLevelUp,
+  rizzler: SFX.rizzlerDazzle, tropy: SFX.tropyArrive, nick: SFX.nickArrive, keys: SFX.keysPack,
+  breaker: SFX.breakerDeployed, toilet: SFX.toiletSurface, neegy: SFX.neegyHit,
+  balloon: SFX.neegyHit, // v0.21.6 (Brady): the Neegy Balloon, its Neegy troops' attack
+  tank: SFX.tropyArrive  // v0.21.6 (Brady): Tripi Tropi, the Tropy sound
 };
 /** The one sound for an enemy with neither (and for the next enemy's silhouette, which stays a secret). */
 export const ENEMY_TAP_DEFAULT = SFX.enemyHitBig;
