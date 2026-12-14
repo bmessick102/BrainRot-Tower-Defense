@@ -634,6 +634,7 @@ export const AUDIO_FILES = [
   { key: 'sfx_bell_ring', path: 'assets/audio/sfx_bell_ring.mp3' },
   { key: 'sfx_bicus_armor_break', path: 'assets/audio/sfx_bicus_armor_break.mp3' },
   { key: 'sfx_bicus_voice', path: 'assets/audio/sfx_bicus_voice.mp3' },
+  { key: 'sfx_bobrini_voice', path: 'assets/audio/sfx_bobrini_voice.mp3' },
   { key: 'sfx_bomber_bomb_impact', path: 'assets/audio/sfx_bomber_bomb_impact.mp3' },
   { key: 'sfx_bomber_flying', path: 'assets/audio/sfx_bomber_flying.mp3' },
   { key: 'sfx_bomber_voice', path: 'assets/audio/sfx_bomber_voice.mp3' },

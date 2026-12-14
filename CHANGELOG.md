@@ -2,6 +2,25 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.21.7
+
+Every one-shot sound effect cut to 3 s, and a voice line for Bobrini Cocosini. No database change; saves are
+untouched.
+
+### Changes
+
+- **Sound effects at most 3 s** (Brady: smaller files; scripts/prepare-audio.mjs `SFX_MAX_SECONDS` 3): every `sfx_*`
+  longer than that, except `LOOPS` (the bomber's hum, the Rah beam, Case-O's minigun, the snore, the oil pool), is
+  trimmed to 3 s with a 0.15 s fade; music and ambience keep their length. 31 effects were trimmed (the spells, the
+  bell, wave clear, game over, the voice lines, ...), John Pork's call too (`CLIPS` 3.8 -> 3, GameScene `maxSeconds`
+  3.5 -> 3). Silence is cut first where it was
+  before (`TRIM_SILENCE`, the guide message), and re-encodes now drop attached cover art (`-vn`): Game Over and Wave
+  Clear carried a 500 x 500 PNG, and seven short effects came out smaller for it. public/assets/audio's effects went
+  from 8.0 MB to 6.3 MB. Calls that allowed longer clips (spells `maxSeconds` 5, Nick Eh 30's arrival 6) now end
+  with the file.
+- **Bobrini Cocosini's voice** (Brady's clip, `sfx_bobrini_voice`, first 3 s from the first sound): in `ENEMY_VOICE`,
+  so it is said now and then in a wave and on the menu; src/logic/tapLoudness.js re-measured (35 sounds).
+
 ## 0.21.6
 
 Voice lines for five enemies, in battle and on the menu, and menu sounds capped at 3 seconds. No database change;

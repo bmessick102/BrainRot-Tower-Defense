@@ -2072,7 +2072,7 @@ export class GameScene extends Phaser.Scene {
         floatText(this, t.x, t.y - 10, 'Silenced!', '#ff8a8a', 15);
         v.pop();
       }
-      playSfxClip(this, SFX.porkCall, { maxAtOnce: 1, minGapMs: 800, maxSeconds: 3.5 });
+      playSfxClip(this, SFX.porkCall, { maxAtOnce: 1, minGapMs: 800, maxSeconds: 3 }); // (v0.21.7: the file is 3 s)
     });
     // Rahhh Skeleton's summoning bash: a bone-white ring around him and a puff of dirt where each Skeleton climbs out.
     on('skeletonSummon', (d) => {

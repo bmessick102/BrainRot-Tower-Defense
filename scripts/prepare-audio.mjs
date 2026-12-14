@@ -10,6 +10,8 @@
 //   - LOOPS           long looping effects: 96 kbps mono
 //   - CLIPS           effects the game only ever plays the start of (playSfxClip's maxSeconds), or voice lines cropped
 //                     by request: trimmed to that, with a short fade so the cut never clicks
+//   - any other sfx_* (not a loop) longer than SFX_MAX_SECONDS: trimmed to that the same way (v0.21.7, Brady: smaller
+//                     files; music, ambience and LOOPS keep their length)
 //   - other effects   re-encoded at 128 kbps only if the original is higher; otherwise copied as is
 // Uses the `ffmpeg-static` dev dependency.
 import fs from 'node:fs';
@@ -24,12 +26,13 @@ const OUT = path.join(ROOT, 'public', 'assets', 'audio');
 
 const LOOPS = new Set(['sfx_bomber_flying', 'sfx_ra_beam', 'sfx_hero_snore', 'sfx_catapult_pool', 'sfx_caseo_minigun']); // (v0.18: Captain Case-O's minigun, looped while he fires)
 // Seconds kept: a little past the longest maxSeconds the game plays them for (GameScene).
-const CLIPS = { sfx_patapim_quake: 2.5, sfx_pork_call: 3.8, sfx_skeleton_rage: 2.8, sfx_lirili_voice: 3,
+const CLIPS = { sfx_patapim_quake: 2.5, sfx_pork_call: 3, sfx_skeleton_rage: 2.8, sfx_lirili_voice: 3,
   // v0.21.6 (Brady): the enemy voice clips supplied as 10-19 s songs, cut to their first line (VOICE_MAX_SECONDS)
   sfx_ballerina_voice: 3, sfx_bomber_voice: 3, sfx_bombo_voice: 3, sfx_slinger_voice: 3, sfx_vaca_voice: 3 };
 // Clips whose original opens with silence (up to 0.8 s): it's cut first, so the seconds kept are all sound.
-const CLIP_FROM_SOUND = new Set(['sfx_ballerina_voice', 'sfx_bomber_voice', 'sfx_bombo_voice', 'sfx_slinger_voice', 'sfx_vaca_voice']);
+const CLIP_FROM_SOUND = new Set(['sfx_ballerina_voice', 'sfx_bomber_voice', 'sfx_bombo_voice', 'sfx_slinger_voice', 'sfx_vaca_voice', 'sfx_bobrini_voice']);
 const FADE = 0.15;
+const SFX_MAX_SECONDS = 3;
 // Effects supplied much quieter than the rest: raised by this many dB (v0.18: Captain Case-O's overheat hiss peaked
 // at -19 dB), with a limiter so the loudest part can't clip.
 const GAIN_DB = { sfx_caseo_overheat: 15 };
@@ -53,7 +56,8 @@ const probe = (file) => {
   return { kbps, seconds: Number(h) * 3600 + Number(m) * 60 + Number(s) };
 };
 
-const encode = (src, dst, args) => execFileSync(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-y', '-i', src, '-map_metadata', '-1', ...args, dst]);
+// (-vn: some originals carry cover art, an attached picture that would otherwise be copied into the game's file.)
+const encode = (src, dst, args) => execFileSync(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-y', '-i', src, '-map_metadata', '-1', '-vn', ...args, dst]);
 
 fs.mkdirSync(OUT, { recursive: true });
 let before = 0, after = 0;
@@ -71,9 +75,10 @@ for (const name of fs.readdirSync(SRC).sort()) {
     how = fade.length ? `96k, ${FADE_OUT[key]} s fade-out` : '96k';
   }
   else if (key.startsWith('ambient_') || LOOPS.has(key)) { encode(src, dst, ['-c:a', 'libmp3lame', '-b:a', '96k', '-ar', '44100', '-ac', '1']); how = '96k mono'; }
-  else if (CLIPS[key]) {
-    const t = CLIPS[key];
-    const lead = CLIP_FROM_SOUND.has(key) ? 'silenceremove=start_periods=1:start_threshold=-50dB,afade=t=in:d=0.005,' : '';
+  else if (CLIPS[key] || (key.startsWith('sfx_') && probe(src).seconds > SFX_MAX_SECONDS + 0.05)) {
+    const t = CLIPS[key] || SFX_MAX_SECONDS;
+    // Silence cut first (CLIP_FROM_SOUND: the start; TRIM_SILENCE: both ends), so the seconds kept are all sound.
+    const lead = CLIP_FROM_SOUND.has(key) ? 'silenceremove=start_periods=1:start_threshold=-50dB,afade=t=in:d=0.005,' : TRIM_SILENCE.has(key) ? `${TRIM_FILTER},` : '';
     encode(src, dst, ['-af', `${lead}atrim=end=${t},afade=t=out:st=${(t - FADE).toFixed(2)}:d=${FADE}`, '-c:a', 'libmp3lame', '-b:a', '128k']);
     how = `trimmed to ${t} s${lead ? ' from the first sound' : ''}`;
   } else if (GAIN_DB[key]) {

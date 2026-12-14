@@ -149,6 +149,7 @@ export const SFX = {
   bomboVoice: 'sfx_bombo_voice',           // Bombombini Gusini
   slingerVoice: 'sfx_slinger_voice',       // Cappuccino Assasino
   vacaVoice: 'sfx_vaca_voice',             // La Vaca Saturno
+  bobriniVoice: 'sfx_bobrini_voice',       // Bobrini Cocosini (v0.21.7)
   raBeam: 'sfx_spell_heat',                // looping while a Tower of Rah beam burns: the burning sound of the Heat spell (v0.12.4)
   raHeatUp: 'sfx_ra_heat_up',              // a Tower of Rah beam heats up to its next stage
   buildingSelect: 'sfx_building_select', // clicking a building
@@ -267,7 +268,8 @@ export const ENEMY_VOICE = {
   bomber: SFX.bomberVoice,
   bombo: SFX.bomboVoice,
   slinger: SFX.slingerVoice,
-  vaca: SFX.vacaVoice
+  vaca: SFX.vacaVoice,
+  bobrini: SFX.bobriniVoice // v0.21.7
 };
 
 /** Which sound a tower plays when it fires. */
