@@ -196,7 +196,7 @@ export function stepEnemyAbility(state, e, cfg, dt, rage, damageBuilding, dropTr
   if (e.chillT > 0) e.chillT = Math.max(0, e.chillT - dt);
   for (const a of ACTION_ABILITIES) {
     const spec = cfg[a.field];
-    if (!spec) continue;
+    if (!spec || e.disruptT > 0) continue; // v0.22: a Disrupted enemy uses no ability (the Railgun Spire's Disruptor)
     const busy = a.step(state, e, spec, dt, rage, damageBuilding, dropTroopsAt);
     if (!a.keepsWalking) return busy;
   }
@@ -328,7 +328,7 @@ function stepQuake(state, e, quake, dt, rage, damageBuilding) {
   return true;
 }
 
-const weakenOf = (e) => Math.max(e.weaken || 0, e.meltTimer > 0 ? e.melt || 0 : 0);
+const weakenOf = (e) => Math.max(e.weaken || 0, e.meltTimer > 0 ? e.melt || 0 : 0, e.rattleT > 0 ? e.rattle || 0 : 0); // (v0.22: Rattled)
 
 // ---------- La Vaca Saturno and Big Yahu: their shots ----------
 /**

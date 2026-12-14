@@ -19,55 +19,21 @@
 const allEntries = (release) => release.sections.flatMap((s) => s.entries);
 
 export const PATCH_NOTES = {
-  release: '0.21',
-  version: '0.21.7',
-  title: "What's New in v0.21.7",
+  release: '0.22',
+  version: '0.22.0',
+  title: "What's New in v0.22",
   sections: [
-    { type: 'change', entries: [
-      { version: '0.21.0', icon: { texture: 'title_logo' }, title: 'A new main menu',
-        text: 'A big Play button in the middle, with your village on a banner above it. Villages, Leaderboard, How to Play and Profile sit beside it, and Settings, Achievements and Find Players down the left.' },
-      { version: '0.21.0', icon: { hero: true }, title: 'The menu comes alive',
-        text: 'Your heroes stand on the menu in their attack poses, the enemies you have met march past a few at a time, and a shadow shows the next one coming. Tap anyone to see their name.' },
-      { version: '0.21.7', icon: { enemy: 'bobrini' }, title: 'Bobrini Cocosini has a voice',
-        text: 'Bobrini Cocosini now says its line in battle and on the menu.' },
-      { version: '0.21.6', icon: { enemy: 'bomber' }, title: 'Five enemies found their voice',
-        text: 'Bombadillo Crocadillo, Bombombini Gusini, Cappuccino Assasino, Ballerina Cappuccina and La Vaca Saturno now say their line in battle and on the menu.' },
-      { version: '0.21.5', icon: { texture: 'title_wizard' }, title: 'Menu characters have a voice',
-        text: 'Point at anyone on the menu to see their name, and click them to hear their sound. Every sound plays at the same gentle volume.' },
-      { version: '0.21.7', icon: { texture: 'ui_menu_settings' }, title: 'Smaller sound files',
-        text: 'Sound effects now last 3 seconds at most, so the game has less to download. Music and background sounds are unchanged.' },
-      { version: '0.21.6', icon: { enemy: 'balloon' }, title: 'Shorter menu sounds',
-        text: 'A character you click on the menu plays its sound for 3 seconds at most. The Neegy Balloon plays its Neegy attack and Tripi Tropi the Tropy sound.' },
-      { version: '0.21.5', icon: { enemy: 'balloon' }, title: 'Flying enemies fly over the menu parade',
-        text: 'On the menu, flying enemies hover above the heads of the group marching in, and the gnome by the mortar is a little bigger on his step.' },
-      { version: '0.21.0', icon: { texture: 'title_flyer' }, title: 'A new loading screen',
-        text: 'The logo moves to the corner and one bar runs along a tray at the bottom, from loading to connecting. Short stories about the village take turns with tips.' },
-      { version: '0.21.0', icon: { building: 'townHall', level: 4 }, title: 'Select a village, then press Play',
-        text: 'In Villages, Select picks the village you play. Press Play on the menu to go in, and the banner above Play shows which one it is.' },
-      { version: '0.21.0', icon: { texture: 'ui_league_gold' }, title: 'Your profile card on the menu',
-        text: 'Your league badge, your name and a bar that fills toward the next league. Tap it to open your profile.' },
-      { version: '0.21.4', icon: { texture: 'title_splash' }, title: 'Sharper menu and loading pictures',
-        text: 'The main menu and loading pictures are twice as detailed, so they stay crisp on big screens.' },
-      { version: '0.21.1', icon: { texture: 'title_splash' }, title: 'A new picture on the loading screen',
-        text: 'Your heroes hold the line against a charging horde while the game loads.' },
-      { version: '0.21.0', icon: { texture: 'ui_time_dusk' }, title: 'New pictures for the day and night clock',
-        text: 'The clock shows a sun by day, a sunset at dusk, a moon at night and a sunrise at dawn.' },
-      { version: '0.21.0', icon: { texture: 'ui_effect_frozen' }, title: 'New pictures for every effect',
-        text: 'Each card on the Effects tab of How to Play has its own picture now, from Frozen to Haste.' }
+    { type: 'feature', entries: [
+      { version: '0.22.0', icon: { building: 'sniper', level: 5 }, title: 'New defense: Sniper Tower, from Village Hall 13',
+        text: 'It aims at the toughest enemy in reach and fires one huge shot. Great against tanks and bosses, weak against swarms. Three perk paths wait in the RV Lab.' },
+      { version: '0.22.0', icon: { texture: 'ui_ability_rail_shot' }, title: 'New merge: the Railgun Spire',
+        text: 'Merge two Level 5 Sniper Towers. Every 10 s it locks a laser onto the toughest enemy and fires a rail slug. Its Mastery fires faster or shuts enemy abilities off.' },
+      { version: '0.22.0', icon: { texture: 'ui_effect_marked' }, title: 'Three new effects: Rattled, Marked and Disrupted',
+        text: "Rattled enemies deal less damage, Marked ones are shot first by every defense, and Disrupted ones can't use their ability. How to Play shows them all." }
     ] },
-    { type: 'fix', entries: [
-      { version: '0.21.4', icon: { building: 'mageAltar' }, title: 'The Locklair statue stood on the Village Hall',
-        text: 'On the menu it now stands on the path beside the Shake Collector, a little bigger, so both are in view.' },
-      { version: '0.21.3', icon: { texture: 'title_wizard' }, title: 'Gandolf and the archer looked too big on the menu',
-        text: 'They are smaller now, with Gandolf on the mossy stone and the archer on top of the wall.' },
-      { version: '0.21.2', icon: { hero: true }, title: 'Menu characters floated above the ground',
-        text: 'Everyone on the menu now stands on the ground of the new picture: the stone ledges, the steps and the wall in front of the Village Hall.' },
-      { version: '0.21.1', icon: { texture: 'ui_menu_findplayers' }, title: 'Text boxes were missing in full screen',
-        text: 'In full screen, the name box in Find Players and the other places you type were gone. They show in full screen now.' },
-      { version: '0.21.1', icon: { hero: true }, title: 'Characters on the menu stood on top of each other',
-        text: 'Heroes hid behind the archer, and Gandolf and the gnome sat under the menu buttons. Everyone now has their own spot.' },
-      { version: '0.21.0', icon: { texture: 'ui_stat_time' }, title: 'Some loading tips described old rules',
-        text: 'One said destroyed buildings stay in ruins and one said every 3rd wave is special. The tips match the game now.' }
+    { type: 'change', entries: [
+      { version: '0.22.0', icon: { building: 'mageAltar', level: 1 }, title: "The Locklair Mage's staff glows on the menu",
+        text: "His staff gem glows and sparkles on the main menu, like Gandolf's." }
     ] }
   ],
   get entries() { return allEntries(this); }
@@ -75,6 +41,59 @@ export const PATCH_NOTES = {
 
 /** Older updates, newest first: one What's New tab each. Players can read them any time. */
 export const PATCH_HISTORY = [
+  {    release: '0.21',
+    version: '0.21.7',
+    title: "What's New in v0.21",
+    sections: [
+      { type: 'change', entries: [
+        { version: '0.21.0', icon: { texture: 'title_logo' }, title: 'A new main menu',
+          text: 'A big Play button in the middle, with your village on a banner above it. Villages, Leaderboard, How to Play and Profile sit beside it, and Settings, Achievements and Find Players down the left.' },
+        { version: '0.21.0', icon: { hero: true }, title: 'The menu comes alive',
+          text: 'Your heroes stand on the menu in their attack poses, the enemies you have met march past a few at a time, and a shadow shows the next one coming. Tap anyone to see their name.' },
+        { version: '0.21.7', icon: { enemy: 'bobrini' }, title: 'Bobrini Cocosini has a voice',
+          text: 'Bobrini Cocosini now says its line in battle and on the menu.' },
+        { version: '0.21.6', icon: { enemy: 'bomber' }, title: 'Five enemies found their voice',
+          text: 'Bombadillo Crocadillo, Bombombini Gusini, Cappuccino Assasino, Ballerina Cappuccina and La Vaca Saturno now say their line in battle and on the menu.' },
+        { version: '0.21.5', icon: { texture: 'title_wizard' }, title: 'Menu characters have a voice',
+          text: 'Point at anyone on the menu to see their name, and click them to hear their sound. Every sound plays at the same gentle volume.' },
+        { version: '0.21.7', icon: { texture: 'ui_menu_settings' }, title: 'Smaller sound files',
+          text: 'Sound effects now last 3 seconds at most, so the game has less to download. Music and background sounds are unchanged.' },
+        { version: '0.21.6', icon: { enemy: 'balloon' }, title: 'Shorter menu sounds',
+          text: 'A character you click on the menu plays its sound for 3 seconds at most. The Neegy Balloon plays its Neegy attack and Tripi Tropi the Tropy sound.' },
+        { version: '0.21.5', icon: { enemy: 'balloon' }, title: 'Flying enemies fly over the menu parade',
+          text: 'On the menu, flying enemies hover above the heads of the group marching in, and the gnome by the mortar is a little bigger on his step.' },
+        { version: '0.21.0', icon: { texture: 'title_flyer' }, title: 'A new loading screen',
+          text: 'The logo moves to the corner and one bar runs along a tray at the bottom, from loading to connecting. Short stories about the village take turns with tips.' },
+        { version: '0.21.0', icon: { building: 'townHall', level: 4 }, title: 'Select a village, then press Play',
+          text: 'In Villages, Select picks the village you play. Press Play on the menu to go in, and the banner above Play shows which one it is.' },
+        { version: '0.21.0', icon: { texture: 'ui_league_gold' }, title: 'Your profile card on the menu',
+          text: 'Your league badge, your name and a bar that fills toward the next league. Tap it to open your profile.' },
+        { version: '0.21.4', icon: { texture: 'title_splash' }, title: 'Sharper menu and loading pictures',
+          text: 'The main menu and loading pictures are twice as detailed, so they stay crisp on big screens.' },
+        { version: '0.21.1', icon: { texture: 'title_splash' }, title: 'A new picture on the loading screen',
+          text: 'Your heroes hold the line against a charging horde while the game loads.' },
+        { version: '0.21.0', icon: { texture: 'ui_time_dusk' }, title: 'New pictures for the day and night clock',
+          text: 'The clock shows a sun by day, a sunset at dusk, a moon at night and a sunrise at dawn.' },
+        { version: '0.21.0', icon: { texture: 'ui_effect_frozen' }, title: 'New pictures for every effect',
+          text: 'Each card on the Effects tab of How to Play has its own picture now, from Frozen to Haste.' }
+      ] },
+      { type: 'fix', entries: [
+        { version: '0.21.4', icon: { building: 'mageAltar' }, title: 'The Locklair statue stood on the Village Hall',
+          text: 'On the menu it now stands on the path beside the Shake Collector, a little bigger, so both are in view.' },
+        { version: '0.21.3', icon: { texture: 'title_wizard' }, title: 'Gandolf and the archer looked too big on the menu',
+          text: 'They are smaller now, with Gandolf on the mossy stone and the archer on top of the wall.' },
+        { version: '0.21.2', icon: { hero: true }, title: 'Menu characters floated above the ground',
+          text: 'Everyone on the menu now stands on the ground of the new picture: the stone ledges, the steps and the wall in front of the Village Hall.' },
+        { version: '0.21.1', icon: { texture: 'ui_menu_findplayers' }, title: 'Text boxes were missing in full screen',
+          text: 'In full screen, the name box in Find Players and the other places you type were gone. They show in full screen now.' },
+        { version: '0.21.1', icon: { hero: true }, title: 'Characters on the menu stood on top of each other',
+          text: 'Heroes hid behind the archer, and Gandolf and the gnome sat under the menu buttons. Everyone now has their own spot.' },
+        { version: '0.21.0', icon: { texture: 'ui_stat_time' }, title: 'Some loading tips described old rules',
+          text: 'One said destroyed buildings stay in ruins and one said every 3rd wave is special. The tips match the game now.' }
+      ] }
+    ],
+    get entries() { return allEntries(this); }
+  },
   {
     release: '0.20',
     version: '0.20.0',

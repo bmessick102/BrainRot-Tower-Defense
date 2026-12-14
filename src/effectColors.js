@@ -31,7 +31,10 @@ export const EFFECT_COLORS = {
   dazzled: 0xff3fa4,    // v0.17: dazzled by the Rizzler: hot pink with hearts (a defense shooting its own side)
   zeroG: 0x7a6bff,      // v0.18: floating in Captain Case-O's Zero-G: a cool violet (the column shares it)
   brainrot: 0x38e4ff,   // v0.19.5: Brainrotted by the 67 Kid's charged 67: his electric cyan (a swirl marker sets it apart from chill)
-  censored: 0x4a4458    // v0.19.6: Censored by Nick Eh 30: a dim charcoal, under a black bar of white asterisks
+  censored: 0x4a4458,   // v0.19.6: Censored by Nick Eh 30: a dim charcoal, under a black bar of white asterisks
+  rattled: 0xc9b27a,    // v0.22: Rattled by a Sniper Tower's Warning Shot: sandbag khaki, a sweat drop
+  marked: 0xff2a2a,     // v0.22: Marked for Death by a Sniper Tower: laser red, a crosshair
+  disrupted: 0xd0c4ff   // v0.22: Disrupted by a Railgun Spire: static lavender, sparks
 };
 
 /** Other effects found in the code, mapped to the nearest color above. */
@@ -66,7 +69,7 @@ export const EFFECT_ALIASES = {
 export const EFFECT_PRIORITY = [
   'frozen', 'zeroG', 'stunned', 'dazzled', 'invincible', 'hidden', 'spinning', 'shocked', 'burning',
   // the rest: short flashes first, then holds, then lasting states, then buffs
-  'knockback', 'heal', 'netted', 'pinned', 'censored', 'hacked', 'goo', 'poison', 'oiled', 'brainrot', 'chilled', 'silenced', 'rage', 'haste'
+  'knockback', 'heal', 'netted', 'pinned', 'censored', 'marked', 'hacked', 'disrupted', 'goo', 'poison', 'oiled', 'brainrot', 'chilled', 'rattled', 'silenced', 'rage', 'haste'
 ];
 
 /** Each spell's effect: its dome, its glyphs and its tints share that color. */
@@ -155,6 +158,9 @@ export function enemyEffects(e, { netted = false } = {}) {
   if (e.inPoolT > 0) out.push('oiled');
   if (e.chillT > 0 || e.shatterT > 0 || e.slowTimer > 0) out.push('chilled');
   if (e.disarmT > 0) out.push('silenced');
+  if (e.sniperMarkT > 0) out.push('marked');   // v0.22 Sniper Tower: Marked for Death
+  if (e.disruptT > 0) out.push('disrupted');   // v0.22 Railgun Spire: Disruptor
+  if (e.rattleT > 0) out.push('rattled');      // v0.22 Sniper Tower: Warning Shot
   return out;
 }
 

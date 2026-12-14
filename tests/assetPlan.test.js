@@ -54,6 +54,8 @@ describe('asset plan', () => {
     // Every icon a type shows is in its sheet, inside it, in cells that don't overlap.
     for (const type of ABILITY_TYPES) {
       const sheet = PERK_SHEETS[type];
+      // A type whose icons aren't made yet (v0.22: the Sniper Tower) has no sheet; its perks show their path's glow.
+      if (!sheet) { expect(IMAGE_FILES.some((f) => f.key.startsWith(`ui_perk_${type}_`)), type).toBe(false); continue; }
       expect(Object.keys(sheet.frames).sort()).toEqual([...perkIconKeys(type)].sort());
       const file = path.join('public', IMAGE_FILES.find((f) => f.key === sheet.key).path);
       const meta = await sharp(file).metadata();

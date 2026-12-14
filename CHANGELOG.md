@@ -2,6 +2,47 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.22.0
+
+A new defense, the Sniper Tower (Village Hall 13, before the Diddypult), its merge the Railgun Spire, three new effects,
+and the Locklair Mage's staff gem glowing on the menu. Design: docs/design/v0.22.0-sniper-tower.md. No database change;
+saves are untouched (a new type, nothing renamed).
+
+### New Features
+
+- **Sniper Tower** (`CONFIG.defenses.sniper`): one target, chosen by the most health left (new `defaultPriority:
+  'strong'`, targeting.js `defaultPriority`), ground and air, range 11, a shot every 4 s, no splash or pierce. 5 levels,
+  one per Village Hall 13-17 (`townHall` per level), 2 Defense Capacity; prices are its weight times the doubling curve's
+  top five (14,400 ... 230,400), HP 2,200 ... 5,370, damage 1,000 ... 2,440. Shop order: after the Tower of Rah, before the
+  Diddypult (buildings.js `DEFENSE_TYPES`). Brady's pictures `bld_sniper_lv1`-`lv5` (one each, `LEVELS_PER_ART_BY_TYPE` /
+  `ART_LEVELS` 1, `SPRITE_SCALE` 0.55); their rifle points right, so the tower mirrors toward its target (new
+  `mirrorToward`, BuildingView). Its round is `proj_sniper` (speed 60, `MUZZLE` 0.72), fired with `sfx_sniper_fire`.
+- **Its perk tree** (abilityConfig.js, icons `ui_perk_sniper_a1`-`c5`): Deadeye (Long Scope, Opening Shot = the Locklair's
+  `firstShotMult`, Big Game `bigTargetPct` on Space 10+ and bosses, Finishing Shot / One Shot, One Kill `executeBelow` /
+  `executeBoss`: combat.js `finishOff`), Overkill (Carry Over / Bank Shot `carryOver`: combat.js `carryOver` sends a kill's
+  leftover damage on to the next toughest; Double Tap `doubleTap`, `DOUBLE_TAP_GAP` 0.3 s; Hair Trigger; Triple Tap
+  `shotTargets` / `shotTargetsMult`, `toughestTargets`), Recon (Warning Shot `rattleOnHit`: Rattled, in `enemyWeaken`;
+  Sandbags +60% HP; Focus Fire `focusPct` / `focusMax`; Pin Down `pinDown`, bosses slowed; Marked for Death `markSeconds`
+  / `markVuln`: `chooseTarget` shoots a marked enemy first, every defense, `state.anyMarked` from stepEnemyStatus).
+- **Railgun Spire** (`CONFIG.merges.sniper`, new src/logic/railShot.js, src/objects/RailFx.js): two Level 5 towers, 2x
+  shots and HP, +1 range, 230,400 Bitcoin + 4,500 Shakes. Rail Shot: every 10 s a laser locks onto the toughest enemy for
+  1.2 s (`state.railLocks`, emptied when the wave ends), then the slug hits it for 4x a shot (`railShot`: a beam, Brady's
+  `proj_rail` slug and `sfx_rail_shot`; the charge plays `sfx_ra_heat_up` until it has its own sound, `SFX_STAND_IN`).
+  The picture `bld_sniper_merged` mirrors toward its target so the laser leaves its eye (`MERGED_MUZZLE`). Mastery A,
+  Capacitor (`railEveryCut` 2 / 4: every 8 / 6 s, `railMult` 5 / 7, `railTargets` 2); Mastery B, Disruptor (`disruptSeconds` 4 / 8 / 12,
+  `disruptRadius` 2, `disruptVuln` 0.3, `disruptStun` 1.5): Disrupted enemies skip their `EVERY_STEP_ABILITIES` rows (not
+  `keepsRunning` ones; a row's `interrupt` ends a spin) and `ACTION_ABILITIES`, and Bobrini Cocosini doesn't heal; bosses
+  for half the time. Icons `ui_ability_rail_shot`, `ui_perk_sniper_m1`-`m5` and `n1`-`n5`.
+- **Three effects** (effectColors.js, EffectMarks.js, effectText.js, pictures `ui_effect_rattled` / `_marked` /
+  `_disrupted`): Rattled (a sweat drop), Marked (a red crosshair), Disrupted (static sparks), in How to Play's Weakened tab.
+
+### Changes
+
+- **The Locklair Mage's staff gem glows on the menu** (Brady; TitleBackdropScene `STATUE_GEMS`, `addGem`): a pulsing
+  purple glow and sparkles on his statue's crystal, kept on it every frame like Gandolf's orb.
+- **Brady's icons installed** with one standard crop: each trimmed to its visible pixels and padded to a square with a 5%
+  margin (projectiles keep their shape, 2%), then prepared as usual.
+
 ## 0.21.7
 
 Every one-shot sound effect cut to 3 s, and a voice line for Bobrini Cocosini. No database change; saves are

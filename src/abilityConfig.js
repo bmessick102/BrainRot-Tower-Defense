@@ -536,6 +536,37 @@ registerPerkTree('spear', {
   ] }
 });
 
+// ---------- Sniper Tower (v0.22: one target, the toughest; fx read by combat.js shoot / hitMult / hitEffects) ----------
+// firstShotMult (Opening Shot) is the Locklair's Ambush rule; bigTargetPct: big enemies and bosses (isBigTarget);
+// executeBelow / executeBoss: a hit that leaves an enemy under that share of its health finishes it (finishOff);
+// carryOver: a kill's leftover damage goes on through that many enemies; doubleTap: a second shot DOUBLE_TAP_GAP s later
+// for that share; shotTargets / shotTargetsMult: Triple Tap; rattleOnHit: Rattled (deals less damage, enemyWeaken);
+// focusPct / focusMax: each shot in a row at one enemy hits harder; markSeconds / markVuln: Marked for Death (shot
+// first by every defense, chooseTarget); pinDown: a stun, bosses slowed (holdOrSlow).
+registerPerkTree('sniper', {
+  a: { name: 'Deadeye', tiers: [
+    t('Long Scope', '+1.5 tile range.', { rangeAdd: 1.5 }),
+    t('Opening Shot', 'The first shot at a new target deals 75% more damage.', { firstShotMult: 1.75 }),
+    t('Big Game', 'Big enemies and bosses take 35% more damage from it.', { bigTargetPct: 35 }),
+    t('Finishing Shot', 'An enemy left under 15% health by a hit dies. Bosses under 5%.', { executeBelow: 0.15, executeBoss: 0.05 }),
+    t('One Shot, One Kill', '+50% damage, and the finishing line rises to 25%. Bosses 8%.', { damagePct: 50, executeBelow: 0.25, executeBoss: 0.08 })
+  ] },
+  b: { name: 'Overkill', tiers: [
+    t('Carry Over', 'When a shot kills, the damage left over hits the next toughest enemy in range.', { carryOver: 1 }),
+    t('Double Tap', 'Fires a second shot 0.3 s later for 40% damage.', { doubleTap: 0.4 }),
+    t('Bank Shot', 'Leftover damage can carry on through up to 3 enemies.', { carryOver: 3 }),
+    t('Hair Trigger', 'Fires 30% faster.', { fireRatePct: 30 }),
+    t('Triple Tap', 'Each shot hits the 3 toughest enemies in range, 70% damage each.', { shotTargets: 3, shotTargetsMult: 0.7 })
+  ] },
+  c: { name: 'Recon', tiers: [
+    t('Warning Shot', 'Enemies hit deal 25% less damage for 4 s.', { rattleOnHit: 0.25, rattleSeconds: 4 }),
+    t('Sandbags', '+60% HP.', { hpPct: 60 }),
+    t('Focus Fire', 'Each shot in a row at the same enemy hits 15% harder, up to +75%.', { focusPct: 15, focusMax: 75 }),
+    t('Pin Down', 'Hits stun for 0.6 s. Bosses are slowed instead.', { pinDown: 0.6 }),
+    t('Marked for Death', 'Enemies hit are marked for 6 s: they take 30% more damage, and every defense in range shoots them first.', { markSeconds: 6, markVuln: 0.3 })
+  ] }
+});
+
 // ---------- Fuel Station (spells; fx read by src/logic/spells.js through the station's abilityFx) ----------
 // spellPowerPct: stronger effects (Rage boost, heal, Heat Field and Lightning damage); spellDurationPct: zones last
 // longer; spellRadiusPct: bigger circles; lightningTargetsAdd: Lightning Strike hits more enemies; heatSlow /

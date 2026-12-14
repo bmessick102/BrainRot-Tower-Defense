@@ -353,12 +353,13 @@ export function stepEnemy(state, e, dt, nav = null) {
 // in list order, as the hand-written checks before them did. The action abilities that can take over a step (spawn,
 // call, summon, quake) are listed in specialEnemies.js ACTION_ABILITIES.
 
-/** Every step, whatever else the enemy is doing. step(state, e, cfg, dt). */
+/** Every step, whatever else the enemy is doing. step(state, e, cfg, dt). Skipped while the enemy is Disrupted (v0.22),
+ *  unless `keepsRunning`; `interrupt(e)` ends an ability in progress when it gets Disrupted (disruptEnemy). */
 export const EVERY_STEP_ABILITIES = [
-  { field: 'pirouette', step: (state, e, cfg, dt) => stepPirouette(state, e, cfg, dt) },      // Ballerina Cappuccina spins (v0.16)
+  { field: 'pirouette', step: (state, e, cfg, dt) => stepPirouette(state, e, cfg, dt), interrupt: (e) => { e.spinT = 0; } }, // Ballerina Cappuccina spins (v0.16)
   { field: 'levelUp', step: (state, e, cfg, dt) => stepLevelUp(state, e, cfg, dt) },          // v0.17: Steve levels up the crowd around him
   { field: 'dazzle', step: (state, e, cfg, dt) => stepDazzleAbility(state, e, cfg, dt) },     // v0.17: the Rizzler dazzles the defense he's throwing at
-  { field: 'charge', step: (state, e, cfg, dt) => { if (e.abilityPoseT > 0) e.abilityPoseT = Math.max(0, e.abilityPoseT - dt); } }, // v0.19.5: the 67 Kid's glow
+  { field: 'charge', keepsRunning: true, step: (state, e, cfg, dt) => { if (e.abilityPoseT > 0) e.abilityPoseT = Math.max(0, e.abilityPoseT - dt); } }, // v0.19.5: the 67 Kid's glow
   { field: 'censor', step: (state, e, cfg, dt) => stepCensorAbility(state, e, cfg, dt) }      // v0.19.6: Nick Eh 30's Family Friendly Filter (nick.js)
 ];
 
@@ -394,7 +395,8 @@ function stepEnemyBody(state, e, dt, nav) {
   if (!e.alive) return;
   const cfg = enemyConfig(e.kind);
   e.cooldown = Math.max(0, e.cooldown - dt);
-  for (const a of EVERY_STEP_ABILITIES) if (cfg[a.field]) a.step(state, e, cfg, dt);
+  // v0.22: a Disrupted enemy (the Railgun Spire's Disruptor Mastery) uses no ability; `keepsRunning` rows are only timers.
+  for (const a of EVERY_STEP_ABILITIES) if (cfg[a.field] && (a.keepsRunning || !(e.disruptT > 0))) a.step(state, e, cfg, dt);
   stepLevelFlash(e, dt);
   if (e.healFlashT > 0) e.healFlashT = Math.max(0, e.healFlashT - dt); // healed by Coconut Water: the glow fades
   if (e.pinT > 0) e.pinT = Math.max(0, e.pinT - dt); // pinned by a Ballista Bolt: drawn while it lasts (the hold is e.held)
@@ -502,7 +504,7 @@ function stepEnemyBody(state, e, dt, nav) {
       if (thorns && e.alive && !attackTarget.destroyed) damageEnemy(state, e, dealt * thorns, 'thorns');
     }
     else fireEnemyProjectile(state, e, attackTarget);
-    if (cfg.heal && e.alive) coconutWater(state, e, cfg); // Bobrini Cocosini heals the crowd around it
+    if (cfg.heal && e.alive && !(e.disruptT > 0)) coconutWater(state, e, cfg); // Bobrini Cocosini heals the crowd around it (not while Disrupted)
     emit(state, 'enemyAttack', { id: e.id, kind: e.kind, targetId: attackTarget.id });
   }
 }
@@ -572,7 +574,7 @@ function fightHero(state, e, cfg, step, rage) {
   if (e.cooldown > 0 || e.disarmT > 0) return true;
   e.cooldown = cfg.attackInterval;
   hitHero(state, h, cfg.damage * rage.damage * (e.pack || 1) * (1 - enemyWeaken(e)), melee);
-  if (cfg.heal && e.alive) coconutWater(state, e, cfg); // (a hit on a hero is an attack too)
+  if (cfg.heal && e.alive && !(e.disruptT > 0)) coconutWater(state, e, cfg); // (a hit on a hero is an attack too)
   emit(state, 'enemyAttack', { id: e.id, kind: e.kind, targetId: heroEntryOf(state, h)?.stateKey || 'hero' }); // ('hero', 'queen', 'caseo'...)
   return true;
 }

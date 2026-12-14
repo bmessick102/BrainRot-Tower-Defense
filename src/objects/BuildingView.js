@@ -2,7 +2,7 @@
 import { CONFIG } from '../config.js';
 import { gridToScreen } from '../logic/iso.js';
 import { fpW, fpH } from '../logic/grid.js';
-import { maxHp, maxLevel, BUILDING_TYPES, mergedConfigOf } from '../logic/buildings.js';
+import { maxHp, maxLevel, BUILDING_TYPES, mergedConfigOf, typeConfig } from '../logic/buildings.js';
 import { mineShowsCoin, mineFill } from '../logic/economy.js';
 import { collectorShowsIcon, collectorFill, shakeFill } from '../logic/shakes.js';
 import { isWaveActive } from '../logic/util.js';
@@ -90,7 +90,7 @@ export const LEVELS_PER_ART = 2;
 // a level without one yet shows the closest lower picture). Catapult: 5 levels, a picture each. (The Spear Thrower,
 // 10 levels / 5 pictures, uses the usual picture per 2 levels and grows on the levels in between, like the Cannon.)
 // v0.18: the RV Lab has 10 levels / 5 pictures (a picture per 2) and the Fuel Station 12 levels / 4 pictures (per 3).
-const LEVELS_PER_ART_BY_TYPE = { rvlab: 2, fuelStation: 3, wall: 1, dj: 1, catapult: 1, ...HERO_ART_LEVELS, bell: 2 }; // (the Village Bell: 10 levels, 5 pictures, v0.16.1) // (the heroes' altars: 20 levels, a picture every 4: v0.11; every 3 for 15 levels in v0.10.1)
+const LEVELS_PER_ART_BY_TYPE = { rvlab: 2, fuelStation: 3, wall: 1, dj: 1, catapult: 1, sniper: 1, ...HERO_ART_LEVELS, bell: 2 }; // (the Village Bell: 10 levels, 5 pictures, v0.16.1) // (the heroes' altars: 20 levels, a picture every 4: v0.11; every 3 for 15 levels in v0.10.1)
 
 /** Which picture (1-based) a building level shows. */
 export function artTier(level, type = null) {
@@ -175,6 +175,7 @@ export const MERGED_MUZZLE = {
   bld_cannon_merged_dl: { x: 0.26, y: 0.65 }, bld_cannon_merged_dr: { x: 0.74, y: 0.65 },
   bld_cannon_merged_ul: { x: 0.14, y: 0.80 }, bld_cannon_merged_ur: { x: 0.86, y: 0.80 },
   bld_archer_merged: { x: 0.47, y: 0.88 },
+  bld_sniper_merged: { x: 0.755, y: 0.824 }, // v0.22: the Railgun Spire's red laser eye (Rail Shot's laser and slug)
   bld_mortar_merged: { x: 0.51, y: 0.82 },
   bld_wizard_merged: { x: 0.41, y: 0.95 },
   bld_firework_merged_left: { x: 0.18, y: 0.80 }, bld_firework_merged_right: { x: 0.82, y: 0.80 },
@@ -225,6 +226,8 @@ const DEFAULT_SPRITE_SCALE = 0.75;
 // Level 3-4's and drew shorter). v0.10.2: 0.54 -> 0.48; v0.10.3: 0.40, so the merged Great Pyramid of Rah
 // (CONFIG.merges.ra.art), whose round base must sit centered inside its tile, still stands above a Level 8 one.
 // Measured at zoom 1 (visible pixels): Level 1 44 x 87 px, Level 8 55 x 111 (v0.10.2: 58 x 105 / 66 x 133; before: 59 x 118 / 68 x 136).
+// Sniper Tower (v0.22): Brady's tall watchtowers (about 1.7 times as tall as wide), drawn slim like the Tower of Rah so
+// they don't tower over the other defenses; the merged Railgun Spire is CONFIG.merges.sniper.art.scale times this.
 // RV Lab: a long RV on its own paved pad; 0.77 of its 2x2 footprint (10% bigger than the earlier 0.7).
 // KSI Tower: a tall, slim tower like the Locklair's, a little narrower than the default. (The merged KSI Frost Fortress
 // stands further back on its plot instead, CONFIG.merges.ksi.art.ground, so it fits the tile's outline at this size.)
@@ -237,7 +240,7 @@ const DEFAULT_SPRITE_SCALE = 0.75;
 // 0.74-0.85 (BELL_SCALE 0.86, 4% per level). Measured from the pictures' ground outlines (the lowest pixel in each
 // column): picture 5's (its red carpet) fits the plot's 92% rim up to 0.625 wide, pictures 1-4 up to 0.67-0.73.
 export const PLOT_SHARE_BY_TIER = { bell: [0.6, 0.6, 0.605, 0.61, 0.615, 0.62] };
-const SPRITE_SCALE = { shakeCollector: 0.58, shakeStorage: 0.72, mortar: 0.585, cannon: 0.63, firework: 0.52, catapult: 0.66, spear: 0.66, multiTurret: 0.62, ksi: 0.62, flock: 0.9, mousetrap: 1.1, ra: 0.40, rvlab: 0.77, dj: 0.77, altar: 0.66, queenAltar: 0.66, mageAltar: 0.78, caseoAltar: 0.66, fuelStation: 0.8 };
+const SPRITE_SCALE = { shakeCollector: 0.58, shakeStorage: 0.72, mortar: 0.585, cannon: 0.63, firework: 0.52, catapult: 0.66, spear: 0.66, sniper: 0.55, multiTurret: 0.62, ksi: 0.62, flock: 0.9, mousetrap: 1.1, ra: 0.40, rvlab: 0.77, dj: 0.77, altar: 0.66, queenAltar: 0.66, mageAltar: 0.78, caseoAltar: 0.66, fuelStation: 0.8 };
 
 // Buildings grow as they level up: this share of their normal size at Level 1, up to LEVEL_SIZE.max at
 // their top level (Level 10, or the type's own top level). They only grow on upgrades that keep the same
@@ -445,6 +448,15 @@ export class BuildingView {
       this.sprite.setTexture(key);
       this.key = key;
     }
+    // v0.22: a picture that mirrors to face its target (CONFIG.defenses[type].mirrorToward, CONFIG.merges[type].art
+    // .mirrorToward): the Sniper Tower's rifle and the Railgun Spire's laser eye, both drawn on the right, turn to the
+    // side the enemy is on (and keep that side until the next target).
+    const mirror = !b.destroyed && (key === mergedArtKey(this.scene, b) ? !!mergedConfigOf(b).art.mirrorToward : !!typeConfig(b.type).mirrorToward);
+    if (mirror) {
+      const t = aimTarget(this.scene.gs, b);
+      if (t) this.mirrored = gridToScreen(t.x, t.y).x < gridToScreen(b.col + fpW(b) / 2, b.row + fpH(b) / 2).x;
+      this.sprite.setFlipX(!!this.mirrored);
+    } else if (this.sprite.flipX) this.sprite.setFlipX(false);
     this.b = b;
     let front = placeBuildingSprite(this.sprite, b.col, b.row, b.size, b.type, b.level);
     // A merged defense: its own picture at its size, or the max-level picture drawn bigger (standing on the same spot).

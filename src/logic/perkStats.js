@@ -170,6 +170,10 @@ export const OWN_STATS = {
   volleyBalls: ['Balls per volley', N], chainFeed: ['Balls added by defeats', N], cooldownCutPct: ['Shorter reload', P], stormBalls: ['Storm balls', N],
   shrapnelShare: ['Shrapnel damage', F], armorBonus: ['Damage to armor', F], lastBallStun: ['Last ball stun', SEC],
   flyerPct: ['Damage to flyers', P], flakSlow: ['Flak slow', F],
+  // Sniper Tower (v0.22)
+  bigTargetPct: ['Damage to big enemies and bosses', P], executeBelow: ['Finishes enemies below', F], executeBoss: ['Finishes bosses below', F],
+  carryOver: ['Enemies leftover damage reaches', N], doubleTap: ['Second shot damage', F], shotTargets: ['Targets per shot', N],
+  rattleOnHit: ['Enemy damage cut', F], focusMax: ['Focus Fire bonus', P], pinDown: ['Stun on hit', SEC], markVuln: ['Marked damage taken', F],
   // Heroes
   heroSplashPct: ['Splash damage', P], heroSlow: ['Slow', F], wholeHogMult: ['Whole Hog damage', X], heroLifesteal: ['Lifesteal', F],
   heroTaunt: ['Taunt', SEC], guardRangeAdd: ['Guard range', T], heroSleepFasterPct: ['Faster wake-up', P],
@@ -231,6 +235,10 @@ export const OWN_STATS = {
   zapMult: ['Zap damage', X, null, () => 1], zapEvery: ['Time between zaps', SEC, 'lower', () => M('flock').zap.every], zapSlow: ['Zap slow', F],
   harpoonEvery: ['Throws per harpoon', N, 'lower', () => M('spear').harpoon.every], harpoonMult: ['Harpoon damage', X, null, () => 1],
   harpoonHold: ['Hold after the drag', SEC],
+  // Railgun Spire (v0.22): Capacitor (Path A) and Disruptor (Path B)
+  railEveryCut: ['Rail Shot sooner by', SEC], railMult: ['Rail Shot damage', X, null, () => M('sniper').rail.mult],
+  railTargets: ['Rail Shot targets', N, null, () => M('sniper').rail.targets],
+  disruptSeconds: ['Disrupt time', SEC], disruptRadius: ['Disrupt radius', T], disruptVuln: ['Damage to disrupted enemies', F], disruptStun: ['Shutdown stun', SEC],
   frostSlowAdd: ['Extra chill slow', F], chillVuln: ['Damage to chilled enemies', F], freezeSeconds: ['Freeze time', SEC],
   jugMult: ['Jug damage', F, null, () => M('catapult').barrelBurst.mult], jugPoolDps: ['Jug pool damage', X, null, () => 1],
   jugPoolTime: ['Jug pool time', X, null, () => 1],

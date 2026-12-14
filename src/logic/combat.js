@@ -34,7 +34,7 @@ import { buildingById, enemyById } from './lookup.js';
 export { applySlow, applyStun };
 
 // Which projectile config each defense uses (CONFIG.projectiles keys).
-const DEFENSE_PROJECTILE = { cannon: 'cannon', archer: 'archer', mortar: 'mortar', wizard: 'wizard', firework: 'firework', catapult: 'catapult', spear: 'spear', ksi: 'ksi', multiTurret: 'multiball' };
+const DEFENSE_PROJECTILE = { cannon: 'cannon', archer: 'archer', mortar: 'mortar', wizard: 'wizard', firework: 'firework', catapult: 'catapult', spear: 'spear', ksi: 'ksi', multiTurret: 'multiball', sniper: 'sniper' };
 
 // Pools (Catapult): damage is dealt in ticks of this many seconds (poolDps x POOL_TICK per tick).
 export const POOL_TICK = 0.5;
@@ -48,6 +48,8 @@ const BOMBLET = { spread: 1.1, splash: 0.8, flightTime: 0.45 };
 const SPARKLER = { spread: 0.9, splash: 0.6 };
 // Pierce: a cannonball that punches through keeps flying this fast (tiles per second).
 const PIERCE_SPEED = 12;
+// v0.22 Sniper Double Tap: seconds between the shot and its second, weaker one.
+const DOUBLE_TAP_GAP = 0.3;
 
 export function enemyIsAir(e) {
   return CONFIG.enemies[e.kind].type === 'air' && !(e.grounded > 0); // Grounding Burst: crashed flyers are ground
@@ -120,14 +122,17 @@ export function chooseTarget(state, b) {
   const aim = aimOf(b);
   const mode = priorityOf(b);
   const current = findEnemy(state, b.targetId);
-  if (mode === 'close' && validFor(aim, current)) return current;
+  if (mode === 'close' && validFor(aim, current) && (current.sniperMarkT > 0 || !state.anyMarked)) return current; // (anyMarked: Marked for Death, set by stepEnemyStatus)
   const score = priorityScore(state, b, mode);
-  let best = null, bestS = Infinity;
+  // v0.22 Sniper Tower's Marked for Death: a marked enemy in range is shot first, by any defense (then by priority).
+  let best = null, bestS = Infinity, bestMarked = false;
   for (const e of state.enemies) {
     const d = targetDistanceSquared(aim, e);
     if (d === Infinity) continue;
+    const marked = e.sniperMarkT > 0;
+    if (bestMarked && !marked) continue;
     const s = score(e, d);
-    if (s < bestS) { best = e; bestS = s; }
+    if ((marked && !bestMarked) || s < bestS) { best = e; bestS = s; bestMarked = marked; }
   }
   b.targetId = best ? best.id : null;
   return best;
@@ -394,6 +399,10 @@ function shoot(state, b, target) {
   b.sinceShot = 0;
   if (fx.firstShotMult && b.lastShotTarget !== target.id) mult *= fx.firstShotMult;            // Locklair Ambush
   if (fx.rampPct) b.rampStacks = b.lastShotTarget === target.id ? Math.min((b.rampStacks || 0) + 1, fx.rampMax / fx.rampPct) : 0; // Hot Barrel
+  if (fx.focusPct) { // v0.22 Sniper Focus Fire: each shot in a row at the same enemy hits harder
+    b.focusStacks = b.lastShotTarget === target.id ? Math.min((b.focusStacks || 0) + 1, fx.focusMax / fx.focusPct) : 0;
+    mult *= 1 + (b.focusStacks * fx.focusPct) / 100;
+  }
   b.lastShotTarget = target.id;
   if (fx.stealPct) mult *= 1 + Math.min(fx.stealMax, (b.stealStacks || 0) * fx.stealPct) / 100; // Gandolf Spellsteal
   const extra = {};
@@ -433,7 +442,9 @@ function shoot(state, b, target) {
     return;
   }
   if (merge && merge.triple) fireTriple(state, b, target, extra, mult, merge.triple); // Litman Triple Mortar: Triple Strike
-  else {
+  else if (fx.shotTargets > 1) { // v0.22 Sniper Triple Tap: the toughest few enemies in range, a share each
+    for (const t of toughestTargets(state, b, fx.shotTargets, target)) fireDefense(state, b, t, { ...extra, damageMult: mult * (fx.shotTargetsMult || 1), quiet: t !== target });
+  } else {
     for (const t of spreadTargets(state, b, target, Math.max(1, fx.multiShot || 1))) {
       const crit = fx.critChance && random(state) < fx.critChance;
       fireDefense(state, b, t, crit ? { ...extra, damageMult: mult * fx.critMult, crit: true, source: 'crit' } : { ...extra, damageMult: mult });
@@ -446,6 +457,16 @@ function shoot(state, b, target) {
   }
   // Mortar Barrage: more shells follow this one.
   if (fx.burst > 1) { b.burstLeft = fx.burst - 1; b.burstTimer = BURST_GAP; }
+  // v0.22 Sniper Double Tap: a second, weaker shot a moment later (stepDefenses).
+  if (fx.doubleTap) { b.tapLeft = 1; b.tapTimer = DOUBLE_TAP_GAP; b.tapMult = mult * fx.doubleTap; }
+}
+
+/** The `n` toughest enemies this tower can shoot (most health and armor left), `first` among them. */
+export function toughestTargets(state, b, n, first = null) {
+  const out = first ? [first] : [];
+  const rest = validTargets(state, b).filter((e) => e !== first).sort((p, q) => (q.hp + (q.armor || 0)) - (p.hp + (p.armor || 0)));
+  for (const e of rest) { if (out.length >= n) break; out.push(e); }
+  return out;
 }
 
 /**
@@ -571,6 +592,11 @@ export function stepDefenses(state, dt) {
         b.burstTimer = BURST_GAP;
       }
     }
+    // Sniper Double Tap: the second shot (at whatever it aims at now).
+    if (b.tapLeft > 0) {
+      b.tapTimer -= dt;
+      if (b.tapTimer <= 0) { if (target) fireDefense(state, b, target, { damageMult: b.tapMult || 0.4 }); b.tapLeft = 0; }
+    }
     if (target && b.cooldown <= 0) {
       shoot(state, b, target);
       b.cooldown = towerFireInterval(b);
@@ -581,7 +607,7 @@ export function stepDefenses(state, dt) {
 
 /** How much less damage an enemy deals: F.L.O.C.K Jammer (e.weaken) or Tower of Rah Melt Armor (e.melt). */
 export function enemyWeaken(e) {
-  return Math.max(e.weaken || 0, e.meltTimer > 0 ? e.melt || 0 : 0);
+  return Math.max(e.weaken || 0, e.meltTimer > 0 ? e.melt || 0 : 0, e.rattleT > 0 ? e.rattle || 0 : 0); // (v0.22: Rattled by a Sniper's Warning Shot)
 }
 
 /** Hex / Spotlight / Tenderizer: the enemy takes `v` more damage from everything for `seconds`. */
@@ -922,6 +948,17 @@ function hitEffects(state, p, e, dir, area = false) {
   if (fx.poisonDps) poisonEnemy(e, p.damage * fx.poisonDps * n, fx.poisonSeconds || 3, fx.poisonSlow || 0, fx.poisonSpread || 0, fx.poisonRamp || 0);
   if (fx.vulnOnHit) applyVuln(e, fx.vulnOnHit, fx.vulnSeconds || 3);
   if (fx.bleedOnHit) burnEnemy(e, p.damage * fx.bleedOnHit * n, fx.bleedSeconds || 3);
+  // v0.22 Sniper Tower: Warning Shot (Rattled: deals less damage, enemyWeaken) and Marked for Death (shot first by every
+  // defense, chooseTarget, and takes more damage).
+  if (fx.rattleOnHit) { e.rattle = Math.max(e.rattleT > 0 ? e.rattle || 0 : 0, fx.rattleOnHit); e.rattleT = Math.max(e.rattleT || 0, fx.rattleSeconds || 4); }
+  if (fx.pinDown) holdOrSlow(e, fx.pinDown, CONFIG.rules.bossSlow ?? 0.5); // Pin Down: bosses slowed instead
+  if (fx.markSeconds) { e.sniperMarkT = Math.max(e.sniperMarkT || 0, fx.markSeconds); applyVuln(e, fx.markVuln || 0, fx.markSeconds); }
+}
+
+/** A big enemy or a boss (Space 10 or more): the Sniper's Big Game and the Finishing Shot's boss line. */
+export function isBigTarget(e) {
+  const cfg = CONFIG.enemies[e.kind];
+  return !!cfg && (!!cfg.boss || (cfg.space || 0) >= 10);
 }
 
 /** Set an enemy on fire: `dps` for `seconds` (the stronger burn wins; ticks in stepEnemyStatus). */
@@ -1052,6 +1089,7 @@ function hitMult(p, e, x, y) {
   if (fx.chilledBonus && e.chillT > 0) m += fx.chilledBonus;   // KSI Snowball Effect
   if (fx.flyerPct && enemyIsAir(e)) m += fx.flyerPct / 100;     // MultiTurret Sky Sweeper
   if (fx.armorBonus && e.armor > 0) m += fx.armorBonus;         // MultiTurret Armor Breaker (Bri Bri's armor)
+  if (fx.bigTargetPct && isBigTarget(e)) m += fx.bigTargetPct / 100; // v0.22 Sniper Big Game: big enemies and bosses
   // MultiTurret Light Shot: a share of the hit on huge enemies (Space 10+; with Armor Breaker p.lightShot is left off).
   return p.lightShot && isHugeEnemy(e, p.lightShot) ? m * p.lightShot.mult : m;
 }
@@ -1068,6 +1106,42 @@ function shrapnelSplash(state, p, target) {
 function hitFlat(p, e) {
   const fx = p.fx || {};
   return fx.hpShred ? Math.min(fx.hpShredCap || Infinity, e.hp * fx.hpShred) : 0;
+}
+
+/**
+ * v0.22 Sniper Finishing Shot / One Shot, One Kill: an enemy a hit leaves under the line (executeBelow of its health;
+ * bosses executeBoss) dies. Not while armor holds. Returns true if it finished the enemy.
+ */
+function finishOff(state, p, e) {
+  const fx = p.fx || {};
+  const line = CONFIG.enemies[e.kind]?.boss ? fx.executeBoss || 0 : fx.executeBelow || 0;
+  if (!(line > 0) || e.armor > 0 || !(e.hp < (e.maxHp || e.hp) * line)) return false;
+  emit(state, 'enemyFinished', { id: e.id, x: e.x, y: e.y });
+  damageEnemy(state, e, e.hp * 4 + 1, 'execute');
+  return !e.alive;
+}
+
+/**
+ * v0.22 Sniper Carry Over / Bank Shot: a kill's leftover damage hits the next toughest enemy the tower can shoot, and
+ * keeps going through up to fx.carryOver enemies while it keeps killing. No on-hit effects: just the damage.
+ */
+function carryOver(state, p, from, leftover) {
+  const b = findBuilding(state, p.sourceId);
+  if (!b || b.destroyed) return;
+  const hit = new Set([from.id]);
+  let at = from;
+  for (let n = 0; n < p.fx.carryOver && leftover > 1 && !state.gameOver; n++) {
+    const next = toughestTargets(state, b, 1 + hit.size).find((e) => !hit.has(e.id));
+    if (!next) return;
+    hit.add(next.id);
+    const before = next.hp + (next.armor > 0 ? next.armor : 0);
+    emit(state, 'sniperCarry', { fromX: at.x, fromY: at.y, x: next.x, y: next.y });
+    damageEnemy(state, next, leftover, 'carry');
+    if (next.alive) return;
+    onTowerKill(state, p, next);
+    leftover -= before;
+    at = next;
+  }
 }
 
 /**
@@ -1283,9 +1357,11 @@ function stepTowerProjectile(state, p, dt) {
       const missed = p.splashRadius > 0 ? false : p.single && !p.noDodge && dodges(state, target);
       if (p.splashRadius > 0) landSplash(state, p, p.x, p.y, target);
       else if (!missed) {
-        damageEnemy(state, target, p.damage * hitMult(p, target, target.x, target.y) + hitFlat(p, target), p.source);
+        const before = target.hp + (target.armor > 0 ? target.armor : 0), dealt = p.damage * hitMult(p, target, target.x, target.y) + hitFlat(p, target);
+        damageEnemy(state, target, dealt, p.source);
         if (p.kind === 'archer') emit(state, 'arrowHit', { x: target.x, y: target.y }); // the arrow's hit sound
-        if (!target.alive) onTowerKill(state, p, target);
+        if (target.alive) finishOff(state, p, target); // v0.22 Sniper Finishing Shot
+        if (!target.alive) { onTowerKill(state, p, target); if (p.fx && p.fx.carryOver) carryOver(state, p, target, dealt - before); }
         else hitEffects(state, p, target, Math.hypot(dir.x, dir.y) > 1e-6 ? dir : { x: target.x - p.startX, y: target.y - p.startY });
         const fx = p.fx || {};
         if (fx.chainCount) chainLightning(state, p, target, p.x, p.y);

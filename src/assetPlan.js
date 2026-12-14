@@ -18,7 +18,7 @@ import { HERO_ART_LEVELS } from './heroList.js';
 const LEVEL_ART = /^bld_([A-Za-z]+)_lv(\d+)(?:_[a-z0-9]+)?$/;
 // Levels per picture: a building gets new art every 2 levels (some every level). Kept equal to BuildingView's
 // LEVELS_PER_ART / LEVELS_PER_ART_BY_TYPE (a test checks), so this module stays free of view code.
-export const ART_LEVELS = { default: 2, rvlab: 2, fuelStation: 3, wall: 1, dj: 1, catapult: 1, ...HERO_ART_LEVELS, bell: 2 };
+export const ART_LEVELS = { default: 2, rvlab: 2, fuelStation: 3, wall: 1, dj: 1, catapult: 1, sniper: 1, ...HERO_ART_LEVELS, bell: 2 };
 // Types whose pictures don't follow one step: the picture (1-based) each level shows, Level 1 first (past the end, the
 // last). The Storage (v0.13): a new Level 1 picture, the old five on Levels 2-3, 4-5, 6-7, 8-9 and 10-11, then a new
 // picture on each of Levels 12-15, which Levels 16-20 keep.

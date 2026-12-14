@@ -15,6 +15,7 @@ import { stepWaveSpawning, checkWaveCleared } from './waves.js';
 import { stepEnemies, removeDeadEnemies } from './enemies.js';
 import { stepDefenses, stepProjectiles, stepPools } from './combat.js';
 import { stepSkyNets } from './skyNet.js';
+import { stepRailShots } from './railShot.js';
 import { stepWizardWalls } from './wizardWall.js';
 import { stepFlockZaps } from './flockZap.js';
 import { stepHarpoons } from './harpoon.js';
@@ -74,6 +75,7 @@ export function simulate(state, dt, recoveryDt = dt) {
   if (!state.gameOver) stepWizardWalls(state, dt); // Gandolf the Grand (merged Gandolf Tower): You Shall Not Pass walls (wizardWall.js)
   if (!state.gameOver) stepFlockZaps(state, dt); // F.L.O.C.K Mothership (merged F.L.O.C.K Tower): Triple Zap (flockZap.js)
   if (!state.gameOver) stepHarpoons(state, dt); // Harpoon Ballista (merged Spear Thrower): Reel In drags (harpoon.js)
+  if (!state.gameOver) stepRailShots(state, dt); // v0.22 Railgun Spire (merged Sniper Tower): Rail Shot (railShot.js)
   if (!state.gameOver) stepBeams(state, dt); // Tower of Rah beams
   if (!state.gameOver) stepProjectiles(state, dt);
   if (!state.gameOver) stepPools(state, dt);

@@ -58,6 +58,7 @@ import { MERGE_TILE, MERGE_ARROW, mergeArrowPose, mergeArrowDiff } from '../logi
 import { NetFx } from '../objects/NetFx.js';
 import { WallFx, wallBlastFx } from '../objects/WallFx.js';
 import { HarpoonFx } from '../objects/HarpoonFx.js';
+import { RailFx } from '../objects/RailFx.js';
 import { ZapFx, MAGE_ZAP_COLORS } from '../objects/ZapFx.js';
 import { MageFx } from '../objects/MageFx.js';
 import { mageStats, inMageAura } from '../logic/mage.js';
@@ -167,6 +168,7 @@ export class GameScene extends Phaser.Scene {
     this.netFx = new NetFx(this); // Missile Silo's nets (skyNet.js)
     this.wallFx = new WallFx(this); // Gandolf the Grand's walls (wizardWall.js)
     this.harpoonFx = new HarpoonFx(this); // Harpoon Ballista's Reel In chains (harpoon.js)
+    this.railFx = new RailFx(this); // v0.22 Railgun Spire's Rail Shot lasers and slugs, Sniper Carry Over streaks (railShot.js)
     this.bossFx = new BossFx(this); // v0.17 bosses: route line, aim warnings, logs / thrown Glurbos / bombs (bosses.js)
     this.zapFx = new ZapFx(this); // F.L.O.C.K Mothership's Triple Zap beams (flockZap.js)
     this.mageZapFx = new ZapFx(this, { colors: MAGE_ZAP_COLORS }); // the Locklair Mage's staff zaps (mage.js), purple
@@ -495,6 +497,7 @@ export class GameScene extends Phaser.Scene {
     this.netFx.update(time);
     this.wallFx.update(time);
     this.harpoonFx.update(time);
+    this.railFx.update(time);
     this.zapFx.update(time);
     this.mageZapFx.update(time);
     this.mageFx.update(time);
@@ -2484,6 +2487,17 @@ export class GameScene extends Phaser.Scene {
       tag(s.x, top - 10, d.boss ? 'SLOWED' : 'REELED IN!', d.boss ? '#9fd8ff' : '#ffe2a0', 16);
       playSfxCapped(this, SFX.catapultImpact, 1, { volume: 0.6 });
     });
+    // v0.22 Sniper Tower: Finishing Shot ("FINISHED"), Carry Over streaks. Railgun Spire: the laser charging (its sound),
+    // the slug (a beam, its boom, a small shake), and "DISRUPTED" over an enemy whose ability it shut off.
+    on('enemyFinished', (d) => { const s = at(d); tag(s.x, s.y - 52, 'FINISHED', '#ff6b6b', 15); });
+    on('sniperCarry', (d) => this.railFx.carry(d));
+    on('railLock', () => playSfxCapped(this, withStandIn(SFX.railCharge), 2));
+    on('railShot', (d) => {
+      this.railFx.shot(d);
+      playSfxCapped(this, withStandIn(SFX.railShot), 2);
+      this.cameras.main.shake(90, 0.0025);
+    });
+    on('enemyDisrupted', (d) => { const s = at(d); tag(s.x, s.y - 62, 'DISRUPTED', '#c9a6ff', 14); });
     // Missile Silo: the net rocket goes up with a launch sound; the net bursts open with a crackle over the group.
     on('netFired', () => playSfx(this, SFX.fireworkFire));
     on('netOpened', (d) => {

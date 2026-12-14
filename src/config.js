@@ -172,6 +172,7 @@ export const CONFIG = {
     mortar: { flightTime: 1.2 },
     catapult: { flightTime: 1.8 }, // a long, high lob
     spear: { speed: 22 },          // the Spear Thrower's spear flies in a straight line (see fireSpear in combat.js)
+    sniper: { speed: 60 },         // v0.22: the Sniper Tower's round: almost instant (a bright tracer, ProjectileView)
     ksi: { speed: 11 },            // the KSI Tower's bottle (spins in flight, bursts into a chilling splash)
     multiball: { speed: 14 },      // the MultiTurret's small cannonballs (v0.16; combat.js DEFENSE_PROJECTILE)
     slinger: { speed: 10 },
@@ -1013,6 +1014,31 @@ export const CONFIG = {
         { cost: 57600, hp: 2385, damage: 124 },
         { cost: 115200, hp: 2981, damage: 154 }
       ]
+    },
+    // Sniper Tower (v0.22, docs/design/v0.22.0-sniper-tower.md): the boss and tank killer. One target, chosen by the most
+    // health left (it starts on Strong priority, `defaultPriority`), the hardest single hit and the longest direct range,
+    // the slowest shots. No splash, no pierce: a swarm walks past it. Opens at Village Hall 13, before the Diddypult (Brady),
+    // 5 levels, one per Village Hall 13-17 (`townHall`), one picture each (BuildingView LEVELS_PER_ART_BY_TYPE); its
+    // picture's rifle points right, so it mirrors toward its target (`mirrorToward`, BuildingView). HP and damage x1.25 a level. Prices: its weight (2) times the
+    // doubling curve's top five levels, like every defense (capacity design, section 7).
+    sniper: {
+      name: "Sniper Tower",
+      hitsGround: true,
+      hitsAir: true,
+      fireInterval: 4,
+      range: 11,
+      minRange: 0,
+      splashRadius: 0,
+      defaultPriority: 'strong',
+      mirrorToward: true,
+      unlockTownHall: 13,
+      levels: [
+        { cost: 14400, hp: 2200, damage: 1000, townHall: 13 },
+        { cost: 28800, hp: 2750, damage: 1250, townHall: 14 },
+        { cost: 57600, hp: 3440, damage: 1560, townHall: 15 },
+        { cost: 115200, hp: 4300, damage: 1950, townHall: 16 },
+        { cost: 230400, hp: 5370, damage: 2440, townHall: 17 }
+      ]
     }
   },
   // Defense merging (v0.8, user 2026-11-22; src/logic/merge.js). Two max-level copies of a type listed here combine
@@ -1491,6 +1517,47 @@ export const CONFIG = {
         key: 'bld_multiTurret_merged_dl', scale: 1.15, standInScale: 1.15, ground: 0.15,
         facings: { dl: 'bld_multiTurret_merged_dl', dr: 'bld_multiTurret_merged_dr', ul: 'bld_multiTurret_merged_ul', ur: 'bld_multiTurret_merged_ur' }
       }
+    },
+    // Railgun Spire (v0.22): two Level 5 Sniper Towers, shots at 2x. Rail Shot (railShot.js): every `rail.every` s it locks
+    // a laser on the toughest enemy in range (Twin Rails: the 2 toughest) for `rail.aim` s, then a rail slug hits it for
+    // `rail.mult` x a shot. Ground and air; bosses take it in full. It never pierces (the Spear Thrower and the Great
+    // Pyramid own lines) and never finishes enemies off (the Sniper's own Path A does). Mastery B, Disruptor: the slug
+    // shuts the target's abilities off (e.disruptT: enemies.js / specialEnemies.js skip a Disrupted enemy's ability rows),
+    // bosses for `rail.bossDisrupt` of the time.
+    sniper: {
+      name: 'Railgun Spire',
+      ability: 'Rail Shot',
+      abilityIcon: 'ui_ability_rail_shot',
+      abilityShort: 'Every 10 s a laser locks onto the toughest enemy, then a rail slug hits it for 4x.',
+      description: 'Two Sniper Towers bolted into one spire. Its shots hit twice as hard, and every few seconds it locks a laser onto the toughest enemy and fires a rail slug.',
+      abilityText: 'Every 10 s it locks a red laser onto the toughest enemy in range, then fires a rail slug that hits it for 4x a shot. Ground and air, bosses take it in full.',
+      cost: { gold: 230400, rp: 4500 }, // gold: the Sniper Tower's own last upgrade (Level 5), like every merge
+      hpMult: 2, damageMult: 2, fireIntervalMult: 1, rangeAdd: 1,
+      rail: { every: 10, aim: 1.2, mult: 4, targets: 1, bossDisrupt: 0.5 },
+      mastery: {
+        ...masteryPrices,
+        pathName: 'Capacitor',
+        tiers: [
+          { name: 'Quick Charge', desc: 'A Rail Shot every 8 s.', fx: { railEveryCut: 2 } },
+          { name: 'Dense Slug', desc: 'The Rail Shot hits for 5x.', fx: { railMult: 5 } },
+          { name: 'Twin Rails', desc: 'Locks onto the 2 toughest enemies and fires at both.', fx: { railTargets: 2 } },
+          { name: 'Supercapacitor', desc: 'A Rail Shot every 6 s.', fx: { railEveryCut: 4 } },
+          { name: 'Annihilator', desc: 'The Rail Shot hits for 7x.', fx: { railMult: 7 } }
+        ],
+        // v0.19: the second Mastery path (Path B; the first Mastery tier picks a path, merge.js masteryPathOf).
+        pathB: {
+          name: 'Disruptor',
+          tiers: [
+            { name: 'Static Slug', desc: "The target is Disrupted for 4 s: it can't use its ability. Bosses half as long.", fx: { disruptSeconds: 4 } },
+            { name: 'Scatter Charge', desc: 'Enemies within 2 tiles of the target are Disrupted too.', fx: { disruptRadius: 2 } },
+            { name: 'Long Blackout', desc: 'Disrupted lasts 8 s.', fx: { disruptSeconds: 8 } },
+            { name: 'Overload Round', desc: 'Disrupted enemies take 30% more damage.', fx: { disruptVuln: 0.3 } },
+            { name: 'Total Shutdown', desc: 'Disrupted lasts 12 s, and the slug stuns for 1.5 s. Bosses are slowed instead.', fx: { disruptSeconds: 12, disruptStun: 1.5 } }
+          ]
+        }
+      },
+      // Brady's picture: an armored green spire with a red laser eye on its right; one picture, mirrored toward its target.
+      art: { key: 'bld_sniper_merged', scale: 1.15, standInScale: 1.2, mirrorToward: true } // (its laser eye turns to the enemy's side: BuildingView)
     }
   },
   // v0.18 (docs/design/v0.18.0-design-capacity.md): Village Halls no longer give a set number of each defense. Each hall
@@ -1506,7 +1573,7 @@ export const CONFIG = {
     trap: [0, 0, 0, 0, 0, 3, 4, 4, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 7, 7],
     // Points per building, tuned by simulation (the design doc's section 9): each point is worth about the same.
     weights: {
-      cannon: 1, archer: 1, mortar: 1, wizard: 1, spear: 1, multiTurret: 1, firework: 2, ksi: 2, flock: 2, ra: 3, catapult: 4,
+      cannon: 1, archer: 1, mortar: 1, wizard: 1, spear: 1, multiTurret: 1, firework: 2, ksi: 2, flock: 2, sniper: 2, ra: 3, catapult: 4,
       mousetrap: 1,
       mine: 1, shakeCollector: 1, house: 2
     }

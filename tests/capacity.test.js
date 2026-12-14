@@ -12,7 +12,7 @@ const CURVE = [225, 450, 900, 1800, 3600, 7200, 14400, 28800, 57600, 115200];
 describe('capacity weights and groups', () => {
   it('the final weights (design section 2): every defense, the Mousetrap and the three economy buildings', () => {
     expect(CONFIG.capacity.weights).toEqual({
-      cannon: 1, archer: 1, mortar: 1, wizard: 1, spear: 1, multiTurret: 1, firework: 2, ksi: 2, flock: 2, ra: 3, catapult: 4,
+      cannon: 1, archer: 1, mortar: 1, wizard: 1, spear: 1, multiTurret: 1, firework: 2, ksi: 2, flock: 2, sniper: 2, ra: 3, catapult: 4,
       mousetrap: 1, mine: 1, shakeCollector: 1, house: 2
     });
     for (const t of DEFENSE_TYPES) expect(capacityGroupOf(t), t).toBe(t === 'mousetrap' ? 'trap' : 'defense');

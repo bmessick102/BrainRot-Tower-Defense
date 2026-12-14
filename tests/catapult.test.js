@@ -90,7 +90,7 @@ describe('Catapult', () => {
     const s = makeStateWithTownHall({ gold: 9999999 }, 14);
     expect(checkBuy(s, 'catapult').ok).toBe(true);
     expect(buildCost('catapult', s)).toBe(cfg.levels[0].cost);
-    // Last in the shop too.
+    // Last in the shop too (v0.22: the Sniper Tower opens just before it, at Village Hall 13).
     expect(DEFENSE_TYPES[DEFENSE_TYPES.length - 1]).toBe('catapult');
     for (const t of DEFENSE_TYPES) expect(CONFIG.defenses[t].unlockTownHall).toBeLessThanOrEqual(cfg.unlockTownHall);
   });

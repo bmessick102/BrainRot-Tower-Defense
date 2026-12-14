@@ -770,6 +770,8 @@ export function checkWaveCleared(state) {
   state.shatters = []; // KSI Frost Fortress's bursts waiting to go off (shatter.js)
   state.jugs = [];     // Diddy Trebuchet's oil jugs still in the air (barrelBurst.js)
   state.bossShots = []; // v0.17 bosses: thrown Glurbos and bombs still in the air (bosses.js)
+  state.railLocks = []; // v0.22 Railgun Spire lasers locking on (railShot.js)
+  state.anyMarked = false; // v0.22 Sniper Marked for Death (abilityEffects.js)
   let ruins = repairAll(state);
   resetTraps(state); // every Mousetrap is set again for the next wave
   // Once per night: Last Stand; Spellsteal and Ready Rack start over. DJ Babyface's hype meter empties (v0.11.1, the

@@ -64,6 +64,7 @@ export const PROJECTILE_KEYS = {
   firework: 'proj_firework',
   catapult: 'proj_catapult',
   spear: 'proj_spear',
+  sniper: 'proj_sniper',    // v0.22: the Sniper Tower's round (a tracer drawn in code until the picture is in)
   slinger: 'proj_slinger',
   cookie: 'proj_cookie',    // v0.17: the Rizzler's cookie
   six7: 'proj_six7',        // v0.19.5: the 67 Kid's 67...
@@ -202,14 +203,20 @@ export const SFX = {
   tropyArrive: 'sfx_tropy_arrive',     // Tropy appears (with its route line)
   // v0.19.6: Nick Eh 30 (Brady's clips): his entrance, and the Family Friendly Filter each time he censors.
   nickArrive: 'sfx_nick_arrive',
-  nickCensor: 'sfx_nick_censor'
+  nickCensor: 'sfx_nick_censor',
+  // v0.22: the Sniper Tower's shot (Brady's clip), and the Railgun Spire's Rail Shot: the laser charging, then the slug.
+  sniperFire: 'sfx_sniper_fire',
+  railCharge: 'sfx_rail_charge',
+  railShot: 'sfx_rail_shot'
 };
 
 /**
  * v0.17: the existing sound a new sound plays until its own file is supplied (audio.js withStandIn; the real file wins
- * once it's in the manifest). Empty now: Tropy's arrival sound has its own file.
+ * once it's in the manifest). v0.22: the Railgun Spire's laser charging (its Rail Shot has Brady's sound).
  */
-export const SFX_STAND_IN = {};
+export const SFX_STAND_IN = {
+  sfx_rail_charge: 'sfx_ra_heat_up' // v0.22: the Railgun Spire's laser charging, until it has its own sound (the Tower of Rah heating up)
+};
 
 /** Each Fuel Station spell's cast sound (SpellFx.onCast). */
 export const SPELL_SFX = {
@@ -280,5 +287,6 @@ export const FIRE_SFX = {
   wizard: SFX.wizardFire,
   firework: SFX.fireworkFire,
   catapult: SFX.catapultFire,
-  multiball: SFX.multiTurretFire
+  multiball: SFX.multiTurretFire,
+  sniper: SFX.sniperFire // v0.22
 };

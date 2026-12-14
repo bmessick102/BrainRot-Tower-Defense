@@ -123,6 +123,9 @@ const WIZARD_ORB = { u: 0.315, v: 0.095 };
 const ORB_GLOW_COLOR = 0xb45cff;
 const ORB_GLOW_SIZE = 70;          // px
 const ORB_PULSE_MS = 900;
+// v0.22 (Brady): a hero statue's staff gem glows and sparkles on the menu like Gandolf's orb: its place as a share of the
+// picture (u from its left, v from its top), its color, and the glow's size as a share of Gandolf's.
+const STATUE_GEMS = { bld_mageAltar_lv1: { u: 0.725, v: 0.08, color: 0xc06bff, size: 0.75 } }; // the Locklair Mage's purple crystal
 
 // ---------- enemies (right, facing left; x, y = feet, h = height on screen) ----------
 // One big overlapping group in the foreground, all standing on the ground line near the bottom, kept right of
@@ -263,6 +266,13 @@ export class TitleBackdropScene extends Phaser.Scene {
   update() {
     // The game started: nothing here is visible any more.
     if (this.scene.isActive('GameScene')) { this.scene.stop(); return; }
+    // A statue's gem glow stays on its gem while the statue breathes or hops.
+    for (const g of this.gems || []) {
+      if (!g.img.active) continue;
+      const x = g.img.x + (g.u - 0.5) * g.img.displayWidth, y = g.img.y - (1 - g.v) * g.img.displayHeight;
+      g.glow.setPosition(x, y);
+      g.sparks.setPosition(x, y);
+    }
     // Keep the staff glow on the orb while the wizard breathes.
     if (this.orbGlow) {
       const w = this.wizard;
@@ -275,9 +285,25 @@ export class TitleBackdropScene extends Phaser.Scene {
 
   has(key) { return this.textures.exists(key); }
 
+  /** A hero statue's glowing staff gem (STATUE_GEMS): a pulsing glow and sparkles, like Gandolf's orb, on the plaza. */
+  addGem(img, gem) {
+    const glow = this.add.image(0, 0, FX_DOT).setDepth(img.depth + 0.0003).setBlendMode(Phaser.BlendModes.ADD)
+      .setTint(gem.color).setDisplaySize(ORB_GLOW_SIZE * gem.size, ORB_GLOW_SIZE * gem.size).setAlpha(0.8);
+    glow.fullAlpha = 0.8; // (the plaza fades it in and out with the rest; the pulse is in its size)
+    const s = glow.scale;
+    this.tweens.add({ targets: glow, scale: s * 1.45, duration: ORB_PULSE_MS, ease: 'Sine.easeInOut', yoyo: true, repeat: -1 });
+    const sparks = this.add.particles(0, 0, FX_DOT, {
+      frequency: 180, lifespan: 650, speed: { min: 8, max: 30 }, angle: { min: 0, max: 360 },
+      scale: { start: 0.15, end: 0 }, alpha: { start: 0.9, end: 0 }, tint: [0xe6b8ff, 0xffffff, gem.color], blendMode: 'ADD'
+    }).setDepth(img.depth + 0.0004);
+    if (isLowQuality()) { sparks.stop(); sparks.setVisible(false); }
+    this.plaza.push(glow, sparks);
+    this.gems.push({ img, glow, sparks, u: gem.u, v: gem.v });
+  }
+
   /** Low quality: no ambient embers or orb sparkles (the scene itself, shots and all, stays the same). */
   applyQuality(low) {
-    for (const em of [this.embers, this.orbSparks]) {
+    for (const em of [this.embers, this.orbSparks, ...(this.gems || []).map((g) => g.sparks)]) {
       if (!em) continue;
       if (low) em.stop(); else em.start();
       em.setVisible(!low);
@@ -573,6 +599,7 @@ export class TitleBackdropScene extends Phaser.Scene {
   buildCover() {
     this.covers = {};
     this.plaza = [];
+    this.gems = [];
     this.paraders = [];
     this.plazaCast = null;
     this.paradeTimer = null;
@@ -636,6 +663,7 @@ export class TitleBackdropScene extends Phaser.Scene {
     this.plazaCast = id;
     for (const o of this.plaza) { this.tweens.killTweensOf(o); o.destroy(); }
     this.plaza = [];
+    this.gems = [];
     if (this.paradeTimer) this.paradeTimer.remove();
     this.paradeTimer = null;
     for (const t of this.heroTimers || []) t.remove();
@@ -658,6 +686,7 @@ export class TitleBackdropScene extends Phaser.Scene {
         this.plaza.push(shadow);
       }
       const img = this.figure(key, spot.x, spot.y - lift, spot.h * (pose ? 1 : HERO_STATUE_SCALE), DEPTH.cast + spot.y / 1000);
+      if (!pose && STATUE_GEMS[key]) this.addGem(img, STATUE_GEMS[key]);
       img.floating = !!lift; // (no hop when tapped: he's already bobbing)
       if (lift) this.tweens.add({ targets: img, y: spot.y - lift - HERO_HOVER.bobPx, duration: HERO_HOVER.bobMs, ease: 'Sine.easeInOut', yoyo: true, repeat: -1 });
       else this.breathe(img);

@@ -301,11 +301,14 @@ function stepTowerAura(state, b, fx, dt) {
 /** Burning and poisoned enemies take damage in ticks; vulnerability and Melt Armor wear off. */
 export function stepEnemyStatus(state, dt) {
   const tick = ABILITY_RULES.burnTick;
+  let marked = false;
   for (const e of state.enemies) {
     if (!e.alive) continue;
     if (e.vulnTimer > 0) e.vulnTimer = Math.max(0, e.vulnTimer - dt);
     if (e.meltTimer > 0) e.meltTimer = Math.max(0, e.meltTimer - dt);
-    for (const k of ['disarmT', 'inPoolT', 'inFireT', 'markLingerT']) if (e[k] > 0) e[k] = Math.max(0, e[k] - dt);
+    // (v0.22 Sniper Tower: Rattled, Marked for Death; the Railgun Spire's Disrupted)
+    for (const k of ['disarmT', 'inPoolT', 'inFireT', 'markLingerT', 'rattleT', 'sniperMarkT', 'disruptT']) if (e[k] > 0) e[k] = Math.max(0, e[k] - dt);
+    if (e.sniperMarkT > 0) marked = true;
     if (e.poisonTime > 0) {
       attackBy(e.poisonBy);
       const t = Math.min(dt, e.poisonTime);
@@ -332,5 +335,6 @@ export function stepEnemyStatus(state, dt) {
       }
     }
   }
+  state.anyMarked = marked; // (combat.js chooseTarget: a marked enemy is shot first)
 }
 

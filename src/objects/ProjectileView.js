@@ -13,6 +13,7 @@ const DISPLAY_WIDTH = {
   cannon: 14, archer: 34, mortar: 34, wizard: 34, firework: 28, catapult: 16, spear: 52, slinger: 18, cookie: 20, bomb: 18, pellet: 8, boulder: 26, bomblet: 18,
   ksi: 11, ksiBounce: 9, vaca: 24, missile: 30,
   multiball: 9, // a MultiTurret's small cannonball (v0.16)
+  sniper: 46,   // v0.22: the Sniper Tower's round, a brass bullet on a long thin tracer
   six7: 28, six7charged: 40, six: 15, seven: 15 // v0.19.5: the 67 Kid's 67, his charged one, and its two pieces
 };
 const MEGA_BALL_WIDTH = 40; // a Mega Cannon's cannonball (Rolling Thunder), nearly three times a cannonball
@@ -22,6 +23,20 @@ const BOLT_WIDTH = 60;      // a Locklair Citadel's Ballista Bolt: the spear pic
 const BARREL_WIDTH = 34;    // a Diddy Trebuchet's giant barrel (Barrel Burst), about twice an oil jug
 const BARREL_SPIN = 0.07;   // radians per frame: it tumbles slowly through its lob
 export const BARREL_TEX = 'proj_barrel';
+const TRACER_TEX = 'proj_sniper';
+
+/** The Sniper Tower's round until its picture is in (drawn once, in code): a brass tip at the front of a white-gold streak, pointing right. */
+export function ensureTracerTexture(scene) {
+  if (scene.textures.exists(TRACER_TEX)) return TRACER_TEX;
+  const W = 64, H = 8, g = scene.make.graphics({ x: 0, y: 0 }, false);
+  for (let i = 0; i < 12; i++) g.fillStyle(0xfff3c0, 0.05 + 0.07 * i).fillRect((W - 10) * (i / 12), 2, (W - 10) / 12 + 1, 4); // the streak, brighter toward the tip
+  g.fillStyle(0xffffff, 1).fillRect(W - 22, 3, 12, 2);
+  g.fillStyle(0xd9a440, 1).fillEllipse(W - 6, 4, 11, 6);   // the brass round
+  g.fillStyle(0xfff1b0, 1).fillEllipse(W - 5, 3, 5, 2);
+  g.generateTexture(TRACER_TEX, W, H);
+  g.destroy();
+  return TRACER_TEX;
+}
 
 /** The giant barrel's picture (drawn once, in code): wooden staves, two iron hoops, a dark lid. */
 export function ensureBarrelTexture(scene) {
@@ -61,7 +76,7 @@ const LINE_LIFT = { boulder: 11, cannon: 20, spear: 30 };
 const MORTAR_LAUNCH = 40;
 const BOMBER_HEIGHT = 24;
 // Where each tower's shot leaves from: this share of the tower picture's height above its base.
-const MUZZLE = { cannon: 0.5, archer: 0.85, mortar: 0.6, wizard: 0.88, firework: 0.75, catapult: 0.62, spear: 0.7, ksi: 0.82, multiball: 0.55 };
+const MUZZLE = { cannon: 0.5, archer: 0.85, mortar: 0.6, wizard: 0.88, firework: 0.75, catapult: 0.62, spear: 0.7, ksi: 0.82, multiball: 0.55, sniper: 0.72 }; // (the Sniper Tower: its window slits)
 // Where shots hit a building: this share of its picture's height above its base.
 const BUILDING_HIT = 0.45;
 const MIN_BLEND = 1; // tiles
@@ -74,7 +89,8 @@ export class ProjectileView {
     this.kind = p.kind;
     this.barrel = !!p.barrel; // a Diddy Trebuchet's giant barrel (Barrel Burst)
     // (A Locklair Citadel's Ballista Bolt flies as the Spear Thrower's spear, v0.16; a tinted big arrow before.)
-    const key = this.barrel ? ensureBarrelTexture(scene) : p.bolt && scene.textures.exists(PROJECTILE_KEYS.spear) ? PROJECTILE_KEYS.spear : PROJECTILE_KEYS[p.kind];
+    const key = this.barrel ? ensureBarrelTexture(scene) : p.kind === 'sniper' ? ensureTracerTexture(scene)
+      : p.bolt && scene.textures.exists(PROJECTILE_KEYS.spear) ? PROJECTILE_KEYS.spear : PROJECTILE_KEYS[p.kind];
     this.image = scene.add.image(0, 0, key).setDepth(2000);
     // Merged defenses' shots: the Mega Cannon's huge cannonball, the Locklair Citadel's ballista bolt, the Diddy Trebuchet's barrel.
     const w = p.mega ? MEGA_BALL_WIDTH : p.bolt ? BOLT_WIDTH : this.barrel ? BARREL_WIDTH : (DISPLAY_WIDTH[p.kind] || 12) * (p.merged ? MERGED_SCALE[p.kind] || 1 : 1);
@@ -165,7 +181,7 @@ export class ProjectileView {
     const arc = Math.sin(Math.PI * t) * lob;
     const x = s.x + this.launchOff.x * (1 - t) + this.hitOff.x * t;
     const y = s.y + this.launchOff.y * (1 - t) + this.hitOff.y * t - arc;
-    if (this.last && (p.kind === 'archer' || p.kind === 'wizard' || p.kind === 'firework' || p.bolt)) {
+    if (this.last && (p.kind === 'archer' || p.kind === 'wizard' || p.kind === 'firework' || p.kind === 'sniper' || p.bolt)) {
       const dx = x - this.last.x, dy = y - this.last.y;
       if (dx * dx + dy * dy > 0.01) this.image.setRotation(Math.atan2(dy, dx));
     }

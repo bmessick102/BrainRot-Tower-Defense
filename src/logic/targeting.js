@@ -24,9 +24,11 @@ export function hasPriority(type) {
   return !!cfg && !cfg.trap && !cfg.support;
 }
 
-/** The priority a type starts on: Strong for beam towers, Close for the rest. */
+/** The priority a type starts on: its own `defaultPriority` (v0.22: the Sniper Tower, Strong), Strong for beam towers,
+ *  Close for the rest. */
 export function defaultPriority(type) {
-  return CONFIG.defenses[type]?.beam ? 'strong' : 'close';
+  const cfg = CONFIG.defenses[type];
+  return cfg?.defaultPriority || (cfg?.beam ? 'strong' : 'close');
 }
 
 /** A building's priority (its own, else its type's default). */

@@ -11,6 +11,9 @@
 //   enraged   a red anger mark overhead (a stalled wave's enemies; not an effect, so the caller passes it)
 //   brainrot  a cyan swirl turning overhead (v0.19.5: the 67 Kid's charged 67)
 //   censored  a black bar of white asterisks overhead, tilted and rocking (v0.19.6: Nick Eh 30)
+//   marked    a red crosshair turning overhead (v0.22: a Sniper Tower's Marked for Death)
+//   disrupted lavender static sparks jumping overhead (v0.22: a Railgun Spire's Disruptor)
+//   rattled   a khaki sweat drop beside the head (v0.22: a Sniper Tower's Warning Shot)
 // Effects that already have their own picture (Zero-G, hidden, Pirouette, knockback, Sky Net, pins, goo, the
 // building's stun stars, hearts, Arcane Aegis and silenced badge) get none here. Low graphics quality draws each
 // marker still, one symbol, without the moving copies.
@@ -22,10 +25,10 @@ const RED = 0xff4a3a;
 
 /** The effects that get a marker here. */
 export const MARKED_EFFECTS = new Set(['frozen', 'chilled', 'stunned', 'burning', 'shocked', 'poison', 'oiled', 'hacked',
-  'silenced', 'heal', 'rage', 'haste', 'enraged', 'brainrot', 'censored']);
+  'silenced', 'heal', 'rage', 'haste', 'enraged', 'brainrot', 'censored', 'marked', 'disrupted', 'rattled']);
 
 // The markers that sit over the head (two of them side by side), the rest on the body.
-const OVERHEAD = new Set(['frozen', 'chilled', 'stunned', 'hacked', 'silenced', 'rage', 'enraged', 'brainrot', 'censored']);
+const OVERHEAD = new Set(['frozen', 'chilled', 'stunned', 'hacked', 'silenced', 'rage', 'enraged', 'brainrot', 'censored', 'marked', 'disrupted', 'rattled']);
 const MAX_MARKS = 2;
 
 /** A unit's markers: its effects that have one, highest first, at most two (`extra`: 'enraged', last). */
@@ -160,6 +163,32 @@ function noBadge(g, x, y, r, a) {
   g.lineStyle(2.2, 0xffffff, a).strokeCircle(x, y, r * 0.62).lineBetween(x - r * 0.44, y + r * 0.44, x + r * 0.44, y - r * 0.44);
 }
 
+/** A sniper crosshair (Marked): a ring, four ticks and a dot, turned by `spin`, inked under. */
+function crosshair(g, x, y, r, color, a, spin = 0) {
+  for (const [w, c, al] of [[4.4, INK, 0.55 * a], [2.2, color, a]]) {
+    g.lineStyle(w, c, al).strokeCircle(x, y, r * 0.7);
+    for (let k = 0; k < 4; k++) {
+      const ang = spin + (k * Math.PI) / 2, cx = Math.cos(ang), cy = Math.sin(ang);
+      g.lineBetween(x + cx * r * 0.35, y + cy * r * 0.35, x + cx * r * 1.1, y + cy * r * 1.1);
+    }
+  }
+  g.fillStyle(color, a).fillCircle(x, y, Math.max(1.2, r * 0.16));
+}
+
+/** A small static spark (Disrupted): a short zig-zag, inked under. */
+function spark(g, x, y, s, color, a) {
+  const pts = [{ x: x - s * 0.5, y: y - s * 0.4 }, { x: x - s * 0.05, y: y + s * 0.15 }, { x: x + s * 0.1, y: y - s * 0.2 }, { x: x + s * 0.5, y: y + s * 0.4 }];
+  g.lineStyle(3.8, INK, 0.5 * a).strokePoints(pts, false);
+  g.lineStyle(1.8, color, a).strokePoints(pts, false);
+}
+
+/** A sweat drop (Rattled): a teardrop, inked under, with a white glint. */
+function sweatDrop(g, x, y, s, color, a) {
+  g.fillStyle(INK, 0.5 * a).fillCircle(x, y + 1, s * 0.62).fillTriangle(x - s * 0.55, y - s * 0.05, x + s * 0.55, y - s * 0.05, x, y - s * 1.25);
+  g.fillStyle(color, a).fillCircle(x, y, s * 0.55).fillTriangle(x - s * 0.48, y - s * 0.12, x + s * 0.48, y - s * 0.12, x, y - s * 1.15);
+  g.fillStyle(0xffffff, 0.8 * a).fillCircle(x - s * 0.2, y - s * 0.1, s * 0.15);
+}
+
 /**
  * Draw `effect`'s marker into `g` (already cleared). The unit's picture: `x` its middle, `feet` its bottom, `top` its
  * top, `head` where an overhead marker goes (over its health bar), `hx` its x (beside a second one), `w` its width;
@@ -246,6 +275,20 @@ export function drawEffectMark(g, effect, { x, feet, top, head, hx = x, w = 40, 
       break;
     case 'brainrot':
       swirl(g, hx, head - 4 + bob, 7 * k, EFFECT_COLORS.brainrot, 1, low ? 0 : -t * 0.006);
+      break;
+    case 'marked':
+      crosshair(g, hx, head - 4 + bob, 7 * k, EFFECT_COLORS.marked, 1, low ? 0 : t * 0.002);
+      break;
+    case 'disrupted': {
+      const bucket = Math.floor(t / 110); // static: the sparks jump about
+      for (let i = 0; i < (low ? 1 : 2); i++) {
+        const j = (bucket * 3 + i * 7) % 5;
+        spark(g, hx + (j - 2) * 4 * k, head - 4 - (i * 5 + (j % 2) * 3) * k, 5.5 * k, EFFECT_COLORS.disrupted, 1);
+      }
+      break;
+    }
+    case 'rattled':
+      sweatDrop(g, hx + spread * 0.55, head + 2 + (low ? 0 : (loop(t, 900) * 6 - 3) * k), 5 * k, EFFECT_COLORS.rattled, 1);
       break;
     case 'enraged': {
       const s = 1 + (low ? 0 : 0.12 * Math.sin(t * 0.014));
