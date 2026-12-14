@@ -37,7 +37,9 @@ describe('spawn spread', () => {
     expect(w.open).toBe(start);
     for (let t = 0; t < 1; t += 0.1) stepWaveSpawning(s, 0.1);
     expect(w.open).toBe(start + 1);
-    for (let t = 0; t < 2; t += 0.1) stepWaveSpawning(s, 0.1);
+    // (v0.22.3: one spawn gap, whatever the wave's crowd-cap pack: packed enemies come proportionally further apart)
+    const gap = spawnTiming(start + 1, w.paths.length, w.number).gap * (w.spawnPack || w.pack || 1);
+    for (let t = 0; t < Math.max(2, gap + 0.5); t += 0.1) stepWaveSpawning(s, 0.1);
     expect(sides()).toBe(start + 1);
   });
 

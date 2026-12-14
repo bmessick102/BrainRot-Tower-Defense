@@ -30,8 +30,8 @@ const events = (s, name) => s.events.filter((x) => x.name === name);
 
 describe('the v0.17 boss (config and the Bosses tab)', () => {
   it('exist as boss: true with the agreed keys, debut waves and stats', () => {
-    expect(bossKinds()).toEqual(['babycar', 'patapim', 'tropy', 'nick']); // (config order; v0.19: Brr Brr Patapim became a boss; v0.19.6: Nick Eh 30)
-    expect(newBossKinds()).toEqual(['tropy', 'patapim', 'nick']); // (v0.19: Brr Brr Patapim became the third boss, wave 90; v0.19.6: Nick Eh 30, 110)
+    expect(bossKinds()).toEqual(['babycar', 'lirili', 'patapim', 'tropy', 'nick']); // (config order; v0.19: Brr Brr Patapim became a boss; v0.19.6: Nick Eh 30; v0.22.3: Lirili Larila)
+    expect(newBossKinds()).toEqual(['lirili', 'tropy', 'patapim', 'nick']); // (v0.19: Patapim, wave 90; v0.19.6: Nick Eh 30, 110; v0.22.3: Lirili Larila, 40)
     expect(E.tropy.fromWave).toBe(60);
     expect(E.tropy.name).toBe('Tropy');
     for (const cut of ['drill', 'tronco', 'glurbocat', 'blimp']) expect(E[cut]).toBeUndefined(); // cut (or renamed) before release
@@ -126,24 +126,32 @@ describe('boss schedule', () => {
   });
 
   it('Tropy leads its first Boss Wave (an old save past wave 60 meets it at its next Boss Wave)', () => {
-    expect(bossDebutAt({ debuted: [] }, 60)).toBe('tropy');
-    expect(bossDebutAt({ debuted: [] }, 59)).toBe(null);
-    expect(bossDebutAt({ debuted: ['tropy', 'patapim'] }, 100)).toBe(null); // met: no more debuts (v0.19: Patapim too)
-    expect(bossDebutAt({ debuted: [] }, 80)).toBe('tropy'); // an old save at wave 75 meets it at 80
-    const w60 = bossesForWave(60, { debuted: [] }, 'boss');
-    expect(w60).toEqual({ babycar: bossWaveCars(60), tropy: 1 });
-    const w100 = bossesForWave(100, { debuted: ['tropy', 'patapim'] }, 'boss');
-    expect(w100).toEqual({ babycar: bossWaveCars(100), tropy: 1, patapim: 1 });
+    const L = ['lirili']; // (v0.22.3: Lirili Larila leads Boss Wave 40, before Tropy)
+    expect(bossDebutAt({ debuted: [] }, 40)).toBe('lirili');
+    expect(bossDebutAt({ debuted: L }, 60)).toBe('tropy');
+    expect(bossDebutAt({ debuted: L }, 59)).toBe(null);
+    expect(bossDebutAt({ debuted: [...L, 'tropy', 'patapim'] }, 100)).toBe(null); // met: no more debuts (v0.19: Patapim too)
+    expect(bossDebutAt({ debuted: L }, 80)).toBe('tropy'); // an old save at wave 75 meets it at 80
+    expect(bossDebutAt({ debuted: [] }, 60)).toBe('lirili'); // (one new boss per Boss Wave, in debut order)
+    const w60 = bossesForWave(60, { debuted: L }, 'boss');
+    expect(w60).toEqual({ babycar: bossWaveCars(60), lirili: 1, tropy: 1 });
+    const w100 = bossesForWave(100, { debuted: [...L, 'tropy', 'patapim'] }, 'boss');
+    expect(w100).toEqual({ babycar: bossWaveCars(100), lirili: 1, tropy: 1, patapim: 1 });
   });
 
-  it('regular slots: Da Baby Car first, the 2nd is Tropy once it is met', () => {
-    const debuted = ['tropy'];
-    expect(metBosses({ debuted })).toEqual(['tropy']);
+  it('regular slots: Da Baby Car first, the 2nd takes turns among the met bosses (Lirili Larila, then Tropy too)', () => {
+    for (let n = 42; n < 60; n += 2) { // (v0.22.3: Lirili Larila met at 40, alone in the rotation until Tropy)
+      if (babyCarCount(n) < 2) continue;
+      expect(bossesForWave(n, { debuted: ['lirili'] }, null)).toEqual({ babycar: 1, lirili: 1 });
+    }
+    const debuted = ['lirili', 'tropy'];
+    expect(metBosses({ debuted })).toEqual(['lirili', 'tropy']);
     for (let n = 62; n < 90; n += 2) { // (v0.19: from wave 90 Brr Brr Patapim debuts and joins the rotation)
       if (babyCarCount(n) < 2) continue;
       const b = bossesForWave(n, { debuted }, null);
-      expect(b).toEqual({ babycar: 1, tropy: 1 });
-      expect(rotationBoss({ debuted }, n)).toBe('tropy');
+      const second = rotationBoss({ debuted }, n);
+      expect(['lirili', 'tropy']).toContain(second);
+      expect(b).toEqual({ babycar: 1, [second]: 1 });
     }
     expect(rotationBoss({ debuted: [] }, 50)).toBe('babycar');
     // Air Raid (pure, flyers only) brings just one Tropy on the boss schedule once it's met; Underground has no boss of its own.

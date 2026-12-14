@@ -19,7 +19,8 @@ const ENEMY_BADGE = 0x8e1f2a; // level badge on enemy health bars (buildings' is
 const DISPLAY_HEIGHT = {
   grunt: 40, slinger: 44, bomber: 46, tank: 62, shark: 50, thief: 50, breaker: 46, balloon: 84, neegy: 48, babycar: 78, toilet: 50,
   pork: 54, skeleton: 52, bones: 38, vaca: 64, yahu: 56, patapim: 104, // (v0.19: a boss, bigger than the giants)
-  lirili: 82, chimp: 40, bicus: 56, frigo: 58, bombo: 60, // v0.7
+  lirili: 104, chimp: 40, // (v0.22.3: Lirili Larila a boss, Patapim's size)
+  bicus: 56, frigo: 58, bombo: 60, // v0.7
   quandale: 54, grimace: 80, // v0.8
   ballerina: 50, fruli: 38, glurbo: 80, bobrini: 52, // v0.16 (Glurbo as tall as Grimace; Fruli a small swarm bird)
   // v0.17 boss: Tropy, about as big as Da Baby Car (106 x 78 px) or a little bigger, measured by visible area.

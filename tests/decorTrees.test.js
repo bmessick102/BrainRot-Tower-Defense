@@ -151,7 +151,7 @@ describe('save version 10', () => {
     gs.loadFromSave(d);
     expect(getBell(gs).level).toBe(0);
     expect(gs.gold).toBe(1234);
-    expect(gs.bell).toEqual({ rungThisBreak: false, boostT: 0, guide: 4 }); // (v0.16.1: its hall is 3+, so the "rebuild it" guide starts)
+    expect(gs.bell).toEqual({ cooldownT: 0, boostT: 0, guide: 4 }); // (v0.16.1: its hall is 3+, so the "rebuild it" guide starts)
     const trees = decorBlockers(gs.decor);
     for (const b of gs.buildings) for (const t of trees) expect(footprintsOverlap(b, t)).toBe(false);
     // Loaded again: the same decor (saved now, never made again).

@@ -64,6 +64,7 @@ import { MageFx } from '../objects/MageFx.js';
 import { mageStats, inMageAura } from '../logic/mage.js';
 import { zoomLimit, dragThreshold, renderScale, toView } from '../renderScale.js';
 import { MapDetail } from '../objects/MapDetail.js';
+import { hideTitleBackdrop } from './TitleBackdropScene.js';
 
 const PLANNING_FADE_MS = 600; // the ambience / village music hands over to the planning track this fast
 const ZOOM_STEP = 1.1;
@@ -121,6 +122,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   create() {
+    hideTitleBackdrop(this); // (v0.22.3: the menu's backdrop sleeps under a village or a visit, so its cast can't be clicked)
     const gs = new GameState();
     if (this.mode === 'continue' || this.mode === 'retry') {
       const r = loadGame(gs.storage);
@@ -2695,7 +2697,7 @@ export class GameScene extends Phaser.Scene {
     const sfx = (key, max = ENEMY_HIT_MAX) => playSfxCapped(this, withStandIn(key), max);
     on('bossArrived', (d) => {
       if (d.kind === 'tropy') { sfx(SFX.tropyArrive, 1); this.cameras.main.shake(200, 0.002); }
-      if (d.kind === 'patapim') this.cameras.main.shake(200, 0.002); // v0.19
+      if (d.kind === 'patapim' || d.kind === 'lirili') this.cameras.main.shake(200, 0.002); // v0.19 (v0.22.3: Lirili Larila too)
       if (d.kind === 'nick') { // v0.19.6: Nick Eh 30's entrance clip (Brady's)
         playSfxClip(this, SFX.nickArrive, { maxAtOnce: 1, minGapMs: 3000, maxSeconds: 6, fadeMs: 500 });
         this.cameras.main.shake(200, 0.002);
@@ -2713,6 +2715,22 @@ export class GameScene extends Phaser.Scene {
         if (!v) continue;
         const t = v.topCenter();
         floatText(this, t.x, t.y - 30, 'Censored!', '#d8d2e6', 15);
+        v.pop();
+      }
+    });
+    // v0.22.3: Lirili Larila's Time Stop (lirili.js): a clock-blue ring, "TIME STOP!", its voice, and "Stopped!" on each
+    // defense it stopped (they show the Stunned stars while it lasts).
+    on('timeStop', (d) => {
+      const s = at(d);
+      splashRing(this, s.x, s.y, d.radius, 0x7fd4ff, { duration: 700, depth: 2710 });
+      floatText(this, s.x, s.y - 120, 'TIME STOP!', '#bfe9ff', 24);
+      playSfxClip(this, SFX.liriliVoice, { maxAtOnce: 1, minGapMs: 2500, maxSeconds: 4, fadeMs: 400 });
+      this.cameras.main.shake(160, 0.003);
+      for (const id of d.ids) {
+        const v = this.views.buildings.get(id);
+        if (!v) continue;
+        const t = v.topCenter();
+        floatText(this, t.x, t.y - 30, 'Stopped!', '#bfe9ff', 15);
         v.pop();
       }
     });

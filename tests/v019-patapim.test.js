@@ -16,18 +16,20 @@ describe('Brr Brr Patapim, the third boss', () => {
     expect(P.boss).toBe(true);
     expect(P.fromWave).toBe(90);
     expect(P.baseCount).toBeUndefined();
-    expect(newBossKinds()).toEqual(['tropy', 'patapim', 'nick']); // (v0.19.6: + Nick Eh 30)
+    expect(newBossKinds()).toEqual(['lirili', 'tropy', 'patapim', 'nick']); // (v0.19.6: + Nick Eh 30; v0.22.3: Lirili Larila first)
     for (const n of [41, 60, 90, 120, 149]) expect(scaledWaveComposition(waveStage(n), n).patapim || 0).toBe(0);
     expect(CONFIG.waveThemes.order).not.toContain('jungle');
   });
 
   it('debuts leading the first Boss Wave at or after wave 90, after Tropy', () => {
-    expect(bossDebutAt({ debuted: ['tropy'] }, 80)).toBe(null);
-    expect(bossDebutAt({ debuted: ['tropy'] }, 90)).toBe('patapim');
-    expect(bossesForWave(90, { debuted: ['tropy'] }, 'boss')).toEqual({ babycar: bossWaveCars(90), tropy: 1, patapim: 1 });
-    // A village that met neither yet meets Tropy first, then Patapim at the next Boss Wave.
-    expect(bossDebutAt({ debuted: [] }, 90)).toBe('tropy');
-    expect(bossDebutAt({ debuted: ['tropy'] }, 110)).toBe('patapim');
+    const met = ['lirili', 'tropy']; // (v0.22.3: Lirili Larila leads Boss Wave 40, before Tropy)
+    expect(bossDebutAt({ debuted: met }, 80)).toBe(null);
+    expect(bossDebutAt({ debuted: met }, 90)).toBe('patapim');
+    expect(bossesForWave(90, { debuted: met }, 'boss')).toEqual({ babycar: bossWaveCars(90), lirili: 1, tropy: 1, patapim: 1 });
+    // A village that met none yet meets them one per Boss Wave, in debut order: Lirili Larila, Tropy, then Patapim.
+    expect(bossDebutAt({ debuted: [] }, 90)).toBe('lirili');
+    expect(bossDebutAt({ debuted: ['lirili'] }, 90)).toBe('tropy');
+    expect(bossDebutAt({ debuted: met }, 110)).toBe('patapim');
   });
 
   it('is left out of the Sieges before his debut and leads the later ones', () => {

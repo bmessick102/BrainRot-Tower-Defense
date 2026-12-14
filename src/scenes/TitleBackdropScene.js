@@ -215,7 +215,16 @@ function ballistic(x0, y0, x1, y1, rise) {
 
 /** Make sure the backdrop is running under the calling scene (title, login, How to Play). */
 export function showTitleBackdrop(scene) {
-  if (!scene.scene.isActive('TitleBackdropScene')) scene.scene.launch('TitleBackdropScene');
+  if (scene.scene.isSleeping('TitleBackdropScene')) scene.scene.wake('TitleBackdropScene');
+  else if (!scene.scene.isActive('TitleBackdropScene')) scene.scene.launch('TitleBackdropScene');
+}
+
+/**
+ * Put the backdrop to sleep under a village or a visit (v0.22.3 fix, Brady: its characters answered clicks there, and
+ * it kept animating unseen): no updates, drawing or input until a menu scene shows it again (showTitleBackdrop).
+ */
+export function hideTitleBackdrop(scene) {
+  if (scene.scene.isActive('TitleBackdropScene')) scene.scene.sleep('TitleBackdropScene');
 }
 
 /** Who stands on the menu's plaza (v0.21): { heroes: [hero kinds], wave } (the furthest wave reached). */
@@ -802,6 +811,7 @@ export class TitleBackdropScene extends Phaser.Scene {
    */
   tapFree(pointer) {
     if (this.mode !== 'menu') return false;
+    if (!this.scene.isActive('TitleScene')) return false; // (only the title screen: never under How to Play, a village or a visit)
     const mgr = this.scene.manager, mine = mgr.getIndex(this);
     for (const s of mgr.getScenes(true)) {
       if (s === this || mgr.getIndex(s) < mine) continue;

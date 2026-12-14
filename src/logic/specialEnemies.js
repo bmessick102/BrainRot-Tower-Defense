@@ -7,7 +7,7 @@
 //                              of his are standing (each has summonerId = his id).
 //   Brr Brr Patapim (patapim) - every quake.every s with a building or wall within quake.radius, he stomps: an
 //                              earthquake that hits every building there (walls quake.wallMult x).
-//   Lirili Larila (lirili)   - the same earthquake (v0.7: Brr Brr Patapim's old ability).
+//   Lirili Larila (lirili)   - the same earthquake (v0.7: Brr Brr Patapim's old ability); v0.22.3 a boss with Time Stop (lirili.js).
 //   Brr Brr Patapim (patapim) - v0.7: drops a Chimpanzini Bananini (chimp) every spawn.every s while he walks in,
 //                              while fewer than spawn.maxAlive of his are left (stepSpawner).
 //   Frigo Camillo (frigo)    - a cold aura: defenses and the Brisket King within chillAura.radius attack slower
@@ -32,6 +32,7 @@
 //                              (combat.js) (stepKeyRings).
 // stepEnemyAbility runs inside stepEnemy (enemies.js); stepSpecialEnemies once per step (simulate.js).
 import { stepHeist } from './cheese.js';
+import { stepTimeStop } from './lirili.js';
 import { CONFIG } from '../config.js';
 import { footprintCenter, distanceToFootprint, fpW, fpH } from './grid.js';
 import { distance } from './iso.js';
@@ -199,20 +200,23 @@ export function stepEnemyAbility(state, e, cfg, dt, rage, damageBuilding, dropTr
     const spec = cfg[a.field];
     if (!spec || e.disruptT > 0) continue; // v0.22: a Disrupted enemy uses no ability (the Railgun Spire's Disruptor)
     const busy = a.step(state, e, spec, dt, rage, damageBuilding, dropTroopsAt);
-    if (!a.keepsWalking) return busy;
+    if (a.keepsWalking) continue;
+    if (busy || !a.passes) return busy; // (passes, v0.22.3: when it isn't busy, the enemy's next ability gets the step)
   }
   return false;
 }
 
 /**
  * Action abilities by config field (v0.19.10; the other ability lists are in enemies.js): the field's value is the
- * ability's settings. The first one without `keepsWalking` decides the step: true when it took the enemy's step.
+ * ability's settings. The first one without `keepsWalking` decides the step: true when it took the enemy's step. A
+ * row with `passes` (v0.22.3) decides it only when it's busy; otherwise the next row runs (an enemy with two abilities).
  * step(state, e, spec, dt, rage, damageBuilding, dropTroopsAt).
  */
 export const ACTION_ABILITIES = [
   { field: 'spawn', keepsWalking: true, step: (state, e, spec, dt, rage, damageBuilding, dropTroopsAt) => { stepSpawner(state, e, spec, dt, dropTroopsAt); return false; } },
   { field: 'call', step: (state, e, spec, dt) => stepCall(state, e, spec, dt) },
   { field: 'summon', step: (state, e, spec, dt, rage, damageBuilding, dropTroopsAt) => stepSummon(state, e, spec, dt, dropTroopsAt) },
+  { field: 'timeStop', passes: true, step: (state, e, spec, dt) => stepTimeStop(state, e, spec, dt) }, // v0.22.3: Lirili Larila, the boss (lirili.js), then its quake
   { field: 'quake', step: (state, e, spec, dt, rage, damageBuilding) => stepQuake(state, e, spec, dt, rage, damageBuilding) },
   { field: 'heist', step: (state, e, spec, dt) => stepHeist(state, e, spec, dt) } // v0.22.2: Tim Cheese robs Mousetraps (cheese.js)
 ];

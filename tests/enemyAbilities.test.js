@@ -37,7 +37,7 @@ describe('special enemy abilities (How to Play)', () => {
   it('the numbers come from the config, so the text follows the game', () => {
     const e = CONFIG.enemies;
     expect(enemyAbility('frigo').text).toContain(`${e.frigo.chillAura.slowPct}% slower`);
-    expect(enemyAbility('lirili').text).toContain(`walls take ${e.lirili.quake.wallMult}x`);
+    expect(enemyAbility('lirili').text).toContain(`for ${e.lirili.timeStop.seconds} s. Its quakes hit walls ${e.lirili.quake.wallMult}x`); // (v0.22.3: Time Stop)
     expect(enemyAbility('pork').text).toContain(`silent for ${e.pork.call.seconds} s`);
     expect(enemyAbility('bombo').text).toContain(`${e.bombo.breath.splashPct}%`);
     expect(enemyAbility('quandale').text).toContain(`${e.quandale.dash.stunSeconds} s stun`);

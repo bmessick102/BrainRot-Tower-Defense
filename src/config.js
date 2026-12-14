@@ -427,9 +427,9 @@ export const CONFIG = {
     ]
   },
   // The Village Bell (v0.16, src/logic/bell.js): a utility building, one per village, that every village starts with as a
-  // Level 0 ruin (enemies ignore it; it can't move until rebuilt). Rebuilding it is Level 1. Ring the Bell (between waves,
-  // once per break, recharged when a wave is cleared): Bitcoin Mines and Shake Collectors make ringBoost x as much for
-  // ringSeconds. In a wave, while an enemy is within pulseRadius tiles, every pulseEvery s a shockwave pushes enemies
+  // Level 0 ruin (enemies ignore it; it can't move until rebuilt). Rebuilding it is Level 1. Ring the Bell (between waves;
+  // v0.22.3, Brady: ready again `cooldown` s of play after it's rung, not once per break): Bitcoin Mines and Shake
+  // Collectors make ringBoost x as much for ringSeconds. In a wave, while an enemy is within pulseRadius tiles, every pulseEvery s a shockwave pushes enemies
   // pushTiles straight away from it (big ones, Space >= bigSpace or Da Baby Car, bigShare as far). No damage.
   // (The ruin's hp only fills the field: nothing can hit it.)
   bell: {
@@ -442,6 +442,7 @@ export const CONFIG = {
     bigSpace: 10,           // enemies with this much Space or more are big (CONFIG.enemies[kind].space)
     bigKinds: ['lirili', 'patapim', 'grimace', 'glurbo', 'babycar'], // ...and these, whatever their Space
     ruin: { hp: 1000 },
+    cooldown: 300,          // v0.22.3: seconds of play from a ring until it can ring again (the boost runs inside it)
     // v0.16.1 (Brady): 10 levels (was 5), a picture per 2 levels, and every upgrade costs Bitcoin (`cost`) AND Shakes
     // (`shakes`, about a third of the Bitcoin's value at 10 Bitcoin a Shake, each within the Shake cap of its Village
     // Hall). The rebuild (Level 1) is Bitcoin only. The old Levels 1-5 are the new 1, 3, 5, 7, 9 (same picture and hall;
@@ -1915,21 +1916,27 @@ export const CONFIG = {
     // within quake.radius tiles, it stomps (quake.stompSeconds, standing still) and every building within quake.radius
     // takes quake.damage (walls quake.wallMult x). Strong, not an instant win: Level 1 walls break in one quake,
     // Level 8 walls take 7. Uses Patapim's quake sound.
+    // v0.22.3 (Brady): a boss, like Brr Brr Patapim in v0.19. It left the normal waves (it joined them at wave 34) and
+    // debuts leading the Boss Wave at wave 40 (the first Boss Wave without a debut; Siege 75 blocks 70 and 80), then
+    // joins the boss rotation. Bigger quakes, and Time Stop (src/logic/lirili.js): `first` s after it reaches the grass
+    // and every `every` s after, with a defense within `radius` tiles, every defense there (not traps or heroes) is
+    // stopped for `seconds`, stunned like Quandale's impact (b.stunT), while it holds its pose (`poseSeconds`).
     lirili: {
       name: "Lirili Larila",
-      role: "Earthquake Tank",
-      space: 10,
-      radius: 0.5,
+      role: "Time Boss",
+      space: 35,
+      radius: 0.6,
       type: "ground",
-      quake: { radius: 2.5, every: 5, damage: 150, wallMult: 4, stompSeconds: 0.5 },
-      fromWave: 34,
-      baseCount: 1,
-      hp: 2800,
-      speed: 0.45,
-      damage: 70,
+      boss: true,
+      quake: { radius: 3, every: 5, damage: 200, wallMult: 4, stompSeconds: 0.5 },
+      timeStop: { first: 4, every: 14, radius: 4.5, seconds: 2.5, poseSeconds: 0.8 },
+      fromWave: 40,
+      hp: 6000,
+      speed: 0.42,
+      damage: 120,
       attackInterval: 2.2,
       attackRange: 0.6,
-      bounty: 60
+      bounty: 200
     },
     // v0.7: a big, slow summoner. While he walks in (not while he's attacking, nor on the path in from the map edge)
     // he drops Chimpanzini Bananinis (spawn.kind, spawn.count at a time) every spawn.every s, as long as fewer than
@@ -2343,13 +2350,13 @@ export const CONFIG = {
     // Enemies with abilities that pile up badly (auras, summoners, artillery...): a theme never brings more than
     // `mult` x the normal wave's count of one (or `extra` more, whichever is higher); the health budget it would have
     // had goes to the wave's other troops instead, so the strength stays the same.
-    headlinerCap: { mult: 3, extra: 2, kinds: ['toilet', 'pork', 'cheese', 'skeleton', 'vaca', 'yahu', 'lirili', 'bicus', 'frigo', 'bombo', 'quandale', 'grimace', 'ballerina', 'bobrini', 'glurbo', 'steve', 'rizzler'] },
+    headlinerCap: { mult: 3, extra: 2, kinds: ['toilet', 'pork', 'cheese', 'skeleton', 'vaca', 'yahu', 'bicus', 'frigo', 'bombo', 'quandale', 'grimace', 'ballerina', 'bobrini', 'glurbo', 'steve', 'rizzler'] },
     boss: { every: 10, name: 'Boss Wave', hint: 'The toughest enemies you have met, led by the raid boss', headliners: 4, share: 0.6, strength: 1.15, bonusBounty: 1,
       // v0.16 (kept within 10% of v0.15's strength: tests/v016enemies.test.js): Glurbo Fruttodrillo (120 damage per
       // second) is never a headliner, and a Boss Wave's headliner cap is capMult x (headlinerCap.mult for the others).
       skip: ['glurbo'], capMult: 3.5 },
     order: ['swarm', 'sneak', 'ironLegion', 'air', 'boneMarch', 'heist', 'frozenFront', 'bombSquad', 'skyFire', 'ground',
-      'signalLost', 'earthshaker', 'underground', 'artillery', 'siege', 'dashGang', 'gooParade'], // (v0.19: Jungle Stampede went with Patapim's move to a boss)
+      'signalLost', 'underground', 'artillery', 'siege', 'dashGang', 'gooParade'], // (v0.19: Jungle Stampede went with Patapim's move to a boss; v0.22.3: Earthshaker with Lirili Larila's)
     types: {
       swarm: { name: 'Swarm', hint: 'Hordes of weak enemies', pure: true, mix: { grunt: 0.6, thief: 0.4 }, needs: ['thief'], strength: 0.8 },
       sneak: { name: 'Sneak Attack', hint: 'Sharks and thieves leap your walls', mix: { shark: 0.6, thief: 0.4 }, needs: ['shark'], share: 0.55 },
@@ -2362,12 +2369,11 @@ export const CONFIG = {
       skyFire: { name: 'Sky Fire', hint: 'Fire-breathing geese and boulder-throwing cows', mix: { bombo: 0.5, vaca: 0.3, bomber: 0.2 }, needs: ['bombo'], share: 0.55 },
       ground: { name: 'Ground Assault', hint: 'No flyers: more troops instead', pure: true, mix: null, needs: ['bomber'], strength: 1 },
       signalLost: { name: 'Signal Lost', hint: 'John Pork jams your F.L.O.C.K Towers as thieves slip in', mix: { pork: 0.6, thief: 0.4 }, needs: ['pork'], share: 0.5 },
-      earthshaker: { name: 'Earthshaker', hint: 'Earthquakes crack your walls for Wall Breakers and Tanks', mix: { lirili: 0.5, tank: 0.3, breaker: 0.2 }, needs: ['lirili'], share: 0.55 },
       underground: { name: 'Underground', hint: 'Skibidi Toilets tunnel under everything', mix: { toilet: 0.7, grunt: 0.3 }, needs: ['toilet'], share: 0.55 },
       artillery: { name: 'Artillery', hint: 'Missiles and stones from long range', mix: { yahu: 0.5, slinger: 0.5 }, needs: ['yahu'], share: 0.55 },
       dashGang: { name: 'Dash Gang', hint: 'Quandale Dingles dash from building to building as Sharks leap your walls', mix: { quandale: 0.6, shark: 0.4 }, needs: ['quandale'], share: 0.55 },
       gooParade: { name: 'Goo Parade', hint: 'Grimace Golems leave goo that enrages the troops behind them', mix: { grimace: 0.45, glurbo: 0.15, grunt: 0.25, tank: 0.15 }, needs: ['grimace'], share: 0.55 },
-      siege: { name: 'Siege', hint: 'Tanks and Wall Breakers', pure: true, mix: { tank: 0.7, lirili: 0.1, glurbo: 0.12, breaker: 0.065 }, needs: ['tank'], strength: 1 }
+      siege: { name: 'Siege', hint: 'Tanks and Wall Breakers', pure: true, mix: { tank: 0.7, glurbo: 0.12, breaker: 0.065 }, needs: ['tank'], strength: 1 } // (v0.22.3: Lirili Larila's 0.1 left with it: it's a boss)
     }
   },
   // Rebalanced in v0.5 (R group, from headless runs of a maxed base per hall: scratch sim): VH2-4 were far harder

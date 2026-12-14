@@ -1,7 +1,8 @@
 // The Village Bell (v0.16, CONFIG.bell): a utility building every village has exactly one of. It starts as a Level 0 ruin
 // (enemies ignore it: not a target, walked over like rubble, never damaged; it can't be moved or stored in Edit Mode).
 // Rebuilding it (Level 1, Village Hall 3) unlocks:
-//   - Ring the Bell: between waves, once per break (recharged when a wave is cleared). For ringSeconds every Bitcoin Mine
+//   - Ring the Bell: between waves; v0.22.3 (Brady: time, not waves) ready again CONFIG.bell.cooldown s of play after
+//     it's rung (state.bell.cooldownT counts down in stepBell, waves or not; once per break before). For ringSeconds every Bitcoin Mine
 //     and Shake Collector makes ringBoost x as much (bellBoost, read by economy.js mineProduction and shakes.js
 //     collectorProduction). Gnome trips aren't boosted, unless the Richer path's Worker's Chime (bellGnomeBoost).
 //   - Pulses: during a wave, while an enemy (ground or air) is near, a shockwave every pulseEvery s pushes the enemies
@@ -10,7 +11,8 @@
 //   - The Bell guide: three steps after the rebuild (ringing and its boost, once per break, the pulses), like the Fuel
 //     Station's (fuelGuide.js). v0.16.1: a village at Village Hall 3+ whose bell is still a ruin (an existing player's,
 //     on loading; anyone's, on reaching Village Hall 3) first gets a "rebuild it" step (startBellGuideIfDue).
-// state.bell (saved): { rungThisBreak, boostT (seconds of boost left), guide (the guide's step) }.
+// state.bell (saved): { cooldownT (seconds until it can ring again), boostT (seconds of boost left), guide (the guide's
+// step) }. An older save's rungThisBreak loads as ready (cooldownT 0).
 // Pure rules, no Phaser.
 import { CONFIG } from '../config.js';
 import { levelStats, footprintDims, isBellRuin } from './buildings.js';
@@ -24,7 +26,10 @@ import { GRID_SIZE } from '../gridConfig.js';
 const B = () => CONFIG.bell;
 
 /** A fresh bell state (a new village, or an older save). */
-export const newBellState = () => ({ rungThisBreak: false, boostT: 0, guide: 0 });
+export const newBellState = () => ({ cooldownT: 0, boostT: 0, guide: 0 });
+
+/** "3:05": seconds as minutes and seconds, for the Bell's timers. */
+export const bellClock = (seconds) => { const s = Math.max(0, Math.ceil(seconds)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 /** The village's bell state, made on first use. */
 export function bellState(state) {
@@ -93,7 +98,8 @@ export function checkRing(state) {
   if (isBellRuin(b)) return { ok: false, reason: 'Rebuild it first' };
   if (b.destroyed) return { ok: false, reason: 'Destroyed' };
   if (state.gameOver || isWaveActive(state)) return { ok: false, reason: 'Between waves only' };
-  if (bellState(state).rungThisBreak) return { ok: false, reason: 'Rung: ready after the next wave' };
+  const wait = bellState(state).cooldownT || 0;
+  if (wait > 0) return { ok: false, reason: `Ready in ${bellClock(wait)}`, wait };
   return { ok: true, reason: '' };
 }
 
@@ -102,7 +108,7 @@ export function ringBell(state) {
   const check = checkRing(state);
   if (!check.ok) return check;
   const b = getBell(state), st = bellStats(b), s = bellState(state);
-  s.rungThisBreak = true;
+  s.cooldownT = B().cooldown;
   s.boostT = st.seconds;
   emit(state, 'bellRung', { id: b.id, seconds: st.seconds, boost: st.boost });
   return { ok: true, reason: '', seconds: st.seconds, boost: st.boost };
@@ -122,12 +128,6 @@ export function bellGnomeBoost(state) {
   if (!state || !isBellRinging(state)) return 1;
   const st = bellStats(getBell(state));
   return st.gnomes ? st.boost : 1;
-}
-
-/** A wave was beaten: the bell can ring again. */
-export function bellAfterWave(state) {
-  if (!state.bell && !getBell(state)) return;
-  bellState(state).rungThisBreak = false;
 }
 
 // ---------- pulses ----------
@@ -188,6 +188,10 @@ export function stepBell(state, dt) {
     s.boostT = Math.max(0, s.boostT - dt);
     if (s.boostT === 0) emit(state, 'bellBoostEnded', {});
   }
+  if (s && s.cooldownT > 0) {
+    s.cooldownT = Math.max(0, s.cooldownT - dt); // v0.22.3: play time, waves or not
+    if (s.cooldownT === 0) emit(state, 'bellReady', {});
+  }
   const b = getBell(state);
   if (!b) return;
   if (!isWaveActive(state) || b.destroyed || b.level < 1) { b.pulseT = 0; b.echoT = 0; return; }
@@ -212,21 +216,29 @@ export function stepKnockFlash(state, dt) {
 }
 
 // ---------- saving ----------
-/** The bell's saved part: { rungThisBreak, boostT, guide } (boostT to 0.1 s). */
+/** The bell's saved part: { cooldownT, boostT, guide } (the times to 0.1 s). */
 export function serializeBell(state) {
   const s = state.bell || newBellState();
-  return { rungThisBreak: !!s.rungThisBreak, boostT: Math.round((s.boostT || 0) * 10) / 10, guide: s.guide || 0 };
+  const r = (v) => Math.round((v || 0) * 10) / 10;
+  return { cooldownT: r(s.cooldownT), boostT: r(s.boostT), guide: s.guide || 0 };
 }
 
-/** A saved bell state: missing (older saves) or { rungThisBreak: bool, boostT: 0..600, guide: a guide step }. */
+const okTime = (v, max) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= max;
+
+/**
+ * A saved bell state: missing (older saves) or { cooldownT: 0..3600, boostT: 0..600, guide }; a save from before v0.22.3
+ * has rungThisBreak (a boolean) instead of cooldownT.
+ */
 export function validBellState(v) {
   if (v === undefined) return true;
-  return !!v && typeof v === 'object' && typeof v.rungThisBreak === 'boolean' && typeof v.boostT === 'number'
-    && Number.isFinite(v.boostT) && v.boostT >= 0 && v.boostT <= 600 && validBellGuide(v.guide);
+  if (!v || typeof v !== 'object' || !okTime(v.boostT, 600) || !validBellGuide(v.guide)) return false;
+  if (v.cooldownT !== undefined) return okTime(v.cooldownT, 3600);
+  return typeof v.rungThisBreak === 'boolean';
 }
 
 export function deserializeBell(v) {
-  return v && validBellState(v) ? { rungThisBreak: v.rungThisBreak, boostT: v.boostT, guide: v.guide || 0 } : newBellState();
+  // (An older save's rungThisBreak: ready, cooldownT 0.)
+  return v && validBellState(v) ? { cooldownT: v.cooldownT || 0, boostT: v.boostT, guide: v.guide || 0 } : newBellState();
 }
 
 // ---------- the Bell guide (like the Fuel Station's, fuelGuide.js) ----------
@@ -248,7 +260,7 @@ export const BELL_GUIDE_STEPS = {
   },
   [BELL_GUIDE.once]: {
     key: 'once',
-    text: () => 'It rings once between waves. Beat the next wave and it\'s ready again: the bell icon over it shows when it is.',
+    text: () => `It can ring again ${Math.round(CONFIG.bell.cooldown / 60)} minutes after you ring it. The bell icon over it shows when it's ready.`,
     showNext: true, advanceOn: 'next'
   },
   [BELL_GUIDE.pulse]: {

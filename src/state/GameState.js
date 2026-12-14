@@ -143,7 +143,7 @@ export class GameState {
     this.decorSeed = newDecorSeed(); // where the village's grass tufts grow (decor.js; purely visual), saved
     this.decor = [];             // v0.16: trees, groves and fireflies left in the village ({ kind, col, row }, decor.js), saved
     this.decorRegrow = newRegrowState(); // v0.19.5: play time toward the next obstacle growing back (decor.js), saved
-    this.bell = newBellState();  // v0.16: the Village Bell's ring (once per break, its boost's time left) and guide (bell.js), saved
+    this.bell = newBellState();  // v0.16: the Village Bell's ring (v0.22.3: its cooldown's time left, its boost's time left) and guide (bell.js), saved
     this.wave = createIdleWave();
     this.wavePlan = null;        // the next wave's spawn corners ({ number, paths }, waves.js), saved
     this.debuted = [];           // enemies whose debut wave this village has had (waves.js themed waves), saved
@@ -330,7 +330,7 @@ export class GameState {
     return fuelGuideEvent(this, 'next');
   }
 
-  /** Ring the Village Bell (between waves, once per break; bell.js). Saved. */
+  /** Ring the Village Bell (between waves, then a time-based cooldown; bell.js). Saved. */
   ringBell() {
     const r = ringBell(this);
     if (r.ok) this.save();

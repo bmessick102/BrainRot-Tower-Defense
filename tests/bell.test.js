@@ -7,7 +7,7 @@ import { makeStateWithTownHall, addBuilding, addEnemy, shakeCapAt } from './help
 import { checkUpgrade, upgradeCost, maxLevel, levelStats, isBellRuin, createBuilding } from '../src/logic/buildings.js';
 import {
   getBell, bellRuinSpot, bellStats, checkRing, ringBell, bellBoost, bellGnomeBoost, stepBell, pushFromBell, isBigEnemy,
-  BELL_GUIDE, bellGuideStep, isBellGuideVisible, bellGuideCurrent, startBellGuideIfDue
+  BELL_GUIDE, bellGuideStep, isBellGuideVisible, bellGuideCurrent, startBellGuideIfDue, bellClock, validBellState, deserializeBell
 } from '../src/logic/bell.js';
 import { mineProduction } from '../src/logic/economy.js';
 import { collectorProduction } from '../src/logic/shakes.js';
@@ -163,23 +163,36 @@ describe('rebuild and levels', () => {
 });
 
 describe('Ring the Bell', () => {
-  it('between waves, once per break, recharged when a wave is cleared', () => {
+  it('between waves, then ready again after its cooldown of play time, not when a wave is cleared (v0.22.3)', () => {
     const gs = village(3);
     const bell = getBell(gs);
     expect(checkRing(gs)).toMatchObject({ ok: false, reason: 'Rebuild it first' });
     gs.upgradeBuilding(bell.id);
     expect(checkRing(gs).ok).toBe(true);
     expect(gs.ringBell()).toMatchObject({ ok: true, seconds: 60, boost: 1.5 });
-    expect(gs.bell).toMatchObject({ rungThisBreak: true, boostT: 60 });
-    expect(checkRing(gs).ok).toBe(false);
-    gs.bell.rungThisBreak = false;
+    expect(gs.bell).toMatchObject({ cooldownT: CONFIG.bell.cooldown, boostT: 60 });
+    expect(checkRing(gs)).toMatchObject({ ok: false, reason: 'Ready in 5:00' });
+    // A cleared wave no longer recharges it.
     gs.wave.phase = 'active';
-    expect(checkRing(gs)).toMatchObject({ ok: false, reason: 'Between waves only' });
-    gs.bell.rungThisBreak = true;
     gs.enemies = [];
     expect(checkWaveCleared(gs)).toBe(true);
-    expect(gs.bell.rungThisBreak).toBe(false);
+    expect(gs.bell.cooldownT).toBe(CONFIG.bell.cooldown);
+    // Play time does, waves or not: the boost runs out first, then the cooldown.
+    for (let t = 0; t < 61; t += 0.5) stepBell(gs, 0.5);
+    expect(gs.bell.boostT).toBe(0);
+    expect(checkRing(gs).reason).toBe(`Ready in ${bellClock(CONFIG.bell.cooldown - 61)}`);
+    for (let t = 61; t < CONFIG.bell.cooldown + 0.5; t += 0.5) stepBell(gs, 0.5);
+    expect(gs.bell.cooldownT).toBe(0);
     expect(checkRing(gs).ok).toBe(true);
+    gs.wave.phase = 'active';
+    expect(checkRing(gs)).toMatchObject({ ok: false, reason: 'Between waves only' });
+  });
+
+  it('an older save that rang this break loads ready (v0.22.3)', () => {
+    expect(validBellState({ rungThisBreak: true, boostT: 20, guide: 0 })).toBe(true);
+    expect(deserializeBell({ rungThisBreak: true, boostT: 20, guide: 0 })).toEqual({ cooldownT: 0, boostT: 20, guide: 0 });
+    expect(validBellState({ cooldownT: 120, boostT: 0, guide: 0 })).toBe(true);
+    expect(validBellState({ cooldownT: -1, boostT: 0, guide: 0 })).toBe(false);
   });
 
   it('boosts Bitcoin Mines and Shake Collectors x1.5 ... x2.75 for 60 ... 100 s, not gnome trips', () => {
@@ -300,7 +313,7 @@ describe('the Bell guide', () => {
     expect(bellGuideStep(gs)).toBe(BELL_GUIDE.pulse);
     const saved = parseSave(JSON.stringify(serializeGame(gs)));
     expect(saved.status).toBe('ok');
-    expect(saved.data.bell).toEqual({ rungThisBreak: true, boostT: 60, guide: BELL_GUIDE.pulse });
+    expect(saved.data.bell).toEqual({ cooldownT: CONFIG.bell.cooldown, boostT: 60, guide: BELL_GUIDE.pulse });
     gs.bellGuideNext();
     expect(bellGuideStep(gs)).toBe(BELL_GUIDE.done);
     expect(CONFIG.bell.ruinSpot).toEqual([25, 29]);

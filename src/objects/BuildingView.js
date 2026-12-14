@@ -13,7 +13,7 @@ import { textStyle, COLORS } from '../theme.js';
 import { drawGlossy } from './uiDraw.js';
 import { darkness, lerpColor } from './DayNight.js';
 import { hypeFill } from '../logic/dj.js';
-import { checkRing, isBellRinging, bellStats } from '../logic/bell.js';
+import { checkRing, isBellRinging, bellStats, bellClock } from '../logic/bell.js';
 import { hasAbilities, picksOf, MAX_TIER, maxTierOf, canResearchSomething } from '../logic/abilities.js';
 import { PATH_COLORS, MASTERY_COLORS } from '../abilityConfig.js';
 import { facingToward, masteryLevel, masteryTierCount } from '../logic/merge.js';
@@ -27,8 +27,10 @@ import { HERO_ART_LEVELS, HERO_PICS } from '../heroList.js';
 import { enemyById } from '../logic/lookup.js';
 
 const OVERLAY_DEPTH = 5000;
-// DJ Babyface's hype pill: width, and how far above the label row it sits when that row is showing.
-const HYPE_W = 40, HYPE_STACK = 20;
+// DJ Babyface's hype meter: its bar's height.
+const HYPE_H = 10; // (v0.22.3: a bar in the health bar's look, beside the ring badge)
+// The Village Bell's ring timer (v0.22.3, Brady: like the other meters): a bar with its boost and time left on it.
+const BELL_METER = { w: 82, h: 17 };
 // Cannons and mortars with nothing to shoot turn to a new random facing every this many ms (min, max).
 const IDLE_TURN_MS = [2500, 7000];
 // The label chip: level badge radius, ability pip radius and spacing.
@@ -434,7 +436,7 @@ export class BuildingView {
     if (b.type === 'bell') {
       this.bellReady = scene.textures.exists(TEX.bellReady) ? scene.add.image(0, 0, TEX.bellReady).setDepth(OVERLAY_DEPTH + 1).setVisible(false) : null;
       this.bellChip = scene.add.graphics().setDepth(OVERLAY_DEPTH + 1).setVisible(false);
-      this.bellChipText = scene.add.text(0, 0, '', textStyle(13, '#fff1c8')).setOrigin(0.5).setDepth(OVERLAY_DEPTH + 2).setVisible(false);
+      this.bellChipText = scene.add.text(0, 0, '', textStyle(12, '#fff1c8')).setOrigin(0.5).setDepth(OVERLAY_DEPTH + 2).setVisible(false);
       this.swingStart = 0; this.swingUntil = 0;
     }
     // F.L.O.C.K Tower silenced by John Pork's call: a red "no signal" badge over it (drawn, no art needed).
@@ -541,10 +543,21 @@ export class BuildingView {
       const badgeY = rowY - outer + 8;
       if (labels) this.drawRing(b.level, picks, hasPips, merged, mastery, od);
       this.badge.setVisible(labels);
-      if (damaged && labels) {
-        const barW = this.hpBar.width, gap = 4, left = front.x - (outer * 2 + gap + barW) / 2;
+      // Bars beside the badge, like a unit frame (v0.22.3, Brady): the health bar while damaged and a meter (DJ Babyface's
+      // hype, the Village Bell's ring timer while it rings), one over the other when both show, left-aligned, the pair
+      // centered on the badge's middle.
+      const gs0 = this.scene.gs;
+      const bellOn = b.type === 'bell' && !b.destroyed && !!gs0 && !!gs0.ringBell && isBellRinging(gs0);
+      const meter = !b.destroyed && (!!this.hypeGfx || bellOn);
+      const meterW = this.hypeGfx ? this.hpBar.width : BELL_METER.w, meterH = this.hypeGfx ? HYPE_H : BELL_METER.h;
+      this.meterAt = null;
+      if (labels && (damaged || meter)) {
+        const hpW = this.hpBar.width, barW = Math.max(damaged ? hpW : 0, meter ? meterW : 0), gap = 4;
+        const left = front.x - (outer * 2 + gap + barW) / 2, barLeft = left + outer * 2 + gap;
+        const both = damaged && meter, hpH = this.hpBar.height;
         this.badge.setPosition(left + outer, badgeY);
-        this.hpBar.draw(left + outer * 2 + gap + barW / 2, badgeY - this.hpBar.height / 2, b.hp / max, true, false);
+        this.hpBar.draw(barLeft + hpW / 2, badgeY - hpH / 2 - (both ? meterH / 2 + 1 : 0), damaged ? b.hp / max : 1, damaged, false);
+        if (meter) this.meterAt = { x: barLeft + meterW / 2, y: badgeY + (both ? hpH / 2 + 1 : 0), w: meterW };
       } else {
         this.badge.setPosition(front.x, badgeY);
         this.hpBar.draw(front.x, rowY, damaged ? b.hp / max : 1, damaged, b.level);
@@ -570,8 +583,8 @@ export class BuildingView {
       }
     }
 
-    if (this.hypeGfx) this.drawHype(b, front.x, top - 12, time, labels || damaged, labels, labels ? this.ringOuter(true) * 2 - 4 : HYPE_STACK);
-    if (b.type === 'bell') this.drawBellIcons(b, front.x, top, time);
+    if (this.hypeGfx) this.drawHype(b, front.x, top - 12, time, damaged, labels);
+    if (b.type === 'bell') this.drawBellIcons(b, front.x, top, time, damaged, labels);
     if (this.silencedGfx) this.drawSilenced(b, front.x, top - 36 - ICON_LIFT, time);
     if (b.stunT > 0 || this.stunGfx) this.drawStun(b, front.x, top + 24, time);
     if (b.dazzleT > 0 || this.dazzleGfx) this.drawDazzle(b, front.x, top + 24, time);
@@ -791,38 +804,47 @@ export class BuildingView {
    * DJ Babyface's hype meter: a slim purple bar over the booth while a wave is on (or while it holds some
    * charge), and a bobbing "DROP!" once it's full and a wave is on (click the booth to drop the beat).
    */
-  drawHype(b, x, rowY, time, rowBusy, labels, stack = HYPE_STACK) {
-    // One slim pill, stacked over the label row (level chip / health bar) when that's showing, or in its place
-    // when it isn't, so the two never overlap. During waves it always shows; between waves only on hover /
-    // selection. When the meter is full in a wave, the beat-ready icon takes the pill's place.
+  drawHype(b, x, rowY, time, damaged, labels) {
+    // A bar in the health bar's look, in the DJ's purple (v0.22.3, Brady: the slim pill over the badge looked off).
+    // Labelled: beside the ring badge (this.meterAt, set with the badge), under the health bar when that shows too.
+    // Otherwise (a wave on, not hovered): over the building where the label row goes, above the health bar if it's
+    // damaged. During waves it always shows; between waves only on hover / selection. Full in a wave: the beat-ready
+    // icon takes its place.
     const g = this.hypeGfx;
     g.clear();
     const fill = b.destroyed ? 0 : hypeFill(b);
     const wave = !!this.scene.gs && isWaveActive(this.scene.gs);
     const show = !b.destroyed && (wave || labels);
     const ready = show && wave && fill >= 1;
-    const y = rowBusy ? rowY - stack : rowY; // the pill's center line (stack: over the ring badge, v0.22.3)
+    const at = labels && this.meterAt ? this.meterAt : { x, y: damaged ? rowY - HYPE_H - 6 : rowY, w: this.hpBar.width };
     this.hypeReady.setVisible(ready);
     if (ready) {
       const base = this.hypeReady.type === 'Image' ? 40 / this.hypeReady.frame.height : 1;
-      this.hypeReady.setPosition(x, y - 14 + Math.sin(time * 0.006) * 3).setScale(base * (1 + 0.06 * Math.sin(time * 0.012)));
+      // (Labelled: over the badge and its bars, centered on the pair; else where the bar would be.)
+      const rx = labels && this.meterAt ? (this.badge.x + at.x) / 2 : at.x, ry = labels && this.meterAt ? this.badge.y - this.ringOuter(true) - 20 : at.y - 18;
+      this.hypeReady.setPosition(rx, ry + Math.sin(time * 0.006) * 3).setScale(base * (1 + 0.06 * Math.sin(time * 0.012)));
       return;
     }
     if (!show) return;
-    const w = HYPE_W, h = 6;
-    g.fillStyle(0x000000, 0.5).fillRoundedRect(x - w / 2 - 2, y - h / 2 - 2, w + 4, h + 4, (h + 4) / 2);
-    g.fillStyle(0x3a2250, 1).fillRoundedRect(x - w / 2, y - h / 2, w, h, h / 2);
-    if (fill > 0) g.fillStyle(0xc070ff, 1).fillRoundedRect(x - w / 2, y - h / 2, Math.max(h, w * fill), h, h / 2);
+    const w = at.w, h = HYPE_H, l = at.x - w / 2, t = at.y - h / 2, r = h / 2;
+    g.fillStyle(0x000000, 0.3).fillRoundedRect(l + 1, t + 2, w, h, r);              // drop shadow
+    g.fillStyle(COLORS.frame, 1).fillRoundedRect(l, t, w, h, r);                     // outline
+    g.fillStyle(0x2a1838, 1).fillRoundedRect(l + 2, t + 2, w - 4, h - 4, r - 2);      // trough
+    const fw = fill > 0 ? Math.max(h - 4, (w - 4) * Math.min(1, fill)) : 0;
+    if (fw > 0) {
+      g.fillStyle(0x8a3fc4, 1).fillRoundedRect(l + 2, t + 2, fw, h - 4, r - 2);      // underside
+      g.fillStyle(0xc070ff, 1).fillRoundedRect(l + 2, t + 2, fw, h - 5, r - 2);
+      if (fw > h) g.fillStyle(0xffffff, 0.4).fillRect(l + 2 + r, t + 3, fw - h, 1);   // shine
+    }
   }
 
   /**
    * The Village Bell's icons (v0.16): ui_bell_ready bobbing over it while it can ring (like DJ Babyface's beat-ready and
    * the heroes' ready icons), and a small bronze chip with the ring boost and its time left while that runs.
    */
-  drawBellIcons(b, x, top, time) {
+  drawBellIcons(b, x, top, time, damaged = false, labels = false) {
     const gs = this.scene.gs && this.scene.gs.ringBell ? this.scene.gs : null; // (a visited village's stand-in: neither icon)
-    // v0.16.1: both stay in one spot above the level badge's row (hovered or not), like the Bitcoin Mine's coin; they used
-    // to sit lower and jump up when hovering showed the badge.
+    // v0.16.1: the ready icon stays in one spot above the level badge's row (hovered or not), like the Bitcoin Mine's coin.
     const rowY = top - 12 - ICON_LIFT; // over the level badge (v0.22.3: lifted over the ring badge)
     const ready = !!gs && !b.destroyed && checkRing(gs).ok && !this.scene.editMode;
     if (this.bellReady) {
@@ -832,19 +854,33 @@ export class BuildingView {
         this.bellReady.setPosition(x, rowY - 31 + Math.sin(time * 0.006) * 3).setScale(base * (1 + 0.06 * Math.sin(time * 0.012)));
       }
     }
+    // The ring timer (v0.22.3, Brady: in the meters' style): a bar in the health bar's look, bronze, draining as the boost
+    // runs out, its boost and time left on it. Labelled: beside the badge (this.meterAt); else over the Bell where the
+    // label row goes, above the health bar while it's damaged.
     const ringing = !!gs && isBellRinging(gs) && !b.destroyed;
     this.bellChip.setVisible(ringing);
     this.bellChipText.setVisible(ringing);
     if (!ringing) return;
-    const left = Math.ceil(gs.bell.boostT);
-    const label = `x${bellStats(b).boost} · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+    const st = bellStats(b), left = gs.bell.boostT;
+    const label = `x${st.boost} · ${bellClock(left)}`;
     if (this.bellChipText.text !== label) this.bellChipText.setText(label);
-    const w = this.bellChipText.width + 16, h = 20, y = rowY - 22;
-    this.bellChipText.setPosition(x, y);
-    this.bellChip.clear();
-    this.bellChip.fillStyle(0x000000, 0.35).fillRoundedRect(x - w / 2, y - h / 2 + 2, w, h, h / 2);
-    this.bellChip.fillStyle(0x8a5320, 0.95).fillRoundedRect(x - w / 2, y - h / 2, w, h, h / 2);
-    this.bellChip.lineStyle(1.5, 0xffc86b, 1).strokeRoundedRect(x - w / 2, y - h / 2, w, h, h / 2);
+    const H = BELL_METER.h, baseRow = top - 12;
+    const at = labels && this.meterAt ? this.meterAt : { x, y: damaged ? baseRow - H - 6 : baseRow, w: BELL_METER.w };
+    const w = at.w, l = at.x - w / 2, t = at.y - H / 2, r = H / 2, g = this.bellChip;
+    g.clear();
+    g.fillStyle(0x000000, 0.3).fillRoundedRect(l + 1, t + 2, w, H, r);               // drop shadow
+    g.fillStyle(COLORS.frame, 1).fillRoundedRect(l, t, w, H, r);                      // outline
+    g.fillStyle(0x3a2412, 1).fillRoundedRect(l + 2, t + 2, w - 4, H - 4, r - 2);       // trough
+    const share = Math.max(0, Math.min(1, left / Math.max(1, st.seconds)));
+    const fw = share > 0 ? Math.max(H - 4, (w - 4) * share) : 0;
+    if (fw > 0) {
+      g.fillStyle(0x9a5a1c, 1).fillRoundedRect(l + 2, t + 2, fw, H - 4, r - 2);       // underside
+      g.fillStyle(0xd98a2e, 1).fillRoundedRect(l + 2, t + 2, fw, H - 6, r - 2);
+      if (fw > H) g.fillStyle(0xffffff, 0.35).fillRect(l + 2 + r, t + 3, fw - H, 1);   // shine
+    }
+    this.bellChipText.setPosition(at.x, at.y - 0.5);
+    const room = w - 10;
+    this.bellChipText.setScale(Math.min(1, room / Math.max(1, this.bellChipText.width / (this.bellChipText.scaleX || 1))));
   }
 
   /** The bell swings (v0.16): its _swung picture and the plain one in turn, `rocks` times (3 for a ring, 1 for a pulse). */

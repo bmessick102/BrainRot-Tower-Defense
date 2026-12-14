@@ -43,6 +43,7 @@ export const TIPS = {
   grimace: () => `${CONFIG.enemies.grimace.name} comes next wave! He leaves purple goo as he walks: enemies in it get ${Math.round((CONFIG.enemies.grimace.goo.speedMult - 1) * 100)}% faster and stronger. Kill them before they leave the goo, and watch the big puddle where he falls.`,
   bombo: () => `${CONFIG.enemies.bombo.name} comes next wave! This flyer breathes fire on a building, and the flames also hurt the buildings right next to it. Only defenses that hit air can stop it.`,
   // v0.17 boss: its first Boss Wave.
+  liriliBoss: () => `A new boss leads the next Boss Wave: ${CONFIG.enemies.lirili.name}! Its earthquakes crack walls, and every few seconds it stops time for your defenses nearby. Keep heroes and spells ready.`,
   patapimBoss: () => `A new boss leads the next Boss Wave: ${CONFIG.enemies.patapim.name}! He drops ${CONFIG.enemies.chimp.name}s as he walks, and each time he is badly hurt he roars for a whole pack. Hit him hard and fast.`,
   tropy: () => `A new boss leads the next Boss Wave: ${CONFIG.enemies.tropy.name}, a flying cat lobster! It flies over everything to your Village Hall, so only defenses that hit air can reach it. Bring it down outside your walls, because it drops an army where it crashes.`,
   // v0.19.6 boss: Nick Eh 30's first Boss Wave.
@@ -64,7 +65,7 @@ const NEW_ENEMY_TIPS = ['toilet', 'pork', 'skeleton', 'vaca', 'yahu', 'bicus', '
   'tropy', 'nick']; // (v0.17 boss; v0.19.6 Nick Eh 30)
 // (Tip keys that differ from the enemy's: Brr Brr Patapim's ability changed in v0.7 and he became a boss in v0.19, so
 // his tip is a new one each time; the older keys stay in TIPS so saves that list them stay valid.)
-const ENEMY_TIP_KEY = { patapim: 'patapimBoss' };
+const ENEMY_TIP_KEY = { patapim: 'patapimBoss', lirili: 'liriliBoss' }; // (v0.22.3: Lirili Larila is a boss too)
 
 /** Which tips an event brings up (if not seen yet). */
 function tipsForEvent(state, name, data) {

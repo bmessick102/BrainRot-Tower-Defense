@@ -1580,7 +1580,7 @@ export class UIScene extends Phaser.Scene {
     const left = isBellRinging(this.gs) ? Math.ceil(this.gs.bell.boostT) : 0;
     const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
     const sub = left > 0 ? `x${st.boost} · ${mmss(left)} left`
-      : r.ok ? `x${st.boost} for ${st.seconds} s` : this.gs.bell.rungThisBreak ? 'Ready after the next wave' : r.reason;
+      : r.ok ? `x${st.boost} for ${st.seconds} s` : r.reason; // (v0.22.3: "Ready in 3:05", the time-based cooldown)
     return { show: true, label: 'Ring the Bell', sub, ok: r.ok };
   }
 

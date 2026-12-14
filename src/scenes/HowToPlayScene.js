@@ -1130,7 +1130,7 @@ export class HowToPlayScene extends Phaser.Scene {
     if (type === 'bell') {
       const L = CONFIG.bell.levels, a = L[0], z = L[L.length - 1];
       y = this.abilityRow(p, RX, y, { tag: 'Ring the Bell', icon: TEX.ringBell,
-        line: `Mines and Shake Collectors x${a.ringBoost}-x${z.ringBoost} for ${a.ringSeconds}-${z.ringSeconds} s, once per break` }) + 2;
+        line: `Mines and Shake Collectors x${a.ringBoost}-x${z.ringBoost} for ${a.ringSeconds}-${z.ringSeconds} s, every ${Math.round(CONFIG.bell.cooldown / 60)} min` }) + 2;
     }
     if (type === 'fuelStation') {
       // Its spells, three to a row: the item's picture, its name and its effect under it.

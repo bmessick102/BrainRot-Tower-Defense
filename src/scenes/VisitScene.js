@@ -25,6 +25,7 @@ import { DayNight } from '../objects/DayNight.js';
 import { RangeCircle } from '../objects/RangeCircle.js';
 import { stepFlockTowers } from '../logic/flock.js';
 import { hasAmbience, startAmbience, stopAmbience, updateAmbience, playMusic, stopMusic, keepAudioAlive, playBuildingSelect } from '../audio.js';
+import { hideTitleBackdrop } from './TitleBackdropScene.js';
 
 const ZOOM_STEP = 1.15;
 // At most this long for the village's building pictures before it is drawn anyway (the views pick the pictures up as
@@ -63,6 +64,7 @@ export class VisitScene extends Phaser.Scene {
   }
 
   create() {
+    hideTitleBackdrop(this); // (v0.22.3: the menu's backdrop sleeps under a village or a visit, so its cast can't be clicked)
     this.cameras.main.setBackgroundColor('#10140f');
     this.rangeCircle = new RangeCircle(this);
     stopMusic();

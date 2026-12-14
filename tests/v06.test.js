@@ -214,7 +214,7 @@ describe('the v0.6 enemies', () => {
     expect(wallMax - wall.hp).toBeCloseTo(Q.damage * Q.wallMult);
     expect(storeMax - store.hp).toBeCloseTo(Q.damage);
     expect(farStore.hp).toBe(CONFIG.storage.levels[0].hp);
-    expect(Math.ceil(wallMax / (Q.damage * Q.wallMult))).toBe(7); // a Level 9 wall (the lava tower) takes 7 quakes
+    expect(Math.ceil(wallMax / (Q.damage * Q.wallMult))).toBe(5); // a Level 9 wall (the lava tower) takes 5 quakes (7 before v0.22.3's boss quake, 200)
   });
 
   it('La Vaca Saturno: a ranged flyer whose boulder hits its target, then bounces 3 times for 70% less each', () => {

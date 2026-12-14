@@ -45,10 +45,10 @@ describe('Nick Eh 30', () => {
   });
 
   it('debuts leading the first free Boss Wave after Brr Brr Patapim, never in a normal wave', () => {
-    expect(newBossKinds()).toEqual(['tropy', 'patapim', 'nick']);
-    expect(bossDebutAt({ debuted: ['tropy'] }, 90)).toBe('patapim');
-    expect(bossDebutAt({ debuted: ['tropy', 'patapim'] }, 110)).toBe('nick');
-    expect(bossesForWave(110, { debuted: ['tropy', 'patapim'] }, 'boss')).toEqual({ babycar: bossWaveCars(110), tropy: 1, patapim: 1, nick: 1 });
+    expect(newBossKinds()).toEqual(['lirili', 'tropy', 'patapim', 'nick']); // (v0.22.3: Lirili Larila first, wave 40)
+    expect(bossDebutAt({ debuted: ['lirili', 'tropy'] }, 90)).toBe('patapim');
+    expect(bossDebutAt({ debuted: ['lirili', 'tropy', 'patapim'] }, 110)).toBe('nick');
+    expect(bossesForWave(110, { debuted: ['lirili', 'tropy', 'patapim'] }, 'boss')).toEqual({ babycar: bossWaveCars(110), lirili: 1, tropy: 1, patapim: 1, nick: 1 });
     for (const n of [60, 110, 140]) expect(scaledWaveComposition(waveStage(n), n).nick || 0).toBe(0);
     const at = (w) => CONFIG.rules.sieges.find((x) => x.wave === w).bosses.nick || 0;
     expect([at(25), at(50), at(75), at(100), at(125)]).toEqual([0, 0, 0, 0, 1]);

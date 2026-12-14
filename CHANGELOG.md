@@ -2,6 +2,43 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.22.4
+
+Lirili Larila becomes the boss of Boss Wave 40 with Time Stop, the Village Bell recharges with time, meters sit beside
+the badge, and the menu's characters can't be clicked from a village or a visit. **Save version 18** (`migrateV17`);
+no database change.
+
+### New Features
+
+- **Lirili Larila, a boss** (Brady; `CONFIG.enemies.lirili`, src/logic/lirili.js): `boss: true`, `fromWave` 40, no
+  `baseCount` (it left the regular waves it joined at 34), 6,000 HP, Space 35, radius 0.6, speed 0.42, 120 per 2.2 s,
+  bounty 200; quake radius 3 / 200 damage / walls 4x (was 2.5 / 150). Time Stop (`timeStop { first: 4, every: 14, radius:
+  4.5, seconds: 2.5, poseSeconds: 0.8 }`, `stepTimeStop`): defenses in reach, not traps or hero altars, get `b.stunT`;
+  emits `timeStop` (GameScene: ring, "TIME STOP!", `sfx_lirili_voice`, "Stopped!"). specialEnemies.js
+  `ACTION_ABILITIES` rows can now `passes` (decide the step only when busy), so its quake still runs. Boss Wave 40 is the
+  first without a debut (Siege 75's `noBossWaveWithin` blocks 70 and 80); `newBossKinds` is lirili, tropy, patapim,
+  nick, and from 40 it takes the second regular slot alone until Tropy is met. Removed from `headlinerCap.kinds`, the
+  Earthshaker theme (and `waveThemes.order`) and the Siege theme's mix. Ability text "Time Stop", tip `liriliBoss`,
+  EnemyView 104 px, the Stunned effect page lists it. Save 18: `migrateV17` drops `lirili` from `debuted`. Wave
+  strength: without Lirili's 280 HP per Space, themed waves past 40 may have up to 12% less health (wave 50 Bomb Squad
+  and Ground 0.89 of v0.15); tests/v016enemies.test.js allows 12% from 41. Tests: tests/v0223-lirili.test.js.
+
+### Changes
+
+- **Village Bell on a timer** (Brady): `CONFIG.bell.cooldown` 300 s of play from a ring (`state.bell.cooldownT`, run
+  down in `stepBell`, waves or not; "Ready in 4:12"); `bellAfterWave` and `rungThisBreak` are gone. An older save's
+  `rungThisBreak` loads as ready. The guide's "once" step, the Bell's description and How to Play say so.
+- **Meters beside the badge** (Brady): DJ Babyface's hype meter (`HYPE_H` 10) and the Bell's ring timer (`BELL_METER`
+  82 x 17, bronze, its boost and time on it) are bars in the health bar's look right of the ring badge (`meterAt`),
+  under the health bar while it shows, or alone over the building when it isn't labelled; the beat-ready icon floats
+  over the badge and bars.
+
+### Bug Fixes
+
+- **Menu characters in villages and visits**: the title backdrop kept running under GameScene and VisitScene, and their
+  maps don't block clicks, so its cast played sounds. `hideTitleBackdrop` sleeps it there (`showTitleBackdrop` wakes
+  it), and `tapFree` needs the TitleScene active. Checked: no tap in a village, taps again after quitting to the menu.
+
 ## 0.22.3
 
 The building label becomes one ring badge, the Sniper Tower stands a little smaller in the village and shows bigger in

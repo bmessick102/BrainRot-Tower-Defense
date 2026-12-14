@@ -55,7 +55,7 @@ describe('the four new enemies (config)', () => {
       expect(E[k].space).toBeGreaterThanOrEqual(1);
       expect(enemySpace(k)).toBe(E[k].space);
     }
-    const want = { grunt: 1, slinger: 2, thief: 1, bomber: 3, shark: 2, breaker: 2, balloon: 6, tank: 5, pork: 4, toilet: 3, bicus: 4, skeleton: 5, frigo: 6, babycar: 30, vaca: 8, quandale: 4, yahu: 6, bombo: 8, lirili: 10, patapim: 40, grimace: 12, neegy: 2, bones: 1, chimp: 1, ballerina: 2, fruli: 1, glurbo: 15, bobrini: 5,
+    const want = { grunt: 1, slinger: 2, thief: 1, bomber: 3, shark: 2, breaker: 2, balloon: 6, tank: 5, pork: 4, toilet: 3, bicus: 4, skeleton: 5, frigo: 6, babycar: 30, vaca: 8, quandale: 4, yahu: 6, bombo: 8, lirili: 35, patapim: 40, grimace: 12, neegy: 2, bones: 1, chimp: 1, ballerina: 2, fruli: 1, glurbo: 15, bobrini: 5,
       tropy: 35, steve: 3, rizzler: 3, keys: 1, sixseven: 4, nick: 40, cheese: 3 }; // (v0.17 boss; v0.17 supports; v0.19 Keys O Algo; v0.19.5 67 Kid; v0.22.2 Tim Cheese)
     expect(Object.fromEntries(ENEMY_KINDS.map((k) => [k, E[k].space]))).toEqual(want);
   });
@@ -391,8 +391,9 @@ describe('capacity waves', () => {
         const cars = key === 'boss' ? bossWaveCars(n) : info && info.pure ? 0 : babyCarCount(n);
         const a = strength(applyCrowdCap({ ...(key ? themedComposition(normal, key) : normal), babycar: cars }));
         // (v0.19: from wave 41 Brr Brr Patapim left the mix to become a boss; harder-hitting troops took his share, so DPS may
-        // be up to 15% higher there.)
-        const tol = (n === 10 && !key) || n >= 41 ? { hp: 0.1, dps: 0.15 } : { hp: 0.1, dps: 0.1 };
+        // be up to 15% higher there. v0.22.3: Lirili Larila, the toughest troop per Space, left it too to become a boss,
+        // so a themed wave there may have up to 12% less health; Lirili itself takes the second boss slot from wave 40.)
+        const tol = (n === 10 && !key) ? { hp: 0.1, dps: 0.15 } : n >= 41 ? { hp: 0.12, dps: 0.15 } : { hp: 0.1, dps: 0.1 };
         checked++;
         if (Math.abs(a.hp / b.hp - 1) > tol.hp || Math.abs(a.dps / b.dps - 1) > tol.dps) out.push(`${n} ${key || 'plain'} hp ${(a.hp / b.hp).toFixed(3)} dps ${(a.dps / b.dps).toFixed(3)}`);
       }

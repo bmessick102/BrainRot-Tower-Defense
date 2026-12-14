@@ -20,10 +20,12 @@ const allEntries = (release) => release.sections.flatMap((s) => s.entries);
 
 export const PATCH_NOTES = {
   release: '0.22',
-  version: '0.22.3',
-  title: "What's New in v0.22.3",
+  version: '0.22.4',
+  title: "What's New in v0.22.4",
   sections: [
     { type: 'feature', entries: [
+      { version: '0.22.4', icon: { enemy: 'lirili' }, title: 'New boss: Lirili Larila, Boss Wave 40',
+        text: 'Lirili Larila left the regular waves to become a boss. Its quakes crack walls, and its Time Stop freezes your defenses nearby for a moment. Heroes and spells keep working.' },
       { version: '0.22.0', icon: { building: 'sniper', level: 5 }, title: 'New defense: Sniper Tower, from Village Hall 13',
         text: 'It aims at the toughest enemy in reach and fires one huge shot. Great against tanks and bosses, weak against swarms. Three perk paths wait in the RV Lab.' },
       { version: '0.22.0', icon: { texture: 'ui_ability_rail_shot' }, title: 'New merge: the Railgun Spire',
@@ -34,6 +36,10 @@ export const PATCH_NOTES = {
         text: "Rattled enemies deal less damage, Marked ones are shot first by every defense, and Disrupted ones can't use their ability. How to Play shows them all." }
     ] },
     { type: 'change', entries: [
+      { version: '0.22.4', icon: { building: 'bell', level: 3 }, title: 'The Village Bell recharges with time',
+        text: 'After you ring it, the Bell is ready again 5 minutes later, waves or not. Its timer shows on a bar like the other meters.' },
+      { version: '0.22.4', icon: { building: 'dj', level: 1 }, title: 'Meters sit beside the level badge',
+        text: "DJ Babyface's hype meter and the Bell's timer are bars next to the badge, under the health bar when it shows." },
       { version: '0.22.1', icon: { building: 'sniper', level: 10 }, title: 'The Sniper Tower has 10 levels',
         text: 'Like the other towers: a new look every 2 levels, and it grows as it levels up. Your Sniper Towers keep their strength and move up 5 levels.' },
       { version: '0.22.2', icon: { texture: 'ui_effect_burning' }, title: 'Effect pages show what each effect does',
@@ -64,6 +70,8 @@ export const PATCH_NOTES = {
         text: "His staff gem glows and sparkles on the main menu, like Gandolf's." }
     ] },
     { type: 'fix', entries: [
+      { version: '0.22.4', icon: { texture: 'title_wizard' }, title: 'Menu characters could be clicked in villages',
+        text: 'Clicking around your village or a visited one could hit the characters behind it on the main menu and play their sounds. They now only answer on the main menu.' },
       { version: '0.22.2', icon: { texture: 'title_wizard' }, title: 'Menu characters made sounds behind open windows',
         text: 'Tapping where a hero or enemy stood behind an open window played its sound. Now they only answer when no window is open.' },
       { version: '0.22.1', icon: { texture: 'ui_achievement' }, title: 'The village name in Achievements was hard to read',
