@@ -148,7 +148,7 @@ export const CONFIG = {
     // so a new kind never makes a wave bigger. (v0.6-v0.15 took 70% of its health back out instead: lateKindOffset.)
     waveCapacity: [7, 17, 50, 71, 162, 193, 230, 265, 311, 351, 420, 443, 466, 479, 494],
     lateKindPool: ['grunt', 'slinger', 'bomber', 'tank', 'shark', 'thief'],
-    lateKindMaxCut: 0.55, // v0.7: 0.35 -> 0.55 so Village Halls 9-11 make room for Lirili Larila, the new Patapim and Bombombini too
+    lateKindMaxCut: 0.6, // v0.7: 0.35 -> 0.55 so Village Halls 9-11 make room for Lirili Larila, the new Patapim and Bombombini too; v0.22.2: 0.6 for Tim Cheese, so waves keep their v0.15 strength
     endlessHpGrowth: 1.14,
     // Wave stages 12-15 (v0.8 as Village Halls 12-15, wave stages since v0.9.5): past stage `from` - 1 (11) the base
     // waves grow gentler than the endless formula above: x `count` enemies and x `hp` health per stage (x1.07
@@ -1564,7 +1564,7 @@ export const CONFIG = {
       },
       // Brady's picture: an armored green spire with a red laser eye on its right; one picture, mirrored toward its target.
       // scale 1.3: about as wide as a Level 10 tower (0.58 of its plot) and 18% taller, its base inside the tile's border.
-      art: { key: 'bld_sniper_merged', scale: 1.3, standInScale: 1.4, mirrorToward: true } // (its laser eye turns to the enemy's side: BuildingView)
+      art: { key: 'bld_sniper_merged', scale: 1.45, standInScale: 1.4, mirrorToward: true } // (its laser eye turns to the enemy's side: BuildingView)
     }
   },
   // v0.18 (docs/design/v0.18.0-design-capacity.md): Village Halls no longer give a set number of each defense. Each hall
@@ -2201,6 +2201,30 @@ export const CONFIG = {
     // health (healed by the same amount), +damagePer damage, +speedPer speed (enrage.js enrageFactor reads e.boosts).
     // A support: a plain melee troop otherwise, and fragile (107 HP per Space, Bobrini's 130), so the answer is to
     // pick him out of the crowd before he shouts again. (Wave 42: in wave stage 10, where his Space rounds cleanly.)
+    // v0.22.2: Tim Cheese (Brady's art and sound; John Pork's business partner in the brainrot lore), a mouse in a suit
+    // and the Trap Saboteur, melee. Cheese Heist (cheese.js stepHeist): he smells set Mousetraps within heist.radius tiles
+    // and walks to the nearest (the Cheese Bait lure walk), steals its cheese and leaves it sprung for the rest of the
+    // wave, with nothing caught (a heist.poseSeconds pose). trapProof: he never springs a trap by stepping on it and is
+    // never caught. Business Partners (stepPartner): within partner.radius tiles of a John Pork he moves partner.speedPct%
+    // faster. Fragile and quick: kill him before he reaches your traps.
+    cheese: {
+      name: "Tim Cheese",
+      role: "Trap Saboteur",
+      space: 3,
+      radius: 0.24,
+      type: "ground",
+      heist: { radius: 6, poseSeconds: 0.8 },
+      partner: { kind: "pork", radius: 5, speedPct: 30 },
+      trapProof: true,
+      fromWave: 26,
+      baseCount: 1,
+      hp: 350,
+      speed: 1.3,
+      damage: 12,
+      attackInterval: 0.8,
+      attackRange: 0.5,
+      bounty: 14
+    },
     steve: {
       name: "Steve",
       role: "Level-Up Support",
@@ -2319,7 +2343,7 @@ export const CONFIG = {
     // Enemies with abilities that pile up badly (auras, summoners, artillery...): a theme never brings more than
     // `mult` x the normal wave's count of one (or `extra` more, whichever is higher); the health budget it would have
     // had goes to the wave's other troops instead, so the strength stays the same.
-    headlinerCap: { mult: 3, extra: 2, kinds: ['toilet', 'pork', 'skeleton', 'vaca', 'yahu', 'lirili', 'bicus', 'frigo', 'bombo', 'quandale', 'grimace', 'ballerina', 'bobrini', 'glurbo', 'steve', 'rizzler'] },
+    headlinerCap: { mult: 3, extra: 2, kinds: ['toilet', 'pork', 'cheese', 'skeleton', 'vaca', 'yahu', 'lirili', 'bicus', 'frigo', 'bombo', 'quandale', 'grimace', 'ballerina', 'bobrini', 'glurbo', 'steve', 'rizzler'] },
     boss: { every: 10, name: 'Boss Wave', hint: 'The toughest enemies you have met, led by the raid boss', headliners: 4, share: 0.6, strength: 1.15, bonusBounty: 1,
       // v0.16 (kept within 10% of v0.15's strength: tests/v016enemies.test.js): Glurbo Fruttodrillo (120 damage per
       // second) is never a headliner, and a Boss Wave's headliner cap is capMult x (headlinerCap.mult for the others).

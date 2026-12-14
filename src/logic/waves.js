@@ -194,7 +194,7 @@ function countQueues(queues) {
  */
 // Every kind a wave queues (Neegies only come from balloons), in the order their shares are dealt to the paths.
 // (v0.19.9: built with orderedKeys, so a kind added to the config is queued too, after these, instead of never spawning.)
-export const QUEUE_ORDER = orderedKeys(['babycar', 'tropy', 'nick', 'grimace', 'glurbo', 'patapim', 'lirili', 'tank', 'frigo', 'bicus', 'quandale', 'breaker', 'skeleton', 'pork', 'bobrini', 'steve', 'grunt', 'keys', 'ballerina', 'slinger', 'yahu', 'rizzler', 'sixseven', 'thief', 'toilet', 'shark', 'bomber', 'fruli', 'bombo', 'vaca', 'balloon'], ENEMY_KINDS.filter((k) => !CONFIG.enemies[k].droppedBy));
+export const QUEUE_ORDER = orderedKeys(['babycar', 'tropy', 'nick', 'grimace', 'glurbo', 'patapim', 'lirili', 'tank', 'frigo', 'bicus', 'quandale', 'breaker', 'skeleton', 'pork', 'cheese', 'bobrini', 'steve', 'grunt', 'keys', 'ballerina', 'slinger', 'yahu', 'rizzler', 'sixseven', 'thief', 'toilet', 'shark', 'bomber', 'fruli', 'bombo', 'vaca', 'balloon'], ENEMY_KINDS.filter((k) => !CONFIG.enemies[k].droppedBy));
 
 export function buildSpawnQueues(comp, paths, packsOut = null, leadOut = null) {
   const share = Object.fromEntries(paths.map((p) => [p, Object.fromEntries(ENEMY_KINDS.map((k) => [k, 0]))]));

@@ -20,20 +20,26 @@ const allEntries = (release) => release.sections.flatMap((s) => s.entries);
 
 export const PATCH_NOTES = {
   release: '0.22',
-  version: '0.22.1',
-  title: "What's New in v0.22.1",
+  version: '0.22.2',
+  title: "What's New in v0.22.2",
   sections: [
     { type: 'feature', entries: [
       { version: '0.22.0', icon: { building: 'sniper', level: 5 }, title: 'New defense: Sniper Tower, from Village Hall 13',
         text: 'It aims at the toughest enemy in reach and fires one huge shot. Great against tanks and bosses, weak against swarms. Three perk paths wait in the RV Lab.' },
       { version: '0.22.0', icon: { texture: 'ui_ability_rail_shot' }, title: 'New merge: the Railgun Spire',
         text: 'Merge two Level 5 Sniper Towers. Every 10 s it locks a laser onto the toughest enemy and fires a rail slug. Its Mastery fires faster or shuts enemy abilities off.' },
+      { version: '0.22.2', icon: { enemy: 'cheese' }, title: 'New enemy: Tim Cheese, wave 26',
+        text: "A mouse in a suit and John Pork's business partner. He steals the cheese from your Mousetraps so they catch nothing, and no trap can hold him. Next to John Pork he runs even faster." },
       { version: '0.22.0', icon: { texture: 'ui_effect_marked' }, title: 'Three new effects: Rattled, Marked and Disrupted',
         text: "Rattled enemies deal less damage, Marked ones are shot first by every defense, and Disrupted ones can't use their ability. How to Play shows them all." }
     ] },
     { type: 'change', entries: [
       { version: '0.22.1', icon: { building: 'sniper', level: 10 }, title: 'The Sniper Tower has 10 levels',
         text: 'Like the other towers: a new look every 2 levels, and it grows as it levels up. Your Sniper Towers keep their strength and move up 5 levels.' },
+      { version: '0.22.2', icon: { texture: 'ui_effect_burning' }, title: 'Effect pages show what each effect does',
+        text: 'Every effect in How to Play now has a page like a building: what it does, bars with its numbers, what causes it and what else to know.' },
+      { version: '0.22.2', icon: { building: 'sniper', level: 10 }, title: 'The Sniper Tower and Railgun Spire are bigger',
+        text: 'They now fill their tile like the other defenses do.' },
       { version: '0.22.1', icon: { texture: 'ui_menu_settings' }, title: 'Sounds last up to 4 seconds',
         text: 'Voice lines and other long sound effects now play for up to 4 seconds before they fade, up from 3.' },
       { version: '0.22.1', icon: { enemy: 'rizzler' }, title: "The Rizzler's rizz is louder",
@@ -42,10 +48,14 @@ export const PATCH_NOTES = {
         text: 'Boneca Ambalabu announces itself with a new sound when it shows up in a wave and when you tap it on the menu.' },
       { version: '0.22.1', icon: { texture: 'ui_ability_rail_shot' }, title: "The Railgun Spire's laser has its own sound",
         text: 'A charge-up hum builds while the laser locks on and peaks as the slug fires.' },
+      { version: '0.22.2', icon: { texture: 'ui_stat_star' }, title: 'How to Play pictures show up at once',
+        text: 'The pictures on the Basics and Upgrades tabs now come in one file with the game, so they all show right away.' },
       { version: '0.22.0', icon: { building: 'mageAltar', level: 1 }, title: "The Locklair Mage's staff glows on the menu",
         text: "His staff gem glows and sparkles on the main menu, like Gandolf's." }
     ] },
     { type: 'fix', entries: [
+      { version: '0.22.2', icon: { texture: 'title_wizard' }, title: 'Menu characters made sounds behind open windows',
+        text: 'Tapping where a hero or enemy stood behind an open window played its sound. Now they only answer when no window is open.' },
       { version: '0.22.1', icon: { texture: 'ui_achievement' }, title: 'The village name in Achievements was hard to read',
         text: 'It was dark on a dark outline. It is white now, like the other window titles.' }
     ] }

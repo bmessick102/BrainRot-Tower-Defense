@@ -38,6 +38,7 @@ export const ENEMY_DESCRIPTIONS = {
   // v0.19
   keys: 'A gang of walking keys that comes in packs of five to seven. Keys close together link into a Key Ring and take less damage, so split them up or blast them all at once.',
   // v0.19.5
+  cheese: 'A mouse in a suit and John Pork\'s business partner. He sniffs out your Mousetraps and steals their cheese, so they never catch anyone. Next to John Pork he moves even faster. Stop him before he gets there.',
   sixseven: 'Stays back and throws 67s at your defenses. When he glows, his next one is charged: it splits onto the defenses next to it and leaves them all Brainrotted, attacking slower. Reach him first.',
   // v0.17 boss
   nick: 'The Family Friendly Boss. Every few seconds he censors your strongest defenses near him, and they can\'t attack until the bar comes off. Badly hurt, he censors more. Heroes and spells are never censored.',
@@ -50,7 +51,7 @@ export const ENEMY_CATEGORIES = [
   { key: 'ground', label: 'Ground', kinds: ['grunt', 'slinger', 'shark', 'thief', 'ballerina', 'keys', 'bicus', 'frigo', 'quandale'] },
   { key: 'air', label: 'Air', kinds: ['bomber', 'fruli', 'balloon', 'vaca', 'bombo'] },
   { key: 'tanks', label: 'Tanks & Bosses', kinds: ['tank', 'lirili', 'patapim', 'grimace', 'glurbo', 'babycar', 'tropy', 'nick'] },
-  { key: 'special', label: 'Special', kinds: ['breaker', 'toilet', 'pork', 'skeleton', 'bobrini', 'steve', 'yahu', 'rizzler', 'sixseven'] },
+  { key: 'special', label: 'Special', kinds: ['breaker', 'toilet', 'pork', 'cheese', 'skeleton', 'bobrini', 'steve', 'yahu', 'rizzler', 'sixseven'] },
   // v0.7: the troops other enemies bring with them (never in a wave's queue).
   { key: 'summoned', label: 'Summoned', kinds: ['neegy', 'bones', 'chimp'] }
 ];
@@ -88,6 +89,8 @@ export const ENEMY_ABILITIES = {
   rizzler: { name: 'Dazzle', text: (c) => `Every ${c.dazzle.every} s, his target shoots your other defenses for ${c.dazzle.seconds} s at ${Math.round(c.dazzle.damageMult * 100)}% damage.` },
   // v0.19
   keys: { name: 'Key Ring', text: (c) => `With ${c.ring.links} other keys within ${c.ring.radius} tiles, it takes ${Math.round(c.ring.reduction * 100)}% less damage.` },
+  // v0.22.2
+  cheese: { name: 'Cheese Heist', text: (c) => `Steals the cheese from Mousetraps within ${c.heist.radius} tiles. No trap can hold him.` },
   // v0.19.5
   sixseven: { name: 'Charged 67', text: (c) => `Every ${c.charge.every}th 67 also hits ${c.charge.split.count} buildings nearby. All 3 attack ${c.charge.brainrot.slowPct}% slower for ${c.charge.brainrot.seconds} s.` },
   // v0.17 boss

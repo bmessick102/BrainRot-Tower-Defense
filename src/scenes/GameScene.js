@@ -2489,6 +2489,8 @@ export class GameScene extends Phaser.Scene {
     });
     // v0.22 Sniper Tower: Finishing Shot ("FINISHED"), Carry Over streaks. Railgun Spire: the laser charging (its sound),
     // the slug (a beam, its boom, a small shake), and "DISRUPTED" over an enemy whose ability it shut off.
+    // v0.22.2 Tim Cheese stole a Mousetrap's cheese: its sound and "DEFUSED" over the trap (it shows sprung).
+    on('trapDefused', (d) => { const s = at(d); tag(s.x, s.y - 30, 'DEFUSED', '#ffd36b', 15); playSfxCapped(this, SFX.cheeseDefuse, 2); });
     on('enemyFinished', (d) => { const s = at(d); tag(s.x, s.y - 52, 'FINISHED', '#ff6b6b', 15); });
     on('sniperCarry', (d) => this.railFx.carry(d));
     on('railLock', () => playSfxCapped(this, withStandIn(SFX.railCharge), 2, { volume: 0.6 })); // (Brady's charge-up: loud, so 60%)

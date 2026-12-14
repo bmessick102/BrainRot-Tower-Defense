@@ -782,10 +782,10 @@ export class TitleBackdropScene extends Phaser.Scene {
    */
   tappable(img, name, sound, { hop = true } = {}) {
     img.setInteractive({ useHandCursor: true, pixelPerfect: true, alphaTolerance: 40 });
-    img.on('pointerover', () => { if (this.mode === 'menu') this.showTag(img, name, true); });
+    img.on('pointerover', (pointer) => { if (this.tapFree(pointer)) this.showTag(img, name, true); });
     img.on('pointerout', () => this.hideTag(img));
     img.on('pointerdown', (pointer) => {
-      if (this.mode !== 'menu') return;
+      if (!this.tapFree(pointer)) return;
       this.playTap(img, sound);
       if (pointer && pointer.wasTouch) this.showTag(img, name);
       if (!hop || img.hopping || img.walking || img.floating) return;
@@ -793,6 +793,22 @@ export class TitleBackdropScene extends Phaser.Scene {
       const y0 = img.y;
       this.tweens.add({ targets: img, y: y0 - HOP.px, duration: HOP.ms, ease: 'Quad.easeOut', yoyo: true, onComplete: () => { img.hopping = false; img.y = y0; } });
     });
+  }
+
+  /**
+   * Can the menu's characters be tapped right now (v0.22.2 fix, Brady: their sounds played behind open windows)? Only
+   * on the menu, with no window open on the title screen, and with nothing of a scene over the backdrop (a window, its
+   * shade, a button) under the pointer.
+   */
+  tapFree(pointer) {
+    if (this.mode !== 'menu') return false;
+    const mgr = this.scene.manager, mine = mgr.getIndex(this);
+    for (const s of mgr.getScenes(true)) {
+      if (s === this || mgr.getIndex(s) < mine) continue;
+      if (s.windowOpen || s.settings || s.dialog) return false;
+      if (pointer && s.input && s.input.hitTestPointer(pointer).length) return false;
+    }
+    return true;
   }
 
   /** A tapped character's sound (a random one of a list), unless the spam guard (TAP) holds it back; none loaded: the click. */

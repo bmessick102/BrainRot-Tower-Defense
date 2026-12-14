@@ -19,6 +19,8 @@
 // on a page, left / right browse, up / down jump category, Esc or Backspace goes back to the grid; Esc in a grid
 // goes back to the title.
 import { addPager } from '../objects/Pager.js';
+import { tipSheetTexture } from '../tipSheet.js';
+import { tipBuildingKey } from '../tipSheetKeys.js';
 import Phaser from 'phaser';
 import { CONFIG } from '../config.js';
 import { IS_TOUCH } from '../device.js';
@@ -387,12 +389,11 @@ export class HowToPlayScene extends Phaser.Scene {
   create() {
     const { width, height } = VIEW;
     // Higher-level building pictures stream in (src/assetPlan.js): when the one this page shows arrives (the Max
-    // level picture, the Upgrades tab's Cannon), draw the page again with it.
+    // level picture), draw the page again with it. (The Basics and Upgrades tabs draw from the tips sheet, v0.22.2.)
     this.wantedArt = null;
     const onArt = (keys) => {
       if (!this.wantedArt || !keys.includes(this.wantedArt)) return;
       if (this.tab === 'buildings' && this.browsers.buildings.mode === 'detail') this.showBuilding(this.browsers.buildings.index, false);
-      else if (this.tab === 'upgrades') this.showTab('upgrades');
     };
     this.game.events.on(ASSETS_ADDED, onArt);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.game.events.off(ASSETS_ADDED, onArt));
@@ -608,8 +609,12 @@ export class HowToPlayScene extends Phaser.Scene {
       this.tipMarks.push({ g: m, mark, cx, cy });
       return;
     }
-    const key = keys.find((k) => k && this.textures.exists(k) && k !== '__MISSING');
-    if (key) { this.page.add(fitIcon(this.add.image(cx, cy, key), size, size)); return; }
+    // v0.22.2: from the tips sheet (src/tipSheet.js, loaded with the game), else the picture itself if it's loaded.
+    for (const k of keys) {
+      const sheet = tipSheetTexture(this, k);
+      if (sheet) { this.page.add(fitIcon(this.add.image(cx, cy, sheet[0], sheet[1]), size, size)); return; }
+      if (k && k !== '__MISSING' && this.textures.exists(k)) { this.page.add(fitIcon(this.add.image(cx, cy, k), size, size)); return; }
+    }
     const g = this.add.graphics();
     g.fillStyle(COLORS.frame, 1).fillCircle(cx, cy + 1, size / 2 - 2);
     g.fillStyle(color, 1).fillCircle(cx, cy, size / 2 - 4);
@@ -633,7 +638,7 @@ export class HowToPlayScene extends Phaser.Scene {
   // ---------- Basics ----------
   buildBasics() {
     const night = CONFIG.rules.night, pct = (v) => `${Math.round(v * 100)}%`;
-    const pic = (type, level = 1) => buildingTextureKey(this, type, level);
+    const pic = (type, level = 1) => tipBuildingKey(type, artTier(level, type)); // (in the tips sheet)
     const sieges = [...Object.values(CONFIG.rules.sieges || {}).map((s) => s.wave), CONFIG.rules.finale.wave].sort((a, b) => a - b);
     this.tipColumns([
       ['Controls', [
@@ -703,8 +708,10 @@ export class HowToPlayScene extends Phaser.Scene {
   }
 
   /**
-   * An effect's page: on the left its name over the badge, big, and a yellow tag with what it shows on; on the right
-   * what it does, how its marker looks, then a row per thing that causes it, with its picture.
+   * An effect's page (v0.22.2, Brady: like a building's page): on the left its name over the badge, big, on a soft
+   * light, and a yellow tag with what it shows on; on the right its description, stat bars with what it does (from
+   * effectText.js, read from the config), a row per thing that causes it (a gold tag with what it is, its picture,
+   * its name) and facts: the marker's look and what else to know.
    */
   showEffect(index, animate = true) {
     const b = this.browsers.effects;
@@ -714,6 +721,9 @@ export class HowToPlayScene extends Phaser.Scene {
     const p = this.detail, t = this.target, S = SHOW;
     fitWidth(t.add(this.add.text(S.cx, S.nameY, fx.name, textStyle(28)).setOrigin(0.5)), S.w);
     const size = 176, cy = S.topY + 20 + size / 2;
+    // The showcase's light behind the badge.
+    g.fillStyle(0xffffff, 0.22).fillEllipse(S.cx, cy, 290 * S.k, 220 * S.k);
+    g.fillStyle(fx.color, 0.18).fillEllipse(S.cx, cy, 230 * S.k, 180 * S.k);
     const badge = this.add.container(0, 0);
     p.add(badge);
     this.effectBadge(badge, fx.key, fx.color, S.cx, cy, size);
@@ -724,35 +734,40 @@ export class HowToPlayScene extends Phaser.Scene {
     drawYellowTag(this, t, S.x - 2, SHOW_TAG.y, { small: 'Shows on', big: fx.on }, SHOW_TAG);
     t.add(this.add.text(S.x + S.w, SHOW_TAG.y + SHOW_TAG.h / 2, `${index + 1} / ${b.count}`, textStyle(16)).setOrigin(1, 0.5));
 
-    let y = this.description(fx.text) + 14;
-    y = this.factGrid(g, [{ label: 'Marker', value: fx.look }, { label: 'Tint', value: 'Its color, on anything it hits' }], y, 2) + 16;
-    p.add(this.add.text(RX, y, 'Caused by', textStyle(20)));
-    y += 36;
-    const rowH = 58;
-    for (const cause of fx.causes) {
-      const cg = this.add.graphics();
-      cg.fillStyle(COLORS.frame, 0.14).fillRoundedRect(RX, y, RW, rowH - 8, 12);
-      cg.fillStyle(fx.color, 1).fillRoundedRect(RX, y, 8, rowH - 8, { tl: 12, bl: 12, tr: 0, br: 0 });
-      p.add(cg);
-      p.add(this.causeIcon(cause.icon, RX + 40, y + (rowH - 8) / 2, 42));
-      const text = this.add.text(RX + 72, y + (rowH - 8) / 2, cause.text, bodyStyle(18, COLORS.ink, { fontStyle: 'bold' })).setOrigin(0, 0.5);
-      fitWidth(text, RW - 86);
-      p.add(text);
-      y += rowH;
-    }
-    // (the two tips the old page had in their own rows)
-    const note = this.add.text(RX, Math.max(y + 4, CONTENT_BOTTOM - 22), 'Up to two markers show over anything with more than one effect.',
-      bodyStyle(15, COLORS.inkDim, { fontStyle: 'bold' }));
-    fitWidth(note, RW);
-    p.add(note);
+    let y = this.description(fx.text) + 12;
+    const facts = [{ label: 'Marker', value: fx.look }, ...(fx.facts || [])];
+    const causeH = 34;
+    y = this.barColumns(g, fx.stats || [], y, 26 + fx.causes.length * causeH + Math.ceil(facts.length / 2) * FACT_ROW + 8) + 4;
+    p.add(this.add.text(RX, y, 'Caused by', bodyStyle(14, COLORS.inkDim, { fontStyle: 'bold' })));
+    y += 24;
+    // The tags take one width, so the pictures line up.
+    const tagW = Math.max(...fx.causes.map((c) => { const m = this.add.text(0, 0, c.tag || 'Cause', textStyle(14)); const w = Math.round(m.width + 22); m.destroy(); return w; }));
+    for (const cause of fx.causes) y = this.causeRow(p, RX, y, fx.color, cause, tagW) + 2;
+    this.factGrid(g, facts, y + 6, 2);
+  }
+
+  /** One "Caused by" row, like a building's ability row: a gold tag with what it is, its picture and its line. */
+  causeRow(p, x, y, color, { tag, icon, text }, tagW = 0) {
+    const w = drawTag(this, p, x, y, tag || 'Cause', 0xd9a21b, textStyle(14));
+    let mx = x + Math.max(w, tagW) + 10;
+    const g = this.add.graphics();
+    g.fillStyle(COLORS.frame, 1).fillRoundedRect(mx, y - 2, 34, 34, 9);
+    g.fillStyle(color, 1).fillRoundedRect(mx + 2, y, 30, 30, 7);
+    g.fillStyle(0xfffaf0, 1).fillRoundedRect(mx + 4, y + 2, 26, 26, 6);
+    p.add(g);
+    p.add(this.causeIcon(icon, mx + 17, y + 15, 26));
+    mx += 44;
+    const line = this.add.text(mx, y + 14, text, bodyStyle(15, COLORS.ink, { fontStyle: 'bold' })).setOrigin(0, 0.5);
+    fitWidth(line, RIGHT - mx);
+    p.add(line);
+    return y + 32;
   }
 
   // ---------- Upgrades ----------
   buildUpgrades() {
-    const pic = (type, level = 1) => buildingTextureKey(this, type, level);
+    const pic = (type, level = 1) => tipBuildingKey(type, artTier(level, type)); // (in the tips sheet, v0.22.2)
     const c = (list) => list.map(formatGold).join(' / ');
     const lab = CONFIG.rvlab, labTop = lab.levels.length;
-    this.wantedArt = buildingLevelKey('cannon', artTier(5, 'cannon')); // (redrawn when it streams in)
     this.tipColumns([
       ['Leveling up', [
         { icon: { keys: [statIconKey('hp')], letter: '↑' }, title: 'Upgrade',

@@ -10,6 +10,7 @@ export const TAP_LOUDNESS = {
   sfx_bombo_voice: [-15.7, -3.8],
   sfx_breaker_deployed: [-15.8, -3.8],
   sfx_caseo_select: [-21.3, -8.6],
+  sfx_cheese_defuse: [-21.2, -5],
   sfx_enemy_big_hit: [-16.1, -2.7],
   sfx_frigo_voice: [-14.8, -4],
   sfx_grunt_voice: [-11.1, -0.1],

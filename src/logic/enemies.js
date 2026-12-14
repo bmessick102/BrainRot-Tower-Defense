@@ -1,5 +1,6 @@
 // Enemy creation, nearest-building targeting, movement (ground: pathfinding; air: straight), attacks,
 // and separation so enemies never stack on top of each other.
+import { stepPartner } from './cheese.js';
 import { fightableHeroes, hitHero } from './heroes.js';
 import { heroEntryOf } from '../heroList.js';
 import { CONFIG } from '../config.js';
@@ -360,7 +361,8 @@ export const EVERY_STEP_ABILITIES = [
   { field: 'levelUp', step: (state, e, cfg, dt) => stepLevelUp(state, e, cfg, dt) },          // v0.17: Steve levels up the crowd around him
   { field: 'dazzle', step: (state, e, cfg, dt) => stepDazzleAbility(state, e, cfg, dt) },     // v0.17: the Rizzler dazzles the defense he's throwing at
   { field: 'charge', keepsRunning: true, step: (state, e, cfg, dt) => { if (e.abilityPoseT > 0) e.abilityPoseT = Math.max(0, e.abilityPoseT - dt); } }, // v0.19.5: the 67 Kid's glow
-  { field: 'censor', step: (state, e, cfg, dt) => stepCensorAbility(state, e, cfg, dt) }      // v0.19.6: Nick Eh 30's Family Friendly Filter (nick.js)
+  { field: 'censor', step: (state, e, cfg, dt) => stepCensorAbility(state, e, cfg, dt) },     // v0.19.6: Nick Eh 30's Family Friendly Filter (nick.js)
+  { field: 'partner', step: (state, e, cfg) => stepPartner(state, e, cfg), interrupt: (e) => { e.speedBoost = 1; } } // v0.22.2: Tim Cheese near John Pork (cheese.js)
 ];
 
 /** Ways of moving that replace walking: the first whose field is set and whose step returns true ends the enemy's step.
@@ -405,7 +407,7 @@ function stepEnemyBody(state, e, dt, nav) {
   e.slowTimer = Math.max(0, (e.slowTimer || 0) - dt);
   if (e.gooT > 0) e.gooT = Math.max(0, e.gooT - dt); // Grimace's goo rage wears off (enrageFactor reads it)
   const rage = enrageFactor(state, e); // a stalled wave's enemies get faster and hit harder (and restless at night)
-  const step = cfg.speed * slowed * rage.speed * dt;
+  const step = cfg.speed * slowed * rage.speed * (e.speedBoost || 1) * dt; // (speedBoost: Tim Cheese's Business Partners)
   // Firework Grounding Burst: a flyer knocked out of the sky lies stunned until it takes off again.
   if (e.grounded > 0) { e.grounded = Math.max(0, e.grounded - dt); e.attacking = false; return; }
   // F.L.O.C.K Override: hacked, it fights the enemies next to it instead of your base.

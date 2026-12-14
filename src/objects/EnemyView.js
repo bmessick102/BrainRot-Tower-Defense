@@ -27,6 +27,7 @@ const DISPLAY_HEIGHT = {
   steve: 58, rizzler: 56, // v0.17: Steve a burly miner, Rizzler a tall kid (his idle picture is narrow)
   keys: 46, // v0.19: Keys O Algo, a small walking key (tall and narrow)
   sixseven: 54, // v0.19.5: the 67 Kid, a kid a little shorter than the Rizzler
+  cheese: 52, // v0.22.2: Tim Cheese, a mouse in a suit about John Pork's height
   nick: 130 // v0.19.6 boss (Brady: boss sized): Nick Eh 30, the tallest boss standing (a narrow figure, so taller than Brr Brr Patapim)
 };
 // A dropped Neegy starts this far up (px) and floats down over its landing time.
@@ -48,6 +49,8 @@ export const FACES_LEFT = new Set([
   'enemy_fruli', 'enemy_fruli_attack', 'enemy_fruli_death', 'enemy_glurbo', 'enemy_glurbo_attack', 'enemy_ballerina_attack',
   // v0.17: Da Baby Car's defeated picture faces left (Tropy's three pictures face right).
   'enemy_babycar_death',
+  // v0.22.2: Tim Cheese walks, punches and reaches for the cheese to the left (his defeated picture faces front).
+  'enemy_cheese', 'enemy_cheese_attack', 'enemy_cheese_ability',
   // v0.17: Steve walks front-left (his pickaxe swing goes right, his Level Up! pose faces front); Rizzler faces front and
   // throws to the right.
   'enemy_steve'
@@ -73,6 +76,7 @@ const POSE_HEIGHT_BY_KIND = {
   // v0.19.5: the 67 Kid's glowing picture is the same figure in its aura (as tall as his idle one); lying down, his
   // defeated picture (stars over his head) is matched by his length.
   sixseven: { ability: 1, death: 0.9 },
+  cheese: { attack: 0.86, ability: 1, death: 0.78 }, // v0.22.2: his punch is a wide pose, his defeated one sits
   // v0.19.6: Nick Eh 30 swings his censor bar from a crouch (bar and all about as tall as standing); sitting dazed, his
   // defeated picture is wide, so it's drawn lower to keep his head the size it is standing.
   nick: { attack: 1, death: 0.8 }

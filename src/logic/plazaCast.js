@@ -76,7 +76,7 @@ export function paradeSpots(kinds, isAir, slots, air) {
 const ENEMY_SIGNATURE_SFX = {
   pork: SFX.porkCall, skeleton: SFX.skeletonRage, sixseven: SFX.sixSeven, steve: SFX.steveLevelUp,
   rizzler: SFX.rizzlerDazzle, tropy: SFX.tropyArrive, nick: SFX.nickArrive, keys: SFX.keysPack,
-  breaker: SFX.breakerDeployed, toilet: SFX.toiletSurface, neegy: SFX.neegyHit,
+  breaker: SFX.breakerDeployed, toilet: SFX.toiletSurface, neegy: SFX.neegyHit, cheese: SFX.cheeseDefuse, // (v0.22.2: Tim Cheese)
   balloon: SFX.neegyHit, // v0.21.6 (Brady): the Neegy Balloon, its Neegy troops' attack
   tank: SFX.tropyArrive  // v0.21.6 (Brady): Tripi Tropi, the Tropy sound
 };

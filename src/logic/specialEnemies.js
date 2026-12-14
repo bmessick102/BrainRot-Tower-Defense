@@ -31,6 +31,7 @@
 //                              linked (e.ringed, e.ringLinks: their ids) and takes ring.reduction less damage
 //                              (combat.js) (stepKeyRings).
 // stepEnemyAbility runs inside stepEnemy (enemies.js); stepSpecialEnemies once per step (simulate.js).
+import { stepHeist } from './cheese.js';
 import { CONFIG } from '../config.js';
 import { footprintCenter, distanceToFootprint, fpW, fpH } from './grid.js';
 import { distance } from './iso.js';
@@ -212,7 +213,8 @@ export const ACTION_ABILITIES = [
   { field: 'spawn', keepsWalking: true, step: (state, e, spec, dt, rage, damageBuilding, dropTroopsAt) => { stepSpawner(state, e, spec, dt, dropTroopsAt); return false; } },
   { field: 'call', step: (state, e, spec, dt) => stepCall(state, e, spec, dt) },
   { field: 'summon', step: (state, e, spec, dt, rage, damageBuilding, dropTroopsAt) => stepSummon(state, e, spec, dt, dropTroopsAt) },
-  { field: 'quake', step: (state, e, spec, dt, rage, damageBuilding) => stepQuake(state, e, spec, dt, rage, damageBuilding) }
+  { field: 'quake', step: (state, e, spec, dt, rage, damageBuilding) => stepQuake(state, e, spec, dt, rage, damageBuilding) },
+  { field: 'heist', step: (state, e, spec, dt) => stepHeist(state, e, spec, dt) } // v0.22.2: Tim Cheese robs Mousetraps (cheese.js)
 ];
 
 // ---------- John Pork ----------

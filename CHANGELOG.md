@@ -2,6 +2,56 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.22.2
+
+Tim Cheese joins the enemies at wave 26, effect pages in How to Play get the building page's layout with stat bars,
+the Sniper Tower and Railgun Spire fill their tile, and the Basics and Upgrades pictures come in one sprite sheet. No
+save or database change.
+
+### New Features
+
+- **Tim Cheese** (`cheese`, "Trap Saboteur", Brady's art and `sfx_cheese_defuse`; src/logic/cheese.js): `fromWave` 26,
+  `baseCount` 1, 350 HP, speed 1.3, 12 per 0.8 s melee, Space 3, bounty 14. Cheese Heist (`heist { radius: 6,
+  poseSeconds: 0.8 }`, an `ACTION_ABILITIES` row, `stepHeist`): lures himself to the nearest set Mousetrap within 6 tiles
+  (`e.lureId`, the Cheese Bait walk), then `defuseTrap`: `b.sprung` and `b.defused` (traps.js skips re-arming a defused
+  trap; `resetTraps` clears it) and a `trapDefused` event (GameScene: "DEFUSED" and the sound). `trapProof`: traps.js
+  `groundEnemy` leaves him out. Business Partners (`partner { kind: 'pork', radius: 5, speedPct: 30 }`, an
+  `EVERY_STEP_ABILITIES` row, `stepPartner`): `e.speedBoost` 1.3 near a living John Pork, reset by its `interrupt` when
+  Disrupted; the movement step multiplies by `e.speedBoost`. In `QUEUE_ORDER` after John Pork and in
+  `headlinerCap.kinds`; How to Play special ability "Cheese Heist" (`ui_enemy_ability_cheese`); EnemyView 52 px, faces
+  left, pose heights; the menu parade meets him from wave 26 and plays his sound on a tap. Tests:
+  tests/v0222-cheese.test.js.
+
+### Changes
+
+- **Effect pages like a building's** (Brady): src/effectText.js gives every effect a description, `stats` (stat bars:
+  `secs` fill against the longest time on the page, `share` against 100%, `full` for a fact) and `facts`, and each cause a
+  `tag` (Spell, Perk, Mastery, Enemy, Boss, Hero, Building, Waves). Numbers come from `CONFIG` and from the perk trees by
+  tier name (`perkFx`, `masteryFx`, which throw on a renamed tier). HowToPlayScene `showEffect` draws description,
+  `barColumns`, "Caused by" rows (`causeRow`: the gold tag at one width per page, the picture in the effect's color, the
+  line) and `factGrid` (Marker plus the effect's facts). Checked at 1280x720 and 844x390.
+- **Bigger Sniper Tower and Railgun Spire** (Brady): `SPRITE_SCALE.sniper` 0.45 -> 0.58 and the Spire's `art.scale` 1.3
+  -> 1.45. Measured on the tile outline at zoom 2: Level 10 is about 0.79 of its plot wide (Locklair 0.81, KSI 0.83, was
+  0.62) and the Spire about 0.90 (merged Locklair 0.91, merged KSI 0.89, was 0.62); every base stays inside the tile.
+- **How to Play tips sheet** (Brady): the Basics and Upgrades pictures (src/tipSheetKeys.js, 31) are packed by
+  prepare-art into `ui_tipsheet.webp` (96 px cells, 8 to a row, 800 x 400, 129 KB) with src/tipSheetMeta.js; a core image,
+  so it's loaded with the game. `tipIcon` draws from it (src/tipSheet.js `tipSheetTexture`), else the picture itself;
+  the building pictures there are the level's art key (`tipBuildingKey`), so the Upgrades tab no longer redraws when the
+  Level 5 Cannon streams in. tests/v0222-tipsheet.test.js checks every tab picture is in the sheet.
+
+### Balance
+
+- **`lateKindMaxCut` 0.55 -> 0.6**: Tim Cheese joins at stage 7, past where the regular troops' cut was capped, so the
+  other kinds lost share (wave 40 Bone March and Siege DPS 0.89 of v0.15, wave 60 Boss DPS 1.17). At 0.6 they're back
+  where v0.22.1 had them (0.96, 0.94, 1.13); the regular troops give up a little more room instead.
+
+### Bug Fixes
+
+- **Menu sounds behind windows**: a menu character still played its sound and showed its name when tapped through an
+  open window. TitleBackdropScene `tapFree` now asks every scene over the plaza: no `windowOpen`, `settings` or `dialog`,
+  and nothing interactive under the pointer (`input.hitTestPointer`). Checked: no sound with What's New or Settings open,
+  the sound with nothing open.
+
 ## 0.22.1
 
 The Sniper Tower gets 10 levels like the other towers, the Railgun Spire's laser charge gets Brady's sound, and Boneca

@@ -38,7 +38,8 @@ export function trapStatsFor(b) {
 }
 
 // (A Skibidi Toilet tunneling unseen passes under traps.)
-const groundEnemy = (e) => e.alive && CONFIG.enemies[e.kind].type !== 'air' && !(e.landing > 0) && !(e.underground && !e.flockSeen);
+// v0.22.2: Tim Cheese (trapProof) never springs a trap and is never caught; he robs them instead (cheese.js).
+const groundEnemy = (e) => e.alive && CONFIG.enemies[e.kind].type !== 'air' && !(e.landing > 0) && !(e.underground && !e.flockSeen) && !CONFIG.enemies[e.kind].trapProof;
 
 /** Spring any set trap a ground enemy is standing on; re-arm traps that can; set Cheese Bait lures. */
 export function stepTraps(state, dt = 0) {
@@ -47,8 +48,8 @@ export function stepTraps(state, dt = 0) {
     if (!isTrap(b.type) || b.destroyed) continue;
     attackBy(b);
     if (b.sprung) {
-      // Spring Back / Auto-Reset: set again a little while after snapping.
-      if (b.rearmTimer > 0) {
+      // Spring Back / Auto-Reset: set again a little while after snapping (not once Tim Cheese stole the cheese).
+      if (b.rearmTimer > 0 && !b.defused) {
         b.rearmTimer -= dt;
         if (b.rearmTimer <= 0) {
           b.rearmTimer = 0;
@@ -119,6 +120,7 @@ export function resetTraps(state) {
   for (const b of state.buildings) {
     if (!isTrap(b.type)) continue;
     b.sprung = false;
+    b.defused = false;
     b.rearmTimer = 0;
     b.rearmsUsed = 0;
   }

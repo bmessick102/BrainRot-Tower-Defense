@@ -207,7 +207,8 @@ export const SFX = {
   // v0.22: the Sniper Tower's shot (Brady's clip), and the Railgun Spire's Rail Shot: the laser charging, then the slug.
   sniperFire: 'sfx_sniper_fire',
   railCharge: 'sfx_rail_charge',
-  railShot: 'sfx_rail_shot'
+  railShot: 'sfx_rail_shot',
+  cheeseDefuse: 'sfx_cheese_defuse' // v0.22.2: Tim Cheese steals a Mousetrap's cheese (Brady's "Defuse Trap" sound)
 };
 
 /**
