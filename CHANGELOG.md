@@ -10,10 +10,19 @@ database change.
 
 ### Changes
 
+- **Mastery needs a finished perk path** (Brady): merge.js `checkMastery` refuses a new Mastery tier until the type's
+  perk path has every tier (`basePathDone`; reason `basePathReason`: "Finish Path A first", or "Finish a perk path first"
+  before any pick; `needsPath: true`). Owned tiers are never taken away: an older save with Mastery on an unfinished path
+  keeps it, and so does a path reset (the Reset path window says so); only the next tier waits. In practice Mastery opens
+  from RV Lab level 9 (perk tier 5), the lab's own Mastery levels (2/4/6/8/10) unchanged. AbilityWindow's Mastery rows
+  show red padlocks and "Finish Path A" on every tier not owned, the limit line after the owned ones, and a "Needs path"
+  fact. How to Play's Mastery tip and the RV Lab description mention it. All 10 merged defenses.
 - **Ring badge** (Brady: the hover label spread too far sideways, and Overdrive would add more): BuildingView `drawRing`
   replaces the label row (gear, level badge, 5 perk pips, divider, 5 Mastery stars, "Overdrive N" tag). The level on a
   blue badge (`RING_R` 11) or on the merge gear for a merged building; `PERK_RING` (r 16, 4 px) one arc per tier in
-  `PATH_COLORS`, dark before; `MASTERY_RING` (r 21.5, 3 px) on merged buildings in `MASTERY_COLORS`. Overdrive has no
+  `PATH_COLORS`, dark before. On a merged building whose path is finished (or with Mastery from before), the Mastery tiers
+  take the same ring in `MASTERY_COLORS`, and a rim in the path's color sits between it and the (slightly smaller) gear,
+  so the path still shows. Overdrive has no
   top level, so it isn't arcs: a halo in `OVERDRIVE_GLOW` around the rings and a pill on the ring's bottom edge with
   `ui_overdrive` and the level (the odTag stays only on the Locklair Mage, whose crown bar keeps `drawChip`). Labelled and
   damaged, the health bar stands right of the badge without its own level (HealthBar `draw` level `false`, new); the bar

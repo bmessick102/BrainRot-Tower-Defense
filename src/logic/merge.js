@@ -18,7 +18,8 @@ import { CONFIG } from '../config.js';
 import {
   mergeConfig, mergedConfigOf, maxLevel, maxHp, typeConfig, levelStats, buildingName, displayName, needGoldReason, masteryFxOf
 } from './buildings.js';
-import { towerRange, towerFireInterval, towerDamageMult, labLevel, labFx, discounted } from './abilities.js';
+import { towerRange, towerFireInterval, towerDamageMult, labLevel, labFx, discounted, labPicks } from './abilities.js';
+import { maxTierOf } from '../abilityConfig.js';
 import { researchPoints, needRpReason } from './researchPoints.js';
 import { isWaveActive, emit } from './util.js';
 import { shortText } from './upgradePreview.js';
@@ -255,8 +256,23 @@ export function hasMergedOf(state, type) {
 export const needsMergeReason = (type) => `Needs a ${mergeConfig(type).name}: merge two at Level ${maxLevel(type)}`;
 
 /**
+ * Is the type's perk path finished (v0.22.3, Brady: Mastery waits for it)? Every tier of the path the RV Lab picked.
+ */
+export function basePathDone(state, type) {
+  const need = maxTierOf(type);
+  return !need || labPicks(state, type).length >= need;
+}
+
+/** "Finish Path A first" (or "Finish a perk path first" before any pick): why Mastery waits for the perk path. */
+export function basePathReason(state, type) {
+  const path = labPicks(state, type)[0];
+  return path ? `Finish Path ${path.toUpperCase()} first` : 'Finish a perk path first';
+}
+
+/**
  * Can the RV Lab research this type's next Mastery tier (or `tier`)? { ok, reason, cost, tier }. Needs a merged
- * building of the type (v0.9.3: the RV Lab shows the column greyed out until then), the previous tier, its RV Lab
+ * building of the type (v0.9.3: the RV Lab shows the column greyed out until then), the type's perk path finished
+ * (v0.22.3, Brady; Mastery tiers a village already owns stay, even after a path reset), the previous tier, its RV Lab
  * level, Shakes, and no wave.
  */
 export function checkMastery(state, type, tier = masteryLevel(state, type) + 1, path = masteryPathOf(state, type) || 'a') {
@@ -270,6 +286,7 @@ export function checkMastery(state, type, tier = masteryLevel(state, type) + 1, 
   const price = { cost: t.cost, goldCost: t.goldCost, tier };
   if (tier > have + 1) return { ok: false, reason: `Research Mastery ${have + 1} first`, cost: t.cost, tier };
   if (!hasMergedOf(state, type)) return { ok: false, reason: needsMergeReason(type), cost: t.cost, tier };
+  if (!basePathDone(state, type)) return { ok: false, reason: basePathReason(state, type), cost: t.cost, tier, needsPath: true };
   const lab = labLevel(state);
   if (!lab) {
     const ruin = state.buildings.some((b) => b.type === 'rvlab');

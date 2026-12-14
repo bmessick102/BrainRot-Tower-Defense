@@ -32,6 +32,7 @@ const village = (extra = {}) => {
   addBuilding(s, 'rvlab', 21, 11, 5);
   return s;
 };
+const fullPath = (p = 'a') => [p, p, p, p, p]; // (v0.22.3: Mastery waits for the perk path to be finished)
 const pair = (s, type) => [addBuilding(s, type, 13, 15, TOP(type)), addBuilding(s, type, 21, 15, TOP(type))];
 const events = (s, name) => s.events.filter((e) => e.name === name);
 const fight = (s) => { s.wave.phase = 'active'; return s; };
@@ -445,6 +446,10 @@ describe('Mastery research', () => {
     expect(checkMastery(s, 'cannon')).toMatchObject({ ok: false, reason: `Needs a ${CONFIG.merges.cannon.name}: merge two at Level 10`, tier: 1 });
     const [ca, cb] = pair(s, 'cannon');
     mergeBuildings(s, ca.id, cb.id);
+    lab.level = 2;
+    // v0.22.3 (Brady): Mastery waits for the type's perk path to be finished.
+    expect(checkMastery(s, 'cannon')).toMatchObject({ ok: false, reason: 'Finish Path B first', tier: 1 });
+    s.research.cannon = fullPath('b');
     lab.level = 1; // (v0.18: the lab's even levels open Mastery: 2 / 4 / 6 / 8 / 10)
     expect(checkMastery(s, 'cannon')).toMatchObject({ ok: false, reason: 'Needs RV Lab level 2', tier: 1 });
     lab.level = 2;
@@ -454,12 +459,12 @@ describe('Mastery research', () => {
     s.mastery = { cannon: 5 };
     expect(checkMastery(s, 'cannon').reason).toBe('Fully mastered');
     expect(masteryLevel(s, 'cannon')).toBe(5);
-    expect(s.research.cannon).toEqual(['b']);
+    expect(s.research.cannon).toEqual(fullPath('b'));
   });
 
   it('GameState: researching spends Shakes and every merged building of the type gets it', () => {
     const gs = new GameState({ storage: null });
-    Object.assign(gs, village(), { emit: GameState.prototype.emit, listeners: new Map() });
+    Object.assign(gs, village({ research: { archer: fullPath('a') } }), { emit: GameState.prototype.emit, listeners: new Map() });
     const [a, b] = pair(gs, 'archer');
     gs.mergeBuilding(a.id, b.id);
     const rp = gs.researchPoints;

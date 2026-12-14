@@ -799,7 +799,7 @@ export class HowToPlayScene extends Phaser.Scene {
         { icon: { keys: ['ui_capacity_defense'], color: COLORS.button, letter: '2' }, title: 'Counts twice',
           text: 'A merged building uses the capacity of both copies.' },
         { icon: { keys: [MASTERY_ICON], color: 0xd9a21b, letter: '★' }, title: 'Mastery',
-          text: 'Research just for merged buildings. In the RV Lab, switch the card to Merged.' },
+          text: 'Research just for merged buildings, once their perk path is finished. In the RV Lab, switch the card to Merged.' },
         { icon: { keys: [TEX.researchReady], color: 0xd9a21b, letter: '★' }, title: 'Mastery tiers',
           text: `Even RV Lab levels open them, ${masteryLabLevels().join(', ')}. They cost Shakes and Bitcoin.` },
         { icon: { keys: [TEX.overdrive], color: 0x2f7fd1, letter: 'O' }, title: 'Overdrive',

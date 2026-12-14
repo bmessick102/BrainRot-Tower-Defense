@@ -37,7 +37,7 @@ import { labGuideHint } from '../logic/labGuide.js';
 import { LAB_NOTE, pickFontSize } from '../logic/guideFit.js';
 import { notifyGuideMessage, playClick } from '../audio.js';
 import { TEX, MASTERY_ICON } from '../assetKeys.js';
-import { isMergeable, hasMergedOf, masteryLevel, masteryTier, masteryTierCount, checkMastery, needsMergeReason, masteryLabLevels, masteryPrice,
+import { isMergeable, hasMergedOf, masteryLevel, masteryTier, masteryTierCount, checkMastery, needsMergeReason, masteryLabLevels, masteryPrice, basePathDone,
   masteryPathOf, masteryPathName, checkMasteryRespec, MASTERY_PATHS } from '../logic/merge.js';
 import { mergeConfig, maxLevel } from '../logic/buildings.js';
 import { MERGE_GEAR } from './BuildingView.js';
@@ -825,7 +825,9 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
         confirmDialog(scene, {
           title: 'Reset path?',
           lines: [`Reset the ${buildingName(type)} path?`,
-            `Its ${count} researched tier${count > 1 ? 's are' : ' is'} lost with no refund, and you pick a path again.`],
+            `Its ${count} researched tier${count > 1 ? 's are' : ' is'} lost with no refund, and you pick a path again.`,
+            // v0.22.3: Mastery waits for a finished perk path; tiers already owned keep working.
+            ...(masteryTierCount(type) ? [masteryLevel(gs, type) ? 'Your Mastery keeps working, but new Mastery tiers wait until a path is finished again.' : 'Mastery opens again once a path is finished.'] : [])],
           confirmLabel: 'Reset', costs: shakeCost(rc.cost), onConfirm: () => { if (gs.respecPath(type).ok) { selected = null; refresh(); } }
         });
       }, { color: 0x8e5bd6, fontSize: 18, radius: 12, invalidFeedback: true });
@@ -978,11 +980,15 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
       // v0.19 (Brady: pick a Mastery path like the perk paths): Path A and Path B, a row each; the first tier researched
       // locks the type to its path until Reset path.
       const have = masteryLevel(gs, type), mPath = masteryPathOf(gs, type);
+      // v0.22.3 (Brady): new Mastery tiers wait for the type's perk path to be finished (tiers owned stay).
+      const pathDone = basePathDone(gs, type), basePath = (labPicks(gs, type)[0] || '').toUpperCase();
+      const pathLine = basePath ? `Finish Path ${basePath}` : 'Finish a path';
       const masteryCosts = (info) => [{ currency: 'gold', amount: info.goldCost }, ...shakeCost(info.cost)]; // (info: after Master Class)
       const mState = (path) => (t) => {
         if (masteryLocked) return { state: 'future', line: t === 1 ? 'Merge to unlock' : `After Mastery ${t - 1}`, nodeLine: t === 1 ? 'Merge to unlock' : '' };
         if (mPath && mPath !== path) return { state: 'taken', line: `Locked to Mastery ${mPath.toUpperCase()}` };
         if (t <= have) return { state: 'owned', line: '✔ Mastered', nodeLine: 'Mastered' };
+        if (!pathDone) return { state: t > have + 1 ? 'future' : 'locked', line: `Locked · ${pathLine} first`, nodeLine: pathLine, labLock: true };
         const info = { ...masteryTier(type, t, path), ...masteryPrice(gs, type, t) }, labLock = lab < info.labLevel;
         if (t > have + 1) return { state: 'future', line: `After Mastery ${t - 1}`, nodeLine: labLock ? `RV Lab lv ${info.labLevel}` : undefined, labLock };
         if (labLock) return { state: 'locked', line: `Locked · RV Lab lv ${info.labLevel}`, nodeLine: `RV Lab lv ${info.labLevel}`, labLock };
@@ -995,7 +1001,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
           name: masteryPathName(type, path), mark: MASTERY_ICON, n: masteryTierCount(type), placeholder, gold: !masteryLocked && !taken, grey: masteryLocked, taken,
           state: mState(path), title: (t) => masteryTier(type, t, path).name, icon: (t) => masteryIconKey(type, path, t),
           isSel: (t) => !!selected.mastery && (selected.path || 'a') === path && selected.tier === t, pick: (t) => ({ mastery: true, path, tier: t }),
-          limit: lab && !masteryLocked ? maxM : 0, path: masteryLocked ? 'a' : path, fx, fxKey: `m:${path}`
+          limit: lab && !masteryLocked ? (pathDone ? maxM : have) : 0, path: masteryLocked ? 'a' : path, fx, fxKey: `m:${path}`
         });
       }
       if (selected.mastery) {
@@ -1008,6 +1014,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
         else facts.push({ label: 'Goes onto', value: n ? `${n} ${M.name}${n > 1 ? 's' : ''}` : `Every ${M.name}` });
         if (s.state !== 'owned' && s.state !== 'taken') {
           facts.push({ label: 'Needs RV Lab', value: `Level ${info.labLevel}${lab ? ` (yours ${lab})` : ''}`, ink: good(lab >= info.labLevel) });
+          if (!masteryLocked) facts.push({ label: 'Needs path', value: basePath ? `Path ${basePath} finished` : 'A perk path finished', ink: good(pathDone) });
           if (t > 1 && !masteryLocked) facts.push({ label: 'Needs', value: `Mastery ${t - 1}`, ink: good(have >= t - 1) });
           facts.push({ label: 'When', value: isWaveActive(gs) ? 'Not during a wave' : 'Between waves', ink: good(!isWaveActive(gs)) });
           if (!mPath && !masteryLocked) facts.push({ label: 'Path lock', value: `Picks Mastery ${P}` });

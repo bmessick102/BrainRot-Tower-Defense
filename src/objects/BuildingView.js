@@ -37,13 +37,14 @@ const CHIP_R = 10, PIP_R = 5, PIP_GAP = 12;
 const STAR_EMPTY = 0x8a8a8a; // (no path yet: grey, like an empty perk pip)
 const MASTERY_SEP = 8, STAR_GAP = 13;
 // v0.22.3 (Brady: the label row spread too far sideways): the label is one round badge. RING_R the level badge's radius,
-// then a ring of arcs for the perk tiers (in their path's colors) and, on a merged defense, a thinner outer ring for the
-// Mastery tiers; the badge is the merge gear on a merged one. Overdrive (no top level, so a number, not arcs): a blue
+// then a ring of arcs for the perk tiers (in their path's colors). Mastery waits for a finished perk path (v0.22.3,
+// Brady), so on a merged defense whose path is finished the Mastery ring takes the perk ring's place (a full perk ring
+// says nothing new) and the badge's rim shows the path's color; the badge is the merge gear on a merged one. Overdrive (no top level, so a number, not arcs): a blue
 // halo around the rings and a pill on the ring's bottom edge with the Overdrive icon and its level.
 // Icons over a building (a mine's coin, the RV Lab's book, the Bell's icons, a silenced badge) sit ICON_LIFT higher than
 // they did over the flat label row, so they clear the taller badge (always, so they don't jump when it shows).
 const ICON_LIFT = 22;
-const RING_R = 11, PERK_RING = { r: RING_R + 5, w: 4 }, MASTERY_RING = { r: RING_R + 10.5, w: 3 }, RING_GAP = 0.32; // (gap: radians between arcs)
+const RING_R = 11, PERK_RING = { r: RING_R + 5, w: 4 }, RING_GAP = 0.32; // (gap: radians between arcs)
 const FLASH_MIN_GAP_MS = 400;
 const BELL_SWING_MS = 190; // the Village Bell: one half-swing (its swung picture, then the plain one)
 
@@ -536,7 +537,7 @@ export class BuildingView {
     } else {
       // Labelled: the ring badge over the building, and while it's damaged the health bar right of it (without its own
       // level). Not labelled: the health bar alone while damaged, with the level (and gear) on its left end.
-      const outer = this.ringOuter(hasPips, mastery);
+      const outer = this.ringOuter(hasPips);
       const badgeY = rowY - outer + 8;
       if (labels) this.drawRing(b.level, picks, hasPips, merged, mastery, od);
       this.badge.setVisible(labels);
@@ -569,7 +570,7 @@ export class BuildingView {
       }
     }
 
-    if (this.hypeGfx) this.drawHype(b, front.x, top - 12, time, labels || damaged, labels, labels ? this.ringOuter(true, null) * 2 - 4 : HYPE_STACK);
+    if (this.hypeGfx) this.drawHype(b, front.x, top - 12, time, labels || damaged, labels, labels ? this.ringOuter(true) * 2 - 4 : HYPE_STACK);
     if (b.type === 'bell') this.drawBellIcons(b, front.x, top, time);
     if (this.silencedGfx) this.drawSilenced(b, front.x, top - 36 - ICON_LIFT, time);
     if (b.stunT > 0 || this.stunGfx) this.drawStun(b, front.x, top + 24, time);
@@ -656,8 +657,8 @@ export class BuildingView {
   }
 
   /** How far the ring badge reaches from its center: the level badge, its perk ring and a merged one's Mastery ring. */
-  ringOuter(pips, mastery) {
-    return (mastery && pips ? MASTERY_RING.r + MASTERY_RING.w / 2 : pips ? PERK_RING.r + PERK_RING.w / 2 : RING_R) + 2;
+  ringOuter(pips) {
+    return (pips ? PERK_RING.r + PERK_RING.w / 2 : RING_R) + 2;
   }
 
   /**
@@ -673,7 +674,7 @@ export class BuildingView {
     this.chipKey = key;
     const g = this.chipGfx, sc = this.scene;
     g.clear();
-    const outer = this.ringOuter(pips, mastery);
+    const outer = this.ringOuter(pips);
     g.fillStyle(0x000000, 0.5).fillCircle(0, 0, outer);
     if (overdrive) {
       // The Overdrive halo: a soft glow and a bright rim in the Overdrive blue, just outside the rings.
@@ -688,16 +689,19 @@ export class BuildingView {
         g.beginPath(); g.arc(0, 0, ring.r, a0, a1, false); g.strokePath();
       }
     };
-    if (pips) arcs(PERK_RING, n, (k) => (picks[k] ? PATH_COLORS[picks[k]] : null), 0x4a4a4a);
-    if (pips && mastery) {
+    // The Mastery ring in the perk ring's place once the path is finished (or a village kept Mastery tiers from before).
+    const showMastery = pips && mastery && (picks.length >= n || mastery.have > 0);
+    if (showMastery) {
       const color = mastery.path ? MASTERY_COLORS[mastery.path] : null;
-      arcs(MASTERY_RING, mastery.tiers, (k) => (k < mastery.have ? color : null), 0x4a4a4a);
-    }
+      arcs(PERK_RING, mastery.tiers, (k) => (k < mastery.have ? color : null), 0x4a4a4a);
+    } else if (pips) arcs(PERK_RING, n, (k) => (picks[k] ? PATH_COLORS[picks[k]] : null), 0x4a4a4a);
     // The middle: the merge gear (a merged defense) or the blue badge, the level on it.
     const gear = merged && sc.textures.exists(MERGE_GEAR);
     if (gear && !this.chipGear) { this.chipGear = sc.add.image(0, 0, MERGE_GEAR); this.badge.addAt(this.chipGear, 1); }
-    if (this.chipGear) this.chipGear.setVisible(gear).setPosition(0, 0).setScale(gear ? (RING_R * 2 + 6) / Math.max(this.chipGear.frame.width, this.chipGear.frame.height) : 1);
+    if (this.chipGear) this.chipGear.setVisible(gear).setPosition(0, 0).setScale(gear ? (RING_R * 2 + (showMastery && picks[0] ? 1 : 6)) / Math.max(this.chipGear.frame.width, this.chipGear.frame.height) : 1); // (a little smaller inside the path rim)
     if (!gear) drawGlossy(g, -RING_R, -RING_R, RING_R * 2, RING_R * 2, COLORS.buttonBlue, { circle: true, lip: 2, shadow: true });
+    // With the Mastery ring showing, the perk path it finished: a rim in the path's color just inside the ring.
+    if (showMastery && picks[0]) g.lineStyle(2.5, PATH_COLORS[picks[0]], 1).strokeCircle(0, 0, PERK_RING.r - PERK_RING.w / 2 - 1.75);
     this.chipText.setText(String(level)).setPosition(0, -1).setVisible(true);
     this.badge.bringToTop(this.chipText);
     // Overdrive: a pill on the ring's bottom edge, the Overdrive icon and its level.

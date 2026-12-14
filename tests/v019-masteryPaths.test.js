@@ -83,6 +83,7 @@ describe('Mastery paths: data', () => {
 describe('Mastery paths: picking, the lock and Reset path', () => {
   it('the first tier picks the path; the other path is locked until a paid reset, with no refund', () => {
     const gs = gameState();
+    gs.research = { wizard: ['b', 'b', 'b', 'b', 'b'] }; // (v0.22.3: Mastery waits for a finished perk path)
     const a = merged(gs, 'wizard');
     gs.researchPoints = 8000; // (the merge cost Shakes)
     expect(masteryPathOf(gs, 'wizard')).toBeNull();
@@ -115,6 +116,7 @@ describe('Mastery paths: picking, the lock and Reset path', () => {
 
   it('Reset path waits for the wave to end and needs the Shakes', () => {
     const gs = gameState();
+    gs.research = { flock: ['a', 'a', 'a', 'a', 'a'] };
     merged(gs, 'flock');
     gs.researchMastery('flock', 1, 'b');
     gs.wave.phase = 'active';

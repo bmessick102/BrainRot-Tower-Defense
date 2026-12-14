@@ -26,7 +26,7 @@ export const BUILDING_DESCRIPTIONS = {
   bell: "The village's old bell. Rebuild it, then ring it between waves to make your Mines and Shake Collectors work faster for a while. In a wave it rings by itself when enemies come close and pushes them back.",
   dj: "Gnomes near the booth work faster. Defeating enemies fills a meter; when it is full, use Drop the Beat on the hotbar during a wave to make nearby defenses fire much faster for a few seconds.",
   fuelStation: "A Kwik Trip that brews spells with Shakes, starting with Karuba Coffee. Odd levels add a new spell and even levels make every spell stronger. In a wave, click a brewed spell on the hotbar, then click the map.",
-  rvlab: "A research lab in an RV. Spend Shakes on perks that go onto every building of a type. Your first perk picks that type's path. Odd lab levels open perk tiers and even levels open Mastery tiers.",
+  rvlab: "A research lab in an RV. Spend Shakes on perks that go onto every building of a type. Your first perk picks that type's path. Odd lab levels open perk tiers and even levels open Mastery tiers, once a path is finished.",
   wall: "Joins to the walls it touches. All walls share one level, so Upgrade Walls raises them all at once. Ground enemies walk around or smash through, and flyers go over.",
 };
 

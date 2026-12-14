@@ -80,6 +80,7 @@ describe('Update 5.1 progression', () => {
     const cannon = addBuilding(gs, 'cannon', 12, 12, 10);
     cannon.merged = true;
     addBuilding(gs, 'rvlab', 15, 10, 10); // (v0.18: Mastery 5 needs RV Lab level 10)
+    gs.research = { ...(gs.research || {}), cannon: ['a', 'a', 'a', 'a', 'a'] }; // (v0.22.3: Mastery waits for a finished perk path)
     const { costs, goldCosts } = CONFIG.merges.cannon.mastery;
     for (let i = 0; i < 5; i++) {
       gs.gold = goldCosts[i] - 1;
