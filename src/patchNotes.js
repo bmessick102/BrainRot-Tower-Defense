@@ -39,7 +39,7 @@ export const PATCH_NOTES = {
       { version: '0.22.2', icon: { texture: 'ui_effect_burning' }, title: 'Effect pages show what each effect does',
         text: 'Every effect in How to Play now has a page like a building: what it does, bars with its numbers, what causes it and what else to know.' },
       { version: '0.22.3', icon: { building: 'archer', level: 10 }, title: 'Building labels are one round badge',
-        text: 'The level sits in the middle, perk tiers ring it in their path colors, Mastery forms an outer ring, and Overdrive hangs under it. Merged buildings show the level on the gear.' },
+        text: 'The level sits in the middle, perk tiers ring it in their path colors and Mastery forms an outer ring. Overdrive glows blue around it, with its level at the bottom.' },
       { version: '0.22.3', icon: { texture: 'bld_sniper_merged' }, title: 'The Railgun Spire has a new look',
         text: 'A beefier spire with its laser eye on top. It fills its tile like the other merged defenses and shows bigger in the menus.' },
       { version: '0.22.3', icon: { building: 'sniper', level: 10 }, title: 'The Sniper Tower shows bigger in menus',

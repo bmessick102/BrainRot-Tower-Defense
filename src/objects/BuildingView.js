@@ -38,7 +38,8 @@ const STAR_EMPTY = 0x8a8a8a; // (no path yet: grey, like an empty perk pip)
 const MASTERY_SEP = 8, STAR_GAP = 13;
 // v0.22.3 (Brady: the label row spread too far sideways): the label is one round badge. RING_R the level badge's radius,
 // then a ring of arcs for the perk tiers (in their path's colors) and, on a merged defense, a thinner outer ring for the
-// Mastery tiers; the badge is the merge gear on a merged one, and an Overdrive level hangs under it as a blue "+N" tab.
+// Mastery tiers; the badge is the merge gear on a merged one. Overdrive (no top level, so a number, not arcs): a blue
+// halo around the rings and a pill on the ring's bottom edge with the Overdrive icon and its level.
 // Icons over a building (a mine's coin, the RV Lab's book, the Bell's icons, a silenced badge) sit ICON_LIFT higher than
 // they did over the flat label row, so they clear the taller badge (always, so they don't jump when it shows).
 const ICON_LIFT = 22;
@@ -674,6 +675,11 @@ export class BuildingView {
     g.clear();
     const outer = this.ringOuter(pips, mastery);
     g.fillStyle(0x000000, 0.5).fillCircle(0, 0, outer);
+    if (overdrive) {
+      // The Overdrive halo: a soft glow and a bright rim in the Overdrive blue, just outside the rings.
+      g.lineStyle(6, OVERDRIVE_GLOW, 0.25).strokeCircle(0, 0, outer + 1);
+      g.lineStyle(2, OVERDRIVE_GLOW, 1).strokeCircle(0, 0, outer);
+    }
     const arcs = (ring, count, colorOf, empty) => {
       const step = (Math.PI * 2) / count;
       for (let k = 0; k < count; k++) {
@@ -694,21 +700,25 @@ export class BuildingView {
     if (!gear) drawGlossy(g, -RING_R, -RING_R, RING_R * 2, RING_R * 2, COLORS.buttonBlue, { circle: true, lip: 2, shadow: true });
     this.chipText.setText(String(level)).setPosition(0, -1).setVisible(true);
     this.badge.bringToTop(this.chipText);
-    // Overdrive: a blue tab hanging from the bottom of the badge.
+    // Overdrive: a pill on the ring's bottom edge, the Overdrive icon and its level.
     if (overdrive && !this.odBadge) {
-      this.odBadge = sc.add.text(0, 0, '', textStyle(11, '#d6ecff')).setOrigin(0.5);
       this.odBadgeGfx = sc.add.graphics();
-      this.badge.add([this.odBadgeGfx, this.odBadge]);
+      this.odBadge = sc.add.text(0, 0, '', textStyle(12, '#d6ecff')).setOrigin(0, 0.5);
+      this.odBadgeIcon = sc.textures.exists(TEX.overdrive) ? sc.add.image(0, 0, TEX.overdrive) : null;
+      this.badge.add([this.odBadgeGfx, this.odBadge, ...(this.odBadgeIcon ? [this.odBadgeIcon] : [])]);
     }
     if (this.odBadge) {
       this.odBadge.setVisible(!!overdrive);
+      if (this.odBadgeIcon) this.odBadgeIcon.setVisible(!!overdrive);
       this.odBadgeGfx.clear();
       if (overdrive) {
-        this.odBadge.setText(`+${overdrive}`);
-        const w = this.odBadge.width + 10, h = 14, y = outer - 3;
-        this.odBadgeGfx.fillStyle(0x0d2a52, 0.95).fillRoundedRect(-w / 2, y - h / 2, w, h, h / 2);
-        this.odBadgeGfx.lineStyle(1.5, OVERDRIVE_GLOW, 1).strokeRoundedRect(-w / 2, y - h / 2, w, h, h / 2);
-        this.odBadge.setPosition(0, y - 0.5);
+        const S = 13, h = 17, y = outer + 2;
+        this.odBadge.setText(String(overdrive));
+        const iconW = this.odBadgeIcon ? S + 1 : 0, w = 10 + iconW + this.odBadge.width, x0 = -w / 2;
+        this.odBadgeGfx.fillStyle(0x0d2a52, 1).fillRoundedRect(x0, y - h / 2, w, h, h / 2);
+        this.odBadgeGfx.lineStyle(1.5, OVERDRIVE_GLOW, 1).strokeRoundedRect(x0, y - h / 2, w, h, h / 2);
+        if (this.odBadgeIcon) this.odBadgeIcon.setScale(S / Math.max(this.odBadgeIcon.frame.width, this.odBadgeIcon.frame.height)).setPosition(x0 + 5 + S / 2, y);
+        this.odBadge.setPosition(x0 + 5 + iconW, y - 0.5);
       }
     }
   }
@@ -720,7 +730,7 @@ export class BuildingView {
     this.chipKey = key;
     const g = this.chipGfx;
     g.clear();
-    if (this.odBadge) { this.odBadge.setVisible(false); this.odBadgeGfx.clear(); }
+    if (this.odBadge) { this.odBadge.setVisible(false); this.odBadgeGfx.clear(); if (this.odBadgeIcon) this.odBadgeIcon.setVisible(false); }
     // A merged defense's gear, just left of the level badge with a small gap, on a dark gold-rimmed disc (drawn below).
     const showGear = gear && level !== null && this.scene.textures.exists(MERGE_GEAR);
     if (showGear && !this.chipGear) { this.chipGear = this.scene.add.image(0, 0, MERGE_GEAR); this.badge.add(this.chipGear); }

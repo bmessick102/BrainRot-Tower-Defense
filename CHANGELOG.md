@@ -13,8 +13,9 @@ database change.
 - **Ring badge** (Brady: the hover label spread too far sideways, and Overdrive would add more): BuildingView `drawRing`
   replaces the label row (gear, level badge, 5 perk pips, divider, 5 Mastery stars, "Overdrive N" tag). The level on a
   blue badge (`RING_R` 11) or on the merge gear for a merged building; `PERK_RING` (r 16, 4 px) one arc per tier in
-  `PATH_COLORS`, dark before; `MASTERY_RING` (r 21.5, 3 px) on merged buildings in `MASTERY_COLORS`; an Overdrive level as
-  a blue "+N" tab under it (the odTag stays only on the Locklair Mage, whose crown bar keeps `drawChip`). Labelled and
+  `PATH_COLORS`, dark before; `MASTERY_RING` (r 21.5, 3 px) on merged buildings in `MASTERY_COLORS`. Overdrive has no
+  top level, so it isn't arcs: a halo in `OVERDRIVE_GLOW` around the rings and a pill on the ring's bottom edge with
+  `ui_overdrive` and the level (the odTag stays only on the Locklair Mage, whose crown bar keeps `drawChip`). Labelled and
   damaged, the health bar stands right of the badge without its own level (HealthBar `draw` level `false`, new); the bar
   carries the gear only while the badge is hidden. Coins, the RV Lab's book, the Bell's icons and the silenced badge are
   `ICON_LIFT` 22 px higher, always; DJ Babyface's hype pill stacks over the badge.
