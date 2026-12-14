@@ -229,9 +229,9 @@ const DEFAULT_SPRITE_SCALE = 0.75;
 // Sniper Tower (v0.22): Brady's tall watchtowers (about 1.5-1.6 times as tall as wide), drawn slim like the Tower of Rah so
 // they don't tower over the other defenses. 10 levels, a picture every 2 (v0.22.1, Brady: like the other towers): it grows
 // on the levels that keep their picture (LEVEL_SIZE), and TIER_GROWTH.sniper makes each picture 5% taller than the one
-// before (some are squatter than the last). v0.22.2 (Brady: as big as the other defenses): 0.45 -> 0.58, so Level 10 is
-// about 0.8 of its plot wide like a Level 10 Locklair or KSI Tower (measured on the tile outline at zoom 2), its round
-// base inside the tile's border; the Railgun Spire is CONFIG.merges.sniper.art.scale times a Level 10's plain size.
+// before (some are squatter than the last). v0.22.2 (Brady: as big as the other defenses): 0.45 -> 0.58, then a little
+// smaller, 0.54, so Level 10 is about 0.74 of its plot wide (a Level 10 Locklair 0.81, KSI 0.83; measured on the tile
+// outline at zoom 2), its round base inside the tile's border; the Railgun Spire is CONFIG.merges.sniper.art.scale times a Level 10's plain size.
 // RV Lab: a long RV on its own paved pad; 0.77 of its 2x2 footprint (10% bigger than the earlier 0.7).
 // KSI Tower: a tall, slim tower like the Locklair's, a little narrower than the default. (The merged KSI Frost Fortress
 // stands further back on its plot instead, CONFIG.merges.ksi.art.ground, so it fits the tile's outline at this size.)
@@ -244,7 +244,7 @@ const DEFAULT_SPRITE_SCALE = 0.75;
 // 0.74-0.85 (BELL_SCALE 0.86, 4% per level). Measured from the pictures' ground outlines (the lowest pixel in each
 // column): picture 5's (its red carpet) fits the plot's 92% rim up to 0.625 wide, pictures 1-4 up to 0.67-0.73.
 export const PLOT_SHARE_BY_TIER = { bell: [0.6, 0.6, 0.605, 0.61, 0.615, 0.62] };
-const SPRITE_SCALE = { shakeCollector: 0.58, shakeStorage: 0.72, mortar: 0.585, cannon: 0.63, firework: 0.52, catapult: 0.66, spear: 0.66, sniper: 0.58, multiTurret: 0.62, ksi: 0.62, flock: 0.9, mousetrap: 1.1, ra: 0.40, rvlab: 0.77, dj: 0.77, altar: 0.66, queenAltar: 0.66, mageAltar: 0.78, caseoAltar: 0.66, fuelStation: 0.8 };
+const SPRITE_SCALE = { shakeCollector: 0.58, shakeStorage: 0.72, mortar: 0.585, cannon: 0.63, firework: 0.52, catapult: 0.66, spear: 0.66, sniper: 0.54, multiTurret: 0.62, ksi: 0.62, flock: 0.9, mousetrap: 1.1, ra: 0.40, rvlab: 0.77, dj: 0.77, altar: 0.66, queenAltar: 0.66, mageAltar: 0.78, caseoAltar: 0.66, fuelStation: 0.8 };
 
 // Buildings grow as they level up: this share of their normal size at Level 1, up to LEVEL_SIZE.max at
 // their top level (Level 10, or the type's own top level). They only grow on upgrades that keep the same

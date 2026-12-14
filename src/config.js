@@ -1564,7 +1564,7 @@ export const CONFIG = {
       },
       // Brady's picture: an armored green spire with a red laser eye on its right; one picture, mirrored toward its target.
       // scale 1.3: about as wide as a Level 10 tower (0.58 of its plot) and 18% taller, its base inside the tile's border.
-      art: { key: 'bld_sniper_merged', scale: 1.45, standInScale: 1.4, mirrorToward: true } // (its laser eye turns to the enemy's side: BuildingView)
+      art: { key: 'bld_sniper_merged', scale: 1.56, standInScale: 1.4, mirrorToward: true } // (its laser eye turns to the enemy's side: BuildingView)
     }
   },
   // v0.18 (docs/design/v0.18.0-design-capacity.md): Village Halls no longer give a set number of each defense. Each hall

@@ -38,7 +38,7 @@ import {
 import { MAP } from '../mapTiles.js';
 import { BUILDING_DESCRIPTIONS } from '../buildingText.js';
 import { buildingTextureKey, buildingPictureKey, MERGE_GEAR, showcaseFooting, plotWidthShare } from '../objects/BuildingView.js';
-import { drawShowcaseTile, drawStatBars, drawFacts } from '../objects/PurchasePreview.js';
+import { drawShowcaseTile, drawStatBars, drawFacts, isTallArt } from '../objects/PurchasePreview.js';
 import { TEX, SFX } from '../assetKeys.js';
 import { MASTERY_BUTTONS } from '../abilityConfig.js';
 import { playSfx, playSfxCapped, notifyGuideMessage } from '../audio.js';
@@ -1293,7 +1293,8 @@ export class UIScene extends Phaser.Scene {
 
     // (Walls show the village's wall level: new walls are placed at it.)
     const icon = this.add.image(cx, tileY + thh * 0.6, buildingTextureKey(this, type, type === 'wall' ? wallLevel(this.gs) : bell ? bell.level : 1)).setOrigin(0.5, 1);
-    fitIcon(icon, w - 46, 96);
+    // (A tall picture, the Sniper Tower's, may stand up to just under the card's name: v0.22.2, Brady.)
+    fitIcon(icon, w - 46, isTallArt(icon.texture.key) ? Math.max(96, Math.min(116, tileY + thh * 0.6 - 34)) : 96);
     if (bell) {
       // v0.16.1: the bell's pictures fill their canvas, so fitted to the box it spilled over the card's tile: it stands on
       // the tile at the share of it it takes in the village (plotWidthShare), its base inside the tile like on its plot.

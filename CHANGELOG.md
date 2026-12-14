@@ -2,6 +2,21 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.22.3
+
+The Sniper Tower stands a little smaller in the village and shows bigger in the menus. No save or database change.
+
+### Changes
+
+- **Sniper Tower size** (Brady): `SPRITE_SCALE.sniper` 0.58 -> 0.54, so Level 10 is about 0.74 of its plot wide (was
+  0.79); the Railgun Spire's `art.scale` 1.45 -> 1.56 keeps it the same size on the map (about 0.90).
+- **Bigger Sniper pictures in the menus** (Brady): its pictures are taller for their width than the other towers' (1.51-1.64
+  tall per wide, the Spire 1.80; a Locklair 1.45), so every height-limited showcase drew them narrow. PurchasePreview
+  `drawShowcaseTile` sizes `TALL_ART` (`bld_sniper_*`) as if `TALL_RATIO` 1.3 tall, so only the room under `topY` (the
+  name, the Tower | Merged switch) limits it: the Info panel, RV Lab card, Upgrade, Merge, Sell, perk and Overdrive
+  windows, How to Play and the visit panel. Level 10 about +5% (Upgrade) to +11% (RV Lab), the Spire +3% to +8%; the
+  shop card lets it stand up to 116 px, just under its name (was 96). Checked at 1280x720 and 844x390.
+
 ## 0.22.2
 
 Tim Cheese joins the enemies at wave 26, effect pages in How to Play get the building page's layout with stat bars,

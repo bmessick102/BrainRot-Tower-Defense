@@ -25,6 +25,10 @@ const FACT_LABEL = '#2d5f9a';
 const TILE_TOP = { x: 0.497, y: 0.47 }, TILE_FACE_W = 0.968, TILE_FLATTEN = 0.82;
 const NAME_CLEAR = 112; // a picture's top stays below this (from the window's top): under the name
 const TILE_HW = 146;    // the window's grass tile: half its width (other sizes scale everything on it by hw / TILE_HW)
+const TALL_ART = /^bld_sniper_/; // pictures sized by the room above the tile, not the box's height (drawShowcaseTile)
+const TALL_RATIO = 1.3;
+/** Is this a picture that's tall for its width (the Sniper Tower's), sized by the room above it in the menus? */
+export const isTallArt = (key) => TALL_ART.test(key || '');
 const TILE_FILL = 0.9;  // a building's picture is at most this share of its tile's width (v0.18: none hangs off it)
 const HERO_ON_ALTAR = 0.9, PAD_TOP = 0.12; // a hero on its altar: height x the altar's width; feet this far up its pad
 const GREEN_LOST = 0x2f6a12; // a damaged building's lost health on its bar (the info panel, v0.15.4)
@@ -72,7 +76,10 @@ export function drawShowcaseTile(scene, m, g, { cx, tileY, hw = TILE_HW, picture
   // nothing hangs off the tile. At most TILE_FILL of the tile's width, `box` wide and tall, and its top under topY.
   const image = m.add(scene.add.image(cx, tileY, picture.key).setOrigin(0.5, 1));
   const f = image.frame, ratio = f.height / f.width;
-  let w = Math.min(hw * 2 * TILE_FILL, box[0], box[1] / ratio);
+  // v0.22.2 (Brady): the Sniper Tower's pictures are taller for their width than the other towers' (the Railgun Spire
+  // 1.8 tall per wide, a Locklair 1.45), so the box's height made them narrow. They're sized as if TALL_RATIO tall,
+  // going up as far as the room under topY allows, so they show as big as that room lets them.
+  let w = Math.min(hw * 2 * TILE_FILL, box[0], box[1] / (TALL_ART.test(picture.key) ? Math.min(ratio, TALL_RATIO) : ratio));
   if (Number.isFinite(topY) && ratio > 0.25) w = Math.min(w, (tileY - topY) / (ratio - 0.25));
   image.setDisplaySize(w, w * ratio).setPosition(cx, fitBottom(picture.key, w, tileY, hw * TILE_RIM, tileY + w / 4));
   if (picture.tint) image.setTint(picture.tint);

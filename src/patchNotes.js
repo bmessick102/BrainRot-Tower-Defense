@@ -20,8 +20,8 @@ const allEntries = (release) => release.sections.flatMap((s) => s.entries);
 
 export const PATCH_NOTES = {
   release: '0.22',
-  version: '0.22.2',
-  title: "What's New in v0.22.2",
+  version: '0.22.3',
+  title: "What's New in v0.22.3",
   sections: [
     { type: 'feature', entries: [
       { version: '0.22.0', icon: { building: 'sniper', level: 5 }, title: 'New defense: Sniper Tower, from Village Hall 13',
@@ -38,6 +38,8 @@ export const PATCH_NOTES = {
         text: 'Like the other towers: a new look every 2 levels, and it grows as it levels up. Your Sniper Towers keep their strength and move up 5 levels.' },
       { version: '0.22.2', icon: { texture: 'ui_effect_burning' }, title: 'Effect pages show what each effect does',
         text: 'Every effect in How to Play now has a page like a building: what it does, bars with its numbers, what causes it and what else to know.' },
+      { version: '0.22.3', icon: { building: 'sniper', level: 10 }, title: 'The Sniper Tower shows bigger in menus',
+        text: 'It now stands as tall as there is room for in the Info panel, RV Lab, shop and upgrade windows. In your village it is a little smaller.' },
       { version: '0.22.2', icon: { building: 'sniper', level: 10 }, title: 'The Sniper Tower and Railgun Spire are bigger',
         text: 'They now fill their tile like the other defenses do.' },
       { version: '0.22.1', icon: { texture: 'ui_menu_settings' }, title: 'Sounds last up to 4 seconds',
