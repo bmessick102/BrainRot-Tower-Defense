@@ -103,8 +103,8 @@ const LOGO_PULSE = 1.03, LOGO_PULSE_MS = 1500;
 // v0.21: placed for the menu picture (menu_hub), the only place they show now that title_splash covers the loading
 // screen, feet on its ground (v0.21.2): Gandolf on the mossy stone block, the archer on the end of the low wall, the
 // mortar on the lower-left ledge right of the button column, the gnome on a stair step beside it.
-const WIZARD = { x: 288, y: 516, h: 280 };
-const ARCHER = { x: 414, y: 452, h: 236 };
+const WIZARD = { x: 280, y: 514, h: 236 };
+const ARCHER = { x: 420, y: 458, h: 204 };
 // The worker gnome (his default picture), in the foreground at the mortar's side, as if he loads it.
 const GNOME = { x: 232, y: 646, h: 128 };
 // The wizard's staff orb, as a share of his picture (0..1 from its left / top edge).
@@ -155,7 +155,7 @@ const VACA = { x: 432, y: 176, h: 128, fromX: -170, inDelayMs: LOGO_DROP_DELAY_M
 
 // ---------- mortar (bottom left, in front of the heroes) ----------
 // x, y: the bottom tip of its stone base. The firing picture is drawn so its base sits exactly on the idle one.
-const MORTAR = { x: 156, y: 610, idleScale: 0.5 };
+const MORTAR = { x: 146, y: 610, idleScale: 0.42 };
 const MORTAR_IDLE_ORIGIN = { x: 0.486, y: 1 };
 const MORTAR_FIRE_ORIGIN = { x: 0.456, y: 1 };
 const MORTAR_FIRE_SCALE_RATIO = 1.2308;          // firing picture scale / idle picture scale (same-size base)

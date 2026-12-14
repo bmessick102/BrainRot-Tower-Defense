@@ -2,6 +2,17 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.21.3
+
+Gandolf and the archer are smaller and planted on the menu picture. No database change; saves are untouched.
+
+### Bug Fixes
+
+- **Gandolf and the archer too big, feet off the ground** (TitleBackdropScene): Gandolf's front boot hung past the
+  mossy block's edge and the archer's boots sat on the back edge of the wall top. `WIZARD` (280, 514) at h 236 (was
+  280) stands with both boots on the block, `ARCHER` (420, 458) at h 204 (was 236) on the wall's grassy top, and the
+  mortar shrinks to `idleScale` 0.42 at x 146 so it stays clear of the Find Players label and Gandolf's feet.
+
 ## 0.21.2
 
 The menu's characters stand on the ground of `menu_hub`. No database change; saves are untouched.
