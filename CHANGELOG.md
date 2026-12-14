@@ -28,6 +28,9 @@ no database change.
 - **Village Bell on a timer** (Brady): `CONFIG.bell.cooldown` 300 s of play from a ring (`state.bell.cooldownT`, run
   down in `stepBell`, waves or not; "Ready in 4:12"); `bellAfterWave` and `rungThisBreak` are gone. An older save's
   `rungThisBreak` loads as ready. The guide's "once" step, the Bell's description and How to Play say so.
+- **Hand cursor on the map** (Brady: like the menu's buttons): GameScene `updateHover` sets the canvas cursor to
+  `pointer` over a building (edit mode too), a tree or rock, a walking hero, a gnome or a wave marker (the same hit tests
+  as a click), VisitScene over a building; both reset it at shutdown, since the cursor belongs to the canvas.
 - **Meters beside the badge** (Brady): DJ Babyface's hype meter (`HYPE_H` 10) and the Bell's ring timer (`BELL_METER`
   82 x 17, bronze, its boost and time on it) are bars in the health bar's look right of the ring badge (`meterAt`),
   under the health bar while it shows, or alone over the building when it isn't labelled; the beat-ready icon floats

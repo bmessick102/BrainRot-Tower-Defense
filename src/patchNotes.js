@@ -38,6 +38,8 @@ export const PATCH_NOTES = {
     { type: 'change', entries: [
       { version: '0.22.4', icon: { building: 'bell', level: 3 }, title: 'The Village Bell recharges with time',
         text: 'After you ring it, the Bell is ready again 5 minutes later, waves or not. Its timer shows on a bar like the other meters.' },
+      { version: '0.22.4', icon: { building: 'townHall', level: 4 }, title: 'A hand cursor over what you can click',
+        text: 'Pointing at a building, hero, gnome, tree or rock in your village shows the hand, like the menu buttons. Buildings in a visited village do too.' },
       { version: '0.22.4', icon: { building: 'dj', level: 1 }, title: 'Meters sit beside the level badge',
         text: "DJ Babyface's hype meter and the Bell's timer are bars next to the badge, under the health bar when it shows." },
       { version: '0.22.1', icon: { building: 'sniper', level: 10 }, title: 'The Sniper Tower has 10 levels',

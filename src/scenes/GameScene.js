@@ -237,6 +237,7 @@ export class GameScene extends Phaser.Scene {
     this.events.on(Phaser.Scenes.Events.RESUME, onResumed);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.RESUME, onResumed));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => gs.offContext(this));
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.input.setDefaultCursor('default')); // (v0.22.4: the hand cursor is the canvas's)
 
     // Logged in with a village open: count stats, record the furthest wave and award achievements.
     // v0.19: the account's Prestige (its villages that beat the Final Siege) raises this village's income.
@@ -752,8 +753,12 @@ export class GameScene extends Phaser.Scene {
       // v0.16: a tree or grove under the pointer gets the white outline too.
       const d = !b && !this.editMode ? this.pickDecor(w.x, w.y) : null;
       if ((d && decorId(d)) !== (this.hoverDecor && decorId(this.hoverDecor))) { this.hoverDecor = d; this.hoverDirty = false; this.drawHover(); }
-      // Over an incoming-wave marker: it lights up and the hand shows (a click opens / folds its troops; v0.7.1).
-      const hand = !b && !this.editMode ? this.waveMarkers.hoverAt(w.x, w.y) : this.waveMarkers.hoverAt(null, null);
+      // Over an incoming-wave marker: it lights up (a click opens / folds its troops; v0.7.1).
+      const marker = !b && !this.editMode ? this.waveMarkers.hoverAt(w.x, w.y) : this.waveMarkers.hoverAt(null, null);
+      // The hand cursor (v0.22.4, Brady: like the menu's buttons) over anything a click does something with: a building,
+      // a walking hero, a gnome, a tree or rock, a wave marker.
+      const hand = marker || !!b || !!d || (!this.editMode && (this.heroViews.some(({ view }) => view.hitTest(w.x, w.y))
+        || !!this.villagers.hitTest(w.x, w.y, 3 / this.cameras.main.zoom)));
       if (hand !== !!this.markerHand) { this.markerHand = hand; this.input.setDefaultCursor(hand ? 'pointer' : 'default'); }
     } else if (this.markerHand) { this.markerHand = false; this.waveMarkers.hoverAt(null, null); this.input.setDefaultCursor('default'); }
     this.lastHoverPtr = { x: p.x, y: p.y };

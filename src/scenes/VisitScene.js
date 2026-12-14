@@ -69,7 +69,7 @@ export class VisitScene extends Phaser.Scene {
     this.rangeCircle = new RangeCircle(this);
     stopMusic();
     const ambience = hasAmbience(this, MUSIC.ambientDay, MUSIC.ambientNight);
-    this.events.once('shutdown', () => { this.loadToken = null; stopAmbience(); stopMusic(); });
+    this.events.once('shutdown', () => { this.loadToken = null; stopAmbience(); stopMusic(); this.input.setDefaultCursor('default'); }); // (the hand cursor is the canvas's: off on the way out)
     if (!ambience) playMusic(this, MUSIC.village);
     this.scene.launch('VisitHudScene', { visit: this });
     this.hud = this.scene.get('VisitHudScene');
@@ -246,7 +246,14 @@ Tap Back to return.`, textStyle(24)).setOrigin(0.5).setAlign('center').setScroll
         }
         return;
       }
-      if (!this.press || !p.isDown) return;
+      if (!this.press || !p.isDown) {
+        // The hand cursor over a building (v0.22.4, Brady: like the menu's buttons; a click shows its info).
+        if (!p.wasTouch && this.gs) {
+          const w = this.screenToWorld(p.x, p.y), hand = !!this.pickBuilding(w.x, w.y);
+          if (hand !== !!this.hand) { this.hand = hand; this.input.setDefaultCursor(hand ? 'pointer' : 'default'); }
+        }
+        return;
+      }
       const dx = p.x - this.press.x, dy = p.y - this.press.y;
       if (!this.press.moved && Math.hypot(dx, dy) < dragThreshold(CONFIG.camera.dragThresholdPx)) return;
       this.press.moved = true;
