@@ -23,10 +23,21 @@ import { textStyle } from '../theme.js';
 import { drawHudPill } from '../objects/uiDraw.js';
 import { FACES_LEFT } from '../objects/EnemyView.js';
 import { enemyKey } from '../assetKeys.js';
+import { IMAGE_FILES } from '../assetManifest.js';
 import { heroByKind } from '../heroList.js';
 import { plazaHeroes, metEnemies, nextEnemy, paradeGroup, paradeSpots, enemyTapSound, heroTapSound, tapVolume, CAST_TAP_SFX, ENEMY_TAP_DEFAULT } from '../logic/plazaCast.js';
 
 // ---------- art (texture keys; all loaded by PreloadScene) ----------
+// The loading screen's key art (v0.22.4, Brady): the original and three alternates (a sunset battle, a night village, a dawn).
+// One is picked at random each time the page loads (a restart of the game; the menu keeps it) from the ones the manifest
+// has, and only that one is loaded (PreloadScene), so an alternate costs nothing until it's picked.
+export const SPLASH_KEYS = ['title_splash', 'title_splash_alt1', 'title_splash_night', 'title_splash_dawn'];
+export const pickSplash = (random = Math.random) => {
+  const have = SPLASH_KEYS.filter((k) => IMAGE_FILES.some((f) => f.key === k));
+  return have.length ? have[Math.floor(random() * have.length)] : SPLASH_KEYS[0];
+};
+const SPLASH = pickSplash();
+
 const ART = {
   bg: 'title_bg',                  // painted landscape with no characters
   logo: 'title_logo',
@@ -40,7 +51,7 @@ const ART = {
   bomber: 'enemy_bomber',          // crocodile plane
   balloon: 'enemy_balloon',
   vaca: 'enemy_vaca',              // La Vaca Saturno (v0.6), flying over the heroes
-  splash: 'title_splash',          // v0.20.x: the loading screen's key art (Brady's), over the scene while it loads
+  splash: SPLASH,                  // v0.20.x: the loading screen's key art (Brady's), over the scene while it loads (v0.22.4: one of four at random)
   hub: 'menu_hub'                  // v0.20.x: the main menu's village plaza (Brady's), over the scene on the menu
 };
 /** Every texture the backdrop shows; PreloadScene loads these before the loading screen appears. */

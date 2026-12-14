@@ -38,7 +38,9 @@ describe('asset plan', () => {
     const core = new Set(coreImages().map((f) => f.key));
     for (const t of BUILDING_TYPES) if (keys.has(`bld_${t}_lv1`)) expect(core.has(`bld_${t}_lv1`)).toBe(true);
     // The title backdrop's art and the patch notes' building icons never wait.
-    for (const k of keys) if (/^(title|enemy|hero|ui|proj|villager|game_map)_/.test(k) && !k.startsWith('ui_perk')) expect(core.has(k)).toBe(true);
+    for (const k of keys) if (/^(title|enemy|hero|ui|proj|villager|game_map)_/.test(k) && !k.startsWith('ui_perk') && !k.startsWith('title_splash')) expect(core.has(k)).toBe(true);
+    // (v0.22.4: the loading splashes wait; PreloadScene loads the one picked at random.)
+    for (const k of ['title_splash', 'title_splash_alt1', 'title_splash_night', 'title_splash_dawn']) expect(isDeferredImage(k)).toBe(true);
     // (v0.18) The RV Lab's perk icons wait: the window asks for a type's when it shows that type.
     for (const k of ['ui_perk_cannon_a1', 'ui_perk_queenAltar_c5', 'ui_perk_cannon_m3']) expect(isDeferredImage(k)).toBe(true);
     expect(isDeferredImage('ui_perksheet_cannon')).toBe(true);
@@ -104,6 +106,6 @@ describe('asset plan', () => {
     expect(vh3.every(isDeferredImage)).toBe(true);
     // At the top hall it's every deferred building picture (the heroes' altars reach their last picture at Level 17,
     // v0.11); the perk icons wait for the RV Lab to ask (above).
-    expect(new Set(reachableImageKeys(CONFIG.rules.maxTownHallLevel))).toEqual(new Set(IMAGE_FILES.map((f) => f.key).filter((k) => isDeferredImage(k) && !k.startsWith('ui_perk'))));
+    expect(new Set(reachableImageKeys(CONFIG.rules.maxTownHallLevel))).toEqual(new Set(IMAGE_FILES.map((f) => f.key).filter((k) => isDeferredImage(k) && !k.startsWith('ui_perk') && !k.startsWith('title_splash'))));
   });
 });

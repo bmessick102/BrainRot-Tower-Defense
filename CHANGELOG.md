@@ -30,6 +30,10 @@ no database change.
   zeroes the cooldown), whichever comes first, so nobody rings less often than with once per break. Button: "Ready in
   4:12 or after a wave". `rungThisBreak` is gone; an older save's loads as ready. The guide's "once" step, the Bell's
   description and How to Play say so.
+- **Four loading pictures** (Brady's art): `title_splash_alt1` (sunset battle), `title_splash_night` and
+  `title_splash_dawn` join `title_splash` (prepare-art: 2560 wide like it). TitleBackdropScene `pickSplash` chooses one
+  at random each page load from the ones the manifest has; assetPlan marks every `title_splash*` deferred, so
+  PreloadScene loads only the chosen one and the other three never download.
 - **Hand cursor on the map** (Brady: like the menu's buttons): GameScene `updateHover` sets the canvas cursor to
   `pointer` over a building (edit mode too), a tree or rock, a walking hero, a gnome or a wave marker (the same hit tests
   as a click), VisitScene over a building, and `grabbing` (the closed hand) while the mouse button is down on one; both

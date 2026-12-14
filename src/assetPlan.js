@@ -44,6 +44,7 @@ const patchIconKeys = () => patchIcons || (patchIcons = new Set(PATCH_RELEASES.f
  * RV Lab perk icon sheet: asked for when a type's icons are shown, or its building is tapped, v0.18 / v0.19)?
  */
 export function isDeferredImage(key) {
+  if (/^title_splash/.test(key)) return true; // (v0.22.4: PreloadScene loads the one splash picked at random; the other three never download)
   if (key.startsWith('ui_perk')) return true; // (v0.19: one sheet per type, ui_perksheet_<type>, src/perkIcons.js)
   const m = LEVEL_ART.exec(key);
   return !!m && m[1] !== 'wall' && m[1] !== 'townHall' && Number(m[2]) >= 2 && !patchIconKeys().has(key);
