@@ -1,6 +1,10 @@
 // v0.21: who stands on the main menu's plaza (logic/plazaCast.js).
 import { describe, it, expect } from 'vitest';
-import { plazaHeroes, metEnemies, nextEnemy, paradeGroup, PARADE_MIN_KINDS } from '../src/logic/plazaCast.js';
+import { plazaHeroes, metEnemies, nextEnemy, paradeGroup, paradeSpots, PARADE_MIN_KINDS, enemyTapSound, heroTapSound, CAST_TAP_SFX, ENEMY_TAP_DEFAULT, tapVolume, TAP_LEVEL } from '../src/logic/plazaCast.js';
+import { TAP_LOUDNESS } from '../src/logic/tapLoudness.js';
+import { AUDIO_FILES } from '../src/assetManifest.js';
+import { HEROES } from '../src/heroList.js';
+import { ENEMY_VOICE } from '../src/assetKeys.js';
 import { CONFIG } from '../src/config.js';
 import { enemyDebutWave } from '../src/enemyText.js';
 
@@ -39,5 +43,42 @@ describe('v0.21 menu plaza', () => {
     expect(small).toHaveLength(4);
     expect(small[0]).toBe('e');
     expect(new Set(small).size).toBe(4);
+  });
+
+  it('walkers spread over the ground slots and flyers hover in a row above them', () => {
+    const slots = [{ x: 1, y: 10 }, { x: 2, y: 20 }, { x: 3, y: 30 }, { x: 4, y: 40 }];
+    const air = { x0: 100, x1: 200, y: 5 }, isAir = (k) => k.startsWith('fly');
+    const xs = (list) => list.filter((s) => !s.air).map((s) => s.x);
+    expect(xs(paradeSpots(['a', 'b', 'c', 'd'], isAir, slots, air))).toEqual([1, 2, 3, 4]);
+    expect(xs(paradeSpots(['a', 'b', 'c'], isAir, slots, air))).toEqual([1, 3, 4]);
+    expect(xs(paradeSpots(['a', 'b'], isAir, slots, air))).toEqual([2, 4]);
+    expect(xs(paradeSpots(['a'], isAir, slots, air))).toEqual([3]);
+    const mixed = paradeSpots(['fly1', 'a', 'fly2', 'b'], isAir, slots, air);
+    expect(mixed.map((s) => s.kind)).toEqual(['a', 'b', 'fly1', 'fly2']);
+    expect(mixed.filter((s) => s.air)).toEqual([{ kind: 'fly1', air: true, x: 100, y: 5 }, { kind: 'fly2', air: true, x: 200, y: 5 }]);
+    expect(paradeSpots(['fly1'], isAir, slots, air)).toEqual([{ kind: 'fly1', air: true, x: 150, y: 5 }]);
+  });
+
+  it('every menu character has a sound with a file: enemies, heroes and the title cast', () => {
+    const files = new Set(AUDIO_FILES.map((f) => f.key));
+    for (const kind of Object.keys(CONFIG.enemies)) expect(files.has(enemyTapSound(kind)), kind).toBe(true);
+    for (const h of HEROES) expect(files.has(heroTapSound(h)), h.kind).toBe(true);
+    for (const [who, s] of Object.entries(CAST_TAP_SFX)) for (const k of [s].flat()) expect(files.has(k), who).toBe(true);
+    expect(enemyTapSound('grunt')).toBe(ENEMY_VOICE.grunt);
+    expect(enemyTapSound('no-such-enemy')).toBe(ENEMY_TAP_DEFAULT);
+  });
+
+  it('every tap sound is measured and leveled to one loudness, peaks below the ceiling', () => {
+    const keys = new Set([...Object.keys(CONFIG.enemies).map(enemyTapSound), ...HEROES.map(heroTapSound), ...Object.values(CAST_TAP_SFX).flat(), ENEMY_TAP_DEFAULT]);
+    for (const key of keys) {
+      expect(TAP_LOUDNESS[key], `${key}: run node scripts/tap-loudness.mjs`).toBeDefined();
+      const [lufs, peak] = TAP_LOUDNESS[key], v = tapVolume(key), db = 20 * Math.log10(v);
+      expect(v).toBeGreaterThan(0);
+      expect(v).toBeLessThanOrEqual(TAP_LEVEL.maxGain);
+      expect(peak + db).toBeLessThanOrEqual(TAP_LEVEL.peakDb + 0.05);
+      expect(lufs + db).toBeLessThanOrEqual(TAP_LEVEL.lufs + 0.05); // never louder than the target (volumes are rounded)
+    }
+    expect(tapVolume('sfx_sixseven')).toBeLessThan(0.2); // the loudest clip comes way down
+    expect(tapVolume('sfx_hero_select')).toBeGreaterThan(1.5); // the quietest comes up
   });
 });

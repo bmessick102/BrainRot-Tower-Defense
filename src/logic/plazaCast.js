@@ -6,6 +6,8 @@ import { CONFIG } from '../config.js';
 import { HEROES } from '../heroList.js';
 import { ENEMY_KINDS } from './enemies.js';
 import { enemyDebutWave } from '../enemyText.js';
+import { SFX, ENEMY_VOICE } from '../assetKeys.js';
+import { TAP_LOUDNESS } from './tapLoudness.js';
 
 /** At least this many kinds take turns in the parade, even before you've met that many (the first ones to come). */
 export const PARADE_MIN_KINDS = 5;
@@ -51,4 +53,51 @@ export function paradeGroup(kinds, size, previous = [], rand = Math.random) {
   };
   const fresh = take(kinds.filter((k) => !previous.includes(k)), size);
   return [...fresh, ...take(kinds.filter((k) => previous.includes(k)), size - fresh.length)];
+}
+
+/**
+ * Where a parade group stands (v0.21.5, Brady: flyers above the group's heads). Walkers take the ground `slots`
+ * (x, y = feet), spread out over them when there are fewer walkers than slots; flyers hover in a row above them, from
+ * `air.x0` to `air.x1` at feet height `air.y`. Returns { kind, air, x, y } per kind, walkers first.
+ */
+export function paradeSpots(kinds, isAir, slots, air) {
+  const walkers = kinds.filter((k) => !isAir(k)), flyers = kinds.filter((k) => isAir(k)), n = slots.length;
+  const slotOf = (i) => slots[Math.min(n - 1, Math.round((i + 0.5) * n / walkers.length - 0.5))];
+  const xOf = (j) => (flyers.length === 1 ? (air.x0 + air.x1) / 2 : air.x0 + (air.x1 - air.x0) * j / (flyers.length - 1));
+  return [
+    ...walkers.slice(0, n).map((kind, i) => ({ kind, air: false, x: slotOf(i).x, y: slotOf(i).y })),
+    ...flyers.map((kind, j) => ({ kind, air: true, x: xOf(j), y: air.y }))
+  ];
+}
+
+// ---------- what a tapped menu character sounds like (v0.21.5, Brady) ----------
+/** Enemies with no voice line but a sound of their own (in game). */
+const ENEMY_SIGNATURE_SFX = {
+  pork: SFX.porkCall, skeleton: SFX.skeletonRage, ballerina: SFX.ballerinaSpin, sixseven: SFX.sixSeven,
+  steve: SFX.steveLevelUp, rizzler: SFX.rizzlerDazzle, tropy: SFX.tropyArrive, nick: SFX.nickArrive, keys: SFX.keysPack,
+  bomber: SFX.bomberFlying, breaker: SFX.breakerDeployed, toilet: SFX.toiletSurface, vaca: SFX.vacaImpact, neegy: SFX.neegyHit
+};
+/** The one sound for an enemy with neither (and for the next enemy's silhouette, which stays a secret). */
+export const ENEMY_TAP_DEFAULT = SFX.enemyHitBig;
+/** A tapped enemy: its voice line, else its own sound, else ENEMY_TAP_DEFAULT. */
+export const enemyTapSound = (kind) => ENEMY_VOICE[kind] || ENEMY_SIGNATURE_SFX[kind] || ENEMY_TAP_DEFAULT;
+/** A tapped hero (a HEROES row): its select voice, else its tapSfx. */
+export const heroTapSound = (hero) => SFX[hero.selectSfx || hero.tapSfx] || ENEMY_TAP_DEFAULT;
+/** The title's own cast: Gandolf's tower voice (a random line of the two), the archer's arrow, the Litman Mortar
+ *  firing (the mortar and the Litman man hovering in the air), the Blade Gnome's tutorial message sound. */
+export const CAST_TAP_SFX = {
+  wizard: SFX.wizardVoice, archer: SFX.arrowFire, mortar: SFX.mortarFire, litman: SFX.mortarFire, gnome: SFX.guideMessage
+};
+
+/**
+ * Every tap sound at the same loudness, and not too loud (v0.21.5, Brady): the volume that brings a sound from its
+ * measured loudness (TAP_LOUDNESS, scripts/tap-loudness.mjs) to TAP_LEVEL.lufs, never pushing its peak past
+ * TAP_LEVEL.peakDb and never more than TAP_LEVEL.maxGain times louder. Times the player's Sound effects level as usual.
+ */
+export const TAP_LEVEL = { lufs: -20, peakDb: -1, maxGain: 2, unmeasured: 0.5 };
+export function tapVolume(key) {
+  const m = TAP_LOUDNESS[key];
+  if (!m) return TAP_LEVEL.unmeasured;
+  const [lufs, peak] = m, gain = (db) => Math.pow(10, db / 20);
+  return Math.round(Math.min(gain(TAP_LEVEL.lufs - lufs), gain(TAP_LEVEL.peakDb - peak), TAP_LEVEL.maxGain) * 1000) / 1000;
 }

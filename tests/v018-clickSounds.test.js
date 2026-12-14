@@ -10,9 +10,10 @@ const files = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
   e.isDirectory() ? files(join(dir, e.name)) : e.name.endsWith('.js') ? [join(dir, e.name)] : []);
 
 // A handler counts as answered when it plays a sound, or hands the tap to code that does (the hotbar slot's
-// activate, a hotbar card's pickFromHotbar: both play their own). Map input (`this.input.on`) is not a button, and
+// activate, a hotbar card's pickFromHotbar: both play their own; v0.21.5 the menu characters' playTap, a sound of
+// their own unless the spam guard holds it back). Map input (`this.input.on`) is not a button, and
 // the hotbar's empty background only drops a held building.
-const SOUND = /play(Click|Invalid|Sfx|SfxCapped|BuildingSelect)\(|this\.activate\(|pickFromHotbar\(|cancelPlacement\(/;
+const SOUND = /play(Click|Invalid|Sfx|SfxCapped|BuildingSelect)\(|this\.activate\(|pickFromHotbar\(|cancelPlacement\(|this\.playTap\(/;
 
 describe('click sounds', () => {
   it('every tap handler outside Button plays a sound', () => {

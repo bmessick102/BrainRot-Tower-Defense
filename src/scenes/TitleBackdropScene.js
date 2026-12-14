@@ -14,7 +14,8 @@
 // the right facing left; the crocodile plane and the balloon up top, La Vaca Saturno hovering over the heroes left of
 // the logo (as the mortar's man hovers over the enemies right of it); the bottom center kept clear for the bar
 // and tips. Draw order (back to front) is DEPTH below. Design size 1280x720.
-import { playClick } from '../audio.js';
+import { playClick, playSfx } from '../audio.js';
+import { buildingName } from '../logic/buildings.js';
 import Phaser from 'phaser';
 import { isLowQuality, onQualityChange } from '../quality.js';
 import { CONFIG } from '../config.js';
@@ -23,7 +24,7 @@ import { drawHudPill } from '../objects/uiDraw.js';
 import { FACES_LEFT } from '../objects/EnemyView.js';
 import { enemyKey } from '../assetKeys.js';
 import { heroByKind } from '../heroList.js';
-import { plazaHeroes, metEnemies, nextEnemy, paradeGroup } from '../logic/plazaCast.js';
+import { plazaHeroes, metEnemies, nextEnemy, paradeGroup, paradeSpots, enemyTapSound, heroTapSound, tapVolume, CAST_TAP_SFX, ENEMY_TAP_DEFAULT } from '../logic/plazaCast.js';
 
 // ---------- art (texture keys; all loaded by PreloadScene) ----------
 const ART = {
@@ -78,19 +79,23 @@ const SPLASH_ZOOM = { to: 1.06, ms: 20000 };       // the key art's slow push in
 // heroes stand in the middle distance, one per unlocked hero in HEROES order (with all four: the Brisket King, the
 // Hatsune Queen, the Locklair Mage's statue, Captain Case-O). A 5th hero needs a spot added here.
 // The King and Queen stand on top of the low stone wall in front of the Village Hall; the Locklair statue (grey stone,
-// lost against the Hall) stands on the grass by the path below the Shake Collector (v0.21.4); Case-O hovers over the
+// lost against the Hall) stands on the path right of the Shake Collector, leaving it in view (v0.21.5); Case-O hovers over the
 // wall in front of the Hall, right of the archer's arrow.
 const HERO_SPOTS = [
-  { x: 672, y: 450, h: 156 }, { x: 762, y: 448, h: 146 }, { x: 828, y: 474, h: 172 }, { x: 586, y: 448, h: 140 }
+  { x: 672, y: 450, h: 156 }, { x: 762, y: 448, h: 146 }, { x: 974, y: 470, h: 172 }, { x: 586, y: 448, h: 140 }
 ];
 const HERO_STATUE_SCALE = 0.9;                     // a hero with no standing picture shows its altar (the Locklair Mage's statue)
-const PARADE_SLOTS = [{ x: 980, y: 596, airLift: 70 }, { x: 1058, y: 642 }, { x: 1140, y: 606 }, { x: 1224, y: 652 }]; // on menu_hub's dirt path, below the Bitcoin rubble
-const PARADE = { h: 186, bossH: 212, airH: 120, maxW: 210, airLift: 150, everyMs: 16000, inMs: 1900, outMs: 1700, staggerMs: 170, offPx: 560, stepPx: 7, stepMs: 190 };
-const TEASER = { x: 946, y: 452, h: 92, alpha: 0.85 }; // the next enemy, far off between your heroes and the parade
+const PARADE_SLOTS = [{ x: 1012, y: 652 }, { x: 1088, y: 620 }, { x: 1162, y: 660 }, { x: 1238, y: 626 }]; // walkers, on menu_hub's dirt path below the Bitcoin rubble
+const PARADE_AIR = { x0: 1156, x1: 1238, y: 414 }; // flyers hover in a row above the walkers' heads (v0.21.5, Brady)
+const PARADE = { h: 186, bossH: 212, airH: 120, maxW: 210, everyMs: 16000, inMs: 1900, outMs: 1700, staggerMs: 170, offPx: 560, stepPx: 7, stepMs: 190 };
+const TEASER = { x: 1056, y: 452, h: 80, alpha: 0.85 }; // the next enemy, far off between your heroes and the parade
 const TAG_MS = 1800;
 const LUNGE = { everyMs: [2600, 4200], px: 12, deg: 3, ms: 130 }; // the heroes' idle strike
 const HERO_HOVER = { lift: 78, bobPx: 8, bobMs: 1500, shadowW: 70, shadowH: 16 }; // a hero that floats (HEROES `hovers`: Captain Case-O)
 const HOP = { px: 26, ms: 180 };
+// Spam guard for tap sounds (v0.21.5, Brady): a character stays quiet until its last sound has finished (at least
+// minMs), taps closer than gapMs are ignored, and at most maxAtOnce tap sounds play together.
+const TAP = { gapMs: 250, minMs: 400, maxAtOnce: 2 };
 
 // ---------- background ----------
 const BG_DRIFT_PX = 10;            // slow sideways drift, each way
@@ -109,7 +114,7 @@ const LOGO_PULSE = 1.03, LOGO_PULSE_MS = 1500;
 const WIZARD = { x: 280, y: 514, h: 236 };
 const ARCHER = { x: 420, y: 458, h: 204 };
 // The worker gnome (his default picture), in the foreground at the mortar's side, as if he loads it.
-const GNOME = { x: 232, y: 646, h: 128 };
+const GNOME = { x: 238, y: 616, h: 150 }; // on the third stone step's tread
 // The wizard's staff orb, as a share of his picture (0..1 from its left / top edge).
 const WIZARD_ORB = { u: 0.315, v: 0.095 };
 const ORB_GLOW_COLOR = 0xb45cff;
@@ -375,6 +380,7 @@ export class TitleBackdropScene extends Phaser.Scene {
     if (this.has(ART.wizard)) {
       this.wizard = this.figure(ART.wizard, WIZARD.x, WIZARD.y, WIZARD.h, DEPTH.heroes);
       this.breathe(this.wizard);
+      this.tappable(this.wizard, 'Gandolf', CAST_TAP_SFX.wizard);
       // Pulsing purple glow on his staff orb, with a few sparkles.
       this.orbGlow = this.add.image(0, 0, FX_DOT).setDepth(DEPTH.heroes + 0.5).setBlendMode(Phaser.BlendModes.ADD)
         .setTint(ORB_GLOW_COLOR).setDisplaySize(ORB_GLOW_SIZE, ORB_GLOW_SIZE).setAlpha(0.55);
@@ -387,9 +393,17 @@ export class TitleBackdropScene extends Phaser.Scene {
       }).setDepth(DEPTH.heroes + 0.6);
       this.update();
     }
-    if (this.has(ART.archer)) this.breathe(this.figure(ART.archer, ARCHER.x, ARCHER.y, ARCHER.h, DEPTH.heroes - 1)); // (behind Gandolf, Brady v0.21.4; still over the plaza picture)
+    if (this.has(ART.archer)) { // (behind Gandolf, Brady v0.21.4; still over the plaza picture)
+      const archer = this.figure(ART.archer, ARCHER.x, ARCHER.y, ARCHER.h, DEPTH.heroes - 1);
+      this.breathe(archer);
+      this.tappable(archer, 'Locklair Archer', CAST_TAP_SFX.archer);
+    }
     // The gnome stands in the foreground beside the mortar, so he's drawn just in front of it.
-    if (this.has(ART.gnome)) this.breathe(this.figure(ART.gnome, GNOME.x, GNOME.y, GNOME.h, DEPTH.mortar + 1));
+    if (this.has(ART.gnome)) {
+      const gnome = this.figure(ART.gnome, GNOME.x, GNOME.y, GNOME.h, DEPTH.mortar + 1);
+      this.breathe(gnome);
+      this.tappable(gnome, 'Blade Gnome', CAST_TAP_SFX.gnome);
+    }
   }
 
   // ---------- mortar firing loop ----------
@@ -399,10 +413,12 @@ export class TitleBackdropScene extends Phaser.Scene {
     this.mortar = this.add.container(MORTAR.x, MORTAR.y).setDepth(DEPTH.mortar);
     this.mortarIdle = this.add.image(0, 0, ART.mortarIdle).setOrigin(MORTAR_IDLE_ORIGIN.x, MORTAR_IDLE_ORIGIN.y).setScale(MORTAR.idleScale);
     this.mortar.add(this.mortarIdle);
+    this.tappable(this.mortarIdle, buildingName('mortar'), CAST_TAP_SFX.mortar, { hop: false });
     if (this.has(ART.mortarFire)) {
       this.mortarFire = this.add.image(0, 0, ART.mortarFire).setOrigin(MORTAR_FIRE_ORIGIN.x, MORTAR_FIRE_ORIGIN.y)
         .setScale(MORTAR.idleScale * MORTAR_FIRE_SCALE_RATIO).setVisible(false);
       this.mortar.add(this.mortarFire);
+      this.tappable(this.mortarFire, buildingName('mortar'), CAST_TAP_SFX.mortar, { hop: false });
     }
     this.muzzle = { x: MORTAR.x + MUZZLE_OFFSET.x * MORTAR.idleScale, y: MORTAR.y + MUZZLE_OFFSET.y * MORTAR.idleScale };
 
@@ -513,6 +529,7 @@ export class TitleBackdropScene extends Phaser.Scene {
     this.tweens.add({ targets: g, y: HOVER.y - HOVER.bobPx, duration: HOVER.bobMs, ease: 'Sine.easeInOut', yoyo: true, repeat: -1 });
     this.tweens.add({ targets: g, angle: HOVER.swayDeg, duration: HOVER.bobMs * 1.6, ease: 'Sine.easeInOut', yoyo: true, repeat: -1 });
     this.hoverGuy = g;
+    this.tappable(g, 'Litman', CAST_TAP_SFX.litman, { hop: false });
   }
 
   buildEmbers() {
@@ -642,7 +659,7 @@ export class TitleBackdropScene extends Phaser.Scene {
       if (lift) this.tweens.add({ targets: img, y: spot.y - lift - HERO_HOVER.bobPx, duration: HERO_HOVER.bobMs, ease: 'Sine.easeInOut', yoyo: true, repeat: -1 });
       else this.breathe(img);
       if (pose) this.lunge(img);
-      this.tappable(img, h.title.charAt(0).toUpperCase() + h.title.slice(1));
+      this.tappable(img, h.title.charAt(0).toUpperCase() + h.title.slice(1), heroTapSound(h));
       this.plaza.push(img);
     });
 
@@ -651,7 +668,7 @@ export class TitleBackdropScene extends Phaser.Scene {
       const t = this.figure(enemyKey(next.kind), TEASER.x, TEASER.y, TEASER.h, DEPTH.cast).setTintFill(0x14101c);
       t.fullAlpha = TEASER.alpha;
       t.setFlipX(!FACES_LEFT.has(enemyKey(next.kind)));
-      this.tappable(t, `???  ·  Wave ${next.wave}`);
+      this.tappable(t, `???  ·  Wave ${next.wave}`, ENEMY_TAP_DEFAULT);
       this.plaza.push(t);
       // Its label, always up: when it comes.
       const ly = TEASER.y - TEASER.h - 18; // (over its head: the parade walks in front of its feet)
@@ -673,15 +690,15 @@ export class TitleBackdropScene extends Phaser.Scene {
   marchIn() {
     const group = paradeGroup(this.paradeKinds, PARADE_SLOTS.length, this.lastGroup);
     this.lastGroup = group;
-    this.paraders = group.map((kind, i) => {
-      const slot = PARADE_SLOTS[i], key = enemyKey(kind), c = CONFIG.enemies[kind];
-      const air = c.type === 'air', h = air ? PARADE.airH : c.boss || (c.space || 0) >= 10 ? PARADE.bossH : PARADE.h;
-      const y = slot.y - (air ? slot.airLift ?? PARADE.airLift : 0); // (slot 0 flies lower, under the next enemy's label)
-      const img = this.figure(key, slot.x + PARADE.offPx, y, h, DEPTH.cast + slot.y / 1000 - 0.0005).setVisible(this.mode === 'menu');
+    const spots = paradeSpots(group, (k) => CONFIG.enemies[k].type === 'air', PARADE_SLOTS, PARADE_AIR);
+    this.paraders = spots.map(({ kind, air, x: sx, y }, i) => {
+      const key = enemyKey(kind), c = CONFIG.enemies[kind];
+      const h = air ? PARADE.airH : c.boss || (c.space || 0) >= 10 ? PARADE.bossH : PARADE.h;
+      const img = this.figure(key, sx + PARADE.offPx, y, h, DEPTH.cast + y / 1000 - 0.0005).setVisible(this.mode === 'menu');
       if (img.displayWidth > PARADE.maxW) img.setScale(img.scale * PARADE.maxW / img.displayWidth); // (wide ones: the plane)
       img.setFlipX(!FACES_LEFT.has(key)); // facing left, toward the heroes
-      this.tappable(img, c.name);
-      this.walk(img, slot.x, PARADE.inMs, i * PARADE.staggerMs, () => {
+      this.tappable(img, c.name, enemyTapSound(kind));
+      this.walk(img, sx, PARADE.inMs, i * PARADE.staggerMs, () => {
         img.walking = false;
         if (air) img.bob = this.tweens.add({ targets: img, y: y - 10, duration: 1300, ease: 'Sine.easeInOut', yoyo: true, repeat: -1 });
         else this.breathe(img); // (idle once they've arrived)
@@ -725,29 +742,60 @@ export class TitleBackdropScene extends Phaser.Scene {
     ];
   }
 
-  /** Tap a plaza character: a click, a hop, and its name over its head for a moment. */
-  tappable(img, name) {
+  /**
+   * A menu character you can point at (v0.21.5, Brady): hover shows its name over its head, a click plays its sound
+   * (`sound`: an SFX key, or a list to pick one from; spam-guarded, TAP) and makes it hop.
+   * A touch has no hover, so a tap shows the name too. Only on the menu: while loading the cover is over them.
+   */
+  tappable(img, name, sound, { hop = true } = {}) {
     img.setInteractive({ useHandCursor: true, pixelPerfect: true, alphaTolerance: 40 });
-    img.on('pointerdown', () => {
-      playClick(this);
-      this.showTag(img, name);
-      if (img.hopping || img.walking || img.floating) return;
+    img.on('pointerover', () => { if (this.mode === 'menu') this.showTag(img, name, true); });
+    img.on('pointerout', () => this.hideTag(img));
+    img.on('pointerdown', (pointer) => {
+      if (this.mode !== 'menu') return;
+      this.playTap(img, sound);
+      if (pointer && pointer.wasTouch) this.showTag(img, name);
+      if (!hop || img.hopping || img.walking || img.floating) return;
       img.hopping = true;
       const y0 = img.y;
       this.tweens.add({ targets: img, y: y0 - HOP.px, duration: HOP.ms, ease: 'Quad.easeOut', yoyo: true, onComplete: () => { img.hopping = false; img.y = y0; } });
     });
   }
 
-  showTag(img, name) {
+  /** A tapped character's sound (a random one of a list), unless the spam guard (TAP) holds it back; none loaded: the click. */
+  playTap(img, sound) {
+    const now = this.time.now;
+    this.tapEnds = (this.tapEnds || []).filter((t) => t > now);
+    if (now < (img.tapUntil || 0) || now - (this.lastTapAt ?? -Infinity) < TAP.gapMs || this.tapEnds.length >= TAP.maxAtOnce) return;
+    const loaded = [sound].flat().filter((k) => k && this.cache.audio.exists(k));
+    const key = loaded[Math.floor(Math.random() * loaded.length)];
+    const ends = now + Math.max(TAP.minMs, (key ? this.cache.audio.get(key)?.duration || 0 : 0) * 1000);
+    img.tapUntil = ends;
+    this.lastTapAt = now;
+    this.tapEnds.push(ends);
+    if (key) playSfx(this, key, { volume: tapVolume(key) }); else playClick(this); // (all at one loudness: tapVolume)
+  }
+
+  /** A name over a character's head (its picture's bounds, so it works inside the mortar's container too).
+   *  `held`: stays until hideTag (hover); else fades after TAG_MS (a tap). */
+  showTag(img, name, held = false) {
     if (this.tag) this.tag.destroy();
-    const x = img.x, y = img.y - img.displayHeight - 18;
-    const tag = this.tag = this.add.container(x, Math.max(30, y)).setDepth(DEPTH.logo + 1);
+    const b = img.getBounds();
+    const tag = this.tag = this.add.container(b.centerX, Math.max(30, b.top - 18)).setDepth(DEPTH.logo + 1);
+    tag.owner = img;
     const t = this.add.text(0, 0, name, textStyle(18)).setOrigin(0.5);
     const g = this.add.graphics();
     drawHudPill(g, -t.width / 2 - 14, -16, t.width + 28, 32);
     tag.add([g, t]);
     tag.setScale(0.6);
     this.tweens.add({ targets: tag, scale: 1, duration: 160, ease: 'Back.easeOut' });
-    this.time.delayedCall(TAG_MS, () => { if (tag.active) this.tweens.add({ targets: tag, alpha: 0, duration: 250, onComplete: () => tag.destroy() }); });
+    if (!held) this.time.delayedCall(TAG_MS, () => this.hideTag(img, tag));
+  }
+
+  /** Fade out the name over `img` (if it's still that one's). */
+  hideTag(img, tag = this.tag) {
+    if (!tag || !tag.active || tag.owner !== img || tag.fading) return;
+    tag.fading = true;
+    this.tweens.add({ targets: tag, alpha: 0, duration: 250, onComplete: () => tag.destroy() });
   }
 }

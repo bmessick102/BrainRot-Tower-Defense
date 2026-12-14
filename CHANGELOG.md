@@ -2,6 +2,41 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.21.5
+
+Menu characters show their name on hover and play their own sound on click, all at one loudness; the parade's flyers
+hover above the walkers, the Locklair statue leaves the Shake Collector in view, and the gnome is bigger on his step.
+No database change; saves are untouched.
+
+### Changes
+
+- **Menu characters' names and sounds** (Brady; TitleBackdropScene `tappable` / `playTap` / `showTag` / `hideTag`,
+  src/logic/plazaCast.js): every character on the menu, now including Gandolf, the archer, the Blade Gnome, the Litman
+  Mortar and Litman in the air, shows its name while hovered (a tap shows it on touch) and plays a sound when clicked.
+  Heroes: their `selectSfx`, else the new heroList `tapSfx` (the Locklair Mage's staff zap). Enemies (`enemyTapSound`):
+  their `ENEMY_VOICE` line, else their own sound (`ENEMY_SIGNATURE_SFX`: John Pork's call, Steve's level up, ...), else
+  `ENEMY_TAP_DEFAULT` (`sfx_enemy_big_hit`), which the next enemy's silhouette also plays. Title cast (`CAST_TAP_SFX`):
+  Gandolf the Gandolf Tower's voice lines, the archer an arrow, the mortar and Litman the Litman Mortar firing, the
+  gnome the guide message sound.
+- **Tap spam guard** (`TAP`): a character stays quiet until its last sound ends (at least 400 ms), taps under 250 ms
+  apart are ignored, and at most 2 tap sounds play at once.
+- **One loudness for tap sounds** (new scripts/tap-loudness.mjs, generated src/logic/tapLoudness.js, `tapVolume`,
+  `TAP_LEVEL`): the script measures each tap sound with ffmpeg's EBU R128 filter (integrated LUFS and true peak; clips
+  under a second looped 4 times); each plays at the volume that brings it to -20 LUFS, its peak at most -1 dBFS and
+  at most 2x. The clips measured -26.2 to -1.8 LUFS (the 67 Kid's clip now plays at 0.123, the Brisket King's voice
+  at 2). A test fails when a tap sound has no measurement: run the script after adding one.
+- **Flyers above the parade** (Brady; new src/logic/plazaCast.js `paradeSpots`, tested in tests/v021-plaza.test.js):
+  a group's walkers take the ground slots `PARADE_SLOTS`, spread out when there are fewer than four (2 walkers: slots
+  1 and 3), and its flyers hover in a row above their heads, `PARADE_AIR` x 1156-1238 at feet y 414. `PARADE.airLift`
+  and the per-slot lift are gone. The slots move to (1012, 652), (1088, 620), (1162, 660), (1238, 626), clear of the
+  statue's pedestal.
+- **Blade Gnome**: `GNOME` (238, 616) at h 150 (was 128), both boots on the third stone step's tread.
+
+### Bug Fixes
+
+- **Locklair statue covered the Shake Collector**: its spot moves to the path right of the Collector, (974, 470), and
+  `TEASER` to (1056, 452) at h 80.
+
 ## 0.21.4
 
 The menu and loading pictures at twice the detail, and the Locklair statue moved off the Village Hall on the menu. No
