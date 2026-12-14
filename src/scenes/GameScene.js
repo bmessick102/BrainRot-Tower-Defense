@@ -985,6 +985,8 @@ export class GameScene extends Phaser.Scene {
       if (fingers.length >= 2) { this.startPinch(fingers[0], fingers[1]); return; }
       if (this.pinch) return;
       if (this.isOverUI(p)) return;
+      // Pressing on something clickable (v0.22.4, Brady): the closed hand while the button is down.
+      if (this.markerHand && !p.wasTouch && !p.rightButtonDown()) this.input.setDefaultCursor('grabbing');
       if (p.rightButtonDown()) {
         if (this.spellAim) { this.cancelSpellAim(); return; } // right click cancels a spell being aimed
         if (this.mergePick) { this.cancelMergePick(); return; } // ...or picking a building to merge with
@@ -1034,6 +1036,7 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.input.on('pointerup', (p) => {
+      if (this.markerHand) this.input.setDefaultCursor('pointer'); // (back to the open hand; updateHover takes it from here)
       if (this.pinch) {
         if (!this.fingersDown().length) this.pinch = null;
         this.press = null;

@@ -4,7 +4,7 @@ The version shows in the bottom-left corner of every screen (`package.json` `ver
 
 ## 0.22.4
 
-Lirili Larila becomes the boss of Boss Wave 40 with Time Stop, the Village Bell recharges with time, meters sit beside
+Lirili Larila becomes the boss of Boss Wave 40 with Time Stop, the Village Bell recharges with time too, meters sit beside
 the badge, and the menu's characters can't be clicked from a village or a visit. **Save version 18** (`migrateV17`);
 no database change.
 
@@ -25,12 +25,15 @@ no database change.
 
 ### Changes
 
-- **Village Bell on a timer** (Brady): `CONFIG.bell.cooldown` 300 s of play from a ring (`state.bell.cooldownT`, run
-  down in `stepBell`, waves or not; "Ready in 4:12"); `bellAfterWave` and `rungThisBreak` are gone. An older save's
-  `rungThisBreak` loads as ready. The guide's "once" step, the Bell's description and How to Play say so.
+- **Village Bell on a timer or a wave** (Brady chose the hybrid): ready again `CONFIG.bell.cooldown` 300 s of play after
+  a ring (`state.bell.cooldownT`, run down in `stepBell`, waves or not) or when a wave is cleared (`bellAfterWave` now
+  zeroes the cooldown), whichever comes first, so nobody rings less often than with once per break. Button: "Ready in
+  4:12 or after a wave". `rungThisBreak` is gone; an older save's loads as ready. The guide's "once" step, the Bell's
+  description and How to Play say so.
 - **Hand cursor on the map** (Brady: like the menu's buttons): GameScene `updateHover` sets the canvas cursor to
   `pointer` over a building (edit mode too), a tree or rock, a walking hero, a gnome or a wave marker (the same hit tests
-  as a click), VisitScene over a building; both reset it at shutdown, since the cursor belongs to the canvas.
+  as a click), VisitScene over a building, and `grabbing` (the closed hand) while the mouse button is down on one; both
+  reset it at shutdown, since the cursor belongs to the canvas.
 - **Meters beside the badge** (Brady): DJ Babyface's hype meter (`HYPE_H` 10) and the Bell's ring timer (`BELL_METER`
   82 x 17, bronze, its boost and time on it) are bars in the health bar's look right of the ring badge (`meterAt`),
   under the health bar while it shows, or alone over the building when it isn't labelled; the beat-ready icon floats

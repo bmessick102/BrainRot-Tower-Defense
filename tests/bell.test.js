@@ -163,7 +163,7 @@ describe('rebuild and levels', () => {
 });
 
 describe('Ring the Bell', () => {
-  it('between waves, then ready again after its cooldown of play time, not when a wave is cleared (v0.22.3)', () => {
+  it('between waves; ready again after its cooldown of play time or when a wave is cleared, whichever comes first (v0.22.4)', () => {
     const gs = village(3);
     const bell = getBell(gs);
     expect(checkRing(gs)).toMatchObject({ ok: false, reason: 'Rebuild it first' });
@@ -171,21 +171,26 @@ describe('Ring the Bell', () => {
     expect(checkRing(gs).ok).toBe(true);
     expect(gs.ringBell()).toMatchObject({ ok: true, seconds: 60, boost: 1.5 });
     expect(gs.bell).toMatchObject({ cooldownT: CONFIG.bell.cooldown, boostT: 60 });
-    expect(checkRing(gs)).toMatchObject({ ok: false, reason: 'Ready in 5:00' });
-    // A cleared wave no longer recharges it.
-    gs.wave.phase = 'active';
-    gs.enemies = [];
-    expect(checkWaveCleared(gs)).toBe(true);
-    expect(gs.bell.cooldownT).toBe(CONFIG.bell.cooldown);
-    // Play time does, waves or not: the boost runs out first, then the cooldown.
+    expect(checkRing(gs)).toMatchObject({ ok: false, reason: 'Ready in 5:00 or after a wave' });
+    // Play time, waves or not: the boost runs out first, then the cooldown.
     for (let t = 0; t < 61; t += 0.5) stepBell(gs, 0.5);
     expect(gs.bell.boostT).toBe(0);
-    expect(checkRing(gs).reason).toBe(`Ready in ${bellClock(CONFIG.bell.cooldown - 61)}`);
+    expect(checkRing(gs).reason).toBe(`Ready in ${bellClock(CONFIG.bell.cooldown - 61)} or after a wave`);
     for (let t = 61; t < CONFIG.bell.cooldown + 0.5; t += 0.5) stepBell(gs, 0.5);
     expect(gs.bell.cooldownT).toBe(0);
     expect(checkRing(gs).ok).toBe(true);
     gs.wave.phase = 'active';
     expect(checkRing(gs)).toMatchObject({ ok: false, reason: 'Between waves only' });
+    // ...or a cleared wave, if that comes first.
+    gs.wave.phase = 'idle';
+    expect(gs.ringBell().ok).toBe(true);
+    for (let t = 0; t < 30; t += 0.5) stepBell(gs, 0.5);
+    expect(gs.bell.cooldownT).toBe(CONFIG.bell.cooldown - 30);
+    gs.wave.phase = 'active';
+    gs.enemies = [];
+    expect(checkWaveCleared(gs)).toBe(true);
+    expect(gs.bell.cooldownT).toBe(0);
+    expect(checkRing(gs).ok).toBe(true);
   });
 
   it('an older save that rang this break loads ready (v0.22.3)', () => {

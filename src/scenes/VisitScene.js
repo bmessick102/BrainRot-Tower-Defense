@@ -224,6 +224,7 @@ Tap Back to return.`, textStyle(24)).setOrigin(0.5).setAlign('center').setScroll
     const fingers = () => [this.input.pointer1, this.input.pointer2].filter((p) => p && p.isDown);
     this.input.on('wheel', (p, over, dx, dy) => this.zoomKeeping(this.screenToWorld(p.x, p.y), p.x, p.y, this.cameras.main.zoom * (dy > 0 ? 1 / ZOOM_STEP : ZOOM_STEP)));
     this.input.on('pointerdown', (p) => {
+      if (this.hand && !p.wasTouch) this.input.setDefaultCursor('grabbing'); // (v0.22.4: pressing a building)
       const f = fingers();
       if (f.length >= 2) {
         const [a, b] = f, mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
@@ -263,6 +264,7 @@ Tap Back to return.`, textStyle(24)).setOrigin(0.5).setAlign('center').setScroll
       this.clampCamera();
     });
     this.input.on('pointerup', (p) => {
+      if (this.hand) this.input.setDefaultCursor('pointer');
       if (this.pinch) { if (!fingers().length) this.pinch = null; return; }
       const press = this.press;
       this.press = null;

@@ -428,7 +428,7 @@ export const CONFIG = {
   },
   // The Village Bell (v0.16, src/logic/bell.js): a utility building, one per village, that every village starts with as a
   // Level 0 ruin (enemies ignore it; it can't move until rebuilt). Rebuilding it is Level 1. Ring the Bell (between waves;
-  // v0.22.3, Brady: ready again `cooldown` s of play after it's rung, not once per break): Bitcoin Mines and Shake
+  // v0.22.4, Brady: ready again `cooldown` s of play after it's rung or when a wave is cleared, whichever comes first): Bitcoin Mines and Shake
   // Collectors make ringBoost x as much for ringSeconds. In a wave, while an enemy is within pulseRadius tiles, every pulseEvery s a shockwave pushes enemies
   // pushTiles straight away from it (big ones, Space >= bigSpace or Da Baby Car, bigShare as far). No damage.
   // (The ruin's hp only fills the field: nothing can hit it.)
@@ -442,7 +442,7 @@ export const CONFIG = {
     bigSpace: 10,           // enemies with this much Space or more are big (CONFIG.enemies[kind].space)
     bigKinds: ['lirili', 'patapim', 'grimace', 'glurbo', 'babycar'], // ...and these, whatever their Space
     ruin: { hp: 1000 },
-    cooldown: 300,          // v0.22.3: seconds of play from a ring until it can ring again (the boost runs inside it)
+    cooldown: 300,          // v0.22.4: seconds of play from a ring until it can ring again (the boost runs inside it); a cleared wave also readies it
     // v0.16.1 (Brady): 10 levels (was 5), a picture per 2 levels, and every upgrade costs Bitcoin (`cost`) AND Shakes
     // (`shakes`, about a third of the Bitcoin's value at 10 Bitcoin a Shake, each within the Shake cap of its Village
     // Hall). The rebuild (Level 1) is Bitcoin only. The old Levels 1-5 are the new 1, 3, 5, 7, 9 (same picture and hall;

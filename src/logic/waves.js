@@ -6,6 +6,7 @@
 import { finaleDue, siegeInfo, siegeComposition, siegeAt, isSiegeKey, siegeTheme, nearSiege } from './finale.js';
 import { endlessHealth, rewardRate, recordLateClear } from './endless.js';
 import { CONFIG } from '../config.js';
+import { bellAfterWave } from './bell.js';
 import { orderedKeys } from './registry.js';
 import { ENEMY_KINDS, spawnEnemy, hallWaveGrowth, waveStage } from './enemies.js';
 import { repairAll, salvageMine, addGold, getCapacity, storageCapacity } from './economy.js';
@@ -776,6 +777,7 @@ export function checkWaveCleared(state) {
   // Once per night: Last Stand; Spellsteal and Ready Rack start over. DJ Babyface's hype meter empties (v0.11.1, the
   // user's call: every wave starts from zero, so the meter never shows a charge between waves).
   for (const b of state.buildings) { b.lastStandUsed = false; b.lastStandT = 0; b.hallStomps = 0; b.dazzleT = 0; b.censorT = 0; b.stealStacks = 0; b.rack = 0; b.djBoostT = 0; if (b.type === 'dj') b.hype = 0; }
+  bellAfterWave(state); // the Village Bell can ring again (v0.22.4: or when its timer runs out, whichever comes first)
   // No working mine and too broke to rebuild one: the gnomes salvage the cheapest for free.
   const salvaged = salvageMine(state);
   if (salvaged) ruins--;

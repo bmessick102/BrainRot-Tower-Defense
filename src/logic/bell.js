@@ -1,8 +1,9 @@
 // The Village Bell (v0.16, CONFIG.bell): a utility building every village has exactly one of. It starts as a Level 0 ruin
 // (enemies ignore it: not a target, walked over like rubble, never damaged; it can't be moved or stored in Edit Mode).
 // Rebuilding it (Level 1, Village Hall 3) unlocks:
-//   - Ring the Bell: between waves; v0.22.3 (Brady: time, not waves) ready again CONFIG.bell.cooldown s of play after
-//     it's rung (state.bell.cooldownT counts down in stepBell, waves or not; once per break before). For ringSeconds every Bitcoin Mine
+//   - Ring the Bell: between waves; v0.22.4 (Brady) ready again CONFIG.bell.cooldown s of play after it's rung
+//     (state.bell.cooldownT counts down in stepBell, waves or not) or when a wave is cleared, whichever comes first
+//     (bellAfterWave), so nobody rings less often than with v0.16's once per break. For ringSeconds every Bitcoin Mine
 //     and Shake Collector makes ringBoost x as much (bellBoost, read by economy.js mineProduction and shakes.js
 //     collectorProduction). Gnome trips aren't boosted, unless the Richer path's Worker's Chime (bellGnomeBoost).
 //   - Pulses: during a wave, while an enemy (ground or air) is near, a shockwave every pulseEvery s pushes the enemies
@@ -99,7 +100,7 @@ export function checkRing(state) {
   if (b.destroyed) return { ok: false, reason: 'Destroyed' };
   if (state.gameOver || isWaveActive(state)) return { ok: false, reason: 'Between waves only' };
   const wait = bellState(state).cooldownT || 0;
-  if (wait > 0) return { ok: false, reason: `Ready in ${bellClock(wait)}`, wait };
+  if (wait > 0) return { ok: false, reason: `Ready in ${bellClock(wait)} or after a wave`, wait };
   return { ok: true, reason: '' };
 }
 
@@ -128,6 +129,12 @@ export function bellGnomeBoost(state) {
   if (!state || !isBellRinging(state)) return 1;
   const st = bellStats(getBell(state));
   return st.gnomes ? st.boost : 1;
+}
+
+/** A wave was beaten: the bell is ready again, whatever its timer had left (v0.22.4: the timer or a wave, first wins). */
+export function bellAfterWave(state) {
+  if (!state.bell && !getBell(state)) return;
+  bellState(state).cooldownT = 0;
 }
 
 // ---------- pulses ----------
@@ -260,7 +267,7 @@ export const BELL_GUIDE_STEPS = {
   },
   [BELL_GUIDE.once]: {
     key: 'once',
-    text: () => `It can ring again ${Math.round(CONFIG.bell.cooldown / 60)} minutes after you ring it. The bell icon over it shows when it's ready.`,
+    text: () => `It can ring again ${Math.round(CONFIG.bell.cooldown / 60)} minutes after you ring it, or as soon as you beat a wave. The bell icon over it shows when it's ready.`,
     showNext: true, advanceOn: 'next'
   },
   [BELL_GUIDE.pulse]: {
