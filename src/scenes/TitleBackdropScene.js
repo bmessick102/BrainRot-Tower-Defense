@@ -77,13 +77,13 @@ const SPLASH_ZOOM = { to: 1.06, ms: 20000 };       // the key art's slow push in
 // spots on the left, above the plaza picture (DEPTH.plazaBg sits under them and over the lineup of enemies). Your
 // heroes stand in the middle distance, one per unlocked hero in HEROES order (with all four: the Brisket King, the
 // Hatsune Queen, the Locklair Mage's statue, Captain Case-O). A 5th hero needs a spot added here.
-const HERO_SPOTS = [
-  { x: 560, y: 484, h: 168 }, { x: 648, y: 476, h: 156 }, { x: 482, y: 470, h: 146 }, { x: 726, y: 472, h: 152 }
+const HERO_SPOTS = [ // on the low stone wall in front of the Village Hall, right of the archer's arrow
+  { x: 642, y: 490, h: 156 }, { x: 738, y: 484, h: 146 }, { x: 550, y: 480, h: 136 }, { x: 806, y: 476, h: 140 }
 ];
 const HERO_STATUE_SCALE = 0.9;                     // a hero with no standing picture shows its altar (the Locklair Mage's statue)
-const PARADE_SLOTS = [{ x: 902, y: 588 }, { x: 1046, y: 642 }, { x: 1134, y: 604 }, { x: 1222, y: 652 }]; // on menu_hub's dirt path, below the Bitcoin rubble
+const PARADE_SLOTS = [{ x: 930, y: 592, airLift: 70 }, { x: 1046, y: 642 }, { x: 1134, y: 604 }, { x: 1222, y: 652 }]; // on menu_hub's dirt path, below the Bitcoin rubble
 const PARADE = { h: 186, bossH: 212, airH: 120, maxW: 210, airLift: 150, everyMs: 16000, inMs: 1900, outMs: 1700, staggerMs: 170, offPx: 560, stepPx: 7, stepMs: 190 };
-const TEASER = { x: 818, y: 462, h: 112, alpha: 0.85 }; // the next enemy, far off between your heroes and the parade
+const TEASER = { x: 924, y: 452, h: 92, alpha: 0.85 }; // the next enemy, far off between your heroes and the parade
 const TAG_MS = 1800;
 const LUNGE = { everyMs: [2600, 4200], px: 12, deg: 3, ms: 130 }; // the heroes' idle strike
 const HERO_HOVER = { lift: 78, bobPx: 8, bobMs: 1500, shadowW: 70, shadowH: 16 }; // a hero that floats (HEROES `hovers`: Captain Case-O)
@@ -100,10 +100,12 @@ const LOGO_DROP_DELAY_MS = 250, LOGO_DROP_MS = 1300;
 const LOGO_PULSE = 1.03, LOGO_PULSE_MS = 1500;
 
 // ---------- heroes (left; x, y = feet, h = height on screen) ----------
-const WIZARD = { x: 138, y: 568, h: 372 };
-const ARCHER = { x: 332, y: 566, h: 300 };
+// v0.21: placed for the menu picture (menu_hub), the only place they show now that title_splash covers the loading
+// screen: right of the menu's button column, Gandolf on the stone steps, the archer on the low wall left of your heroes.
+const WIZARD = { x: 204, y: 548, h: 318 };
+const ARCHER = { x: 372, y: 492, h: 262 };
 // The worker gnome (his default picture), in the foreground at the mortar's side, as if he loads it.
-const GNOME = { x: 62, y: 714, h: 235 };
+const GNOME = { x: 58, y: 716, h: 186 }; // (under the Find Players label)
 // The wizard's staff orb, as a share of his picture (0..1 from its left / top edge).
 const WIZARD_ORB = { u: 0.315, v: 0.095 };
 const ORB_GLOW_COLOR = 0xb45cff;
@@ -152,7 +154,7 @@ const VACA = { x: 432, y: 176, h: 128, fromX: -170, inDelayMs: LOGO_DROP_DELAY_M
 
 // ---------- mortar (bottom left, in front of the heroes) ----------
 // x, y: the bottom tip of its stone base. The firing picture is drawn so its base sits exactly on the idle one.
-const MORTAR = { x: 150, y: 714, idleScale: 0.68 };
+const MORTAR = { x: 142, y: 714, idleScale: 0.68 };
 const MORTAR_IDLE_ORIGIN = { x: 0.486, y: 1 };
 const MORTAR_FIRE_ORIGIN = { x: 0.456, y: 1 };
 const MORTAR_FIRE_SCALE_RATIO = 1.2308;          // firing picture scale / idle picture scale (same-size base)
@@ -670,7 +672,7 @@ export class TitleBackdropScene extends Phaser.Scene {
     this.paraders = group.map((kind, i) => {
       const slot = PARADE_SLOTS[i], key = enemyKey(kind), c = CONFIG.enemies[kind];
       const air = c.type === 'air', h = air ? PARADE.airH : c.boss || (c.space || 0) >= 10 ? PARADE.bossH : PARADE.h;
-      const y = slot.y - (air ? PARADE.airLift : 0);
+      const y = slot.y - (air ? slot.airLift ?? PARADE.airLift : 0); // (slot 0 flies lower, under the next enemy's label)
       const img = this.figure(key, slot.x + PARADE.offPx, y, h, DEPTH.cast + slot.y / 1000 - 0.0005).setVisible(this.mode === 'menu');
       if (img.displayWidth > PARADE.maxW) img.setScale(img.scale * PARADE.maxW / img.displayWidth); // (wide ones: the plane)
       img.setFlipX(!FACES_LEFT.has(key)); // facing left, toward the heroes

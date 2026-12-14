@@ -457,6 +457,7 @@ export const IMAGE_FILES = [
   { key: 'title_flyer_pose', path: 'assets/images/title/title_flyer_pose.webp' },
   { key: 'title_logo', path: 'assets/images/title/title_logo.webp' },
   { key: 'title_mortar_fire', path: 'assets/images/title/title_mortar_fire.webp' },
+  { key: 'title_splash', path: 'assets/images/title/title_splash.webp' },
   { key: 'title_wizard', path: 'assets/images/title/title_wizard.webp' },
   { key: 'guide_portrait', path: 'assets/images/ui/guide_portrait.webp' },
   { key: 'ui_ability_ballista_bolt', path: 'assets/images/ui/ui_ability_ballista_bolt.webp' },

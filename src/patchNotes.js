@@ -20,8 +20,8 @@ const allEntries = (release) => release.sections.flatMap((s) => s.entries);
 
 export const PATCH_NOTES = {
   release: '0.21',
-  version: '0.21.0',
-  title: "What's New in v0.21",
+  version: '0.21.1',
+  title: "What's New in v0.21.1",
   sections: [
     { type: 'change', entries: [
       { version: '0.21.0', icon: { texture: 'title_logo' }, title: 'A new main menu',
@@ -34,12 +34,18 @@ export const PATCH_NOTES = {
         text: 'In Villages, Select picks the village you play. Press Play on the menu to go in, and the banner above Play shows which one it is.' },
       { version: '0.21.0', icon: { texture: 'ui_league_gold' }, title: 'Your profile card on the menu',
         text: 'Your league badge, your name and a bar that fills toward the next league. Tap it to open your profile.' },
+      { version: '0.21.1', icon: { texture: 'title_splash' }, title: 'A new picture on the loading screen',
+        text: 'Your heroes hold the line against a charging horde while the game loads.' },
       { version: '0.21.0', icon: { texture: 'ui_time_dusk' }, title: 'New pictures for the day and night clock',
         text: 'The clock shows a sun by day, a sunset at dusk, a moon at night and a sunrise at dawn.' },
       { version: '0.21.0', icon: { texture: 'ui_effect_frozen' }, title: 'New pictures for every effect',
         text: 'Each card on the Effects tab of How to Play has its own picture now, from Frozen to Haste.' }
     ] },
     { type: 'fix', entries: [
+      { version: '0.21.1', icon: { texture: 'ui_menu_findplayers' }, title: 'Text boxes were missing in full screen',
+        text: 'In full screen, the name box in Find Players and the other places you type were gone. They show in full screen now.' },
+      { version: '0.21.1', icon: { hero: true }, title: 'Characters on the menu stood on top of each other',
+        text: 'Heroes hid behind the archer, and Gandolf and the gnome sat under the menu buttons. Everyone now has their own spot.' },
       { version: '0.21.0', icon: { texture: 'ui_stat_time' }, title: 'Some loading tips described old rules',
         text: 'One said destroyed buildings stay in ruins and one said every 3rd wave is special. The tips match the game now.' }
     ] }

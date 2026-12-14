@@ -2,6 +2,30 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.21.1
+
+Brady's loading key art is in, the menu's characters are placed for the new menu picture, and text boxes show in
+fullscreen again. No database change; saves are untouched.
+
+### Changes
+
+- **Loading key art**: `title_splash` (art-source/title/, 1280 wide) is installed, so the loading screen shows it with
+  its slow zoom (`SPLASH_ZOOM`) and the tray, and the animated title scene stays hidden until the menu.
+
+### Bug Fixes
+
+- **Text boxes missing in fullscreen** (src/main.js `scale.fullscreenTarget: 'game'`): with no target, Phaser's
+  `startFullscreen` made a new div, moved only the canvas into it and fullscreened that, leaving the DOM container (every
+  `addTextField`: Find Players' name box, login, village names) outside. Now the `#game` div, which holds both, goes
+  fullscreen.
+- **Menu characters overlapped** (TitleBackdropScene): the title cast kept its old title_bg spots, so Gandolf's staff
+  sat under Settings, the gnome under the Find Players label, and the Locklair statue behind the archer's bow. Since
+  the cast only shows on the menu now, it is placed for `menu_hub`: `WIZARD` (204, 548, h 318), `ARCHER` (372, 492,
+  h 262) on the low wall, `GNOME` (58, 716, h 186), `MORTAR.x` 142. `HERO_SPOTS` move right of the archer's arrow:
+  King (642, 490), Queen (738, 484), Locklair statue (550, 480), Case-O (806, 476). `TEASER` moves to (924, 452) at
+  h 92, and parade slot 0 moves to (930, 592) with its own `airLift` 70, so a flyer there stays under the teaser's
+  label.
+
 ## 0.21.0
 
 The loading screen and the main menu reworked (Brady: a full-screen splash with a tray along the bottom, and a hub of

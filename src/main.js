@@ -50,7 +50,9 @@ const game = new Phaser.Game({
   height: Math.round(GAME_HEIGHT * renderScale()),
   backgroundColor: '#10140f',
   banner: false,
-  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+  // fullscreenTarget: the game's own div, which holds the canvas and the DOM container, so text boxes (Find Players,
+  // login, names) stay on screen in fullscreen. Without it Phaser fullscreens a new div holding only the canvas.
+  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH, fullscreenTarget: 'game' },
   loader: { timeout: 60000 }, // a stalled download becomes an error (then retried) instead of hanging the loading screen
   dom: { createContainer: true }, // text boxes on the login screen and name dialogs
   input: { activePointers: 2 },     // two fingers: pinch to zoom the map
