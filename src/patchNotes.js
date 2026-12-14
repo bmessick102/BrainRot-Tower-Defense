@@ -20,8 +20,8 @@ const allEntries = (release) => release.sections.flatMap((s) => s.entries);
 
 export const PATCH_NOTES = {
   release: '0.21',
-  version: '0.21.1',
-  title: "What's New in v0.21.1",
+  version: '0.21.2',
+  title: "What's New in v0.21.2",
   sections: [
     { type: 'change', entries: [
       { version: '0.21.0', icon: { texture: 'title_logo' }, title: 'A new main menu',
@@ -42,6 +42,8 @@ export const PATCH_NOTES = {
         text: 'Each card on the Effects tab of How to Play has its own picture now, from Frozen to Haste.' }
     ] },
     { type: 'fix', entries: [
+      { version: '0.21.2', icon: { hero: true }, title: 'Menu characters floated above the ground',
+        text: 'Everyone on the menu now stands on the ground of the new picture: the stone ledges, the steps and the wall in front of the Village Hall.' },
       { version: '0.21.1', icon: { texture: 'ui_menu_findplayers' }, title: 'Text boxes were missing in full screen',
         text: 'In full screen, the name box in Find Players and the other places you type were gone. They show in full screen now.' },
       { version: '0.21.1', icon: { hero: true }, title: 'Characters on the menu stood on top of each other',

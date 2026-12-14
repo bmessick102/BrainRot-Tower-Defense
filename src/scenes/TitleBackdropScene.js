@@ -77,8 +77,8 @@ const SPLASH_ZOOM = { to: 1.06, ms: 20000 };       // the key art's slow push in
 // spots on the left, above the plaza picture (DEPTH.plazaBg sits under them and over the lineup of enemies). Your
 // heroes stand in the middle distance, one per unlocked hero in HEROES order (with all four: the Brisket King, the
 // Hatsune Queen, the Locklair Mage's statue, Captain Case-O). A 5th hero needs a spot added here.
-const HERO_SPOTS = [ // on the low stone wall in front of the Village Hall, right of the archer's arrow
-  { x: 642, y: 490, h: 156 }, { x: 738, y: 484, h: 146 }, { x: 550, y: 480, h: 136 }, { x: 806, y: 476, h: 140 }
+const HERO_SPOTS = [ // standing on top of the low stone wall in front of the Village Hall, right of the archer's arrow
+  { x: 672, y: 450, h: 156 }, { x: 762, y: 448, h: 146 }, { x: 586, y: 448, h: 136 }, { x: 842, y: 448, h: 140 }
 ];
 const HERO_STATUE_SCALE = 0.9;                     // a hero with no standing picture shows its altar (the Locklair Mage's statue)
 const PARADE_SLOTS = [{ x: 930, y: 592, airLift: 70 }, { x: 1046, y: 642 }, { x: 1134, y: 604 }, { x: 1222, y: 652 }]; // on menu_hub's dirt path, below the Bitcoin rubble
@@ -101,11 +101,12 @@ const LOGO_PULSE = 1.03, LOGO_PULSE_MS = 1500;
 
 // ---------- heroes (left; x, y = feet, h = height on screen) ----------
 // v0.21: placed for the menu picture (menu_hub), the only place they show now that title_splash covers the loading
-// screen: right of the menu's button column, Gandolf on the stone steps, the archer on the low wall left of your heroes.
-const WIZARD = { x: 204, y: 548, h: 318 };
-const ARCHER = { x: 372, y: 492, h: 262 };
+// screen, feet on its ground (v0.21.2): Gandolf on the mossy stone block, the archer on the end of the low wall, the
+// mortar on the lower-left ledge right of the button column, the gnome on a stair step beside it.
+const WIZARD = { x: 288, y: 516, h: 280 };
+const ARCHER = { x: 414, y: 452, h: 236 };
 // The worker gnome (his default picture), in the foreground at the mortar's side, as if he loads it.
-const GNOME = { x: 58, y: 716, h: 186 }; // (under the Find Players label)
+const GNOME = { x: 232, y: 646, h: 128 };
 // The wizard's staff orb, as a share of his picture (0..1 from its left / top edge).
 const WIZARD_ORB = { u: 0.315, v: 0.095 };
 const ORB_GLOW_COLOR = 0xb45cff;
@@ -154,7 +155,7 @@ const VACA = { x: 432, y: 176, h: 128, fromX: -170, inDelayMs: LOGO_DROP_DELAY_M
 
 // ---------- mortar (bottom left, in front of the heroes) ----------
 // x, y: the bottom tip of its stone base. The firing picture is drawn so its base sits exactly on the idle one.
-const MORTAR = { x: 142, y: 714, idleScale: 0.68 };
+const MORTAR = { x: 156, y: 610, idleScale: 0.5 };
 const MORTAR_IDLE_ORIGIN = { x: 0.486, y: 1 };
 const MORTAR_FIRE_ORIGIN = { x: 0.456, y: 1 };
 const MORTAR_FIRE_SCALE_RATIO = 1.2308;          // firing picture scale / idle picture scale (same-size base)

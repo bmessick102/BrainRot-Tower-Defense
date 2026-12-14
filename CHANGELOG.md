@@ -2,6 +2,19 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.21.2
+
+The menu's characters stand on the ground of `menu_hub`. No database change; saves are untouched.
+
+### Bug Fixes
+
+- **Menu characters floated** (TitleBackdropScene): v0.21.1's spots missed the picture's surfaces (Gandolf's feet
+  behind the mortar, the archer over the gap before the wall, the gnome in the rock face, the heroes halfway down the
+  wall). Feet now sit on measured ground: `WIZARD` (288, 516, h 280) on the mossy block top, `ARCHER` (414, 452,
+  h 236) on the end of the low wall, `MORTAR` (156, 610) at `idleScale` 0.5 on the lower-left ledge right of the
+  button column, `GNOME` (232, 646, h 128) on a stair step, and `HERO_SPOTS` on the wall top at y 448-450: King 672,
+  Queen 762, Locklair statue 586, Case-O 842.
+
 ## 0.21.1
 
 Brady's loading key art is in, the menu's characters are placed for the new menu picture, and text boxes show in
