@@ -52,7 +52,16 @@ saves are untouched.
 - **Loading lines** (src/loadingTips.js `LOADING_LORE`, 14 lines, `pickLoadingLine`): lore and tips take turns.
 - **Clock icons**: Brady's `ui_time_day` / `ui_time_dusk` / `ui_time_night` / `ui_time_dawn` (art-source/ui/, 96 px
   boxes) replace the drawn sun and moon in the HUD clock. scripts/prepare-art.mjs gets rules for them and for the
-  coming `ui_effect_<key>` How to Play badges (256 px boxes).
+  `ui_effect_<key>` How to Play badges (256 px boxes).
+- **Brady's menu and effect art installed**: `menu_hub` (art-source/title/, the village with the Level 6 Village Hall,
+  a Bitcoin Mine, a Shake Collector and a wrecked Bitcoin Storage on the path), the 10 `ui_menu_<id>` round-button
+  icons, and all 15 `ui_effect_<key>` badges, which replace the drawn markers on the Effects cards and pages (the
+  in-battle markers stay drawn). `PARADE_SLOTS` moved down onto the new picture's dirt path, below the rubble:
+  (902, 588), (1046, 642), (1134, 604), (1222, 652). `title_splash` is not in yet; loading keeps the animated scene.
+- **Round-button pictures fit inside the rim** (MenuButton.js `iconReach`, `ICON_REACH` 0.78): each picture is measured
+  once, how far its visible pixels reach from its middle, and scaled so they stay 0.78 of the radius out. `anchors`
+  sets the point of a picture that goes in the middle: PLAY's triangle (0.394, 0.483 of ui_menu_play), not the
+  triangle with its spark, with `reach` 0.86 for its thin swirl.
 
 ### Bug Fixes
 

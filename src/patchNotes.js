@@ -35,7 +35,9 @@ export const PATCH_NOTES = {
       { version: '0.21.0', icon: { texture: 'ui_league_gold' }, title: 'Your profile card on the menu',
         text: 'Your league badge, your name and a bar that fills toward the next league. Tap it to open your profile.' },
       { version: '0.21.0', icon: { texture: 'ui_time_dusk' }, title: 'New pictures for the day and night clock',
-        text: 'The clock shows a sun by day, a sunset at dusk, a moon at night and a sunrise at dawn.' }
+        text: 'The clock shows a sun by day, a sunset at dusk, a moon at night and a sunrise at dawn.' },
+      { version: '0.21.0', icon: { texture: 'ui_effect_frozen' }, title: 'New pictures for every effect',
+        text: 'Each card on the Effects tab of How to Play has its own picture now, from Frozen to Haste.' }
     ] },
     { type: 'fix', entries: [
       { version: '0.21.0', icon: { texture: 'ui_stat_time' }, title: 'Some loading tips described old rules',

@@ -81,7 +81,7 @@ const HERO_SPOTS = [
   { x: 560, y: 484, h: 168 }, { x: 648, y: 476, h: 156 }, { x: 482, y: 470, h: 146 }, { x: 726, y: 472, h: 152 }
 ];
 const HERO_STATUE_SCALE = 0.9;                     // a hero with no standing picture shows its altar (the Locklair Mage's statue)
-const PARADE_SLOTS = [{ x: 925, y: 586 }, { x: 1032, y: 558 }, { x: 1135, y: 594 }, { x: 1228, y: 564 }];
+const PARADE_SLOTS = [{ x: 902, y: 588 }, { x: 1046, y: 642 }, { x: 1134, y: 604 }, { x: 1222, y: 652 }]; // on menu_hub's dirt path, below the Bitcoin rubble
 const PARADE = { h: 186, bossH: 212, airH: 120, maxW: 210, airLift: 150, everyMs: 16000, inMs: 1900, outMs: 1700, staggerMs: 170, offPx: 560, stepPx: 7, stepMs: 190 };
 const TEASER = { x: 818, y: 462, h: 112, alpha: 0.85 }; // the next enemy, far off between your heroes and the parade
 const TAG_MS = 1800;

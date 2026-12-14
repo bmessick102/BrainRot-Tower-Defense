@@ -229,8 +229,11 @@ export class TitleScene extends Phaser.Scene {
     left.forEach((id, i) => side(id, row.left[i], HUB.rowY, HUB.rowR));
     right.forEach((id, i) => side(id, row.right[i], HUB.rowY, HUB.rowR));
     columnSlots(column.length, { top: HUB.columnTop, step: HUB.columnStep }).forEach((y, i) => side(column[i], HUB.columnX, y, HUB.columnR));
+    // PLAY's picture goes in by its triangle, not the triangle with its spark: the point halfway between the
+    // triangle's box middle and its centroid, measured on ui_menu_play.webp (outline x 26-145, y 16-159 of 192 x 181).
     round(row.play, HUB.playY, HUB.playR, () => this.pressPlay(), {
-      label: 'PLAY', labelSize: 30, icons: ['ui_menu_play'], iconFill: 0.8, draw: drawPlayShape, color: COLORS.buttonGood, depth: 6
+      label: 'PLAY', labelSize: 30, icons: ['ui_menu_play'], iconFill: 0.8, draw: drawPlayShape, color: COLORS.buttonGood, depth: 6,
+      anchors: { ui_menu_play: { x: 0.394, y: 0.483 } }, reach: 0.86 // (its swirl is thin, so it may come nearer the rim)
     });
     // What's New: this release's patch notes (they also open by themselves once per version), a ribbon until seen.
     this.newsButton = round(width - 36 - 26 - 16 - HUB.newsR, HUB.newsY, HUB.newsR, () => this.openPatchNotes(), {

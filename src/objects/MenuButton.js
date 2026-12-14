@@ -7,15 +7,47 @@ import { drawGlossy, drawBadge, drawRibbon, fitIcon, fitOrTrim } from './uiDraw.
 import { playClick } from '../audio.js';
 
 const HOVER_SCALE = 1.07, PRESS_SCALE = 0.92;
+/** How far from the middle a picture's visible pixels may reach, as a share of the radius (the rim starts near 0.89). */
+const ICON_REACH = 0.78;
+const FACE_LIFT = 2; // the face's middle sits a little above the circle's (the lip is at the bottom)
+
+const reachCache = new Map();
+/**
+ * How far a picture's visible pixels (alpha > 40) reach from a point of it (ax, ay as shares of its width and height),
+ * in its own pixels. Measured once per picture and point; with no canvas to read, half its diagonal.
+ */
+export function iconReach(scene, key, ax = 0.5, ay = 0.5) {
+  const id = `${key}|${ax}|${ay}`;
+  if (reachCache.has(id)) return reachCache.get(id);
+  const frame = scene.textures.getFrame(key), w = frame.cutWidth, h = frame.cutHeight, px = ax * w, py = ay * h;
+  let reach = Math.hypot(w, h) / 2;
+  try {
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(frame.source.image, frame.cutX, frame.cutY, w, h, 0, 0, w, h);
+    const data = ctx.getImageData(0, 0, w, h).data;
+    let best = 0;
+    for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) {
+      if (data[(yy * w + xx) * 4 + 3] > 40) best = Math.max(best, Math.hypot(xx + 0.5 - px, yy + 0.5 - py));
+    }
+    if (best > 0) reach = best;
+  } catch (e) { /* keep the diagonal */ }
+  reachCache.set(id, reach);
+  return reach;
+}
 
 /**
  * A round menu button centered on (x, y), radius `r`. Returns the container; `onClick` runs after the press bounce.
- * opts: color, icons [texture keys], iconFill (share of the circle the picture fills), draw(g, r) / glyph, label,
- * labelSize, labelW, badge (a count), ribbon (text on a small ribbon over the top), enabled() (false: ignore taps).
+ * opts: color, icons [texture keys], iconFill (the most of the circle's width the picture's box may take), draw(g, r) /
+ * glyph, label, labelSize, labelW, badge (a count), ribbon (text on a small ribbon over the top), enabled() (false:
+ * ignore taps), anchors { [texture key]: { x, y } } (the point of that picture, as shares of its size, that goes in the
+ * middle: PLAY's triangle rather than the triangle with its spark), reach (default ICON_REACH).
+ * A picture is sized so its visible pixels stay `reach` of the radius from the middle, inside the rim.
  */
 export function addRoundButton(scene, x, y, r, onClick, opts = {}) {
-  const { color = COLORS.button, icons = [], iconFill = 0.68, draw = null, glyph = null, label = '', labelSize = 20,
-    labelW = r * 2 + 44, badge = 0, ribbon = null, enabled = () => true, depth = 5 } = opts;
+  const { color = COLORS.button, icons = [], iconFill = 0.8, draw = null, glyph = null, label = '', labelSize = 20,
+    labelW = r * 2 + 44, badge = 0, ribbon = null, enabled = () => true, depth = 5, anchors = {}, reach = ICON_REACH } = opts;
   const c = scene.add.container(x, y).setDepth(depth);
   const face = scene.add.container(0, 0); // (scales on hover and press; the label stays put)
   c.add(face);
@@ -23,7 +55,12 @@ export function addRoundButton(scene, x, y, r, onClick, opts = {}) {
   drawGlossy(g, -r, -r, r * 2, r * 2, color, { circle: true, lip: Math.max(4, Math.round(r / 9)) });
   face.add(g);
   const key = icons.find((k) => k && scene.textures.exists(k));
-  if (key) face.add(fitIcon(scene.add.image(0, -2, key), r * 2 * iconFill));
+  if (key) {
+    const a = anchors[key] || { x: 0.5, y: 0.5 };
+    const img = fitIcon(scene.add.image(0, -FACE_LIFT, key).setOrigin(a.x, a.y), r * 2 * iconFill);
+    img.setScale(Math.min(img.scale, (r * reach) / iconReach(scene, key, a.x, a.y)));
+    face.add(img);
+  }
   else if (draw) { const d = scene.add.graphics(); draw(d, r); face.add(d); }
   else if (glyph) face.add(scene.add.text(0, -2, glyph, textStyle(Math.round(r * 0.95))).setOrigin(0.5));
   if (label) c.add(fitOrTrim(scene.add.text(0, r + 4 + labelSize * 0.6, label, textStyle(labelSize)).setOrigin(0.5), labelW));
