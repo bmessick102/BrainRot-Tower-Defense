@@ -5,6 +5,7 @@
 // next. Low graphics quality (src/quality.js): no glow underlay.
 import { gridToScreen } from '../logic/iso.js';
 import { isLowQuality } from '../quality.js';
+import { RAIL_EYE } from './BuildingView.js';
 
 const BEAM_MS = 260, STREAK_MS = 200;
 const LASER = 0xff2a2a, LASER_GLOW = 0xff8080, SLUG = 0x9fdcff, SLUG_CORE = 0xffffff, GOLD = 0xffe08a;
@@ -18,12 +19,12 @@ export class RailFx {
     this.flashes = []; // { from, to, at, ms, kind }
   }
 
-  /** The Spire's eye (its picture's muzzle point, else its top) and the enemy's body, in screen px. */
+  /** The Spire's eye (RAIL_EYE on its picture, else its muzzle point or its top) and the enemy's body, in screen px. */
   ends(sourceId, enemyId, fallback = null) {
     const bv = this.scene.views.buildings.get(sourceId), ev = this.scene.views.enemies.get(enemyId);
     const to = ev && ev.sprite ? { x: ev.sprite.x, y: ev.sprite.y - ev.sprite.displayHeight * BODY } : fallback;
     if (!bv || !bv.sprite || !to) return null;
-    return { from: (bv.muzzlePoint && bv.muzzlePoint()) || bv.topCenter(), to };
+    return { from: (bv.muzzlePoint && (bv.muzzlePoint(RAIL_EYE) || bv.muzzlePoint())) || bv.topCenter(), to };
   }
 
   /** The slug fired: a beam from the Spire to where the target was, and the slug (proj_rail) streaking along it. */

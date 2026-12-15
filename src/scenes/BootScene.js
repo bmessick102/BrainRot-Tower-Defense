@@ -36,6 +36,8 @@ const BUILDING_LOOK = {
   flock: { color: 0x4a6a8a, label: 'FT' },
   mousetrap: { color: 0x8a6a3a, label: 'MT' },
   ra: { color: 0xd4a537, label: 'Ra' },
+  sniper: { color: 0x8a8f98, label: 'Sn' },
+  boomerang: { color: 0xb0642a, label: 'BT' },
   rvlab: { color: 0xe9d8b4, label: 'RV' },
   dj: { color: 0x6a3fa0, label: 'DJ' },
   fuelStation: { color: 0xc0392b, label: 'FS' },

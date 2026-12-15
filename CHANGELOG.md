@@ -2,6 +2,32 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.23.3
+
+Sniper Tower and Blade Tower polish (Brady): one picture, shots from the barrel and the hand, shots easy to see. No
+database change; saves need nothing.
+
+### Changes
+
+- **No mirroring**: `mirrorToward` removed from `CONFIG.defenses.sniper` and `CONFIG.merges.sniper.art`; the Sniper
+  Tower and Railgun Spire keep one picture (BuildingView still supports the flag; no type uses it).
+- **Muzzles**: `MERGED_MUZZLE` gets each Sniper picture's rifle mouth, measured on the trimmed webps
+  (`bld_sniper_lv1` 0.726 / 0.428 ... `lv5` 0.682 / 0.442) and the Railgun Spire's barrel (0.676 / 0.439). New
+  `RAIL_EYE` (BuildingView) keeps Rail Shot's laser and slug on the Spire's eye (0.572 / 0.837): `muzzlePoint(table)`,
+  RailFx `ends`. The Blade Tower's hand points (v0.23.0) were re-checked on the webps.
+- **Visible shots**: `CONFIG.projectiles.sniper.speed` 60 -> 30 tiles/s (still the fastest shot); ProjectileView
+  `DISPLAY_WIDTH.sniper` 46 -> 104 (the bullet about 18 px), drawn from its tip (`setOrigin(0.95, 0.5)`) so it leaves
+  the mouth, with `attachTracerGlow` (an ADD light, untinted at night). `boomerang` 30 -> 42, `glaive` 60 -> 72, each
+  with two afterimages (`GHOST_STEP` 3 frames, alpha 0.38 / 0.18).
+- RV Lab card: requests its level picture (`levelArtKey`) and redraws when it arrives, like the merged picture did.
+- Shop card trait "Snipes · Ground & Air" for the Sniper Tower; BootScene stand-in looks for `sniper` and `boomerang`.
+- Tests: tests/v0233-sniperBlade.test.js.
+
+### Bug Fixes
+
+- ProjectileView: rotating shots (arrows, rounds, fireballs, rockets, bolts) took their direction from their movement,
+  so the first frame pointed right; it now points at the target's hit point.
+
 ## 0.23.2
 
 A new app icon. No database change.

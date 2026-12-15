@@ -20,8 +20,8 @@ const allEntries = (release) => release.sections.flatMap((s) => s.entries);
 
 export const PATCH_NOTES = {
   release: '0.23',
-  version: '0.23.2',
-  title: "What's New in v0.23.2",
+  version: '0.23.3',
+  title: "What's New in v0.23.3",
   sections: [
     { type: 'feature', entries: [
       { version: '0.23.0', icon: { building: 'boomerang', level: 5 }, title: 'New defense: Blade Tower, from Village Hall 16',
@@ -30,6 +30,10 @@ export const PATCH_NOTES = {
         text: 'Merge two Level 10 Blade Towers. Every 8 s Blade throws his great glaive in a full circle around the tower, hitting every enemy on the ring. Its Mastery adds laps or bounces.' }
     ] },
     { type: 'change', entries: [
+      { version: '0.23.3', icon: { building: 'sniper', level: 10 }, title: 'Sniper and Blade Tower shots are easy to follow',
+        text: "The Sniper Tower's round is bigger and glows, and it leaves the rifle's barrel. Blade's boomerang is bigger, leaves a trail, and flies from the boomerang in his hand." },
+      { version: '0.23.3', icon: { texture: 'bld_sniper_merged' }, title: 'The Sniper Tower keeps one look',
+        text: 'The Sniper Tower and Railgun Spire no longer flip around to face each enemy. The Spire fires its rounds from its barrel and its Rail Shot from the eye on its roof.' },
       { version: '0.23.0', icon: { building: 'cannon', level: 10 }, title: 'Buildings grow with their level in every menu',
         text: 'A Level 1 building now looks smaller than a Level 10 one in the upgrade, info, sell, RV Lab and How to Play windows, just like in your village.' },
       { version: '0.23.2', icon: { enemy: 'grunt' }, title: 'A new app icon',
@@ -40,6 +44,8 @@ export const PATCH_NOTES = {
         text: 'Selling a building now plays its own sound.' }
     ] },
     { type: 'fix', entries: [
+      { version: '0.23.3', icon: { building: 'archer', level: 5 }, title: 'Shots fired to the left pointed backwards for a moment',
+        text: "Arrows, rounds and fireballs fired to the left showed pointing right on their first frame. They point at their target from the start now." },
       { version: '0.23.0', icon: { building: 'archer', level: 10 }, title: 'RV Lab tooltips closed while you pointed at them',
         text: 'The locked-path tooltip vanished whenever your Shakes or Bitcoin changed. It now stays open while you point at the padlock.' }
     ] }

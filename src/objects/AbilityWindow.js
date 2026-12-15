@@ -48,7 +48,7 @@ import { overdriveName, overdriveBonusText, overdriveCosts } from './LateGameWin
 import { HERO_TYPES } from '../logic/buildings.js';
 import { CONFIG } from '../config.js';
 import { requestImages } from '../assetLoader.js';
-import { imagePath } from '../assetPlan.js';
+import { imagePath, levelArtKey } from '../assetPlan.js';
 import { placeIcon, iconTexture, hasPerkArt, loadPerkIcons, prefetchPerkIcons } from '../perkIcons.js';
 import { PerkRowFx } from './PerkRowFx.js';
 import { HERO_PICS } from '../heroList.js';
@@ -793,6 +793,12 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
     g.fillStyle(0xf6f1e6, 1).fillRoundedRect(x + 2, y + 2, w - 4, h - 4, 13);
     const own = gs.buildings.filter((b) => b.type === type);
     const level = own.reduce((top, b) => Math.max(top, b.level || 1), 1);
+    // v0.23.3: the card's level picture streams in like the merged one (a lower level's stood in until a redraw).
+    const want = levelArtKey(type, level);
+    if (want && !scene.textures.exists(want) && !asked.has(want)) {
+      asked.add(want);
+      requestImages([want], { front: true }).then(() => { if (m.frame) refresh(); });
+    }
     const tileY = y + (IS_TOUCH ? 210 : 206);
     const mergeable = masteryShown(type), mergedView = mergeable && view === 'merged';
     const M = mergeable ? mergeConfig(type) : null;

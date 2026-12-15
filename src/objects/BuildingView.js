@@ -191,7 +191,11 @@ export const MERGED_MUZZLE = {
   // pictures (the red or gold boomerang's pixels in the top left), so it leaves and comes back there, not his head.
   bld_boomerang_lv1: { x: 0.301, y: 0.856 }, bld_boomerang_lv2: { x: 0.314, y: 0.882 }, bld_boomerang_lv3: { x: 0.299, y: 0.856 },
   bld_boomerang_lv4: { x: 0.29, y: 0.856 }, bld_boomerang_lv5: { x: 0.263, y: 0.844 },
-  bld_sniper_merged: { x: 0.572, y: 0.837 }, // the Railgun Spire's red laser eye (Rail Shot's laser and slug); v0.22.3: Brady's beefier picture, measured from its red lens
+  // v0.23.3 (Brady: the bullet leaves the barrel): each Sniper Tower picture's rifle mouth and the Railgun Spire's, measured
+  // on the game's (trimmed) pictures. Rail Shot's laser and slug leave the Spire's red eye instead (RAIL_EYE).
+  bld_sniper_lv1: { x: 0.726, y: 0.428 }, bld_sniper_lv2: { x: 0.731, y: 0.472 }, bld_sniper_lv3: { x: 0.7, y: 0.447 },
+  bld_sniper_lv4: { x: 0.686, y: 0.446 }, bld_sniper_lv5: { x: 0.682, y: 0.442 },
+  bld_sniper_merged: { x: 0.676, y: 0.439 },
   bld_mortar_merged: { x: 0.51, y: 0.82 },
   bld_wizard_merged: { x: 0.41, y: 0.95 },
   bld_firework_merged_left: { x: 0.18, y: 0.80 }, bld_firework_merged_right: { x: 0.82, y: 0.80 },
@@ -207,6 +211,10 @@ export const MERGED_MUZZLE = {
   bld_mageAltar_lv1: { x: 0.713, y: 0.918 }, bld_mageAltar_lv2: { x: 0.713, y: 0.918 }, bld_mageAltar_lv3: { x: 0.716, y: 0.913 },
   bld_mageAltar_lv4: { x: 0.715, y: 0.914 }, bld_mageAltar_lv5: { x: 0.724, y: 0.914 }
 };
+
+// Where a second weapon on a picture fires from (same units as MERGED_MUZZLE): the Railgun Spire's red laser eye on its
+// roof, for Rail Shot's laser and slug (RailFx; v0.22.3 measured from its red lens; its rifle shots leave the barrel).
+export const RAIL_EYE = { bld_sniper_merged: { x: 0.572, y: 0.837 } };
 
 // The Barrage Bastion's Spin-Up glow per step (drawSpinGlow): color, opacity and size (a share of the picture's width).
 const SPIN_GLOW = [
@@ -501,9 +509,9 @@ export class BuildingView {
       this.sprite.setTexture(key);
       this.key = key;
     }
-    // v0.22: a picture that mirrors to face its target (CONFIG.defenses[type].mirrorToward, CONFIG.merges[type].art
-    // .mirrorToward): the Sniper Tower's rifle and the Railgun Spire's laser eye, both drawn on the right, turn to the
-    // side the enemy is on (and keep that side until the next target).
+    // A picture that mirrors to face its target (CONFIG.defenses[type].mirrorToward, CONFIG.merges[type].art.mirrorToward),
+    // turning to the side the enemy is on. No building uses it since v0.23.3 (Brady: the Sniper Tower and Railgun Spire
+    // keep one picture, so their barrels and the shots' muzzle points stay put).
     const mirror = !b.destroyed && (key === mergedArtKey(this.scene, b) ? !!mergedConfigOf(b).art.mirrorToward : !!typeConfig(b.type).mirrorToward);
     if (mirror) {
       const t = aimTarget(this.scene.gs, b);
@@ -1271,11 +1279,11 @@ export class BuildingView {
   /**
    * Where this building's shots leave its picture (screen px), for pictures listed in MERGED_MUZZLE (the merged
    * defenses, each facing): the barrel, the bolt's tip, the staff. Null for any other picture (ProjectileView then uses
-   * its share-of-height MUZZLE).
+   * its share-of-height MUZZLE). `table`: another table of points, as RAIL_EYE for the Railgun Spire's eye.
    */
-  muzzlePoint() {
+  muzzlePoint(table = MERGED_MUZZLE) {
     const s = this.sprite;
-    const m = s && s.texture && MERGED_MUZZLE[s.texture.key];
+    const m = s && s.texture && table[s.texture.key];
     if (!m) return null;
     const fx = s.flipX ? 1 - m.x : m.x;
     return { x: s.x + (fx - s.originX) * s.displayWidth, y: s.y + (1 - m.y - s.originY) * s.displayHeight };

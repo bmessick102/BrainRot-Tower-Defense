@@ -1234,6 +1234,7 @@ export class UIScene extends Phaser.Scene {
     if (type === 'ksi') return narrow ? 'Slows' : 'Slows · Ground & Air';
     if (type === 'multiTurret') return narrow ? 'Volleys' : 'Volleys · Ground & Air';
     if (type === 'boomerang') return narrow ? 'Sweeps' : 'Sweeps · Ground & Air'; // v0.23 Blade Tower
+    if (type === 'sniper') return narrow ? 'Snipes' : 'Snipes · Ground & Air'; // v0.23.3 (like the other special defenses)
     if (isDefense(type)) {
       const cfg = typeConfig(type);
       return cfg.hitsGround && cfg.hitsAir ? 'Ground & Air' : cfg.hitsAir ? 'Air only' : 'Ground only';

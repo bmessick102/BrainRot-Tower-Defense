@@ -13,8 +13,8 @@ const DISPLAY_WIDTH = {
   cannon: 14, archer: 34, mortar: 34, wizard: 34, firework: 28, catapult: 16, spear: 52, slinger: 18, cookie: 20, bomb: 18, pellet: 8, boulder: 26, bomblet: 18,
   ksi: 11, ksiBounce: 9, vaca: 24, missile: 30,
   multiball: 9, // a MultiTurret's small cannonball (v0.16)
-  sniper: 46,   // v0.22: the Sniper Tower's round, a brass bullet on a long thin tracer
-  boomerang: 30, glaive: 60, // v0.23: the Blade Tower's boomerang, the Cyclone Glaive's great glaive (Full Circle)
+  sniper: 104,  // v0.22: the Sniper Tower's round, a brass bullet on a long thin tracer (v0.23.3: 46 -> 104, the bullet ~18 px, Brady: clearly visible)
+  boomerang: 42, glaive: 72, // v0.23: the Blade Tower's boomerang, the Cyclone Glaive's great glaive (Full Circle); v0.23.3: 30 -> 42 and 60 -> 72 (Brady: clearly visible)
   six7: 28, six7charged: 40, six: 15, seven: 15 // v0.19.5: the 67 Kid's 67, his charged one, and its two pieces
 };
 const MEGA_BALL_WIDTH = 40; // a Mega Cannon's cannonball (Rolling Thunder), nearly three times a cannonball
@@ -77,11 +77,23 @@ const LINE_LIFT = { boulder: 11, cannon: 20, spear: 30 };
 const MORTAR_LAUNCH = 40;
 const BOMBER_HEIGHT = 24;
 // Where each tower's shot leaves from: this share of the tower picture's height above its base.
-const MUZZLE = { cannon: 0.5, archer: 0.85, mortar: 0.6, wizard: 0.88, firework: 0.75, catapult: 0.62, spear: 0.7, ksi: 0.82, multiball: 0.55, sniper: 0.72, boomerang: 0.85 }; // (the Sniper Tower: its window slits; the Blade Tower: Blade's raised hand)
+const MUZZLE = { cannon: 0.5, archer: 0.85, mortar: 0.6, wizard: 0.88, firework: 0.75, catapult: 0.62, spear: 0.7, ksi: 0.82, multiball: 0.55, sniper: 0.72, boomerang: 0.85 }; // (fallbacks when a picture has no measured point: BuildingView MERGED_MUZZLE has every Sniper and Blade Tower picture's)
 // v0.23: the Blade Tower's boomerang and the Cyclone Glaive's glaive spin as they fly (radians per frame), the boomerang
 // this high over the ground on its loop (px; it leaves from and comes back to Blade's hand), the glaive at GLAIVE_LIFT.
 const SPINNER = { boomerang: 0.42, glaive: 0.5 };
 const BOOMERANG_LIFT = 30, GLAIVE_LIFT = 34, BOOMERANG_BLEND = 0.18;
+const GHOST_STEP = 3; // frames between a spinner's afterimages (v0.23.3)
+/**
+ * v0.23.3 (Brady: the Sniper Tower's round should be clearly visible): a warm glow riding on the round, so the tracer
+ * reads at night and against grass. An fx like Effects.attachRocketFx (update / destroy); the round itself stays untinted.
+ */
+function attachTracerGlow(scene, lightKey) {
+  const glow = scene.textures.exists(lightKey) ? scene.add.image(0, 0, lightKey).setBlendMode('ADD').setTint(0xffd98a) : null;
+  return {
+    update(x, y, depth) { if (glow) glow.setPosition(x, y).setScale(0.12).setAlpha(0.85).setDepth(depth - 0.2); },
+    destroy() { if (glow) glow.destroy(); }
+  };
+}
 // Where shots hit a building: this share of its picture's height above its base.
 const BUILDING_HIT = 0.45;
 const MIN_BLEND = 1; // tiles
@@ -101,6 +113,9 @@ export class ProjectileView {
     const w = p.mega ? MEGA_BALL_WIDTH : p.bolt ? BOLT_WIDTH : this.barrel ? BARREL_WIDTH : (DISPLAY_WIDTH[p.kind] || 12) * (p.merged ? MERGED_SCALE[p.kind] || 1 : 1);
     this.image.setScale(w / this.image.frame.width);
     if (p.bolt && key !== PROJECTILE_KEYS.spear) this.image.setTint(0xffe2b0);
+    // v0.23.3: the Sniper Tower's round is drawn from its bullet (at the picture's front tip), its tracer trailing behind,
+    // so the bullet leaves the barrel's mouth and lands on the target.
+    if (p.kind === 'sniper') this.image.setOrigin(0.95, 0.5);
     this.last = null;
     this.launchOff = this.launchOffset(p); // screen offset of the muzzle from the shot's ground start
     this.hitOff = { x: 0, y: 0 };          // screen offset of the hit point from the target's ground spot
@@ -109,7 +124,11 @@ export class ProjectileView {
     // The KSI Tower's bottle: an icy glow and a frost trail (v0.6.3).
     this.fx = p.kind === 'wizard' ? attachFireballFx(scene, this.image, TEX.light)
       : p.kind === 'ksi' || p.kind === 'ksiBounce' ? attachFrostFx(scene, this.image, TEX.light)
-      : p.kind === 'firework' ? attachRocketFx(scene, this.image, TEX.light, p.merged ? MERGED_SCALE.firework : 1) : null;
+      : p.kind === 'firework' ? attachRocketFx(scene, this.image, TEX.light, p.merged ? MERGED_SCALE.firework : 1)
+      : p.kind === 'sniper' ? attachTracerGlow(scene, TEX.light) : null;
+    // v0.23.3: the boomerang and the glaive leave two fading afterimages, so their loop reads at a glance (Brady).
+    if (p.boomerang || p.glaive) this.ghosts = [0.38, 0.18].map((a) => scene.add.image(0, 0, key).setScale(this.image.scale).setAlpha(0).setData('a', a));
+    this.trail = [];
     this.sync(p);
   }
 
@@ -187,9 +206,16 @@ export class ProjectileView {
     const arc = Math.sin(Math.PI * t) * lob;
     const x = s.x + this.launchOff.x * (1 - t) + this.hitOff.x * t;
     const y = s.y + this.launchOff.y * (1 - t) + this.hitOff.y * t - arc;
-    if (this.last && (p.kind === 'archer' || p.kind === 'wizard' || p.kind === 'firework' || p.kind === 'sniper' || p.bolt)) {
-      const dx = x - this.last.x, dy = y - this.last.y;
-      if (dx * dx + dy * dy > 0.01) this.image.setRotation(Math.atan2(dy, dx));
+    if (p.kind === 'archer' || p.kind === 'wizard' || p.kind === 'firework' || p.kind === 'sniper' || p.bolt) {
+      if (this.last) {
+        const dx = x - this.last.x, dy = y - this.last.y;
+        if (dx * dx + dy * dy > 0.01) this.image.setRotation(Math.atan2(dy, dx));
+      } else if (spot) {
+        // v0.23.3: its first frame already points at the target (it pointed right until it moved: a round fired to the
+        // left showed backwards for a frame).
+        const g = gridToScreen(spot.x, spot.y);
+        this.image.setRotation(Math.atan2(g.y + this.hitOff.y - y, g.x + this.hitOff.x - x));
+      }
     }
     if (p.kind === 'bomb') {
       // Nose first along the fall (straight down before it has moved).
@@ -228,8 +254,16 @@ export class ProjectileView {
       y = s.y + this.launchOff.y * (1 - k) - BOOMERANG_LIFT * k;
     }
     this.image.rotation += SPINNER[p.kind] || 0.4;
-    this.image.setPosition(x, y).setDepth(2000 + p.x + p.y);
+    const depth = 2000 + p.x + p.y;
+    this.image.setPosition(x, y).setDepth(depth);
     this.image.setTint(this.scene.ambientTint ?? 0xffffff);
+    // The afterimages: where it was GHOST_STEP and 2 x GHOST_STEP frames ago, a little behind in its spin.
+    this.trail.unshift({ x, y, r: this.image.rotation });
+    if (this.trail.length > GHOST_STEP * 2 + 1) this.trail.pop();
+    (this.ghosts || []).forEach((gh, i) => {
+      const t = this.trail[(i + 1) * GHOST_STEP];
+      if (t) gh.setPosition(t.x, t.y).setRotation(t.r).setDepth(depth - 0.1 - i * 0.01).setAlpha(gh.getData('a')).setTint(this.scene.ambientTint ?? 0xffffff);
+    });
     this.last = { x, y };
   }
 
@@ -278,6 +312,7 @@ export class ProjectileView {
 
   destroy() {
     if (this.fx) this.fx.destroy();
+    if (this.ghosts) this.ghosts.forEach((g) => g.destroy());
     this.image.destroy();
   }
 }

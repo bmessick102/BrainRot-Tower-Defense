@@ -172,7 +172,7 @@ export const CONFIG = {
     mortar: { flightTime: 1.2 },
     catapult: { flightTime: 1.8 }, // a long, high lob
     spear: { speed: 22 },          // the Spear Thrower's spear flies in a straight line (see fireSpear in combat.js)
-    sniper: { speed: 60 },         // v0.22: the Sniper Tower's round: almost instant (a bright tracer, ProjectileView)
+    sniper: { speed: 30 },         // v0.22: the Sniper Tower's round, a bright tracer (ProjectileView); v0.23.3: 60 -> 30 tiles/s so it shows (Brady), still the fastest shot
     ksi: { speed: 11 },            // the KSI Tower's bottle (spins in flight, bursts into a chilling splash)
     multiball: { speed: 14 },      // the MultiTurret's small cannonballs (v0.16; combat.js DEFENSE_PROJECTILE)
     slinger: { speed: 10 },
@@ -1025,7 +1025,8 @@ export const CONFIG = {
     // the slowest shots. No splash, no pierce: a swarm walks past it. Opens at Village Hall 13, before the Diddypult (Brady).
     // 10 levels like the other towers, a picture every 2 (v0.22.1, Brady; v0.22.0 had 5, saves move up 5: save.js
     // migrateV16, so Levels 6-10 are v0.22.0's Levels 1-5 exactly, and Levels 1-5 work down from Level 6 by 1.25); its
-    // picture's rifle points right, so it mirrors toward its target (`mirrorToward`, BuildingView). HP and damage x1.25 a level. Prices: its weight (2) times the
+    // picture's rifle points right and stays that way (v0.23.3, Brady: one picture, never mirrored; v0.22 mirrored it toward
+    // its target with `mirrorToward`). HP and damage x1.25 a level. Prices: its weight (2) times the
     // doubling curve's top five levels, like every defense (capacity design, section 7).
     sniper: {
       name: "Sniper Tower",
@@ -1036,7 +1037,6 @@ export const CONFIG = {
       minRange: 0,
       splashRadius: 0,
       defaultPriority: 'strong',
-      mirrorToward: true,
       unlockTownHall: 13,
       levels: [
         { cost: 450, hp: 721, damage: 328 },
@@ -1602,7 +1602,7 @@ export const CONFIG = {
       },
       // Brady's picture: an armored green spire with a red laser eye on its right; one picture, mirrored toward its target.
       // scale 1.3: about as wide as a Level 10 tower (0.58 of its plot) and 18% taller, its base inside the tile's border.
-      art: { key: 'bld_sniper_merged', scale: 1.42, standInScale: 1.4, mirrorToward: true } // (v0.22.5, Brady: a little smaller, still bigger than a Level 10 Sniper Tower) // (its laser eye turns to the enemy's side: BuildingView)
+      art: { key: 'bld_sniper_merged', scale: 1.42, standInScale: 1.4 } // (v0.22.5, Brady: a little smaller, still bigger than a Level 10 Sniper Tower; v0.23.3: never mirrored)
     },
     // Cyclone Glaive (v0.23): two Level 10 Blade Towers, boomerangs at 2x. Full Circle (boomerang.js): every `glaive.every` s
     // with an enemy in range, Blade throws his great glaive once around the tower at the edge of its range, `glaive.lap` s a
