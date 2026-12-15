@@ -52,10 +52,11 @@ describe('Small Rocks', () => {
     gs.decor.push({ kind: 'rocks', col: near.col + 1, row: near.row });
     gs.decor = gs.decor.filter((d) => !gs.buildings.some((b) => footprintsOverlap(b, { col: d.col, row: d.row, w: 1, h: 1 })) || d.col === near.col + 1);
     expect(['Clear the rocks first', 'Clear the tree first']).toContain(shiftLayout(gs, draft, 1, 0).reason);
-    gs.gold = 1000; gs.researchPoints = 0;
-    expect(gs.removeDecor(decorId(gs.decor[0]))).toMatchObject({ ok: true, shakes: 4 });
-    expect(gs.gold).toBe(850);
-    expect(gs.researchPoints).toBe(4);
+    const L = gs.townHallLevel; // (v0.22.5: cost and Shakes x the Village Hall level)
+    gs.gold = 1000 * L; gs.researchPoints = 0;
+    expect(gs.removeDecor(decorId(gs.decor[0]))).toMatchObject({ ok: true, shakes: 4 * L });
+    expect(gs.gold).toBe(1000 * L - 150 * L);
+    expect(gs.researchPoints).toBe(4 * L);
   });
 
   it('save version 16: a save with rocks loads, and a version 15 save still loads', () => {

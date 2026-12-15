@@ -159,7 +159,7 @@ describe('save version 13: `paid` for older villages', () => {
     expect(by('cannon').paid).toEqual({ gold: sum(V017_LEVEL_COSTS.cannon), rp: 0 }); // 153,450 (today: 230,175)
     expect(by('cannon').paid.gold).toBe(153450);
     expect(by('ra').paid).toEqual({ gold: sum(V017_LEVEL_COSTS.ra) * 2 + 50000, rp: CONFIG.merges.ra.cost.rp });
-    expect(by('mine').paid).toEqual({ gold: totalSpent('mine', 4), rp: 0 });
+    expect(by('mine').paid).toEqual({ gold: 150 + 300 + 600 + 1200, rp: 0 }); // (v0.22.5: the Mine's old Bitcoin prices, frozen in legacyPrices.js, now its upgrades cost Shakes)
     expect(by('storage').paid).toBeUndefined();
     const loaded = parseSave(JSON.stringify(v12));
     expect(loaded.status).toBe('ok');

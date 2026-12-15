@@ -225,20 +225,23 @@ export const CONFIG = {
     ]
   },
   // v0.5: Levels 6-10 make 12-33% more (same fill time): late halls took 2-10 hours of full mines to max out.
+  // v0.22.5 (Brady): upgrades (Level 2 and up) cost Shakes, at 1 Shake per 10 Bitcoin of the old price (costCurrency 'rp');
+  // building one (Level 1) still costs Bitcoin, so a new village and the tutorial are never stuck. Every level fits the
+  // Shake cap of the Village Hall that opens it (tests/v0225-shakePrices.test.js). The Bitcoin Storage is priced the same.
   mine: {
     name: "Bitcoin Mine",
     unlockTownHall: 1,
     levels: [
       { cost: 150, hp: 300, production: 2, stockCap: 120 },
-      { cost: 300, hp: 375, production: 4, stockCap: 300 },
-      { cost: 600, hp: 469, production: 6, stockCap: 540 },
-      { cost: 1200, hp: 586, production: 9, stockCap: 900 },
-      { cost: 2400, hp: 732, production: 12, stockCap: 1440 },
-      { cost: 4800, hp: 915, production: 18, stockCap: 2420 },
-      { cost: 9600, hp: 1144, production: 24, stockCap: 3610 },
-      { cost: 19200, hp: 1430, production: 31, stockCap: 5220 },
-      { cost: 38400, hp: 1788, production: 39, stockCap: 7360 },
-      { cost: 76800, hp: 2235, production: 48, stockCap: 10150 }
+      { cost: 30, costCurrency: 'rp', hp: 375, production: 4, stockCap: 300 },
+      { cost: 60, costCurrency: 'rp', hp: 469, production: 6, stockCap: 540 },
+      { cost: 120, costCurrency: 'rp', hp: 586, production: 9, stockCap: 900 },
+      { cost: 240, costCurrency: 'rp', hp: 732, production: 12, stockCap: 1440 },
+      { cost: 480, costCurrency: 'rp', hp: 915, production: 18, stockCap: 2420 },
+      { cost: 960, costCurrency: 'rp', hp: 1144, production: 24, stockCap: 3610 },
+      { cost: 1920, costCurrency: 'rp', hp: 1430, production: 31, stockCap: 5220 },
+      { cost: 3840, costCurrency: 'rp', hp: 1788, production: 39, stockCap: 7360 },
+      { cost: 7680, costCurrency: 'rp', hp: 2235, production: 48, stockCap: 10150 }
     ]
   },
   storage: {
@@ -253,25 +256,25 @@ export const CONFIG = {
     // 24,000), then +11,520 a level to 192,000 at Level 20 (were 36,000 ... 150,000). The shop price stays 100.
     levels: [
       { cost: 100, hp: 500, capacity: 1000 },
-      { cost: 300, hp: 625, capacity: 2000 },
-      { cost: 600, hp: 781, capacity: 3500 },
-      { cost: 1200, hp: 977, capacity: 5500 },
-      { cost: 2400, hp: 1221, capacity: 8000 },
-      { cost: 4800, hp: 1526, capacity: 12000 },
-      { cost: 9600, hp: 1908, capacity: 18000 },
-      { cost: 19200, hp: 2385, capacity: 27000 },
-      { cost: 38400, hp: 2981, capacity: 40500 },
-      { cost: 76800, hp: 3726, capacity: 61000 },
-      { cost: 88320, hp: 4658, capacity: 73000 },
-      { cost: 99840, hp: 5822, capacity: 85000 },
-      { cost: 111360, hp: 7278, capacity: 97000 },
-      { cost: 122880, hp: 9097, capacity: 109000 },
-      { cost: 134400, hp: 11372, capacity: 121000 },
-      { cost: 145920, hp: 14215, capacity: 133000 },
-      { cost: 157440, hp: 17768, capacity: 145000 },
-      { cost: 168960, hp: 22210, capacity: 157000 },
-      { cost: 180480, hp: 27763, capacity: 169000 },
-      { cost: 192000, hp: 34704, capacity: 181000 }
+      { cost: 30, costCurrency: 'rp', hp: 625, capacity: 2000 },
+      { cost: 60, costCurrency: 'rp', hp: 781, capacity: 3500 },
+      { cost: 120, costCurrency: 'rp', hp: 977, capacity: 5500 },
+      { cost: 240, costCurrency: 'rp', hp: 1221, capacity: 8000 },
+      { cost: 480, costCurrency: 'rp', hp: 1526, capacity: 12000 },
+      { cost: 960, costCurrency: 'rp', hp: 1908, capacity: 18000 },
+      { cost: 1920, costCurrency: 'rp', hp: 2385, capacity: 27000 },
+      { cost: 3840, costCurrency: 'rp', hp: 2981, capacity: 40500 },
+      { cost: 7680, costCurrency: 'rp', hp: 3726, capacity: 61000 },
+      { cost: 8832, costCurrency: 'rp', hp: 4658, capacity: 73000 },
+      { cost: 9984, costCurrency: 'rp', hp: 5822, capacity: 85000 },
+      { cost: 11136, costCurrency: 'rp', hp: 7278, capacity: 97000 },
+      { cost: 12288, costCurrency: 'rp', hp: 9097, capacity: 109000 },
+      { cost: 13440, costCurrency: 'rp', hp: 11372, capacity: 121000 },
+      { cost: 14592, costCurrency: 'rp', hp: 14215, capacity: 133000 },
+      { cost: 15744, costCurrency: 'rp', hp: 17768, capacity: 145000 },
+      { cost: 16896, costCurrency: 'rp', hp: 22210, capacity: 157000 },
+      { cost: 18048, costCurrency: 'rp', hp: 27763, capacity: 169000 },
+      { cost: 19200, costCurrency: 'rp', hp: 34704, capacity: 181000 }
     ]
   },
   // Shake Collector (src/logic/shakes.js): makes Shakes over time into its own stock, collected through Info.
@@ -462,7 +465,8 @@ export const CONFIG = {
   },
   // Decor (v0.16, src/logic/decor.js): trees, groves and fireflies scattered once per village from its decor seed, on free
   // grass (not within entranceGap tiles of an entrance, nor, in a new village, hallGap tiles of the Village Hall's center).
-  // Trees and groves block building until removed (removeCost Bitcoin, `shakes` back); fireflies never block (hidden by day).
+  // Trees and groves block building until removed (removeCost Bitcoin, `shakes` back; v0.22.5: both times the Village Hall
+  // level, decor.js decorRemoval); fireflies never block (hidden by day).
   decor: {
     entranceGap: 3,
     hallGap: 6,
@@ -1565,7 +1569,7 @@ export const CONFIG = {
       },
       // Brady's picture: an armored green spire with a red laser eye on its right; one picture, mirrored toward its target.
       // scale 1.3: about as wide as a Level 10 tower (0.58 of its plot) and 18% taller, its base inside the tile's border.
-      art: { key: 'bld_sniper_merged', scale: 1.56, standInScale: 1.4, mirrorToward: true } // (its laser eye turns to the enemy's side: BuildingView)
+      art: { key: 'bld_sniper_merged', scale: 1.42, standInScale: 1.4, mirrorToward: true } // (v0.22.5, Brady: a little smaller, still bigger than a Level 10 Sniper Tower) // (its laser eye turns to the enemy's side: BuildingView)
     }
   },
   // v0.18 (docs/design/v0.18.0-design-capacity.md): Village Halls no longer give a set number of each defense. Each hall

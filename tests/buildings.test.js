@@ -43,7 +43,8 @@ describe('buildings.js', () => {
     expect(upgradeCost('cannon', 1)).toBe(CONFIG.defenses.cannon.levels[1].cost);
     expect(upgradeCost('townHall', 1)).toBe(CONFIG.townHall.levels[1].upgradeCost);
     const m = CONFIG.mine.levels;
-    expect(totalSpent('mine', 3)).toBe(m[0].cost + m[1].cost + m[2].cost);
+    expect(totalSpent('mine', 3)).toBe(m[0].cost); // (Bitcoin only: v0.22.5's Mine upgrades cost Shakes)
+    expect([m[1].costCurrency, m[2].costCurrency]).toEqual(['rp', 'rp']);
   });
 
   it('blocks upgrades above the town hall level', () => {

@@ -6,6 +6,7 @@ import { GRID_SIZE, PATHS } from '../gridConfig.js';
 import { CONFIG } from '../config.js';
 import { isGrass } from './grid.js';
 import { isWaveActive } from './util.js';
+import { townHallLevel } from './buildings.js';
 
 export const DECOR = {
   tufts: 100,      // tufts per village (1,943 playable tiles: about one tile in 20)
@@ -227,12 +228,22 @@ export function stepDecorRegrow(state, dt, waveActive = false) {
   return piece;
 }
 
+/**
+ * What removing a kind costs and gives at this village's Village Hall (v0.22.5, Brady: pricier and better as the hall
+ * grows): removeCost Bitcoin and `shakes` Shakes, each times the Village Hall level (at least 1).
+ */
+export function decorRemoval(state, kind) {
+  const k = decorKind(kind);
+  const lv = Math.max(1, townHallLevel(state) || 1);
+  return { cost: (k && k.removeCost || 0) * lv, shakes: (k && k.shakes || 0) * lv };
+}
+
 /** Can this tree / grove / rock be removed now? { ok, reason, cost, shakes }. */
 export function checkRemoveDecor(state, d) {
   const k = d && decorKind(d.kind);
   if (!k || !k.blocks || !(state.decor || []).some((o) => decorId(o) === decorId(d))) return { ok: false, reason: "Can't be removed", cost: null, shakes: 0 };
-  const out = { cost: k.removeCost, shakes: k.shakes };
+  const out = decorRemoval(state, d.kind);
   if (state.gameOver || isWaveActive(state)) return { ...out, ok: false, reason: 'Between waves only' };
-  if (state.gold < k.removeCost) return { ...out, ok: false, reason: `Need ${(k.removeCost - state.gold).toLocaleString('en-US')} more Bitcoin` };
+  if (state.gold < out.cost) return { ...out, ok: false, reason: `Need ${(out.cost - state.gold).toLocaleString('en-US')} more Bitcoin` };
   return { ...out, ok: true, reason: '' };
 }

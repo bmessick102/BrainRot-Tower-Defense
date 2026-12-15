@@ -534,8 +534,19 @@ export class BuildingView {
     if (barGear !== this.gearOn) { this.gearOn = barGear; this.hpBar.setGear(barGear ? MERGE_GEAR : null, GEAR_SIZE); this.chipKey = ''; }
     const od = !b.destroyed && b.overdrive > 0 ? b.overdrive : 0;
     if (b.type === 'mageAltar') {
-      this.drawHeroBar(b, front.x, rowY, max, picks, labels && hasPips);
-      this.heroBarAt = { x: front.x, y: rowY - this.hpBar.height / 2 }; // (MageFx stands his Aegis-ready icon over it)
+      // The Locklair Mage (a hero): his crown health bar always shows. Labelled (v0.22.5, Brady: like the other heroes), the
+      // ring badge stands left of it with his level and perk tiers, and the bar drops its crown (the badge has the level).
+      if (labels && !b.destroyed) {
+        const outer = this.ringOuter(hasPips), barW = this.hpBar.width, gap = 4, left = front.x - (outer * 2 + gap + barW) / 2;
+        const y = rowY - outer + 8, bx = left + outer * 2 + gap + barW / 2;
+        this.drawRing(b.level, picks, hasPips, false, null, od);
+        this.badge.setVisible(true).setPosition(left + outer, y);
+        this.hpBar.draw(bx, y - this.hpBar.height / 2, b.hp / max, true, false);
+        this.heroBarAt = { x: bx, y: y - this.hpBar.height / 2 };
+      } else {
+        this.drawHeroBar(b, front.x, rowY, max, picks, false);
+        this.heroBarAt = { x: front.x, y: rowY - this.hpBar.height / 2 }; // (MageFx stands his Aegis-ready icon over it)
+      }
     } else {
       // Labelled: the ring badge over the building, and while it's damaged the health bar right of it (without its own
       // level). Not labelled: the health bar alone while damaged, with the level (and gear) on its left end.
@@ -708,14 +719,32 @@ export class BuildingView {
       const color = mastery.path ? MASTERY_COLORS[mastery.path] : null;
       arcs(PERK_RING, mastery.tiers, (k) => (k < mastery.have ? color : null), 0x4a4a4a);
     } else if (pips) arcs(PERK_RING, n, (k) => (picks[k] ? PATH_COLORS[picks[k]] : null), 0x4a4a4a);
-    // The middle: the merge gear (a merged defense) or the blue badge, the level on it.
-    const gear = merged && sc.textures.exists(MERGE_GEAR);
+    // The middle: the Overdrive icon once it has Overdrive levels (v0.22.5, Brady), else the merge gear (a merged defense)
+    // or the blue badge, the level on it.
+    const odIcon = !!overdrive && sc.textures.exists(TEX.overdrive);
+    if (odIcon && !this.chipOd) {
+      this.chipOdGlow = sc.add.graphics().setBlendMode('ADD');
+      this.chipOdGlow.fillStyle(OVERDRIVE_GLOW, 1).fillCircle(0, 0, RING_R + 4);
+      this.chipOd = sc.add.image(0, 0, TEX.overdrive);
+      this.badge.addAt(this.chipOdGlow, 1);
+      this.badge.addAt(this.chipOd, 2);
+      this.chipOdPulse = sc.tweens.add({ targets: this.chipOdGlow, alpha: { from: 0.15, to: 0.55 }, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    }
+    if (this.chipOd) {
+      this.chipOd.setVisible(odIcon).setScale((RING_R * 2 + 6) / Math.max(this.chipOd.frame.width, this.chipOd.frame.height));
+      this.chipOdGlow.setVisible(odIcon);
+    }
+    const gear = merged && !odIcon && sc.textures.exists(MERGE_GEAR);
     if (gear && !this.chipGear) { this.chipGear = sc.add.image(0, 0, MERGE_GEAR); this.badge.addAt(this.chipGear, 1); }
     if (this.chipGear) this.chipGear.setVisible(gear).setPosition(0, 0).setScale(gear ? (RING_R * 2 + (showMastery && picks[0] ? 1 : 6)) / Math.max(this.chipGear.frame.width, this.chipGear.frame.height) : 1); // (a little smaller inside the path rim)
-    if (!gear) drawGlossy(g, -RING_R, -RING_R, RING_R * 2, RING_R * 2, COLORS.buttonBlue, { circle: true, lip: 2, shadow: true });
+    if (!gear && !odIcon) drawGlossy(g, -RING_R, -RING_R, RING_R * 2, RING_R * 2, COLORS.buttonBlue, { circle: true, lip: 2, shadow: true });
     // With the Mastery ring showing, the perk path it finished: a rim in the path's color just inside the ring.
     if (showMastery && picks[0]) g.lineStyle(2.5, PATH_COLORS[picks[0]], 1).strokeCircle(0, 0, PERK_RING.r - PERK_RING.w / 2 - 1.75);
     this.chipText.setText(String(level)).setPosition(0, -1).setVisible(true);
+    // On the Overdrive icon the level glows electric blue (v0.22.5); otherwise the usual white.
+    if (!this.chipTextStyle) this.chipTextStyle = { color: this.chipText.style.color, stroke: this.chipText.style.stroke, thick: this.chipText.style.strokeThickness };
+    if (odIcon) this.chipText.setColor('#e8f7ff').setStroke('#0b3f8f', 4).setShadow(0, 0, '#4aa8ff', 8, true, true);
+    else this.chipText.setColor(this.chipTextStyle.color).setStroke(this.chipTextStyle.stroke, this.chipTextStyle.thick).setShadow(0, 0, '#000000', 0, false, false);
     this.badge.bringToTop(this.chipText);
     // Overdrive: a pill on the ring's bottom edge, the Overdrive icon and its level.
     if (overdrive && !this.odBadge) {
@@ -1164,7 +1193,7 @@ export class BuildingView {
       p.text.setPosition(-w / 2 + 8 + iconW, 0);
     }
     // (v0.22.3: the ring badge's "+N" tab shows the level; the tag stays only where no badge shows, the Locklair Mage.)
-    this.odTag.setVisible(b.type === 'mageAltar').setPosition(x, rowY - 24);
+    this.odTag.setVisible(false).setPosition(x, rowY - 24); // (v0.22.5: every label is a ring badge now, the Mage's too: its pill says it)
   }
 
   /**
@@ -1221,6 +1250,7 @@ export class BuildingView {
 
   destroy() {
     if (this.popTween) this.popTween.stop();
+    if (this.chipOdPulse) this.chipOdPulse.stop();
     this.sprite.destroy();
     this.badge.destroy();
     this.hpBar.destroy();

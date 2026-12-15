@@ -11,11 +11,12 @@
 // v0.17: the Overdrive tab lists every Overdrive track (each defense type and hero) with its level, bonus and an
 // Upgrade button (src/logic/overdrive.js); Overdrive is bought only here. v0.18: the tab is always there, locked (every
 // track greyed, with what opens it) until the Final Siege is beaten.
+import Phaser from 'phaser';
 import { Modal, confirmDialog } from './Modal.js';
 import { Button } from './Button.js';
 import { currencyCost, markShort } from './CurrencyCost.js';
 import { buildingTextureKey, buildingPictureKey, isMergedStandIn, showcaseFooting } from './BuildingView.js';
-import { drawBadge, fitWidth, fitIcon, fillGradientRounded } from './uiDraw.js';
+import { drawBadge, fitWidth, fitIcon, fillGradientRounded, drawWindow } from './uiDraw.js';
 import { abilityIcon } from './MergeIcons.js';
 import { drawShowcaseTile, drawFacts, drawYellowTag, standAltar, drawStatBars } from './PurchasePreview.js';
 import { openOverdriveConfirm, overdriveWhat } from './OverdriveConfirmWindow.js';
@@ -278,7 +279,7 @@ function drawPerkRow(scene, m, x, ry, w, rh, row, onSelect, L) {
     drawLock(pg, px, py + 1, lockR * 1.05, 0xffffff);
   };
   const dropping = row.taken && row.fx && row.fx.lockDropping(row.fxKey);
-  if (row.taken && !dropping) drawRowLock(m.add(scene.add.graphics()), lockAt.x, lockAt.y);
+  if (row.taken && !dropping) lockButton(scene, m, lockAt.x, lockAt.y, lockR, drawRowLock, row.lockTip);
   // The nodes: evenly spaced over the rest of the row, their block centered in it.
   const nx = x + PATH_W + 6, nw = w - PATH_W - 14, slot = nw / row.n;
   const cy = ry + L.padTop + SEL_OUT + L.capR;
@@ -313,6 +314,45 @@ function drawPerkRow(scene, m, x, ry, w, rh, row, onSelect, L) {
       lock: dropping ? { ...lockAt, draw: (g, x, y, alpha) => { g.setAlpha(1); drawRowLock(g, x, y, alpha); } } : null
     });
   }
+}
+
+/**
+ * The padlock on a path closed by the one-path lock (v0.22.5, Brady): a round button. Hover (or tap) grows it and shows a
+ * tooltip in the hotbar's look (a window with a dark title strip) saying why the path is locked and how to open it; a
+ * press pushes it in and plays the click. `tip`: { title, text }.
+ */
+function lockButton(scene, m, x, y, r, draw, tip) {
+  const c = m.add(scene.add.container(x, y));
+  const g = scene.add.graphics();
+  draw(g, 0, 0);
+  c.add(g);
+  if (!tip) return;
+  c.setSize(r * 2 + 4, r * 2 + 4).setInteractive(new Phaser.Geom.Circle(r + 2, r + 2, r + 3), Phaser.Geom.Circle.Contains);
+  if (c.input) c.input.cursor = 'pointer';
+  let tipBox = null;
+  const W = 250;
+  const show = () => {
+    if (tipBox) return;
+    const box = scene.add.container(0, 0);
+    const bg = scene.add.graphics();
+    const title = scene.add.text(12, 9, tip.title, textStyle(16));
+    const body = scene.add.text(12, 38, tip.text, bodyStyle(13, COLORS.ink, { fontStyle: 'bold', wordWrap: { width: W - 24 }, lineSpacing: 2 }));
+    const h = body.y + body.height + 12;
+    drawWindow(bg, 0, 0, W, h, { radius: 12, flat: true });
+    bg.fillStyle(COLORS.header, 1).fillRoundedRect(4, 4, W - 8, 28, { tl: 9, tr: 9, bl: 0, br: 0 });
+    box.add([bg, title, body]);
+    // Above the lock, kept inside the window.
+    const bx = Math.max(m.x + 8, Math.min(m.x + m.w - W - 8, x - W / 2)), by = y - r - h - 8 < m.y + 8 ? y + r + 8 : y - r - h - 8;
+    box.setPosition(bx, by);
+    tipBox = m.add(box);
+  };
+  const hide = () => { if (tipBox) { tipBox.destroy(); tipBox = null; } };
+  const to = (k) => scene.tweens.add({ targets: c, scale: k, duration: 90, ease: 'Quad.easeOut' });
+  c.on('pointerover', () => { to(1.12); show(); });
+  c.on('pointerout', () => { to(1); hide(); });
+  c.on('pointerdown', () => to(0.92));
+  c.on('pointerup', (p) => { to(1.12); playClick(scene); if (p && p.wasTouch) { if (tipBox) hide(); else show(); } });
+  c.once('destroy', hide);
 }
 
 function drawPerkNode(scene, m, row, t, cx, cy, r, slot, onSelect, L) {
@@ -973,7 +1013,9 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
       color: PATH_COLORS[p], ink: INK[p], letter: p.toUpperCase(), name: pathName(type, p), n: tierCountOf(type, p), placeholder,
       state: (t) => st(p, t), title: (t, s) => (s.hidden ? '? ? ?' : tierInfo(type, p, t).name), icon: (t) => perkIconKey(type, p, t),
       isSel: (t) => !selected.mastery && selected.path === p && selected.tier === t, pick: (t) => ({ path: p, tier: t }),
-      taken: !!locked && locked !== p, limit: lab ? labMaxTier(lab) : 0, fx, fxKey: `p:${p}`
+      taken: !!locked && locked !== p, limit: lab ? labMaxTier(lab) : 0, fx, fxKey: `p:${p}`,
+      lockTip: locked && locked !== p ? { title: `Path ${p.toUpperCase()} is locked`,
+        text: `You picked Path ${locked.toUpperCase()} for your ${buildingName(type)}s. Reset the path on the left to pick another one.` } : null
     }));
     const masteryLocked = mastery && !masteryOpen(type);
     if (mastery) {
@@ -1001,7 +1043,9 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
           name: masteryPathName(type, path), mark: MASTERY_ICON, n: masteryTierCount(type), placeholder, gold: !masteryLocked && !taken, grey: masteryLocked, taken,
           state: mState(path), title: (t) => masteryTier(type, t, path).name, icon: (t) => masteryIconKey(type, path, t),
           isSel: (t) => !!selected.mastery && (selected.path || 'a') === path && selected.tier === t, pick: (t) => ({ mastery: true, path, tier: t }),
-          limit: lab && !masteryLocked ? (pathDone ? maxM : have) : 0, path: masteryLocked ? 'a' : path, fx, fxKey: `m:${path}`
+          limit: lab && !masteryLocked ? (pathDone ? maxM : have) : 0, path: masteryLocked ? 'a' : path, fx, fxKey: `m:${path}`,
+          lockTip: taken ? { title: `Mastery ${path.toUpperCase()} is locked`,
+            text: `Your ${mergeConfig(type).name} is on Mastery ${mPath.toUpperCase()}. Reset the path on the left to pick the other one.` } : null
         });
       }
       if (selected.mastery) {

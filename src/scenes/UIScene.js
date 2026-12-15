@@ -1591,7 +1591,7 @@ export class UIScene extends Phaser.Scene {
     this.qbName.setText(k.name);
     this.qbLevel.setText(k.blocks ? `Clear it: +${r.shakes} Shakes` : '');
     const btn = this.qbButtons.remove;
-    btn.setCosts([{ currency: 'gold', amount: k.removeCost || 0 }], 'Remove', r.ok ? '' : r.reason).setEnabled(r.ok);
+    btn.setCosts([{ currency: 'gold', amount: r.cost || 0 }], 'Remove', r.ok ? '' : r.reason).setEnabled(r.ok); // (v0.22.5: x the Village Hall level)
     btn.resize(Math.max(QB.upgradeW, Math.ceil(btn.contentWidth) + 24));
     this.layoutQuickBar(k.blocks ? [btn] : []);
   }

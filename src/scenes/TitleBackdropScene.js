@@ -640,18 +640,23 @@ export class TitleBackdropScene extends Phaser.Scene {
   applyMode(mode, animate = true) {
     const prev = this.mode;
     this.mode = mode;
-    const ms = animate ? COVER_FADE_MS : 0;
+    // From the loading splash to the menu: a cut, not a fade (v0.22.4 fix, Brady: the menu's buttons appear at once, so
+    // during a fade the splash showed behind them for half a second).
+    const ms = animate && !(prev === 'loading' && mode === 'menu') ? COVER_FADE_MS : 0;
     for (const [m, img] of Object.entries(this.covers || {})) {
       const on = m === mode;
       this.tweens.killTweensOf(img);
       if (on) {
         img.setVisible(true);
-        this.tweens.add({ targets: img, alpha: 1, duration: ms });
+        if (ms) this.tweens.add({ targets: img, alpha: 1, duration: ms }); else img.setAlpha(1); // (a cut: this frame, not the next)
         if (m === 'loading') {
           img.setScale(img.baseScale);
           this.tweens.add({ targets: img, scale: img.baseScale * SPLASH_ZOOM.to, duration: SPLASH_ZOOM.ms, ease: 'Sine.easeInOut', yoyo: true, repeat: -1 });
         }
-      } else if (img.visible) this.tweens.add({ targets: img, alpha: 0, duration: ms, onComplete: () => img.setVisible(false) });
+      } else if (img.visible) {
+        if (ms) this.tweens.add({ targets: img, alpha: 0, duration: ms, onComplete: () => img.setVisible(false) });
+        else img.setAlpha(0).setVisible(false);
+      }
     }
     this.covered = mode === 'loading' && !!this.covers.loading; // (the key art hides the mortar: no camera shake)
     // The plaza's characters are made the first time the menu shows (their pictures load after this scene starts).

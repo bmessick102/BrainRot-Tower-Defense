@@ -28,16 +28,19 @@ describe('Update 5.1 purchases and collection', () => {
     const gs = village(3);
     const mine = addBuilding(gs, 'mine', 13, 13, 3);
     gs.gold = 0;
-    expect(previewUpgrade(gs, mine)).toMatchObject({ nextLevel: 4, ok: false, notes: ['You need to upgrade your Village Hall to level 4!', expect.stringMatching(/^You need [\d,]+ more Bitcoin!$/)], short: true });
+    gs.researchPoints = 0;
+    expect(previewUpgrade(gs, mine)).toMatchObject({ nextLevel: 4, ok: false, notes: ['You need to upgrade your Village Hall to level 4!', expect.stringMatching(/^You need [\d,]+ more Shakes!$/)], short: true }); // (v0.22.5: Mine upgrades cost Shakes)
     expect(gs.gold).toBe(0);
     expect(mine.level).toBe(3);
     gs.townHall.level = 20;
     gs.gold = gs.capacity;
+    gs.researchPoints = 1000;
     const preview = previewUpgrade(gs, mine);
-    const gold = gs.gold;
+    const shakes = gs.researchPoints, gold = gs.gold;
     expect(gs.upgradeBuilding(mine.id, preview.level).ok).toBe(true);
     expect(gs.upgradeBuilding(mine.id, preview.level).ok).toBe(false);
-    expect(gs.gold).toBe(gold - preview.cost);
+    expect(gs.researchPoints).toBe(shakes - preview.cost); // (v0.22.5: in Shakes; the Bitcoin is untouched)
+    expect(gs.gold).toBe(gold);
     expect(mine.level).toBe(4);
     expect(hallUpgradeUnlocks(3)).toContainEqual({ type: 'shakeCollector', add: 1, isNew: true });
     expect(hallUpgradeUnlocks(3)).toContainEqual({ capacity: 'economy', name: 'Economy Capacity', add: 4, isNew: false });

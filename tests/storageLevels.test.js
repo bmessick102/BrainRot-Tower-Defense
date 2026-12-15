@@ -44,11 +44,13 @@ describe('v0.13: Storage levels 1-20', () => {
     const L = CONFIG.storage.levels;
     expect(L[0].cost).toBe(100);
     for (let i = 1; i < 10; i++) expect(L[i].cost).toBe(CONFIG.mine.levels[i].cost);
-    for (let i = 10; i < 20; i++) expect(L[i].cost - L[i - 1].cost).toBe(11520);
-    expect(L[19].cost).toBe(192000);
+    // (v0.22.5: Levels 2-20 cost Shakes, a tenth of their Bitcoin price: 30 ... 7,680, then +1,152 a level to 19,200.)
+    for (let i = 1; i < 20; i++) expect(L[i].costCurrency).toBe('rp');
+    for (let i = 10; i < 20; i++) expect(L[i].cost - L[i - 1].cost).toBe(1152);
+    expect(L[19].cost).toBe(19200);
     expect(L[9].capacity).toBe(OLD[9].capacity);
     // Shake Storage upgrades stay 1.5x a Bitcoin Storage of the same level.
-    CONFIG.shakeStorage.levels.forEach((l, i) => { if (i > 0) expect(l.cost).toBe(L[i].cost * 1.5); });
+    CONFIG.shakeStorage.levels.forEach((l, i) => { if (i > 0) expect(l.cost).toBe(L[i].cost * 10 * 1.5); }); // (in Bitcoin, 1.5x its old Bitcoin price)
   });
 
   it('10 pictures: a new Level 1, the old five on Levels 2-11, new ones on 12-15, which 16-20 keep', () => {

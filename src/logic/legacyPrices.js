@@ -1,8 +1,8 @@
 // v0.17's defense prices, frozen (v0.18 re-priced every defense by its capacity weight: config.js `defenses`).
 // Save version 13 (save.js migrateV12) stamps every capacity building with `paid` (what it cost) from these, so a
 // building bought before v0.18 sells for 50% of what the player really paid (sell.js). Only the re-priced types are
-// here: the Mousetrap, Bitcoin Mine, Shake Collector and Villager House kept their prices, so their `paid` comes from
-// today's config. Never change these numbers.
+// here: the Mousetrap, Shake Collector and Villager House kept their prices, so their `paid` comes from today's config.
+// v0.22.5: the Bitcoin Mine's upgrades went to Shakes, so its old Bitcoin prices are frozen here too. Never change these numbers.
 export const V017_LEVEL_COSTS = Object.freeze({
   cannon: [150, 300, 600, 1200, 2400, 4800, 9600, 19200, 38400, 76800],
   archer: [250, 500, 1000, 2000, 4000, 8000, 16000, 32000, 64000, 128000],
@@ -14,7 +14,8 @@ export const V017_LEVEL_COSTS = Object.freeze({
   ksi: [3000, 4500, 6500, 9500, 14000, 21000, 32000, 50000, 80000, 120000],
   flock: [600, 1200, 2400, 4800, 9600, 16000, 28000, 50000, 90000, 150000],
   ra: [5000, 6000, 8000, 11000, 15000, 20000, 35000, 50000],
-  catapult: [30000, 50000, 80000, 120000, 170000]
+  catapult: [30000, 50000, 80000, 120000, 170000],
+  mine: [150, 300, 600, 1200, 2400, 4800, 9600, 19200, 38400, 76800] // (v0.22.5)
 });
 
 /** v0.17's merge fees in Bitcoin (the Shakes part of every merge fee is unchanged). */

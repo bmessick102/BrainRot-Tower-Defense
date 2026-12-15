@@ -84,23 +84,24 @@ describe('blocking and removal', () => {
     expect(checkLayout(gs, draft).ok).toBe(false);
   });
 
-  it('remove a tree for 100 Bitcoin (+3 Shakes), a grove for 300 (+8); fireflies stay; gone for good (saved)', () => {
+  it('remove a tree for 100 Bitcoin (+3 Shakes), a grove for 300 (+8), each x the Village Hall level (v0.22.5); fireflies stay; gone for good (saved)', () => {
     const gs = village();
-    gs.researchPoints = 0;
+    const L = gs.townHallLevel;
+    gs.researchPoints = 0; gs.gold = 1000 * L;
     const tree = decorId(gs.decor[0]), grove = decorId(gs.decor[1]);
     expect(gs.removeDecor(decorId(gs.decor[2])).ok).toBe(false);
     gs.wave.phase = 'active';
     expect(gs.removeDecor(tree).reason).toBe('Between waves only');
     gs.wave.phase = 'idle';
-    expect(gs.removeDecor(tree)).toMatchObject({ ok: true, shakes: 3 });
-    expect(gs.gold).toBe(900);
-    expect(gs.researchPoints).toBe(3);
-    gs.gold = 299;
+    expect(gs.removeDecor(tree)).toMatchObject({ ok: true, shakes: 3 * L });
+    expect(gs.gold).toBe(1000 * L - 100 * L);
+    expect(gs.researchPoints).toBe(3 * L);
+    gs.gold = 300 * L - 1;
     expect(gs.removeDecor(grove).ok).toBe(false);
-    gs.gold = 300;
-    expect(gs.removeDecor(grove)).toMatchObject({ ok: true, shakes: 8 });
+    gs.gold = 300 * L;
+    expect(gs.removeDecor(grove)).toMatchObject({ ok: true, shakes: 8 * L });
     expect(gs.gold).toBe(0);
-    expect(gs.researchPoints).toBe(11);
+    expect(gs.researchPoints).toBe(11 * L);
     expect(gs.placeNew('mine', 40, 20).reason).not.toBe('Clear the tree first');
     const back = new GameState({ storage: memoryStorage() });
     back.loadFromSave(parseSave(JSON.stringify(serializeGame(gs))).data);

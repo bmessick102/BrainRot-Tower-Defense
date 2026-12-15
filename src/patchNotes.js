@@ -20,8 +20,8 @@ const allEntries = (release) => release.sections.flatMap((s) => s.entries);
 
 export const PATCH_NOTES = {
   release: '0.22',
-  version: '0.22.4',
-  title: "What's New in v0.22.4",
+  version: '0.22.5',
+  title: "What's New in v0.22.5",
   sections: [
     { type: 'feature', entries: [
       { version: '0.22.4', icon: { enemy: 'lirili' }, title: 'New boss: Lirili Larila, Boss Wave 40',
@@ -36,6 +36,14 @@ export const PATCH_NOTES = {
         text: "Rattled enemies deal less damage, Marked ones are shot first by every defense, and Disrupted ones can't use their ability. How to Play shows them all." }
     ] },
     { type: 'change', entries: [
+      { version: '0.22.5', icon: { texture: 'ui_overdrive' }, title: 'Overdrive shows on the level badge',
+        text: 'A building with Overdrive levels shows the Overdrive icon in its badge, with its level glowing blue.' },
+      { version: '0.22.5', icon: { building: 'archer', level: 10 }, title: 'Locked paths explain themselves',
+        text: 'The padlock on a locked path in the RV Lab is a button now. Point at it to see why the path is locked and how to open it.' },
+      { version: '0.22.5', icon: { building: 'mageAltar', level: 5 }, title: "The Locklair Mage's label matches the other heroes",
+        text: 'Pointing at him shows the round level badge with his perk ring, next to his health bar.' },
+      { version: '0.22.5', icon: { texture: 'bld_sniper_merged' }, title: 'The Railgun Spire stands out more',
+        text: 'It looks bigger than the Sniper Tower in every menu, and a little smaller in your village, still bigger than a Level 10 Sniper Tower.' },
       { version: '0.22.4', icon: { building: 'bell', level: 3 }, title: 'The Village Bell recharges with time too',
         text: 'After you ring it, the Bell is ready again 5 minutes later or as soon as you beat a wave, whichever comes first. Its timer shows on a bar like the other meters.' },
       { version: '0.22.4', icon: { texture: 'title_logo' }, title: 'Four loading pictures',
@@ -73,7 +81,15 @@ export const PATCH_NOTES = {
       { version: '0.22.0', icon: { building: 'mageAltar', level: 1 }, title: "The Locklair Mage's staff glows on the menu",
         text: "His staff gem glows and sparkles on the main menu, like Gandolf's." }
     ] },
+    { type: 'balance', entries: [
+      { version: '0.22.5', icon: { building: 'mine', level: 5 }, title: 'Mine and Storage upgrades cost Shakes',
+        text: 'Building a Bitcoin Mine or Bitcoin Storage still costs Bitcoin, but upgrading one costs Shakes: a tenth of its old Bitcoin price.' },
+      { version: '0.22.5', icon: { texture: 'deco_rocks' }, title: 'Clearing obstacles grows with your Village Hall',
+        text: 'Trees, groves and rocks cost more to clear at a higher Village Hall, and give more Shakes back: both go up with your hall level.' }
+    ] },
     { type: 'fix', entries: [
+      { version: '0.22.5', icon: { texture: 'title_logo' }, title: 'The loading picture flashed behind the menu',
+        text: 'For a moment after loading, the menu buttons showed over the loading picture. The menu picture now appears with them.' },
       { version: '0.22.4', icon: { texture: 'title_wizard' }, title: 'Menu characters could be clicked in villages',
         text: 'Clicking around your village or a visited one could hit the characters behind it on the main menu and play their sounds. They now only answer on the main menu.' },
       { version: '0.22.2', icon: { texture: 'title_wizard' }, title: 'Menu characters made sounds behind open windows',

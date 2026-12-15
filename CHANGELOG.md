@@ -2,6 +2,45 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.22.5
+
+Mine and Storage upgrades cost Shakes, clearing obstacles scales with the Village Hall, locked perk paths get a padlock
+button with a tooltip, Overdrive shows on the badge, the Mage gets the ring badge, the Railgun Spire is resized, and the
+loading picture no longer flashes behind the menu. No save or database change.
+
+### Changes
+
+- **Overdrive on the badge** (Brady): BuildingView `drawRing` shows `ui_overdrive` in the badge's middle (instead of the
+  merge gear or the blue disc) once a building has Overdrive levels, with a pulsing additive `OVERDRIVE_GLOW` halo
+  (`chipOdPulse`, stopped in `destroy`), and the level in electric blue (#e8f7ff, a #0b3f8f stroke, a blue glow shadow).
+  The pill under the ring keeps the Overdrive level. The old "Overdrive N" tag never shows now.
+- **Padlock button on locked paths** (Brady): AbilityWindow `lockButton` makes the one-path lock (perks and Mastery) a
+  round button: hand cursor, grows on hover, pushes in on press with the click sound, and a tooltip in the hotbar's look
+  ("Path B is locked: You picked Path A for your ... Reset the path on the left to pick another one."; Mastery the same
+  for its path). On touch a tap toggles the tooltip. Rows carry it as `lockTip`.
+- **The Locklair Mage's label** (Brady): labelled, he gets the ring badge (level, perk ring, Overdrive) left of his
+  health bar, which drops its crown; unlabelled his crown bar shows as before.
+- **Railgun Spire sizes** (Brady): map `art.scale` 1.56 -> 1.42 (about 0.82 of the tile wide; a Level 10 Sniper 0.74). In
+  the menus both pictures fill the room above the tile and the Spire's is the taller, slimmer one, so PurchasePreview
+  draws the plain Sniper Tower at `PLAIN_SNIPER_SHARE` 0.85 of its size: the Spire is the bigger one everywhere.
+
+### Balance
+
+- **Mine and Storage upgrades in Shakes** (Brady chose upgrades only): Levels 2+ of the Bitcoin Mine (10) and Bitcoin
+  Storage (20) have `costCurrency: 'rp'` at a tenth of their Bitcoin price (Mine 30 ... 7,680, Storage 30 ... 19,200);
+  Level 1 (building one) stays Bitcoin, so the tutorial and a new village never wait on Shakes. Every level fits the Shake
+  cap of the Village Hall that opens it (Level 2 at VH2: 30 of 75; Level 10 at VH10: 7,680 of 12,650; Storage 20 at
+  VH20: 19,200 of 27,550), and every Shake Collector and Shake Storage level fits the Bitcoin cap of its hall
+  (tests/v0225-shakePrices.test.js). legacyPrices.js freezes the Mine's old Bitcoin prices, so a pre-v0.18 save's `paid`
+  still matches what it spent.
+- **Obstacles x hall level** (Brady): decor.js `decorRemoval`: removeCost and Shakes times the Village Hall level (a tree
+  at VH10 1,000 Bitcoin for 30 Shakes, a grove 3,000 for 80, rocks 1,500 for 40).
+
+### Bug Fixes
+
+- **Splash flash after loading**: the backdrop cross-faded from the splash to the menu picture over 0.5 s while the menu's
+  buttons were already up. `applyMode` now cuts from loading to menu (and a cut sets the pictures this frame, not the next).
+
 ## 0.22.4
 
 Lirili Larila becomes the boss of Boss Wave 40 with Time Stop, the Village Bell recharges with time too, meters sit beside

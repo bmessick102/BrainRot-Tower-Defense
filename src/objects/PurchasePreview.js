@@ -27,6 +27,9 @@ const NAME_CLEAR = 112; // a picture's top stays below this (from the window's t
 const TILE_HW = 146;    // the window's grass tile: half its width (other sizes scale everything on it by hw / TILE_HW)
 const TALL_ART = /^bld_sniper_/; // pictures sized by the room above the tile, not the box's height (drawShowcaseTile)
 const TALL_RATIO = 1.3;
+// v0.22.5 (Brady: the Railgun Spire bigger than the Sniper Tower in every menu): both fill the room above the tile, and the
+// Spire's picture is the taller and slimmer one, so the plain Sniper Tower is drawn this share of that size instead.
+const PLAIN_SNIPER_SHARE = 0.85;
 /** Is this a picture that's tall for its width (the Sniper Tower's), sized by the room above it in the menus? */
 export const isTallArt = (key) => TALL_ART.test(key || '');
 const TILE_FILL = 0.9;  // a building's picture is at most this share of its tile's width (v0.18: none hangs off it)
@@ -81,6 +84,7 @@ export function drawShowcaseTile(scene, m, g, { cx, tileY, hw = TILE_HW, picture
   // going up as far as the room under topY allows, so they show as big as that room lets them.
   let w = Math.min(hw * 2 * TILE_FILL, box[0], box[1] / (TALL_ART.test(picture.key) ? Math.min(ratio, TALL_RATIO) : ratio));
   if (Number.isFinite(topY) && ratio > 0.25) w = Math.min(w, (tileY - topY) / (ratio - 0.25));
+  if (/^bld_sniper_lv/.test(picture.key)) w *= PLAIN_SNIPER_SHARE;
   image.setDisplaySize(w, w * ratio).setPosition(cx, fitBottom(picture.key, w, tileY, hw * TILE_RIM, tileY + w / 4));
   if (picture.tint) image.setTint(picture.tint);
   return image;
