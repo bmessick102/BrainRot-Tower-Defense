@@ -447,6 +447,7 @@ export const IMAGE_FILES = [
   { key: 'game_map_grid_dusk', path: 'assets/images/map/game_map_grid_dusk.webp' },
   { key: 'game_map_grid_night', path: 'assets/images/map/game_map_grid_night.webp' },
   { key: 'proj_arrow', path: 'assets/images/projectiles/proj_arrow.webp' },
+  { key: 'proj_barrel', path: 'assets/images/projectiles/proj_barrel.webp' },
   { key: 'proj_bomb', path: 'assets/images/projectiles/proj_bomb.webp' },
   { key: 'proj_boomerang', path: 'assets/images/projectiles/proj_boomerang.webp' },
   { key: 'proj_cannon', path: 'assets/images/projectiles/proj_cannon.webp' },

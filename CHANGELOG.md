@@ -2,6 +2,17 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.23.4
+
+The Diddy Trebuchet's giant barrel gets Brady's picture. No database change; saves need nothing.
+
+### Changes
+
+- **Barrel picture**: `proj_barrel` (art-source/projectiles/proj_barrel.png, prepared to 128 px by a new `prepare-art`
+  rule) replaces the barrel drawn in code, which stays in ProjectileView `ensureBarrelTexture` as the stand-in until the
+  picture loads. `BARREL_WIDTH` 34 -> 44 px, since the picture's pink splash takes about a fifth of its width: the barrel
+  itself stays about 35 px, roughly three oil jugs. Loaded up front with the other projectiles (src/assetManifest.js).
+
 ## 0.23.3
 
 Sniper Tower and Blade Tower polish (Brady): one picture, shots from the barrel and the hand, shots easy to see. No

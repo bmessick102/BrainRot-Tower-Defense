@@ -21,7 +21,7 @@ const MEGA_BALL_WIDTH = 40; // a Mega Cannon's cannonball (Rolling Thunder), nea
 // Other shots from merged defenses are drawn this much bigger than their kind's width (the Missile Silo's rockets).
 const MERGED_SCALE = { cannon: 2.6, firework: 1.8, multiball: 1.3, boomerang: 1.3 }; // (the Barrage Bastion's balls, the Cyclone Glaive's boomerangs: a little bigger)
 const BOLT_WIDTH = 60;      // a Locklair Citadel's Ballista Bolt: the spear picture, a little longer than a thrown spear (52)
-const BARREL_WIDTH = 34;    // a Diddy Trebuchet's giant barrel (Barrel Burst), about twice an oil jug
+const BARREL_WIDTH = 44;    // a Diddy Trebuchet's giant barrel (Barrel Burst): v0.23.4 Brady's picture, its pink splash included (the barrel itself about 35 px)
 const BARREL_SPIN = 0.07;   // radians per frame: it tumbles slowly through its lob
 export const BARREL_TEX = 'proj_barrel';
 const TRACER_TEX = 'proj_sniper';
@@ -39,7 +39,7 @@ export function ensureTracerTexture(scene) {
   return TRACER_TEX;
 }
 
-/** The giant barrel's picture (drawn once, in code): wooden staves, two iron hoops, a dark lid. */
+/** The giant barrel's stand-in until its picture (proj_barrel, v0.23.4) is loaded: wooden staves, two iron hoops, a dark lid. */
 export function ensureBarrelTexture(scene) {
   if (scene.textures.exists(BARREL_TEX)) return BARREL_TEX;
   const W = 56, H = 64, g = scene.make.graphics({ x: 0, y: 0 }, false);

@@ -20,8 +20,8 @@ const allEntries = (release) => release.sections.flatMap((s) => s.entries);
 
 export const PATCH_NOTES = {
   release: '0.23',
-  version: '0.23.3',
-  title: "What's New in v0.23.3",
+  version: '0.23.4',
+  title: "What's New in v0.23.4",
   sections: [
     { type: 'feature', entries: [
       { version: '0.23.0', icon: { building: 'boomerang', level: 5 }, title: 'New defense: Blade Tower, from Village Hall 16',
@@ -36,6 +36,8 @@ export const PATCH_NOTES = {
         text: 'The Sniper Tower and Railgun Spire no longer flip around to face each enemy. The Spire fires its rounds from its barrel and its Rail Shot from the eye on its roof.' },
       { version: '0.23.0', icon: { building: 'cannon', level: 10 }, title: 'Buildings grow with their level in every menu',
         text: 'A Level 1 building now looks smaller than a Level 10 one in the upgrade, info, sell, RV Lab and How to Play windows, just like in your village.' },
+      { version: '0.23.4', icon: { texture: 'proj_barrel' }, title: "A new picture for the Diddy Trebuchet's barrel",
+        text: 'The giant barrel the Diddy Trebuchet throws is now a hand-drawn barrel of pink oil, splashing as it flies.' },
       { version: '0.23.2', icon: { enemy: 'grunt' }, title: 'A new app icon',
         text: 'Tung Tung Tung Sahur is the face of the game now, on your browser tab and on your home screen.' },
       { version: '0.23.1', icon: { texture: 'ui_stat_perkpath' }, title: 'Perk paths have their own icon',
