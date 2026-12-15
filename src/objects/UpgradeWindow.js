@@ -205,7 +205,7 @@ export function openUpgradeWindow(scene, gs, b) {
     const shown = loaded ? nextLevel : Math.max(1, level); // the level whose picture shows
     drawShowcase(scene, m, g, {
       name: buildingName(b.type),
-      picture: { key: buildingTextureKey(scene, b.type, shown), footing: showcaseFooting(b.type, shown) },
+      picture: { key: buildingTextureKey(scene, b.type, shown), level: shown, footing: showcaseFooting(b.type, shown) },
       tag: { small: wall ? 'Wall level' : 'Level', big: (hall || bellRuin) && level === 0 ? 'Ruin → 1' : `${level} → ${nextLevel}` }
     });
     const { bars, facts } = upgradeContent(scene, gs.getBuilding(b.id), level, nextLevel, status);

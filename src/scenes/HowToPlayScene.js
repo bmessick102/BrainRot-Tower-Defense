@@ -1095,7 +1095,7 @@ export class HowToPlayScene extends Phaser.Scene {
     const level = b.artMax ? top : 1;
     this.wantedArt = buildingLevelKey(type, artTier(level, type));
     const tag = type === 'townHall' ? { small: 'Your base', big: `Level ${level}` } : { small: type === 'wall' ? 'Per wall' : 'Costs', big: `${formatGold(buildCost(type))} Bitcoin` };
-    this.showcase(g, { name: buildingName(type), picture: { key: buildingTextureKey(this, type, level), footing: showcaseFooting(type, level) },
+    this.showcase(g, { name: buildingName(type), picture: { key: buildingTextureKey(this, type, level), level, footing: showcaseFooting(type, level) },
       tag, index, total: b.count, animate });
     if (HERO_TYPES.includes(type)) p.add(addHeroBadge(this, SHOW.x + SHOW.w - 24, SHOW.topY + 34, 42, heroKindOf(type))); // the hero's portrait
     // Level 1 / top level: the picture and the bars at that level.

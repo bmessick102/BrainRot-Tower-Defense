@@ -186,6 +186,11 @@ export const MERGED_MUZZLE = {
   bld_cannon_merged_dl: { x: 0.26, y: 0.65 }, bld_cannon_merged_dr: { x: 0.74, y: 0.65 },
   bld_cannon_merged_ul: { x: 0.14, y: 0.80 }, bld_cannon_merged_ur: { x: 0.86, y: 0.80 },
   bld_archer_merged: { x: 0.47, y: 0.88 },
+  bld_boomerang_merged: { x: 0.308, y: 0.902 }, // v0.23: the Cyclone Glaive's boomerangs leave the glaive Blade holds up (Brady's V3 picture: its blue gem, measured)
+  // v0.23 (Brady: from where Blade holds it): each Blade Tower picture's boomerang in his raised hand, measured on the
+  // pictures (the red or gold boomerang's pixels in the top left), so it leaves and comes back there, not his head.
+  bld_boomerang_lv1: { x: 0.301, y: 0.856 }, bld_boomerang_lv2: { x: 0.314, y: 0.882 }, bld_boomerang_lv3: { x: 0.299, y: 0.856 },
+  bld_boomerang_lv4: { x: 0.29, y: 0.856 }, bld_boomerang_lv5: { x: 0.263, y: 0.844 },
   bld_sniper_merged: { x: 0.572, y: 0.837 }, // the Railgun Spire's red laser eye (Rail Shot's laser and slug); v0.22.3: Brady's beefier picture, measured from its red lens
   bld_mortar_merged: { x: 0.51, y: 0.82 },
   bld_wizard_merged: { x: 0.41, y: 0.95 },
@@ -243,6 +248,11 @@ const DEFAULT_SPRITE_SCALE = 0.75;
 // before (some are squatter than the last). v0.22.2 (Brady: as big as the other defenses): 0.45 -> 0.58, then a little
 // smaller, 0.54, so Level 10 is about 0.74 of its plot wide (a Level 10 Locklair 0.81, KSI 0.83; measured on the tile
 // outline at zoom 2), its round base inside the tile's border; the Railgun Spire is CONFIG.merges.sniper.art.scale times a Level 10's plain size.
+// Blade Tower (v0.23): a wooden lookout on splayed legs, 1.34-1.48 tall per wide (its Level 9-10 picture the squattest),
+// Brady (grow like every other defense): SPRITE_SCALE 0.64 and TIER_GROWTH.boomerang 0.04 (each picture 4% taller than the
+// one before) take it from 95 to 129 px tall at zoom 1 over Levels 1-10 (+36%; the Locklair +33%, the Sniper +40%, the
+// KSI +36%), its Level 10 feet just inside the tile's front edges. The Cyclone Glaive (Brady's V3: a stone tower on a
+// round base) is CONFIG.merges.boomerang.art.scale times a Level 10's plain size, its round base well inside the tile.
 // RV Lab: a long RV on its own paved pad; 0.77 of its 2x2 footprint (10% bigger than the earlier 0.7).
 // KSI Tower: a tall, slim tower like the Locklair's, a little narrower than the default. (The merged KSI Frost Fortress
 // stands further back on its plot instead, CONFIG.merges.ksi.art.ground, so it fits the tile's outline at this size.)
@@ -255,7 +265,7 @@ const DEFAULT_SPRITE_SCALE = 0.75;
 // 0.74-0.85 (BELL_SCALE 0.86, 4% per level). Measured from the pictures' ground outlines (the lowest pixel in each
 // column): picture 5's (its red carpet) fits the plot's 92% rim up to 0.625 wide, pictures 1-4 up to 0.67-0.73.
 export const PLOT_SHARE_BY_TIER = { bell: [0.6, 0.6, 0.605, 0.61, 0.615, 0.62] };
-const SPRITE_SCALE = { shakeCollector: 0.58, shakeStorage: 0.72, mortar: 0.585, cannon: 0.63, firework: 0.52, catapult: 0.66, spear: 0.66, sniper: 0.54, multiTurret: 0.62, ksi: 0.62, flock: 0.9, mousetrap: 1.1, ra: 0.40, rvlab: 0.77, dj: 0.77, altar: 0.66, queenAltar: 0.66, mageAltar: 0.78, caseoAltar: 0.66, fuelStation: 0.8 };
+const SPRITE_SCALE = { boomerang: 0.64, shakeCollector: 0.58, shakeStorage: 0.72, mortar: 0.585, cannon: 0.63, firework: 0.52, catapult: 0.66, spear: 0.66, sniper: 0.54, multiTurret: 0.62, ksi: 0.62, flock: 0.9, mousetrap: 1.1, ra: 0.40, rvlab: 0.77, dj: 0.77, altar: 0.66, queenAltar: 0.66, mageAltar: 0.78, caseoAltar: 0.66, fuelStation: 0.8 };
 
 // Buildings grow as they level up: this share of their normal size at Level 1, up to LEVEL_SIZE.max at
 // their top level (Level 10, or the type's own top level). They only grow on upgrades that keep the same
@@ -282,7 +292,7 @@ export function levelSizeFactor(level, topLevel = LEVEL_SIZE.maxLevel, type = nu
 // than the one before would make a higher level look smaller (the KSI Tower's Level 7-8 and 9-10 art are squatter
 // than its Level 5-6). For these types every picture is sized so the building stands TIER_GROWTH taller per picture
 // than Level 1's (on top of LEVEL_SIZE's growth between pictures).
-export const TIER_GROWTH = { ksi: 0.04, ra: 0.03, shakeCollector: 0.04, sniper: 0.05 }; // (Tower of Rah, v0.10.2: see SPRITE_SCALE.ra; v0.14: the Shake Collector's pictures get squatter, 1.18 -> 1.09 tall per wide)
+export const TIER_GROWTH = { ksi: 0.04, ra: 0.03, shakeCollector: 0.04, sniper: 0.05, boomerang: 0.04 }; // (Tower of Rah, v0.10.2: see SPRITE_SCALE.ra; v0.14: the Shake Collector's pictures get squatter, 1.18 -> 1.09 tall per wide)
 
 /** Size multiplier for the picture a sprite shows (1 unless its type is in TIER_GROWTH and its art is loaded). */
 export function tierSizeFactor(sprite, type) {
@@ -322,6 +332,34 @@ export function showcaseFooting(type, level) {
   const ground = GROUND_SHARE[type];
   if (ground === undefined) return null;
   return { ground, width: spriteScale(type) * levelSizeFactor(level, topLevelOf(type), type), hero: ALTAR_HERO[type] || null };
+}
+
+/**
+ * How a building level's picture is sized in the menus (v0.23, Brady: every building grows with its level in every menu,
+ * the same way as in the village). Returns { topKey, share }: the menus fit the top level's picture (topKey) to their box,
+ * and draw this level `share` as wide as that, its width on the map as a share of the top level's (plotWidthShare times
+ * the picture's TIER_GROWTH, as placeBuildingSprite draws it). `key`: a level picture (bld_<type>_lv<n>, any facing or
+ * fill suffix); `level`: the building's level when known, else the last level that picture covers. null for anything
+ * else (merged pictures, walls, a hero's altar), when the top level's picture isn't loaded, or at the top level itself.
+ */
+export function menuSizing(scene, key, level = null) {
+  const m = /^bld_([A-Za-z]+)_lv(\d+)(_.+)?$/.exec(key || '');
+  if (!m || !scene || !scene.textures) return null;
+  const type = m[1], tier = Number(m[2]), suffix = m[3] || '';
+  if (type === 'wall' || !BUILDING_TYPES.includes(type) || GROUND_SHARE[type] !== undefined) return null;
+  const top = topLevelOf(type), topTier = artTier(top, type);
+  let lv = level;
+  if (!lv) for (let l = 1; l <= top; l++) if (artTier(l, type) === tier) lv = l;
+  if (!lv || lv >= top) return null;
+  const keyOf = (t) => (scene.textures.exists(`bld_${type}_lv${t}${suffix}`) ? `bld_${type}_lv${t}${suffix}` : buildingLevelKey(type, t));
+  const topKey = keyOf(topTier);
+  if (!scene.textures.exists(topKey) || !scene.textures.exists(key)) return null;
+  // A TIER_GROWTH type's pictures are drawn Level 1's shape grown by the picture, so wider or narrower than plain.
+  const grow = TIER_GROWTH[type], first = keyOf(1);
+  const ratio = (k) => { const f = scene.textures.getFrame(k); return f.height / f.width; };
+  const tierMult = (k, t) => (grow && scene.textures.exists(first) ? (ratio(first) * (1 + grow) ** (t - 1)) / ratio(k) : 1);
+  const share = (plotWidthShare(type, lv) * tierMult(key, tier)) / (plotWidthShare(type, top) * tierMult(topKey, topTier));
+  return { topKey, share: Math.min(1, share) };
 }
 
 /** How wide a building's picture is drawn, as a share of its footprint's width, at `level` (as placeBuildingSprite). */

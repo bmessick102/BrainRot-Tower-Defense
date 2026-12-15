@@ -12,6 +12,7 @@ export const BUILDING_DESCRIPTIONS = {
   wizard: "Throws fireballs that burst on impact, hurting ground and air enemies in an area. Short range.",
   firework: "Fires fireworks that hurt every flyer in the blast. It can't hit ground enemies, and it is fragile.",
   spear: "A long-range sniper that throws heavy spears at ground and air enemies. Each spear pierces, hitting the enemies lined up behind its target for less. Slow to reload.",
+  boomerang: "Blade throws a boomerang that loops out past the last enemy in reach and back, hitting every enemy on its way out and again on the way back. Ground and air. Great against crowds, weak against one big enemy.",
   sniper: "A tall watchtower with a long rifle. It aims at the toughest enemy in reach, ground or air, and fires one huge shot. Slow, but nothing hits harder, and a swarm walks right past it.",
   multiTurret: "Fires volleys of 4 small cannonballs at ground and air enemies, spread over everything in range. Great against swarms, weaker against huge enemies like Lirili Larila.",
   ksi: "Lobs ice-cold bottles that splash ground and air enemies and chill them, so they move slower. Slows don't stack, and bosses take only half.",

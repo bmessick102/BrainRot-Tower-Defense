@@ -44,7 +44,7 @@ describe('MultiTurret: the defense', () => {
     expect(CONFIG.projectiles.multiball.speed).toBe(14);
     expect(DEFENSE_TYPES).toContain('multiTurret');
     expect(BUILDING_TYPES).toContain('multiTurret');
-    expect(DEFENSE_TYPES[DEFENSE_TYPES.length - 1]).toBe('catapult');
+    expect(DEFENSE_TYPES[DEFENSE_TYPES.length - 1]).toBe('boomerang'); // (v0.23: the Blade Tower, Village Hall 16)
     expect(limitFor('multiTurret', 10)).toBe(0);
     expect(CONFIG.capacity.weights.multiTurret).toBe(1);
   });

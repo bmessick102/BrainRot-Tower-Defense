@@ -202,7 +202,7 @@ describe('Overdrive and save compatibility', () => {
   it('fits all prices inside unresearched Hall 20 stores and approaches the bonus cap', () => {
     const g=village();
     for(let i=0;i<limitFor('storage',20);i++) addBuilding(g,'storage',i,0,maxLevel('storage'));
-    expect(DEFENSE_TYPES.length+HERO_TYPES.length).toBe(17); // (v0.18: + Captain Case-O; v0.22: + the Sniper Tower)
+    expect(DEFENSE_TYPES.length+HERO_TYPES.length).toBe(18); // (v0.18: + Captain Case-O; v0.22: + the Sniper Tower; v0.23: + the Blade Tower)
     for(const l of [1,2,10,25,31,32,50,100,500,10000]) {
       expect(overdriveBonus(l)).toBeCloseTo(0.5*(1-0.97**l),10);
       expect(overdriveBonus(l)).toBeLessThan(0.5);

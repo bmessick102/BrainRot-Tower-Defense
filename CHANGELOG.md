@@ -2,6 +2,83 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.23.0
+
+The Blade Tower, a new defense at Village Hall 16, and its merge, the Cyclone Glaive. No database change; older saves
+need nothing (a new type only).
+
+### New Features
+
+- **Blade Tower** (type `boomerang`, players see "Blade Tower"; Brady's art; docs/design/v0.23.0-blade-tower.md):
+  `CONFIG.defenses.boomerang`, ground and air, range 6.5, a throw every 2.2 s, `defaultPriority: 'last'`, opens at
+  **Village Hall 16** (halls 15-20 had no new defense), 10 levels, 2 Defense Capacity, prices the weight-2 curve
+  (450 ... 230,400 Bitcoin, like the Sniper Tower), HP 600-4,470, damage 40-300 (x1.25 a level). Last in the shop
+  (`DEFENSE_TYPES`, `LISTED_BUILDINGS`).
+  - src/logic/boomerang.js: `stepBladeTower` (from combat.js `stepDefenses`, like the MultiTurret's volleys) throws a
+    tower projectile (`kind: 'boomerang'`, `p.boomerang`) stepped by `stepBoomerang` (from `stepTowerProjectile`). It
+    flies an oval loop from the tower to `past` (1) tile beyond its target and back in `flight` (1.4) s, shorter throws
+    quicker (down to 45%); `width` 1.2 across; reach `max(hitRadius 0.6, width / 2)` so the target is always hit both
+    ways. Every enemy it passes is hit once out and once back, up to `perPass` (6) each way; no splash, not single
+    (a spinning Ballerina is hit), not on Skibidi Toilets tunneling unseen.
+  - Perk tree Glaive / Juggler / Guardian (abilityConfig.js): Sharp Edge, Wide Loop (`loopWidthPct`), Return Fire
+    (`returnPct`), Long Haul / Razor Glaive (`passHits` 10 / 20); Quick Catch, Twin Throw / Hat Trick (`boomerangs` 2 / 3:
+    the second loops the other side, the third goes to the next enemy by priority), Rebound (`bladeBounce` 2: a
+    knockout bounces on once), Boomerang Storm (`rangStormEvery` 4, `rangStormCount` 8 in a ring); Bonk (`bonkStun` 0.3
+    on the second hit, bosses slowed), Keen Eye (`seeInvisible`, `revealHidden`), Swat (`swatShots`: enemy shots in
+    `state.projectiles` knocked down, not La Vaca's boulder or Big Yahu's missile, not bosses'), Disarm (`rattleOnHit`
+    0.25 for 4 s, the Sniper's Rattled), Bodyguard (`guardRadius` 4: every `guardEvery` 1 s a shot at a building that
+    close is knocked down). OWN_STATS labels in perkStats.js; the stat screen adds "Enemies hit per pass".
+  - Art: `bld_boomerang_lv1..lv5` (a picture every 2 levels, `SPRITE_SCALE.boomerang` 0.64 and `TIER_GROWTH` 0.04,
+    see Changes; the merge `art.scale` 1.36), `proj_boomerang`,
+    `proj_glaive`, 25 perk icons (`ui_perksheet_boomerang`), `ui_ability_full_circle`, footprints in artFootprints.js;
+    the icons defogged, trimmed and padded square with a 5% margin. Sound `sfx_boomerang_throw` (Brady's whoosh, first
+    1.8 s kept: prepare-audio `CLIPS`), `FIRE_SFX.boomerang` / `glaive`.
+  - Views: ProjectileView `syncSpinner` (the boomerang leaves Blade's hand, `MUZZLE.boomerang` 0.85, flies 30 px up,
+    spins, comes back); src/objects/BladeFx.js (Rebound streaks, swat bursts, the Full Circle ring, the Bodyguard's
+    boomerang circling the tower), wired in GameScene ("BONK!" float). Shop card trait "Sweeps · Ground & Air".
+  - The Rattled effect page lists the Blade Tower's Disarm as a cause.
+- **Cyclone Glaive** (`CONFIG.merges.boomerang`): two Level 10 Blade Towers, 230,400 Bitcoin + 4,500 Shakes, x2 HP and
+  damage, +0.5 range. Full Circle: every `glaive.every` (8) s with an enemy in range, a `kind: 'glaive'` projectile
+  circles the tower at `range - width / 2` for `lap` (1.2) s, hitting every enemy in the `width` (1.2) band once a lap
+  for `mult` (2) x a hit, ground and air (`stepGlaive`, sweep by angle so no step skips anyone). Mastery A Tempest:
+  `glaiveLaps` 2 / 3, `glaiveWidthMult` 2, `glaiveEveryCut` 2 (every 6 s), `glaiveSlow` 0.3 for 3 s, `glaiveMult` 4.
+  Mastery B Seeker: after its laps the glaive bounces to the nearest enemy in range (never the one it just hit) for
+  `bounceMult` (2) x a hit: `seekBounces` 3 / 5 / 8, `seekRampPct` 20 per bounce, `seekArmor` 2 on armored enemies,
+  `seekKillBonus` (a knockout's bounce is free). Muzzle `MERGED_MUZZLE.bld_boomerang_merged`.
+
+### Changes
+
+- **Buildings grow with their level in every menu** (Brady: standardized for every building): new BuildingView
+  `menuSizing(scene, key, level)` returns the top level's picture and this level's width as a share of it, from
+  `plotWidthShare` and `TIER_GROWTH` as the village draws it. PurchasePreview `drawShowcaseTile` fits the top level's
+  picture to its box (`fitWidthFor`, with the `TALL_ART` and 85% Sniper/Blade rules) and draws a lower level at that
+  share, never past its own fit. Callers pass `level` in the picture: UpgradeWindow, BuildingInfoWindow, SellWindow,
+  AbilityWindow (RV Lab card and perk sheet), UIScene info panel (cache key now includes the level), VisitHudScene,
+  HowToPlayScene. Top levels, merged pictures, walls and hero altars are unchanged.
+- **Blade Tower grows like the other towers**: `SPRITE_SCALE.boomerang` 0.67 -> 0.64, `TIER_GROWTH.boomerang` 0.02 ->
+  0.04, so 95 -> 129 px tall at zoom 1 from Level 1 to 10 (+36%; Locklair +33%, Sniper +40%), Level 10's feet inside
+  the tile; plain Blade pictures drawn at 85% in menus (`PLAIN_SNIPER_SHARE`) so the Cyclone Glaive reads bigger.
+- combat.js exports `hitEffects` and `onTowerKill` (boomerang.js reuses them).
+- Tests: tests/v023-blade.test.js; the type lists in capacity, catapult, merge, multiTurret, townHalls, v017-lategame,
+  v017-overdriveLab and v022-sniper tests include the Blade Tower (the Diddypult is no longer the last unlock).
+- **Blade's boomerang leaves his hand** (Brady): `MERGED_MUZZLE` gets each Blade Tower picture's boomerang, measured on
+  the pictures (`bld_boomerang_lv1` 0.301 / 0.856 ... `lv5` 0.263 / 0.844), so it leaves and returns there, not at his
+  head (`MUZZLE.boomerang` stays as the fallback).
+- **New Cyclone Glaive picture** (Brady's "Blade Tower V3": a stone tower on a round base, Blade holding the glaive up
+  at the top left); its size and glaive point re-measured.
+- **Mastery icons** (Brady picked from two sets): Tempest `m1`-`m5` and Seeker `n1`, `n3`, `n5` are the new set (the
+  glaive matches `ui_ability_full_circle`); Seeker `n2` (the clover) and `n4` (the armor plate) stay. Each trimmed and
+  padded square with a 5% margin.
+- **Selling has a sound**: Brady's `sfx_sell`. SellWindow (every sell, from the quick bar or the Info panel) and Edit
+  Mode's Remove All already played `SFX.sell`, but the file never existed.
+- README: the "Never attach a picture to an icon prompt" section is gone again (Brady: it made icons inconsistent).
+
+### Bug Fixes
+
+- **RV Lab padlock tooltip closed while hovered**: the window redraws on every Shakes or Bitcoin change, which rebuilt the
+  padlock and dropped its tooltip. AbilityWindow `lockButton` keeps the hovered padlock in `m.lockHover` and shows its
+  tooltip again at once when the redrawn padlock is still under the pointer.
+
 ## 0.22.6
 
 The Sniper Tower racks its next round between shots. No save or database change.

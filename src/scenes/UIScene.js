@@ -1233,6 +1233,7 @@ export class UIScene extends Phaser.Scene {
     if (type === 'ra') return narrow ? 'Beam' : 'Beam · Ground & Air';
     if (type === 'ksi') return narrow ? 'Slows' : 'Slows · Ground & Air';
     if (type === 'multiTurret') return narrow ? 'Volleys' : 'Volleys · Ground & Air';
+    if (type === 'boomerang') return narrow ? 'Sweeps' : 'Sweeps · Ground & Air'; // v0.23 Blade Tower
     if (isDefense(type)) {
       const cfg = typeConfig(type);
       return cfg.hitsGround && cfg.hitsAir ? 'Ground & Air' : cfg.hitsAir ? 'Air only' : 'Ground only';
@@ -1508,7 +1509,7 @@ export class UIScene extends Phaser.Scene {
     this.infoCaseoBadge.setVisible(b.type === 'caseoAltar' && this.infoTab !== 'hero');
     // A hero's altar (or the Mage's statue, standing when destroyed) stands on its tile like in the village.
     const footing = picKey.startsWith(`bld_${b.type}_lv`) ? showcaseFooting(b.type, b.level) : null;
-    const cacheKey = `${picKey}:${footing ? b.level : ''}`;
+    const cacheKey = `${picKey}:${b.level}`; // (v0.23: the level sizes the picture too, menuSizing)
     if (cacheKey === this.infoPicKey) return;
     this.infoPicKey = cacheKey;
     // The upgrade window's grass tile and picture (PurchasePreview.drawShowcaseTile), sized to the panel (v0.15.4).
@@ -1516,7 +1517,7 @@ export class UIScene extends Phaser.Scene {
     const g = this.add.graphics();
     this.infoPicBox.add(g);
     drawShowcaseTile(this, panelTarget(this.infoPicBox), g, { cx: PIC.x + PIC.w / 2, tileY: INFO_TILE.y, hw: INFO_TILE.hw,
-      picture: { key: picKey, footing }, box: [PIC.w - 12, PIC.h - 34], topY: INFO_PIC_Y + 2 });
+      picture: { key: picKey, footing, level: b.level }, box: [PIC.w - 12, PIC.h - 34], topY: INFO_PIC_Y + 2 });
   }
 
   hideInfo() {

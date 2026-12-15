@@ -27,6 +27,7 @@ import { flockMarkBonus } from './flock.js';
 import { trapStatsFor } from './traps.js';
 import { levelPower, spellSlots, spellFx, spellConfig, SPELL_KINDS } from './spells.js';
 import { masteryLabLevels, masteryLevel, masteryTier, masteryTierCount } from './merge.js';
+import { boomerangStats } from './boomerang.js';
 
 export const ECONOMY_STAT_TYPES = ['mine', 'storage', 'house', 'dj', 'shakeCollector', 'shakeStorage'];
 export const VILLAGE_STAT_TYPES = ['townHall', 'rvlab', 'fuelStation', 'bell'];
@@ -71,7 +72,8 @@ export function standardStats(gs, type) {
     if (type === 'flock') return [HP, S('Marked damage bonus', (b) => flockMarkBonus(b) * 100, '%', whole), S('Range', (b) => towerRange(b), ' tiles')];
     if (type === 'mousetrap') return [HP, S('Damage', defenseDamage, '', whole), S('Hold time', (b) => trapStatsFor(b).hold, ' s'), S('Trap radius', (b) => trapStatsFor(b).radius, ' tiles')];
     const extra = type === 'catapult' ? [S('Pool damage', (b) => levelStats('catapult', b.level).poolDps * towerDamageMult(b), ' / s', whole)]
-      : type === 'ksi' ? [S('Chill', (b) => levelStats('ksi', b.level).slow * 100, '%', whole)] : [];
+      : type === 'ksi' ? [S('Chill', (b) => levelStats('ksi', b.level).slow * 100, '%', whole)]
+      : type === 'boomerang' ? [S('Enemies hit per pass', (b) => boomerangStats(b).perPass, '', whole)] : []; // (v0.23: each way of its loop)
     return [HP, S(type === 'ra' ? 'Beam damage per second' : 'Damage', defenseDamage, '', whole),
       ...(type === 'ra' ? [] : [S('Attack speed', (b) => 1 / towerFireInterval(b), ' / s')]), S('Range', (b) => towerRange(b), ' tiles'), ...extra];
   }
@@ -174,6 +176,9 @@ export const OWN_STATS = {
   bigTargetPct: ['Damage to big enemies and bosses', P], executeBelow: ['Finishes enemies below', F], executeBoss: ['Finishes bosses below', F],
   carryOver: ['Enemies leftover damage reaches', N], doubleTap: ['Second shot damage', F], shotTargets: ['Targets per shot', N],
   rattleOnHit: ['Enemy damage cut', F], focusMax: ['Focus Fire bonus', P], pinDown: ['Stun on hit', SEC], markVuln: ['Marked damage taken', F],
+  // Blade Tower (v0.23)
+  loopWidthPct: ['Loop width', P], returnPct: ['Damage on the way back', P], boomerangs: ['Boomerangs per throw', N, null, () => 1],
+  bladeBounce: ['Bounce reach', T], rangStormCount: ['Storm boomerangs', N], bonkStun: ['Bonk stun', SEC], guardRadius: ['Guard radius', T],
   // Heroes
   heroSplashPct: ['Splash damage', P], heroSlow: ['Slow', F], wholeHogMult: ['Whole Hog damage', X], heroLifesteal: ['Lifesteal', F],
   heroTaunt: ['Taunt', SEC], guardRangeAdd: ['Guard range', T], heroSleepFasterPct: ['Faster wake-up', P],
@@ -239,6 +244,10 @@ export const OWN_STATS = {
   railEveryCut: ['Rail Shot sooner by', SEC], railMult: ['Rail Shot damage', X, null, () => M('sniper').rail.mult],
   railTargets: ['Rail Shot targets', N, null, () => M('sniper').rail.targets],
   disruptSeconds: ['Disrupt time', SEC], disruptRadius: ['Disrupt radius', T], disruptVuln: ['Damage to disrupted enemies', F], disruptStun: ['Shutdown stun', SEC],
+  // Cyclone Glaive (v0.23): Tempest (Path A) and Seeker (Path B)
+  glaiveLaps: ['Full Circle laps', N, null, () => 1], glaiveWidthMult: ['Ring width', X, null, () => 1], glaiveEveryCut: ['Full Circle sooner by', SEC],
+  glaiveSlow: ['Ring slow', F], glaiveMult: ['Full Circle damage', X, null, () => M('boomerang').glaive.mult],
+  seekBounces: ['Glaive bounces', N], seekRampPct: ['Damage per bounce', P], seekArmor: ['Bounce damage to armor', X, null, () => 1],
   frostSlowAdd: ['Extra chill slow', F], chillVuln: ['Damage to chilled enemies', F], freezeSeconds: ['Freeze time', SEC],
   jugMult: ['Jug damage', F, null, () => M('catapult').barrelBurst.mult], jugPoolDps: ['Jug pool damage', X, null, () => 1],
   jugPoolTime: ['Jug pool time', X, null, () => 1],

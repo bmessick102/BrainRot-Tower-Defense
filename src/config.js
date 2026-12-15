@@ -1050,6 +1050,39 @@ export const CONFIG = {
         { cost: 115200, hp: 4300, damage: 1950 },
         { cost: 230400, hp: 5370, damage: 2440 }
       ]
+    },
+    // Blade Tower (v0.23, docs/design/v0.23.0-blade-tower.md; type `boomerang`, shown as the Blade Tower, Brady): the pack
+    // sweeper. Blade throws a boomerang at the enemy furthest back in range (it starts on Last priority,
+    // `defaultPriority`) and it flies an oval loop out to `past` tiles beyond that enemy and back: every enemy it passes is
+    // hit once on the way out and once on the way back, up to `perPass` each way (src/logic/boomerang.js). Its loop is
+    // `width` tiles across, `hitRadius` the boomerang's reach (never under half the loop's width, so the enemy it was thrown
+    // at is hit both ways however wide the loop), a throw `flight` s in the air (shorter throws come back sooner) and the next one
+    // fireInterval s after the last. Ground and air, no splash: a lone tank or boss only takes two small hits. Opens at
+    // Village Hall 16, the first defense after the Diddypult (halls 15-20 had none). One front-facing picture per 2
+    // levels, no facings. HP and damage x1.25 a level; prices: its weight (2) times the doubling curve, like the Sniper Tower.
+    boomerang: {
+      name: "Blade Tower",
+      hitsGround: true,
+      hitsAir: true,
+      fireInterval: 2.2,
+      range: 6.5,
+      minRange: 0,
+      splashRadius: 0,
+      defaultPriority: 'last',
+      boomerang: { flight: 1.4, past: 1, width: 1.2, hitRadius: 0.6, perPass: 6, guardEvery: 1 }, // (guardEvery: Bodyguard, a shot knocked down every 1 s)
+      unlockTownHall: 16,
+      levels: [
+        { cost: 450, hp: 600, damage: 40 },
+        { cost: 900, hp: 750, damage: 50 },
+        { cost: 1800, hp: 938, damage: 63 },
+        { cost: 3600, hp: 1172, damage: 78 },
+        { cost: 7200, hp: 1465, damage: 98 },
+        { cost: 14400, hp: 1831, damage: 123 },
+        { cost: 28800, hp: 2289, damage: 153 },
+        { cost: 57600, hp: 2861, damage: 192 },
+        { cost: 115200, hp: 3576, damage: 240 },
+        { cost: 230400, hp: 4470, damage: 300 }
+      ]
     }
   },
   // Defense merging (v0.8, user 2026-11-22; src/logic/merge.js). Two max-level copies of a type listed here combine
@@ -1570,6 +1603,46 @@ export const CONFIG = {
       // Brady's picture: an armored green spire with a red laser eye on its right; one picture, mirrored toward its target.
       // scale 1.3: about as wide as a Level 10 tower (0.58 of its plot) and 18% taller, its base inside the tile's border.
       art: { key: 'bld_sniper_merged', scale: 1.42, standInScale: 1.4, mirrorToward: true } // (v0.22.5, Brady: a little smaller, still bigger than a Level 10 Sniper Tower) // (its laser eye turns to the enemy's side: BuildingView)
+    },
+    // Cyclone Glaive (v0.23): two Level 10 Blade Towers, boomerangs at 2x. Full Circle (boomerang.js): every `glaive.every` s
+    // with an enemy in range, Blade throws his great glaive once around the tower at the edge of its range, `glaive.lap` s a
+    // lap: every enemy in the ring's band, `width` tiles wide, takes `mult` x a hit, ground and air, once a lap. Mastery A,
+    // Tempest: more laps, a wider ring, sooner, slows, harder. Mastery B, Seeker: after its laps the glaive bounces from
+    // enemy to enemy in range, `bounceMult` x a hit each.
+    boomerang: {
+      name: 'Cyclone Glaive',
+      ability: 'Full Circle',
+      abilityIcon: 'ui_ability_full_circle',
+      abilityShort: 'Every 8 s its glaive circles the tower once, hitting everything on the ring for 2x.',
+      description: 'Two Blade Towers joined into one. Its boomerangs hit twice as hard, and every few seconds Blade throws his great glaive in a full circle around the tower.',
+      abilityText: 'Every 8 s Blade throws his great glaive in a full circle around the tower at the edge of its range. Every enemy on the ring takes 2x a hit. Ground and air.',
+      cost: { gold: 230400, rp: 4500 }, // gold: the Blade Tower's own last upgrade (Level 10), like every merge
+      hpMult: 2, damageMult: 2, fireIntervalMult: 1, rangeAdd: 0.5,
+      glaive: { every: 8, lap: 1.2, mult: 2, width: 1.2, bounceMult: 2, slowSeconds: 3 },
+      mastery: {
+        ...masteryPrices,
+        pathName: 'Tempest',
+        tiers: [
+          { name: 'Second Lap', desc: 'The glaive goes around twice.', fx: { glaiveLaps: 2 } },
+          { name: 'Gale Ring', desc: 'The ring is twice as wide.', fx: { glaiveWidthMult: 2 } },
+          { name: 'Fast Orbit', desc: 'A Full Circle every 6 s.', fx: { glaiveEveryCut: 2 } },
+          { name: 'Eye of the Storm', desc: 'Enemies the glaive hits are slowed 30% for 3 s.', fx: { glaiveSlow: 0.3 } },
+          { name: 'Hurricane', desc: 'Three laps, and the glaive hits for 4x.', fx: { glaiveMult: 4, glaiveLaps: 3 } }
+        ],
+        pathB: {
+          name: 'Seeker',
+          tiers: [
+            { name: 'Bounce Back', desc: 'After its lap the glaive bounces between 3 enemies in range, 2x a hit each.', fx: { seekBounces: 3 } },
+            { name: 'Lucky Bounce', desc: 'The glaive bounces 5 times.', fx: { seekBounces: 5 } },
+            { name: 'Building Speed', desc: 'Each bounce hits 20% harder than the last.', fx: { seekRampPct: 20 } },
+            { name: 'Keen Edge', desc: 'Bounces deal double damage to armor.', fx: { seekArmor: 2 } },
+            { name: 'Never Misses', desc: 'The glaive bounces 8 times, and a knockout gives it a free bounce.', fx: { seekBounces: 8, seekKillBonus: 1 } }
+          ]
+        }
+      },
+      // Brady's picture: Blade holding his spinning golden glaive overhead in a gold-trimmed wooden lookout on six legs, a
+      // crown banner in front; one front-facing picture, no facings. scale: measured against a Level 10 Blade Tower (BuildingView).
+      art: { key: 'bld_boomerang_merged', scale: 1.36, standInScale: 1.4 }
     }
   },
   // v0.18 (docs/design/v0.18.0-design-capacity.md): Village Halls no longer give a set number of each defense. Each hall
@@ -1585,7 +1658,7 @@ export const CONFIG = {
     trap: [0, 0, 0, 0, 0, 3, 4, 4, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 7, 7],
     // Points per building, tuned by simulation (the design doc's section 9): each point is worth about the same.
     weights: {
-      cannon: 1, archer: 1, mortar: 1, wizard: 1, spear: 1, multiTurret: 1, firework: 2, ksi: 2, flock: 2, sniper: 2, ra: 3, catapult: 4,
+      cannon: 1, archer: 1, mortar: 1, wizard: 1, spear: 1, multiTurret: 1, firework: 2, ksi: 2, flock: 2, sniper: 2, boomerang: 2, ra: 3, catapult: 4,
       mousetrap: 1,
       mine: 1, shakeCollector: 1, house: 2
     }

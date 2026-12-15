@@ -43,7 +43,7 @@ export function openBuildingInfo(scene, gs, type, { state, onBuild, reasonText =
     const stand = { type, level, picks: [...labPicks(gs, type)], overdrive: (gs.overdrive && gs.overdrive[type]) || 0, hp: 0 };
     drawShowcase(scene, m, g, {
       name,
-      picture: { key: buildingTextureKey(scene, type, level), footing: showcaseFooting(type, level) },
+      picture: { key: buildingTextureKey(scene, type, level), level, footing: showcaseFooting(type, level) },
       tag: type === 'wall' ? { small: 'Wall level', big: String(level) } : { small: 'Built at', big: `Level ${level}` }
     });
     if (HERO_TYPES.includes(type)) {

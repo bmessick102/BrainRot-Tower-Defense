@@ -59,6 +59,7 @@ import { NetFx } from '../objects/NetFx.js';
 import { WallFx, wallBlastFx } from '../objects/WallFx.js';
 import { HarpoonFx } from '../objects/HarpoonFx.js';
 import { RailFx } from '../objects/RailFx.js';
+import { BladeFx } from '../objects/BladeFx.js';
 import { ZapFx, MAGE_ZAP_COLORS } from '../objects/ZapFx.js';
 import { MageFx } from '../objects/MageFx.js';
 import { mageStats, inMageAura } from '../logic/mage.js';
@@ -173,6 +174,8 @@ export class GameScene extends Phaser.Scene {
     this.wallFx = new WallFx(this); // Gandolf the Grand's walls (wizardWall.js)
     this.harpoonFx = new HarpoonFx(this); // Harpoon Ballista's Reel In chains (harpoon.js)
     this.railFx = new RailFx(this); // v0.22 Railgun Spire's Rail Shot lasers and slugs, Sniper Carry Over streaks (railShot.js)
+    this.bladeFx = new BladeFx(this); // v0.23 Cyclone Glaive's Full Circle ring, Blade Tower bounces, swats and Bodyguard (boomerang.js)
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.bladeFx.destroy());
     this.bossFx = new BossFx(this); // v0.17 bosses: route line, aim warnings, logs / thrown Glurbos / bombs (bosses.js)
     this.zapFx = new ZapFx(this); // F.L.O.C.K Mothership's Triple Zap beams (flockZap.js)
     this.mageZapFx = new ZapFx(this, { colors: MAGE_ZAP_COLORS }); // the Locklair Mage's staff zaps (mage.js), purple
@@ -503,6 +506,7 @@ export class GameScene extends Phaser.Scene {
     this.wallFx.update(time);
     this.harpoonFx.update(time);
     this.railFx.update(time);
+    this.bladeFx.update(time);
     this.zapFx.update(time);
     this.mageZapFx.update(time);
     this.mageFx.update(time);
@@ -2523,6 +2527,13 @@ export class GameScene extends Phaser.Scene {
       this.cameras.main.shake(90, 0.0025);
     });
     on('enemyDisrupted', (d) => { const s = at(d); tag(s.x, s.y - 62, 'DISRUPTED', '#c9a6ff', 14); });
+    // v0.23 Blade Tower: Rebound streaks, Bonk ("BONK!"), swatted shots; the Cyclone Glaive's Full Circle ring and its
+    // Seeker bounces (the throws' whoosh is FIRE_SFX, on 'projectileFired').
+    on('bladeBounce', (d) => this.bladeFx.streak(d));
+    on('bonk', (d) => { const s = at(d); tag(s.x, s.y - 48, 'BONK!', '#ffe08a', 14); });
+    on('shotSwatted', (d) => this.bladeFx.swat(d));
+    on('fullCircle', (d) => this.bladeFx.ring(d));
+    on('glaiveBounce', (d) => this.bladeFx.glaiveBounce(d));
     // Missile Silo: the net rocket goes up with a launch sound; the net bursts open with a crackle over the group.
     on('netFired', () => playSfx(this, SFX.fireworkFire));
     on('netOpened', (d) => {

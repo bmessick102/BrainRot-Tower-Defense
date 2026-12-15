@@ -18,9 +18,9 @@ function village() {
 }
 
 describe('Overdrive tracks in the RV Lab', () => {
-  it('lists the 13 defense types, then the 4 heroes', () => {
+  it('lists the 14 defense types, then the 4 heroes', () => {
     expect(overdriveTracks()).toEqual([...DEFENSE_TYPES, ...HERO_TYPES]);
-    expect(overdriveTracks()).toHaveLength(17); // (v0.18: + Captain Case-O; v0.22: + the Sniper Tower)
+    expect(overdriveTracks()).toHaveLength(18); // (v0.18: + Captain Case-O; v0.22: + the Sniper Tower; v0.23: + the Blade Tower)
   });
 
   it('shows nothing before the Final Siege is beaten', () => {

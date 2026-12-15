@@ -322,6 +322,8 @@ function drawPerkRow(scene, m, x, ry, w, rh, row, onSelect, L) {
  * press pushes it in and plays the click. `tip`: { title, text }.
  */
 function lockButton(scene, m, x, y, r, draw, tip) {
+  // (v0.22.7: the window redraws whenever the Shakes or Bitcoin change, which rebuilds this button; m.lockHover remembers
+  // which padlock the pointer is on, so a redraw puts its tooltip straight back instead of dropping it.)
   const c = m.add(scene.add.container(x, y));
   const g = scene.add.graphics();
   draw(g, 0, 0);
@@ -348,8 +350,10 @@ function lockButton(scene, m, x, y, r, draw, tip) {
   };
   const hide = () => { if (tipBox) { tipBox.destroy(); tipBox = null; } };
   const to = (k) => scene.tweens.add({ targets: c, scale: k, duration: 90, ease: 'Quad.easeOut' });
-  c.on('pointerover', () => { to(1.12); show(); });
-  c.on('pointerout', () => { to(1); hide(); });
+  c.on('pointerover', () => { m.lockHover = tip.title; to(1.12); show(); });
+  c.on('pointerout', () => { if (m.lockHover === tip.title) m.lockHover = null; to(1); hide(); });
+  const p = scene.input.activePointer;
+  if (m.lockHover === tip.title && p && Math.hypot(p.worldX - x, p.worldY - y) <= r + 3) { c.setScale(1.12); show(); }
   c.on('pointerdown', () => to(0.92));
   c.on('pointerup', (p) => { to(1.12); playClick(scene); if (p && p.wasTouch) { if (tipBox) hide(); else show(); } });
   c.once('destroy', hide);
@@ -794,7 +798,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
     if (mergeable) drawViewSwitch(x + 12, y + 52, w - 24);
     drawShowcaseTile(scene, m, g, { cx: x + w / 2, tileY, hw: 84, topY: y + (mergeable ? 96 : 54), box: [w - 40, mergeable ? 118 : 150],
       picture: mergedView ? { key: mergedPicture(type), footing: null }
-        : { key: buildingTextureKey(scene, type, level), footing: showcaseFooting(type, level) } });
+        : { key: buildingTextureKey(scene, type, level), level, footing: showcaseFooting(type, level) } });
     const name = m.add(scene.add.text(x + w / 2, y + 28, mergedView ? M.name : buildingName(type), textStyle(21, COLORS.text, { align: 'center', wordWrap: { width: w - 20 } })).setOrigin(0.5));
     name.setScale(Math.min(1, (w - 16) / name.width, 46 / name.height));
     const merged = own.filter((b) => b.merged).length;
@@ -1188,7 +1192,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
     const level = own.reduce((top, b) => Math.max(top, b.level || 1), 1);
     const tileY = y + (IS_TOUCH ? 210 : 206);
     const img = drawShowcaseTile(scene, m, g, { cx: x + w / 2, tileY, hw: 84, topY: y + 54, box: [w - 40, 150],
-      picture: { key: buildingTextureKey(scene, t, level), footing: showcaseFooting(t, level) } });
+      picture: { key: buildingTextureKey(scene, t, level), level, footing: showcaseFooting(t, level) } });
     if (!o || !own.length) [img, img?.heroImage].forEach((p) => p && p.setAlpha && p.setAlpha(0.55));
     const name = m.add(scene.add.text(x + w / 2, y + 28, overdriveName(t), textStyle(21, COLORS.text, { align: 'center', wordWrap: { width: w - 20 } })).setOrigin(0.5));
     name.setScale(Math.min(1, (w - 16) / name.width, 46 / name.height));

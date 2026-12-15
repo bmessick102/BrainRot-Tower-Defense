@@ -12,12 +12,12 @@ import { researchPoints, needRpReason } from './researchPoints.js';
 
 // Every building type (saves only accept these). A new defense in CONFIG.defenses joins on its own; another new type
 // is added here too. tests/v0199-registry.test.js checks every type has a category, picture and text.
-const LISTED_BUILDINGS = ['townHall', 'mine', 'storage', 'house', 'shakeCollector', 'shakeStorage', 'cannon', 'archer', 'mortar', 'wizard', 'firework', 'spear', 'multiTurret', 'ksi', 'mousetrap', 'flock', 'catapult', 'ra', 'sniper', 'rvlab', 'dj', 'altar', 'queenAltar', 'mageAltar', 'caseoAltar', 'fuelStation', 'wall', 'bell'];
+const LISTED_BUILDINGS = ['townHall', 'mine', 'storage', 'house', 'shakeCollector', 'shakeStorage', 'cannon', 'archer', 'mortar', 'wizard', 'firework', 'spear', 'multiTurret', 'ksi', 'mousetrap', 'flock', 'catapult', 'ra', 'sniper', 'boomerang', 'rvlab', 'dj', 'altar', 'queenAltar', 'mageAltar', 'caseoAltar', 'fuelStation', 'wall', 'bell'];
 // (v0.19.9) plus any defense only the config has, at the end (registry.js).
 export const BUILDING_TYPES = orderedKeys(LISTED_BUILDINGS, [...LISTED_BUILDINGS, ...Object.keys(CONFIG.defenses)]);
-// Shop order = unlock order (v0.18's: Cannon and Locklair Tower at VH1 ... the Diddypult at VH14, always last; v0.22: the
-// Sniper Tower at VH13, just before it).
-export const DEFENSE_TYPES = orderedKeys(['cannon', 'archer', 'mortar', 'flock', 'firework', 'mousetrap', 'wizard', 'spear', 'multiTurret', 'ksi', 'ra', 'sniper', 'catapult'], CONFIG.defenses); // (v0.19.9: a defense only the config has joins at the end)
+// Shop order = unlock order (v0.18's: Cannon and Locklair Tower at VH1 ... the Diddypult at VH14; v0.22: the Sniper Tower
+// at VH13, just before it; v0.23: the Blade Tower at VH16, now last).
+export const DEFENSE_TYPES = orderedKeys(['cannon', 'archer', 'mortar', 'flock', 'firework', 'mousetrap', 'wizard', 'spear', 'multiTurret', 'ksi', 'ra', 'sniper', 'catapult', 'boomerang'], CONFIG.defenses); // (v0.19.9: a defense only the config has joins at the end)
 // (v0.14: the Shake Collector and Shake Storage, Village Hall 3, after the gold buildings: see shakes.js.)
 export const ECONOMY_TYPES = ['mine', 'storage', 'house', 'shakeCollector', 'shakeStorage'];
 /** Buildings that fill a stock to be clicked and collected: the Bitcoin Mine (gold) and the Shake Collector (Shakes). */

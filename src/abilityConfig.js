@@ -567,6 +567,38 @@ registerPerkTree('sniper', {
   ] }
 });
 
+// ---------- Blade Tower (v0.23, type `boomerang`: a looping boomerang that hits each enemy on the way out and back;
+// fx read by src/logic/boomerang.js) ----------
+// loopWidthPct: a wider loop; returnPct: the way back hits harder; passHits: enemies hit each way; boomerangs: per throw
+// (the second loops the other way, the third goes to the next enemy); bladeBounce: a knockout bounces on that far, once;
+// rangStormEvery / rangStormCount: Boomerang Storm; bonkStun: the second hit of a throw stuns, bosses slowed;
+// seeInvisible + revealHidden: Keen Eye; swatShots: knocks enemy shots out of the air; rattleOnHit: Rattled
+// (combat.js hitEffects, as the Sniper's Warning Shot); guardRadius: Bodyguard, a shot at a building that close knocked
+// down every CONFIG.defenses.boomerang.boomerang.guardEvery s.
+registerPerkTree('boomerang', {
+  a: { name: 'Glaive', tiers: [
+    t('Sharp Edge', '+25% damage.', { damagePct: 25 }),
+    t('Wide Loop', 'The loop is 50% wider, so it sweeps more of a crowd.', { loopWidthPct: 50 }),
+    t('Return Fire', 'Hits on the way back deal 50% more damage.', { returnPct: 50 }),
+    t('Long Haul', '+1.5 tile range, and each pass hits up to 10 enemies.', { rangeAdd: 1.5, passHits: 10 }),
+    t('Razor Glaive', '+60% damage, and each pass hits up to 20 enemies.', { damagePct: 60, passHits: 20 })
+  ] },
+  b: { name: 'Juggler', tiers: [
+    t('Quick Catch', 'Throws 20% faster.', { fireRatePct: 20 }),
+    t('Twin Throw', 'Throws 2 boomerangs. The second loops the other way.', { boomerangs: 2 }),
+    t('Rebound', 'A boomerang that knocks out an enemy bounces on to one more nearby.', { bladeBounce: 2 }),
+    t('Hat Trick', 'Throws 3 boomerangs. The third goes after the next enemy.', { boomerangs: 3 }),
+    t('Boomerang Storm', 'Every 4th throw, 8 boomerangs fly out in a ring, every direction at once.', { rangStormEvery: 4, rangStormCount: 8 })
+  ] },
+  c: { name: 'Guardian', tiers: [
+    t('Bonk', 'An enemy hit on the way out and back is stunned for 0.3 s. Bosses are slowed instead.', { bonkStun: 0.3 }),
+    t('Keen Eye', 'Can see and hit invisible enemies like Mr. Least, and its hits reveal them.', { seeInvisible: 1, revealHidden: 1 }),
+    t('Swat', 'Boomerangs knock enemy shots out of the air. Not boss attacks.', { swatShots: 1 }),
+    t('Disarm', 'Enemies hit deal 25% less damage for 4 s.', { rattleOnHit: 0.25, rattleSeconds: 4 }),
+    t('Bodyguard', 'A spare boomerang knocks down a shot aimed at a building within 4 tiles every second.', { guardRadius: 4 })
+  ] }
+});
+
 // ---------- Fuel Station (spells; fx read by src/logic/spells.js through the station's abilityFx) ----------
 // spellPowerPct: stronger effects (Rage boost, heal, Heat Field and Lightning damage); spellDurationPct: zones last
 // longer; spellRadiusPct: bigger circles; lightningTargetsAdd: Lightning Strike hits more enemies; heatSlow /

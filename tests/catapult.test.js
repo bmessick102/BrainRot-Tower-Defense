@@ -80,7 +80,7 @@ describe('Catapult', () => {
     expect(slowed / normal).toBeCloseTo(1 - cfg.pool.slow, 1);
   });
 
-  it('is the last unlock: from Village Hall 14 (v0.18), 4 Defense Capacity each, and has 5 levels', () => {
+  it('opens at Village Hall 14 (v0.18), 4 Defense Capacity each, and has 5 levels', () => {
     expect(cfg.unlockTownHall).toBe(14);
     expect(capacityWeight('catapult')).toBe(4);
     expect(limitFor('catapult', 13)).toBe(0);
@@ -90,9 +90,10 @@ describe('Catapult', () => {
     const s = makeStateWithTownHall({ gold: 9999999 }, 14);
     expect(checkBuy(s, 'catapult').ok).toBe(true);
     expect(buildCost('catapult', s)).toBe(cfg.levels[0].cost);
-    // Last in the shop too (v0.22: the Sniper Tower opens just before it, at Village Hall 13).
-    expect(DEFENSE_TYPES[DEFENSE_TYPES.length - 1]).toBe('catapult');
-    for (const t of DEFENSE_TYPES) expect(CONFIG.defenses[t].unlockTownHall).toBeLessThanOrEqual(cfg.unlockTownHall);
+    // Shop order = unlock order (v0.22: the Sniper Tower opens just before it, at Village Hall 13; v0.23: the Blade Tower
+    // after it, at Village Hall 16).
+    expect(DEFENSE_TYPES.slice(-2)).toEqual(['catapult', 'boomerang']);
+    for (const t of DEFENSE_TYPES) if (t !== 'boomerang') expect(CONFIG.defenses[t].unlockTownHall).toBeLessThanOrEqual(cfg.unlockTownHall);
   });
 
   it('pool ticks are half a second', () => {

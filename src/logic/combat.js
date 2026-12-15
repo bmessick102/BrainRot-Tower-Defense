@@ -25,6 +25,7 @@ import { harpoonDue, throwHarpoons, hookEnemy } from './harpoon.js';
 import { shatterFor, markShatter, queueShatter } from './shatter.js';
 import { barrelFor, tarPool, burstBarrel } from './barrelBurst.js';
 import { stepMultiTurret, chainFeedKill, isHugeEnemy } from './multiTurret.js';
+import { stepBladeTower, stepBoomerang, stepGlaive } from './boomerang.js';
 import { MISS_FLOAT_GAP } from './specialEnemies.js';
 import { priorityOf, priorityScore } from './targeting.js';
 import { attackBy, attacker, credit } from './battleStats.js';
@@ -34,7 +35,7 @@ import { buildingById, enemyById } from './lookup.js';
 export { applySlow, applyStun };
 
 // Which projectile config each defense uses (CONFIG.projectiles keys).
-const DEFENSE_PROJECTILE = { cannon: 'cannon', archer: 'archer', mortar: 'mortar', wizard: 'wizard', firework: 'firework', catapult: 'catapult', spear: 'spear', ksi: 'ksi', multiTurret: 'multiball', sniper: 'sniper' };
+const DEFENSE_PROJECTILE = { cannon: 'cannon', archer: 'archer', mortar: 'mortar', wizard: 'wizard', firework: 'firework', catapult: 'catapult', spear: 'spear', ksi: 'ksi', multiTurret: 'multiball', sniper: 'sniper', boomerang: 'boomerang' }; // (v0.23 Blade Tower: its own throws, boomerang.js)
 
 // Pools (Catapult): damage is dealt in ticks of this many seconds (poolDps x POOL_TICK per tick).
 export const POOL_TICK = 0.5;
@@ -571,6 +572,8 @@ export function stepDefenses(state, dt) {
     const target = chooseTarget(state, b);
     // MultiTurret / Barrage Bastion: volleys of single balls, Spin-Up (multiTurret.js).
     if (typeConfig(b.type).volley) { stepMultiTurret(state, b, dt, target); continue; }
+    // v0.23 Blade Tower / Cyclone Glaive: boomerang throws and Full Circle (boomerang.js).
+    if (typeConfig(b.type).boomerang) { stepBladeTower(state, b, dt, target); continue; }
     // Mortar Ready Rack: load shells while idle; fire them all as soon as something shows up.
     if (fx.rackMax) {
       if (!target) {
@@ -915,7 +918,7 @@ function dirFrom(x, y, e, fallback) {
  * Per-enemy hit effects: knockback, stun, slow, air burn, air stun. `dir` is the push direction. `area`: the
  * hit was a splash, so poison / burn it leaves count for every enemy a packed one stands for (areaPack).
  */
-function hitEffects(state, p, e, dir, area = false) {
+export function hitEffects(state, p, e, dir, area = false) {
   const fx = p.fx || {};
   const n = area ? areaPack(e) : 1;
   if (!e.alive) return;
@@ -1148,7 +1151,7 @@ function carryOver(state, p, from, leftover) {
  * A tower's shot killed `e`: Cannon Autoloader, Gandolf Spellsteal, Locklair Ricochet, Firework Celebration,
  * Mortar Ground Zero.
  */
-function onTowerKill(state, p, e) {
+export function onTowerKill(state, p, e) {
   const fx = p.fx || {};
   const b = findBuilding(state, p.sourceId);
   if (fx.autoload && b) b.cooldown = 0;
@@ -1341,6 +1344,8 @@ function stepRoll(state, p, step) {
 
 function stepTowerProjectile(state, p, dt) {
   if (p.line) { stepLineProjectile(state, p, dt); return; }
+  if (p.boomerang) { stepBoomerang(state, p, dt); return; } // v0.23 Blade Tower (boomerang.js)
+  if (p.glaive) { stepGlaive(state, p, dt); return; }       // v0.23 Cyclone Glaive's Full Circle
   if (p.homing) {
     const target = findEnemy(state, p.targetId);
     if (!target || !target.alive) { p.done = true; p.fizzled = true; return; } // target died: no damage

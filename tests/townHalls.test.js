@@ -108,7 +108,7 @@ describe('Village Halls 1-20: capacities and caps', () => {
 
   it('the unlock order: counters first, power late (v0.18 design, section 4)', () => {
     const at = Object.fromEntries(DEFENSE_TYPES.map((t) => [t, unlockTownHall(t)]));
-    expect(at).toEqual({ cannon: 1, archer: 1, mortar: 2, flock: 3, firework: 5, mousetrap: 6, wizard: 7, spear: 9, multiTurret: 11, ksi: 12, ra: 13, catapult: 14, sniper: 13 }); // (v0.22: the Sniper Tower, before the Diddypult)
+    expect(at).toEqual({ cannon: 1, archer: 1, mortar: 2, flock: 3, firework: 5, mousetrap: 6, wizard: 7, spear: 9, multiTurret: 11, ksi: 12, ra: 13, catapult: 14, sniper: 13, boomerang: 16 }); // (v0.22: the Sniper Tower, before the Diddypult; v0.23: the Blade Tower)
     expect(DEFENSE_TYPES.map((t) => at[t])).toEqual([...DEFENSE_TYPES.map((t) => at[t])].sort((x, y) => x - y)); // (shop order = unlock order)
     expect(unlockTownHall('dj')).toBe(6);
   });

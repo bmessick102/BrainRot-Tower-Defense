@@ -118,6 +118,7 @@ const TARGETS = [
   { match: /^proj_vaca$/, width: 72, trim: true, needsAlpha: true },
   { match: /^proj_(arrow|wizard|spear)$/, width: 96, trim: true, needsAlpha: true },
   { match: /^proj_(sniper|rail)$/, width: 128, trim: true, needsAlpha: true }, // v0.22: the Sniper Tower's bullet on its tracer (46 px on screen) and the Railgun Spire's slug (64 px)
+  { match: /^proj_(boomerang|glaive)$/, width: 128, fit: 'box', trim: true, needsAlpha: true }, // v0.23: the Blade Tower's boomerang (30 px on screen, spinning) and the Cyclone Glaive's glaive (up to 60 px)
   { match: /^ui_coin$/, width: 96, trim: true, needsAlpha: true },
   { match: /^ui_shake$/, width: 128, fit: 'box', trim: true, needsAlpha: true }, // v0.14: the Grimace Shake (research points, shown as Shakes; a tall cup, so fit by its height)
   { match: /^ui_research_ready$/, width: 128, trim: true, needsAlpha: true }, // book over the RV Lab: research ready

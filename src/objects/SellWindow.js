@@ -45,7 +45,7 @@ export function openSellWindow(scene, gs, id, { onSold = null } = {}) {
     // Left: the building on its tile, its name and level, with the capacity it takes on its shield (top right).
     drawShowcase(scene, m, g, {
       name: buildingName(b.type),
-      picture: { key: buildingPictureKey(scene, b), footing: b.merged ? null : showcaseFooting(b.type, b.level) },
+      picture: { key: buildingPictureKey(scene, b), level: b.level, footing: b.merged ? null : showcaseFooting(b.type, b.level) },
       tag: { small: b.merged ? 'Merged · Level' : 'Level', big: String(b.level) }
     });
     if (group) m.add(addCapacityBadge(scene, m.x + 302, m.y + 140, 46, group, weight));

@@ -14,11 +14,12 @@ const DISPLAY_WIDTH = {
   ksi: 11, ksiBounce: 9, vaca: 24, missile: 30,
   multiball: 9, // a MultiTurret's small cannonball (v0.16)
   sniper: 46,   // v0.22: the Sniper Tower's round, a brass bullet on a long thin tracer
+  boomerang: 30, glaive: 60, // v0.23: the Blade Tower's boomerang, the Cyclone Glaive's great glaive (Full Circle)
   six7: 28, six7charged: 40, six: 15, seven: 15 // v0.19.5: the 67 Kid's 67, his charged one, and its two pieces
 };
 const MEGA_BALL_WIDTH = 40; // a Mega Cannon's cannonball (Rolling Thunder), nearly three times a cannonball
 // Other shots from merged defenses are drawn this much bigger than their kind's width (the Missile Silo's rockets).
-const MERGED_SCALE = { cannon: 2.6, firework: 1.8, multiball: 1.3 }; // (the Barrage Bastion's balls: a little bigger)
+const MERGED_SCALE = { cannon: 2.6, firework: 1.8, multiball: 1.3, boomerang: 1.3 }; // (the Barrage Bastion's balls, the Cyclone Glaive's boomerangs: a little bigger)
 const BOLT_WIDTH = 60;      // a Locklair Citadel's Ballista Bolt: the spear picture, a little longer than a thrown spear (52)
 const BARREL_WIDTH = 34;    // a Diddy Trebuchet's giant barrel (Barrel Burst), about twice an oil jug
 const BARREL_SPIN = 0.07;   // radians per frame: it tumbles slowly through its lob
@@ -76,7 +77,11 @@ const LINE_LIFT = { boulder: 11, cannon: 20, spear: 30 };
 const MORTAR_LAUNCH = 40;
 const BOMBER_HEIGHT = 24;
 // Where each tower's shot leaves from: this share of the tower picture's height above its base.
-const MUZZLE = { cannon: 0.5, archer: 0.85, mortar: 0.6, wizard: 0.88, firework: 0.75, catapult: 0.62, spear: 0.7, ksi: 0.82, multiball: 0.55, sniper: 0.72 }; // (the Sniper Tower: its window slits)
+const MUZZLE = { cannon: 0.5, archer: 0.85, mortar: 0.6, wizard: 0.88, firework: 0.75, catapult: 0.62, spear: 0.7, ksi: 0.82, multiball: 0.55, sniper: 0.72, boomerang: 0.85 }; // (the Sniper Tower: its window slits; the Blade Tower: Blade's raised hand)
+// v0.23: the Blade Tower's boomerang and the Cyclone Glaive's glaive spin as they fly (radians per frame), the boomerang
+// this high over the ground on its loop (px; it leaves from and comes back to Blade's hand), the glaive at GLAIVE_LIFT.
+const SPINNER = { boomerang: 0.42, glaive: 0.5 };
+const BOOMERANG_LIFT = 30, GLAIVE_LIFT = 34, BOOMERANG_BLEND = 0.18;
 // Where shots hit a building: this share of its picture's height above its base.
 const BUILDING_HIT = 0.45;
 const MIN_BLEND = 1; // tiles
@@ -165,6 +170,7 @@ export class ProjectileView {
     const s = gridToScreen(p.x, p.y);
     if (p.line) { this.syncLine(p, s); return; }
     if (p.kind === 'missile') { this.syncMissile(p, s); return; }
+    if (p.boomerang || p.glaive) { this.syncSpinner(p, s); return; }
     const spot = this.targetSpot(p);
     // How far along the flight it is: timed shots know; homing shots compare to their starting distance.
     let t;
@@ -206,6 +212,24 @@ export class ProjectileView {
     } else {
       this.image.setTint(this.scene.ambientTint ?? 0xffffff);
     }
+    this.last = { x, y };
+  }
+
+  /**
+   * v0.23: a Blade Tower's boomerang on its loop (from Blade's hand up to its flight height, round, and back into his hand)
+   * or the Cyclone Glaive's glaive circling the tower and bouncing between enemies: spinning all the way.
+   */
+  syncSpinner(p, s) {
+    let x = s.x, y = s.y - GLAIVE_LIFT;
+    if (p.boomerang) {
+      const t = Math.max(0, Math.min(1, p.progress || 0));
+      const k = Math.min(1, Math.min(t, 1 - t) / BOOMERANG_BLEND); // 0 at the hand, 1 in flight
+      x = s.x + this.launchOff.x * (1 - k);
+      y = s.y + this.launchOff.y * (1 - k) - BOOMERANG_LIFT * k;
+    }
+    this.image.rotation += SPINNER[p.kind] || 0.4;
+    this.image.setPosition(x, y).setDepth(2000 + p.x + p.y);
+    this.image.setTint(this.scene.ambientTint ?? 0xffffff);
     this.last = { x, y };
   }
 

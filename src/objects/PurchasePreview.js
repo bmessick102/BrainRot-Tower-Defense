@@ -11,6 +11,7 @@ import { fitIcon, fitWidth, fillGradientRounded, drawShield, capacityIconKey, CA
 import { COLORS, bodyStyle, textStyle, mix } from '../theme.js';
 import { TEX, statIconKey } from '../assetKeys.js';
 import { fitBottom, TILE_RIM } from './artFit.js';
+import { menuSizing } from './BuildingView.js';
 
 export const PREVIEW_W = 980, PREVIEW_H = 650;
 const LEFT = { x: 30, w: 300 };
@@ -79,12 +80,24 @@ export function drawShowcaseTile(scene, m, g, { cx, tileY, hw = TILE_HW, picture
   // nothing hangs off the tile. At most TILE_FILL of the tile's width, `box` wide and tall, and its top under topY.
   const image = m.add(scene.add.image(cx, tileY, picture.key).setOrigin(0.5, 1));
   const f = image.frame, ratio = f.height / f.width;
+  // The width the box allows a picture of this shape (and key: the Sniper's and Blade's tall-art rules).
+  const fitWidthFor = (key, r) => {
+    let fw = Math.min(hw * 2 * TILE_FILL, box[0], box[1] / (TALL_ART.test(key) ? Math.min(r, TALL_RATIO) : r));
+    if (Number.isFinite(topY) && r > 0.25) fw = Math.min(fw, (tileY - topY) / (r - 0.25));
+    if (/^bld_(sniper|boomerang)_lv/.test(key)) fw *= PLAIN_SNIPER_SHARE; // (v0.23: the Blade Tower too, so the Cyclone Glaive reads bigger)
+    return fw;
+  };
   // v0.22.2 (Brady): the Sniper Tower's pictures are taller for their width than the other towers' (the Railgun Spire
-  // 1.8 tall per wide, a Locklair 1.45), so the box's height made them narrow. They're sized as if TALL_RATIO tall,
-  // going up as far as the room under topY allows, so they show as big as that room lets them.
-  let w = Math.min(hw * 2 * TILE_FILL, box[0], box[1] / (TALL_ART.test(picture.key) ? Math.min(ratio, TALL_RATIO) : ratio));
-  if (Number.isFinite(topY) && ratio > 0.25) w = Math.min(w, (tileY - topY) / (ratio - 0.25));
-  if (/^bld_sniper_lv/.test(picture.key)) w *= PLAIN_SNIPER_SHARE;
+  // 1.8 tall per wide, a Locklair 1.45), so the box's height made them narrow: TALL_ART pictures are sized as if
+  // TALL_RATIO tall, going up as far as the room under topY allows.
+  // v0.23 (Brady: every building grows with its level in every menu, standardized): a level below the top is drawn at its
+  // village size against the top level's picture fitted to this box (BuildingView.menuSizing), never past its own fit.
+  const sizing = menuSizing(scene, picture.key, picture.level);
+  let w = fitWidthFor(picture.key, ratio);
+  if (sizing) {
+    const tf = scene.textures.getFrame(sizing.topKey);
+    w = Math.min(w, fitWidthFor(sizing.topKey, tf.height / tf.width) * sizing.share);
+  }
   image.setDisplaySize(w, w * ratio).setPosition(cx, fitBottom(picture.key, w, tileY, hw * TILE_RIM, tileY + w / 4));
   if (picture.tint) image.setTint(picture.tint);
   return image;

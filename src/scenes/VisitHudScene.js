@@ -120,7 +120,7 @@ export class VisitHudScene extends Phaser.Scene {
     if (key && this.textures.exists(key)) {
       const footing = key.startsWith(`bld_${b.type}_lv`) ? showcaseFooting(b.type, b.level) : null;
       drawShowcaseTile(this, t, pg, { cx: pad + PIC.w / 2, tileY: top + PIC.h - 44, hw: 62,
-        picture: { key, footing }, box: [PIC.w - 12, PIC.h - 34], topY: top + 2 });
+        picture: { key, footing, level: b.level }, box: [PIC.w - 12, PIC.h - 34], topY: top + 2 });
     }
     if (HERO_TYPES.includes(b.type)) c.add(addHeroBadge(this, pad + PIC.w - 22, top + 22, 32, heroKindOf(b.type))); // the hero's portrait
     if (merge && this.textures.exists(MERGE_GEAR)) c.add(fitIcon(this.add.image(pad + PIC.w - 20, top + 20, MERGE_GEAR), 32)); // merged: the gear

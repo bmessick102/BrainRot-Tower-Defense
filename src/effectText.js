@@ -59,6 +59,7 @@ export function effectList() {
   const ring = perkFx('ra', 'Fire Ring'), inferno = perkFx('ra', 'Inferno Ring'), afterburn = perkFx('ra', 'Afterburn');
   const venom = perkFx('archer', 'Poison Tips'), lingering = perkFx('archer', 'Lingering Venom'), plague = perkFx('archer', 'Spreading Plague'), cloud = perkFx('archer', 'Toxic Cloud');
   const override = perkFx('flock', 'Override'), rattle = perkFx('sniper', 'Warning Shot'), mark = perkFx('sniper', 'Marked for Death');
+  const bladeName = buildingName('boomerang'); // v0.23: the Blade Tower's Disarm perk Rattles too
   const disrupt = ['Static Slug', 'Long Blackout', 'Total Shutdown'].map((n) => masteryFx('sniper', n).disruptSeconds);
   const scatter = masteryFx('sniper', 'Scatter Charge'), overload = masteryFx('sniper', 'Overload Round');
   const frigo = E.frigo.chillAura, pork = E.pork.call, bob = E.bobrini.heal, feast = CONFIG.altar.hero.feast;
@@ -136,10 +137,10 @@ export function effectList() {
       causes: [{ tag: 'Perk', icon: { building: 'firework' }, text: `${fireworkName}: Showstopper perk` }, { tag: 'Enemy', icon: { enemy: 'pork' }, text: `${E.pork.name} silences ${flockName}s` }] },
     // v0.22: the Sniper Tower and its Railgun Spire
     { key: 'rattled', tab: 'weak', name: 'Rattled', color: C.rattled, on: ON.enemies, look: 'A sweat drop',
-      text: `Shaken by a ${sniperName}'s near miss, it deals less damage for a few seconds. Good for keeping heavy hitters off your walls.`,
+      text: `Shaken by a ${sniperName}'s near miss or a ${bladeName}'s boomerang, it deals less damage for a few seconds. Good for keeping heavy hitters off your walls.`,
       stats: [share('Damage dealt', 'damage', pct(rattle.rattleOnHit), `-${pct(rattle.rattleOnHit)}%`), secs('Lasts', rattle.rattleSeconds)],
-      facts: [{ label: 'Comes from', value: 'Every Sniper hit' }],
-      causes: [{ tag: 'Perk', icon: { building: 'sniper' }, text: `${sniperName}: Warning Shot perk` }] },
+      facts: [{ label: 'Comes from', value: 'Every hit with the perk' }],
+      causes: [{ tag: 'Perk', icon: { building: 'sniper' }, text: `${sniperName}: Warning Shot perk` }, { tag: 'Perk', icon: { building: 'boomerang' }, text: `${bladeName}: Disarm perk` }] },
     { key: 'marked', tab: 'weak', name: 'Marked', color: C.marked, on: ON.enemies, look: 'A red crosshair',
       text: `A red crosshair tells every defense in range to shoot it first, and it takes extra damage. The ${sniperName} marks each enemy it hits.`,
       stats: [share('Damage taken', 'damage', pct(mark.markVuln), `+${pct(mark.markVuln)}%`), secs('Lasts', mark.markSeconds), full('Priority', 'mark', 'Shot first')],

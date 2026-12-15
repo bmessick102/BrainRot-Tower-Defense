@@ -64,7 +64,9 @@ export const PROJECTILE_KEYS = {
   firework: 'proj_firework',
   catapult: 'proj_catapult',
   spear: 'proj_spear',
-  sniper: 'proj_sniper',    // v0.22: the Sniper Tower's round (a tracer drawn in code until the picture is in)
+  sniper: 'proj_sniper',
+  boomerang: 'proj_boomerang', // v0.23: the Blade Tower's boomerang...
+  glaive: 'proj_glaive',       // ...and the Cyclone Glaive's great glaive (Full Circle)    // v0.22: the Sniper Tower's round (a tracer drawn in code until the picture is in)
   slinger: 'proj_slinger',
   cookie: 'proj_cookie',    // v0.17: the Rizzler's cookie
   six7: 'proj_six7',        // v0.19.5: the 67 Kid's 67...
@@ -209,6 +211,7 @@ export const SFX = {
   sniperReload: 'sfx_sniper_reload',   // v0.22.6 (Brady's): the bolt racked between Sniper Tower shots
   railCharge: 'sfx_rail_charge',
   railShot: 'sfx_rail_shot',
+  boomerangThrow: 'sfx_boomerang_throw', // v0.23 (Brady's): the Blade Tower's throw, a whoosh (also the Full Circle glaive)
   cheeseDefuse: 'sfx_cheese_defuse' // v0.22.2: Tim Cheese steals a Mousetrap's cheese (Brady's "Defuse Trap" sound)
 };
 
@@ -288,5 +291,7 @@ export const FIRE_SFX = {
   firework: SFX.fireworkFire,
   catapult: SFX.catapultFire,
   multiball: SFX.multiTurretFire,
-  sniper: SFX.sniperFire // v0.22
+  sniper: SFX.sniperFire, // v0.22
+  boomerang: SFX.boomerangThrow, // v0.23
+  glaive: SFX.boomerangThrow
 };

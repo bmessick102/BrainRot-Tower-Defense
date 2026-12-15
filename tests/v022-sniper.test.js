@@ -31,7 +31,7 @@ describe('Sniper Tower: the defense', () => {
   it('opens at Village Hall 13, before the Diddypult, 10 levels, 2 Defense Capacity, ground and air', () => {
     const cfg = CONFIG.defenses.sniper;
     expect(unlockTownHall('sniper')).toBe(13);
-    expect(DEFENSE_TYPES.slice(-2)).toEqual(['sniper', 'catapult']);
+    expect(DEFENSE_TYPES.slice(-3)).toEqual(['sniper', 'catapult', 'boomerang']); // (v0.23: the Blade Tower, Village Hall 16)
     expect(maxLevel('sniper')).toBe(10);
     for (let l = 2; l <= 10; l++) expect(upgradeHallRequirement('sniper', l)).toBe(l); // (all open at Village Hall 13)
     expect(capacityWeight('sniper')).toBe(2);
