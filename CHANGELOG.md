@@ -2,6 +2,19 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.23.2
+
+A new app icon. No database change.
+
+### Changes
+
+- **App icon** (Brady's art): Tung Tung Tung Sahur close up with his bat on a blue background, master
+  docs/branding/app_icon.png (1024), and just his face for the 32 px tab icon (docs/branding/app_icon_small.png).
+  `npm run make-icons` rebuilt public/apple-touch-icon.png, icon-maskable-512.png, favicon-32.png, favicon-192.png and
+  icon-512.png; index.html and the manifest are unchanged (same file names). The "Turn your phone" window shows the new
+  apple-touch-icon. og-image.png (the link preview) still shows the logo. Home-screen installs may keep the old icon
+  until re-added.
+
 ## 0.23.1
 
 The perk path icon in the RV Lab, and a script that builds every app icon from one picture. No database change.

@@ -20,8 +20,8 @@ const allEntries = (release) => release.sections.flatMap((s) => s.entries);
 
 export const PATCH_NOTES = {
   release: '0.23',
-  version: '0.23.1',
-  title: "What's New in v0.23.1",
+  version: '0.23.2',
+  title: "What's New in v0.23.2",
   sections: [
     { type: 'feature', entries: [
       { version: '0.23.0', icon: { building: 'boomerang', level: 5 }, title: 'New defense: Blade Tower, from Village Hall 16',
@@ -32,6 +32,8 @@ export const PATCH_NOTES = {
     { type: 'change', entries: [
       { version: '0.23.0', icon: { building: 'cannon', level: 10 }, title: 'Buildings grow with their level in every menu',
         text: 'A Level 1 building now looks smaller than a Level 10 one in the upgrade, info, sell, RV Lab and How to Play windows, just like in your village.' },
+      { version: '0.23.2', icon: { enemy: 'grunt' }, title: 'A new app icon',
+        text: 'Tung Tung Tung Sahur is the face of the game now, on your browser tab and on your home screen.' },
       { version: '0.23.1', icon: { texture: 'ui_stat_perkpath' }, title: 'Perk paths have their own icon',
         text: 'In the RV Lab, a silver wreath now sits over the letter of every perk path, like the gold one over Mastery.' },
       { version: '0.23.0', icon: { texture: 'ui_coin' }, title: 'Selling a building has a sound',
