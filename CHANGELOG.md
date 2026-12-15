@@ -2,6 +2,17 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.22.6
+
+The Sniper Tower racks its next round between shots. No save or database change.
+
+### Changes
+
+- **Sniper Tower reload sound** (Brady's clip, `sfx_sniper_reload`, 1.44 s, re-encoded at 128k): GameScene plays it
+  `SNIPER_RELOAD.delay` (1 s) of game time after each `sniper` shot (`projectileFired`), divided by the wave speed since
+  scene timers run in real time, cut to the time left before the next shot (`towerFireInterval`), skipped when that's
+  under 0.4 s, and only while the tower stands and a wave is on. Volume 0.85.
+
 ## 0.22.5
 
 Mine and Storage upgrades cost Shakes, clearing obstacles scales with the Village Hall, locked perk paths get a padlock

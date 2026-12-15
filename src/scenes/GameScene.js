@@ -46,7 +46,7 @@ import { playSfxClip, playSfx, playSfxCapped, playSfxEndingIn, playVoiceLine, pl
 import { requestAudio, requestImages } from '../assetLoader.js';
 import { villageImageKeys, reachableImageKeys } from '../assetPlan.js';
 import { COLORS, RP_TEXT_COLOR, textStyle } from '../theme.js';
-import { abilityFx, towerRange } from '../logic/abilities.js';
+import { abilityFx, towerRange, towerFireInterval } from '../logic/abilities.js';
 import { chainLightningFx, arrowStormFx, meteorFx, solarFlareFx, sparklerFx, drawFireRing } from '../objects/AbilityFx.js';
 import { Modal, confirmDialog } from '../objects/Modal.js';
 import { SpellFx } from '../objects/SpellFx.js';
@@ -66,6 +66,8 @@ import { zoomLimit, dragThreshold, renderScale, toView } from '../renderScale.js
 import { MapDetail } from '../objects/MapDetail.js';
 import { hideTitleBackdrop } from './TitleBackdropScene.js';
 
+// The Sniper Tower's bolt rack between shots (v0.22.6): this many seconds of game time after a shot, at this volume.
+const SNIPER_RELOAD = { delay: 1, volume: 0.85 };
 const PLANNING_FADE_MS = 600; // the ambience / village music hands over to the planning track this fast
 const ZOOM_STEP = 1.1;
 const FIREWORK_IMPACT_MAX = 3; // copies of the 6 s firework crackle allowed at once
@@ -2279,6 +2281,17 @@ export class GameScene extends Phaser.Scene {
       // A MultiTurret ball (0.15 s apart, less at 2x/4x): a clip, so playSfx's same-sound gap doesn't swallow balls.
       if (d.kind === 'multiball') playSfxClip(this, SFX.multiTurretFire, { minGapMs: 0, maxAtOnce: 4 });
       else playSfx(this, d.kind === 'spear' ? SFX.spearFire[Math.floor(Math.random() * SFX.spearFire.length)] : FIRE_SFX[d.kind]);
+      // v0.22.6 (Brady): the Sniper Tower racks its bolt between shots, SNIPER_RELOAD.delay s of game time after the shot
+      // (scaled by the wave speed, as scene timers run in real time), cut short so it never runs into the next shot.
+      if (d.kind === 'sniper') {
+        const b = this.gs.getBuilding(d.sourceId), k = Math.max(1, stepsPerFrame(this.gs));
+        const gap = b ? towerFireInterval(b) : CONFIG.defenses.sniper.fireInterval;
+        const room = (gap - SNIPER_RELOAD.delay) / k - 0.1;
+        if (room > 0.4) this.time.delayedCall((SNIPER_RELOAD.delay / k) * 1000, () => {
+          const live = this.gs.getBuilding(d.sourceId);
+          if (live && !live.destroyed && isWaveActive(this.gs)) playSfxClip(this, SFX.sniperReload, { maxAtOnce: 2, minGapMs: 150, maxSeconds: Math.min(1.5, room), fadeMs: 120, volume: SNIPER_RELOAD.volume });
+        });
+      }
       // Mortar: launch boom -> whistle through the air (ending as it lands) -> impact (on 'splash').
       if (d.kind === 'mortar') playSfxEndingIn(this, SFX.mortarTravel, CONFIG.projectiles.mortar.flightTime);
       // Gandolf says one of his lines as he throws (never over a line that's still playing).

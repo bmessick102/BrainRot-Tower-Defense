@@ -20,8 +20,8 @@ const allEntries = (release) => release.sections.flatMap((s) => s.entries);
 
 export const PATCH_NOTES = {
   release: '0.22',
-  version: '0.22.5',
-  title: "What's New in v0.22.5",
+  version: '0.22.6',
+  title: "What's New in v0.22.6",
   sections: [
     { type: 'feature', entries: [
       { version: '0.22.4', icon: { enemy: 'lirili' }, title: 'New boss: Lirili Larila, Boss Wave 40',
@@ -36,6 +36,8 @@ export const PATCH_NOTES = {
         text: "Rattled enemies deal less damage, Marked ones are shot first by every defense, and Disrupted ones can't use their ability. How to Play shows them all." }
     ] },
     { type: 'change', entries: [
+      { version: '0.22.6', icon: { building: 'sniper', level: 10 }, title: 'The Sniper Tower reloads out loud',
+        text: 'A second after each shot you hear it rack the next round, so you can tell when it is about to fire again.' },
       { version: '0.22.5', icon: { texture: 'ui_overdrive' }, title: 'Overdrive shows on the level badge',
         text: 'A building with Overdrive levels shows the Overdrive icon in its badge, with its level glowing blue.' },
       { version: '0.22.5', icon: { building: 'archer', level: 10 }, title: 'Locked paths explain themselves',

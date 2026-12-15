@@ -728,6 +728,7 @@ export const AUDIO_FILES = [
   { key: 'sfx_skeleton_rage', path: 'assets/audio/sfx_skeleton_rage.mp3' },
   { key: 'sfx_slinger_voice', path: 'assets/audio/sfx_slinger_voice.mp3' },
   { key: 'sfx_sniper_fire', path: 'assets/audio/sfx_sniper_fire.mp3' },
+  { key: 'sfx_sniper_reload', path: 'assets/audio/sfx_sniper_reload.mp3' },
   { key: 'sfx_spear_fire1', path: 'assets/audio/sfx_spear_fire1.mp3' },
   { key: 'sfx_spear_fire2', path: 'assets/audio/sfx_spear_fire2.mp3' },
   { key: 'sfx_spear_hit', path: 'assets/audio/sfx_spear_hit.mp3' },
