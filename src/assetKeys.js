@@ -38,11 +38,13 @@ export const TEX = {
 /**
  * v0.15: the icon beside a stat bar in the upgrade / merge windows (art-source/ui/ui_stat_<kind>.png), by kind:
  * hp, heal, damage, beam, pool, mark, range, time, speed, slow, research, spells, gnomes, gold_capacity, shake_capacity,
- * star, mastery. PurchasePreview draws a stand-in for a missing one.
+ * star, mastery, perkpath. PurchasePreview draws a stand-in for a missing one.
  */
 export const statIconKey = (kind) => `ui_stat_${kind}`;
 /** Mastery's own icon (v0.18, Brady: a laurel wreath around a ruby, in place of the ★ wherever Mastery shows). */
 export const MASTERY_ICON = statIconKey('mastery');
+/** A perk path's icon (v0.23, Brady: a silver wreath around a gold chevron, over the letter of every perk path A/B/C). */
+export const PERK_PATH_ICON = statIconKey('perkpath');
 
 /** Base (single-model) building texture. */
 export const buildingKey = (type) => `bld_${type}`;

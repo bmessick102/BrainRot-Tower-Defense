@@ -39,7 +39,7 @@ import { session } from '../net/account.js';
 import { buildingTextureKey, artTier, showcaseFooting } from '../objects/BuildingView.js';
 import { standAltar, drawStatBars, drawFacts, drawShowcaseTile, drawYellowTag } from '../objects/PurchasePreview.js';
 import { infoBars } from '../objects/UpgradeWindow.js';
-import { TEX, enemyKey, buildingLevelKey, statIconKey, MASTERY_ICON } from '../assetKeys.js';
+import { TEX, enemyKey, buildingLevelKey, statIconKey, MASTERY_ICON, PERK_PATH_ICON } from '../assetKeys.js';
 import { playClick } from '../audio.js';
 import { ASSETS_ADDED } from '../assetLoader.js';
 import { drawWindow, drawShowcaseCard, drawCardStrip, drawTag, drawGlossy, fitWidth, fitIcon, addHeroBadge, heroKindOf, CAPACITY_COLORS } from '../objects/uiDraw.js';
@@ -784,7 +784,7 @@ export class HowToPlayScene extends Phaser.Scene {
       ['RV Lab perks', [
         { icon: { keys: [pic('rvlab', 3), pic('rvlab')], color: 0x8e5bd6, letter: 'L' }, title: 'The RV Lab',
           text: `Opens at Village Hall ${lab.unlockTownHall}. It goes to Level ${labTop} and upgrades with Shakes.` },
-        { icon: { keys: [statIconKey('research')], color: PATH_COLORS.a, letter: 'A' }, title: 'Pick a path',
+        { icon: { keys: [PERK_PATH_ICON], color: PATH_COLORS.a, letter: 'A' }, title: 'Pick a path',
           text: 'Your first perk picks Path A, B or C for that building type. A reset costs Shakes.' },
         { icon: { keys: [pic('cannon', 5)], letter: '✔' }, title: 'All at once',
           text: 'A perk goes onto every building of its type, at any level.' },

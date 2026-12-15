@@ -37,7 +37,7 @@ import { isWaveActive } from '../logic/util.js';
 import { labGuideHint } from '../logic/labGuide.js';
 import { LAB_NOTE, pickFontSize } from '../logic/guideFit.js';
 import { notifyGuideMessage, playClick } from '../audio.js';
-import { TEX, MASTERY_ICON } from '../assetKeys.js';
+import { TEX, MASTERY_ICON, PERK_PATH_ICON } from '../assetKeys.js';
 import { isMergeable, hasMergedOf, masteryLevel, masteryTier, masteryTierCount, checkMastery, needsMergeReason, masteryLabLevels, masteryPrice, basePathDone,
   masteryPathOf, masteryPathName, checkMasteryRespec, MASTERY_PATHS } from '../logic/merge.js';
 import { mergeConfig, maxLevel } from '../logic/buildings.js';
@@ -248,7 +248,7 @@ function drawPerkRow(scene, m, x, ry, w, rh, row, onSelect, L) {
   g.fillStyle(COLORS.frame, row.taken ? 0.1 : 0.18).fillRoundedRect(x, ry, w, rh, 14);
   g.fillStyle(mix(0xf6f1e6, color, row.taken ? 0.04 : row.gold ? 0.2 : 0.12), 1).fillRoundedRect(x + 2, ry + 2, w - 4, rh - 5, 13);
   if (row.gold) g.lineStyle(3, row.color, 0.95).strokeRoundedRect(x, ry, w, rh, 14);
-  // The label block: the path's letter (Mastery's icon, MASTERY_ICON) over its name.
+  // The label block: the path's icon (PERK_PATH_ICON for a perk path, MASTERY_ICON for Mastery) over its letter and name.
   const lx = x + 6, ly = ry + 6, lw = PATH_W - 8, lh = rh - 12;
   const face = row.taken ? mix(color, 0x9a958c, 0.7) : color;
   g.fillStyle(COLORS.frame, 1).fillRoundedRect(lx, ly, lw, lh, 11);
@@ -256,6 +256,7 @@ function drawPerkRow(scene, m, x, ry, w, rh, row, onSelect, L) {
   g.fillStyle(face, 1).fillRoundedRect(lx + 2, ly + 2, lw - 4, lh - 8, 10);
   g.fillStyle(0xffffff, 0.22).fillRoundedRect(lx + 6, ly + 5, lw - 12, 8, 4);
   // v0.19: a Mastery row carries Mastery's icon (row.mark) over its letter, so "Mastery A / B" reads apart from the perks.
+  // v0.23 (Brady): perk paths A/B/C carry their own icon there the same way (PERK_PATH_ICON).
   const mark = row.mark && scene.textures.exists(row.mark);
   if (mark) {
     const k = m.add(fitIcon(scene.add.image(lx + lw / 2, ly + lh * 0.23, row.mark), Math.min(lw - 26, lh * 0.3)));
@@ -1014,7 +1015,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
     const locked = lockedPath(gs, type);
     const placeholder = typePicture(scene, type, 1);
     const rows = mastery ? [] : pathKeysOf(type).map((p) => ({
-      color: PATH_COLORS[p], ink: INK[p], letter: p.toUpperCase(), name: pathName(type, p), n: tierCountOf(type, p), placeholder,
+      color: PATH_COLORS[p], ink: INK[p], letter: p.toUpperCase(), name: pathName(type, p), mark: PERK_PATH_ICON, n: tierCountOf(type, p), placeholder,
       state: (t) => st(p, t), title: (t, s) => (s.hidden ? '? ? ?' : tierInfo(type, p, t).name), icon: (t) => perkIconKey(type, p, t),
       isSel: (t) => !selected.mastery && selected.path === p && selected.tier === t, pick: (t) => ({ path: p, tier: t }),
       taken: !!locked && locked !== p, limit: lab ? labMaxTier(lab) : 0, fx, fxKey: `p:${p}`,

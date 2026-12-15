@@ -2,6 +2,20 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.23.1
+
+The perk path icon in the RV Lab, and a script that builds every app icon from one picture. No database change.
+
+### Changes
+
+- **Perk path icon** (Brady's art, `ui_stat_perkpath`, `PERK_PATH_ICON` in assetKeys.js): AbilityWindow's perk rows
+  carry it as `mark` over their letter, as the Mastery rows carry `MASTERY_ICON`. How to Play's "Pick a path" tip shows
+  it, so it takes `ui_stat_research`'s place on the tip sheet (tipSheetKeys.js; v0222-tipsheet test resolves it).
+- **`npm run make-icons`** (scripts/make-icons.mjs): builds apple-touch-icon (180), icon-maskable-512, and the rounded
+  favicon-32, favicon-192 and icon-512 (corner radius 22.5% of the side, the same as the v0.8.1 files) from
+  docs/branding/app_icon.png; an optional docs/branding/app_icon_small.png is used for the 32 px icon. The icons
+  themselves are unchanged until new art is added.
+
 ## 0.23.0
 
 The Blade Tower, a new defense at Village Hall 16, and its merge, the Cyclone Glaive. No database change; older saves

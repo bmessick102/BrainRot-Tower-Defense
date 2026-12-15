@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import sharp from 'sharp';
 import { TIP_SHEET_KEYS, TIP_SHEET_KEY } from '../src/tipSheetKeys.js';
 import { TIP_SHEET } from '../src/tipSheetMeta.js';
-import { TEX, statIconKey, MASTERY_ICON, buildingLevelKey } from '../src/assetKeys.js';
+import { TEX, statIconKey, MASTERY_ICON, PERK_PATH_ICON, buildingLevelKey } from '../src/assetKeys.js';
 import { artTierOf, isDeferredImage } from '../src/assetPlan.js';
 import { IMAGE_FILES } from '../src/assetManifest.js';
 
@@ -21,6 +21,7 @@ function tabKeys() {
     if ((m = /^pic\('(\w+)'(?:, (\d+))?\)$/.exec(expr))) return [buildingLevelKey(m[1], artTierOf(Number(m[2] || 1), m[1]))];
     if ((m = /^'([\w]+)'$/.exec(expr))) return [m[1]];
     if (expr === 'MASTERY_ICON') return [MASTERY_ICON];
+    if (expr === 'PERK_PATH_ICON') return [PERK_PATH_ICON];
     if (expr === 'MERGE_GEAR') return ['ui_merge_gear'];
     throw new Error(`unknown picture expression: ${expr}`);
   };
