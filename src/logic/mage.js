@@ -21,7 +21,8 @@ import { overdriveMult } from './overdrive.js';
 import { CONFIG } from '../config.js';
 import { levelStats, maxHp } from './buildings.js';
 import { abilityFx } from './abilities.js';
-import { footprintCenter, distanceToFootprint } from './grid.js';
+import { footprintCenter } from './grid.js';
+import { auraCoversFrom } from './coverage.js';
 import { distance } from './iso.js';
 import { emit, isWaveActive } from './util.js';
 import { damageEnemy, isBurrowedUnseen } from './combat.js';
@@ -94,8 +95,7 @@ export function mageAwake(state) {
 
 /** Buildings inside his aura (standing ones), measured to their footprints from his building's center. */
 export function inMageAura(altar, st, o) {
-  const c = footprintCenter(altar);
-  return !o.destroyed && distanceToFootprint(o, c.x, c.y) <= st.auraRadius;
+  return !o.destroyed && auraCoversFrom(altar, o, st.auraRadius); // v0.24: half its footprint or more (coverage.js)
 }
 
 /**

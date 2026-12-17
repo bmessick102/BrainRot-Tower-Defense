@@ -46,7 +46,8 @@ import { validBattleNumber } from './battleStats.js';
 // instead of "can't be read"; see migrateV15.
 // Version 17 (v0.22.1): the Sniper Tower's 10 levels; see migrateV16.
 // Version 18 (v0.22.3): Lirili Larila became a boss, met afresh when it leads a Boss Wave; see migrateV17.
-export const SAVE_VERSION = 18;
+// Version 19 (v0.24): the Tower of Rah went from 8 levels to 10 and the Fuel Station from 12 to 10; see migrateV18.
+export const SAVE_VERSION = 19;
 
 // v0.18 (save 14): where older RV Lab and Fuel Station levels land, so a village keeps every perk tier and spell it
 // could use. The lab's Level L (it researched tier L) becomes 2L - 1 (tier L opens there); the station's Level L becomes
@@ -64,7 +65,7 @@ const OLD_LAB_HALLS = [4, 5, 6, 7, 8], OLD_FUEL_HALLS = [2, 3, 4, 5, 6, 7, 8, 10
 export function levelAllowance(type, hall) {
   const old = (halls) => halls.filter((h) => h <= hall).length;
   if (type === 'rvlab') { const o = old(OLD_LAB_HALLS); return o ? LAB_V14(o) : 0; }
-  if (type === 'fuelStation') { const o = old(OLD_FUEL_HALLS); return o ? FUEL_V14[o - 1] : 0; }
+  if (type === 'fuelStation') { const o = old(OLD_FUEL_HALLS); return o ? Math.min(maxLevel('fuelStation'), FUEL_V14[o - 1]) : 0; } // (v0.24: 10 at most)
   return 0;
 }
 
@@ -81,6 +82,28 @@ export function levelAllowance(type, hall) {
  * Version 17 -> 18 (v0.22.3): Lirili Larila left the normal waves to become a boss (Brady), like Brr Brr Patapim in save
  * 15. A village that met it in a wave forgets it (`debuted`), so it debuts leading its next Boss Wave from wave 40.
  */
+/**
+ * Version 18 -> 19 (v0.24, Brady: every defense has 5 or 10 levels): the Tower of Rah's 8 levels were stretched to 10
+ * (old Level L -> RAH_V19[L], Level 8 -> 10, so a Great Pyramid stays merged at the top), and the Fuel Station's 12 were
+ * cut to 10: Levels 11 and 12 become 10 (it keeps every spell) and the Shakes paid for them come back, even past the cap.
+ */
+export const RAH_V19 = [0, 1, 2, 4, 5, 6, 7, 9, 10];
+export const FUEL_V18_SHAKES = { 11: 6000, 12: 7500 }; // what Fuel Station Levels 11 and 12 cost in v0.18-0.23
+export function migrateV18(obj) {
+  let refund = 0;
+  const buildings = Array.isArray(obj.buildings) ? obj.buildings.map((b) => {
+    if (!b || typeof b !== 'object' || !isInt(b.level)) return b;
+    if (b.type === 'ra' && b.level >= 1 && b.level <= 8) return { ...b, level: RAH_V19[b.level] };
+    if (b.type === 'fuelStation' && b.level > 10 && b.level <= 12) {
+      for (let l = 11; l <= b.level; l++) refund += FUEL_V18_SHAKES[l];
+      return { ...b, level: 10 };
+    }
+    return b;
+  }) : obj.buildings;
+  const rp = isInt(obj.researchPoints) && obj.researchPoints >= 0 ? obj.researchPoints : 0;
+  return { ...obj, version: 19, buildings, ...(refund ? { researchPoints: rp + refund } : {}) };
+}
+
 export function migrateV17(obj) {
   const debuted = Array.isArray(obj.debuted) ? obj.debuted.filter((k) => k !== 'lirili') : obj.debuted;
   return { ...obj, version: 18, ...(debuted !== undefined ? { debuted } : {}) };
@@ -641,6 +664,7 @@ export function parseSave(text) {
   if (obj && typeof obj === 'object' && obj.version === 15) obj = migrateV15(obj); // v0.19.5: Small Rocks in the decor
   if (obj && typeof obj === 'object' && obj.version === 16) obj = migrateV16(obj); // v0.22.1: the Sniper Tower's 10 levels
   if (obj && typeof obj === 'object' && obj.version === 17) obj = migrateV17(obj); // v0.22.3: Lirili Larila is a boss
+  if (obj && typeof obj === 'object' && obj.version === 18) obj = migrateV18(obj); // v0.24: Rah 10 levels, Fuel Station 10
   // A planned wave from an entrance the map no longer has (v0.9.1 dropped the left waterfall): plan it again on load.
   if (obj && typeof obj === 'object' && obj.wavePlan && Array.isArray(obj.wavePlan.paths) && !obj.wavePlan.paths.every((x) => PATHS.includes(x))) obj = { ...obj, wavePlan: null };
   obj = retireUnknownContent(obj); // v0.19.9: renamed and removed content (see RENAMED)

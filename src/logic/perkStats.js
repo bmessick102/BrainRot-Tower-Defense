@@ -209,7 +209,7 @@ export const OWN_STATS = {
   afterPartyPct: ['Wave reward bonus', P], partyHealPct: ['Healing per second', P], danceSeconds: ['Dance stop', SEC],
   beatDamagePct: ['Drop damage boost', P],
   // Village Bell, Fuel Station, Village Hall
-  bellPush: ['Push distance', T], bellSlow: ['Pulse slow', F], bellBigShare: ['Push on big enemies', F], bellSenseAdd: ['Hearing range', T],
+  bellPush: ['Push distance', T], bellSlow: ['Pulse slow', F], bellResistCap: ['Heavy enemies resist at most', F], bellSenseAdd: ['Hearing range', T],
   bellEchoPush: ['Echo push', T], lightningTargetsAdd: ['Lightning targets', N], heatSlow: ['Heat Field slow', F],
   freezeVuln: ['Damage to frozen enemies', F], spellRefundPct: ['Spell refund', P], brewCostPct: ['Cheaper brews', P, 'cut'],
   spellRadiusPct: ['Spell radius', P], spellDurationPct: ['Spell time', P], researchDiscountPct: ['Perk price cut', P],

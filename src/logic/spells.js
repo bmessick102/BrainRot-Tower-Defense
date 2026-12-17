@@ -27,7 +27,7 @@ import { hallFx, startHallRally } from './hallPerks.js';
 import { damageEnemy, areaDamage, isBurrowedUnseen, applyVuln } from './combat.js';
 import { applyStun, applySlow } from './motion.js';
 import { researchPoints, spendResearchPoints, addResearchPoints, needRpReason } from './researchPoints.js';
-import { distanceToFootprint } from './grid.js';
+import { auraCovers } from './coverage.js';
 import { distance } from './iso.js';
 import { MAP } from '../mapTiles.js';
 import { emit, isWaveActive, nextId } from './util.js';
@@ -231,9 +231,9 @@ function enemiesIn(state, x, y, r) {
   return state.enemies.filter((e) => e.alive && !isBurrowedUnseen(e) && distance(e.x, e.y, x, y) <= r);
 }
 
-/** Buildings with any part inside r tiles of (x, y). */
-function buildingsIn(state, x, y, r, { walls = true } = {}) {
-  return state.buildings.filter((b) => !b.destroyed && (walls || b.type !== 'wall') && distanceToFootprint(b, x, y) <= r);
+/** Buildings a spell reaches: half their footprint or more inside r tiles of (x, y); a wall, any part (coverage.js). */
+export function buildingsIn(state, x, y, r, { walls = true } = {}) {
+  return state.buildings.filter((b) => !b.destroyed && (walls || b.type !== 'wall') && auraCovers(b, x, y, r));
 }
 
 // How far past the grid's edge a spell can still land (enemies come on from spawn points up to ~8 tiles out).

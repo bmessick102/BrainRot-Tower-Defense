@@ -11,6 +11,7 @@
 import { levelStats, isDefense, mergedConfigOf } from './buildings.js';
 import { abilityFx, towerRange } from './abilities.js';
 import { footprintCenter } from './grid.js';
+import { auraCovers } from './coverage.js';
 import { distance } from './iso.js';
 import { revealEnemy } from './enemies.js';
 import { applySlow, SLOW_LINGER, enemyIsAir } from './combat.js';
@@ -82,10 +83,9 @@ export function stepFlockTowers(state) {
   for (const b of state.buildings) {
     if (!isDefense(b.type) || b.type === 'flock') continue;
     if (!commanders.length || b.destroyed) { if (b._aura) delete b._aura; continue; }
-    const c = footprintCenter(b);
     let aura = null;
     for (const t of commanders) {
-      if (distance(t.c.x, t.c.y, c.x, c.y) > t.range) continue;
+      if (!auraCovers(b, t.c.x, t.c.y, t.range)) continue; // v0.24: half its footprint or more (was center to center)
       aura = aura || {};
       for (const [k, out] of Object.entries(AURA_KEYS)) if (t.fx[k]) aura[out] = Math.max(aura[out] || 0, t.fx[k]);
     }

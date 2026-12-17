@@ -19,14 +19,15 @@ import { overdriveMult } from './overdrive.js';
 import { CONFIG } from '../config.js';
 import { levelStats, maxHp } from './buildings.js';
 import { abilityFx } from './abilities.js';
-import { footprintCenter, distanceToFootprint } from './grid.js';
+import { footprintCenter } from './grid.js';
+import { auraCovers } from './coverage.js';
 import { distance } from './iso.js';
 import { emit, isWaveActive, isWaveInProgress, random } from './util.js';
 import { isDark } from './clockLight.js';
 import { getNav } from './pathfinding.js';
 import { MAP } from '../mapTiles.js';
 import { damageEnemy, enemyIsAir, isBurrowedUnseen, applySlow, applyStun, dodges } from './combat.js';
-import { knockback, moveToward } from './motion.js';
+import { shove, moveToward } from './motion.js';
 import { enemyById } from './lookup.js';
 
 const H = () => CONFIG.altar.hero;
@@ -271,7 +272,7 @@ export function stepHero(state, dt, recoveryDt = dt) {
   // Royal Decree: defenses in his guard range fire faster while he's awake (read by towerFireInterval).
   const home = footprintCenter(altar);
   for (const b of state.buildings) {
-    b._heroDecree = st.fx.heroDecreePct && h.status === 'ready' && !b.destroyed && distanceToFootprint(b, home.x, home.y) <= st.guardRange
+    b._heroDecree = st.fx.heroDecreePct && h.status === 'ready' && !b.destroyed && auraCovers(b, home.x, home.y, st.guardRange)
       ? st.fx.heroDecreePct : 0;
   }
   if (h.status === 'asleep') {
@@ -350,7 +351,7 @@ function heroHit(state, h, st, target, boost) {
   if (fx.heroSlow && target.alive && !missed) applySlow(target, fx.heroSlow, fx.heroSlowSeconds);
   if (hog && target.alive && fx.wholeHogKnock && !missed) {
     const dx = target.x - h.x, dy = target.y - h.y, dd = Math.hypot(dx, dy) || 1;
-    knockback(state, target, dx / dd, dy / dd, fx.wholeHogKnock);
+    shove(state, target, dx / dd, dy / dd, fx.wholeHogKnock);
   }
   if (fx.heroSplashPct) {
     for (const e of state.enemies) {
@@ -421,7 +422,7 @@ export function usePound(state) {
     if (!e.alive) continue;
     applyStun(e, P.stunSeconds);
     const dx = e.x - h.x, dy = e.y - h.y, dd = Math.hypot(dx, dy) || 1;
-    knockback(state, e, dx / dd, dy / dd, P.knock);
+    shove(state, e, dx / dd, dy / dd, P.knock);
   }
   emit(state, 'heroPound', { x: h.x, y: h.y, radius: P.radius });
   return { ok: true, reason: '' };
@@ -458,7 +459,7 @@ export function useFeast(state) {
   if (st.fx.feastHealBuildingsPct) {                          // Royal Banquet
     const home = footprintCenter(altar);
     for (const b of state.buildings) {
-      if (b.destroyed || distanceToFootprint(b, home.x, home.y) > st.guardRange) continue;
+      if (b.destroyed || !auraCovers(b, home.x, home.y, st.guardRange)) continue;
       b.hp = Math.min(maxHp(b), b.hp + maxHp(b) * st.fx.feastHealBuildingsPct / 100);
     }
   }

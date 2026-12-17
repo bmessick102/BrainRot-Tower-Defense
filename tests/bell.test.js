@@ -6,7 +6,7 @@ import { GameState } from '../src/state/GameState.js';
 import { makeStateWithTownHall, addBuilding, addEnemy, shakeCapAt } from './helpers.js';
 import { checkUpgrade, upgradeCost, maxLevel, levelStats, isBellRuin, createBuilding } from '../src/logic/buildings.js';
 import {
-  getBell, bellRuinSpot, bellStats, checkRing, ringBell, bellBoost, bellGnomeBoost, stepBell, pushFromBell, isBigEnemy,
+  getBell, bellRuinSpot, bellStats, checkRing, ringBell, bellBoost, bellGnomeBoost, stepBell, pushFromBell,
   BELL_GUIDE, bellGuideStep, isBellGuideVisible, bellGuideCurrent, startBellGuideIfDue, bellClock, validBellState, deserializeBell
 } from '../src/logic/bell.js';
 import { mineProduction } from '../src/logic/economy.js';
@@ -259,13 +259,13 @@ describe('pulses', () => {
     expect([l9.every, l9.radius]).toEqual([6, 5]);
   });
 
-  it('pushes big enemies 0.25 tile (0.5 with Thunder Bell), flyers freely, stops ground enemies at a wall, cuts a dash', () => {
+  it('pushes by weight (v0.24: a heavy one 0.25 tile, a boss not at all; Thunder Bell: heavy ones half), flyers freely, stops ground enemies at a wall, cuts a dash', () => {
     const { s } = bellState(1);
-    expect(isBigEnemy('babycar') && isBigEnemy('lirili') && isBigEnemy('grimace')).toBe(true);
-    expect(isBigEnemy('grunt')).toBe(false);
-    const big = addEnemy(s, 'lirili', 14, 11);
-    expect(pushFromBell(s, big, 11, 11, 1)).toBeCloseTo(0.25);
-    const fly = addEnemy(s, 'balloon', 11, 14);
+    const boss = addEnemy(s, 'lirili', 14, 11);
+    expect(pushFromBell(s, boss, 11, 11, 1)).toBe(0); // immovable
+    const heavy = addEnemy(s, 'grimace', 11, 8);
+    expect(pushFromBell(s, heavy, 11, 11, 1)).toBeCloseTo(0.25);
+    const fly = addEnemy(s, 'fruli', 11, 14);
     expect(pushFromBell(s, fly, 11, 11, 1)).toBe(1);
     expect(fly.y).toBeCloseTo(15);
     expect(fly.knockFlashT).toBe(0.3);
@@ -279,9 +279,11 @@ describe('pulses', () => {
     expect(q.dashTargetId).toBe(null);
     const thunder = bellState(1, ['a', 'a', 'a', 'a', 'a']);
     const st = bellStats(thunder.b);
-    expect(st).toMatchObject({ radius: 6, push: 1.25, bigShare: 0.5, slow: 0.3, slowSeconds: 2 });
-    const big2 = addEnemy(thunder.s, 'lirili', 14, 11);
-    expect(pushFromBell(thunder.s, big2, 11, 11, st.push, st.bigShare)).toBeCloseTo(0.625);
+    expect(st).toMatchObject({ radius: 6, push: 1.25, resistCap: 0.5, slow: 0.3, slowSeconds: 2 });
+    const heavy2 = addEnemy(thunder.s, 'grimace', 14, 11);
+    expect(pushFromBell(thunder.s, heavy2, 11, 11, st.push, st.resistCap)).toBeCloseTo(0.625); // 75% weight counts as 50%
+    const boss2 = addEnemy(thunder.s, 'lirili', 11, 14);
+    expect(pushFromBell(thunder.s, boss2, 11, 11, st.push, st.resistCap)).toBe(0);    // a boss stays immune
   });
 
   it('Faster perks: 1 s sooner x3, Quick Ears starts the timer 1 tile out, Echo Toll rings again 0.6 s later', () => {

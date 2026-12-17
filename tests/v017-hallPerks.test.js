@@ -31,7 +31,7 @@ describe('Command', () => {
   it('a spell cast rallies the defenses near the hall for 10 s; Signal Towers reaches further; High Command adds damage', () => {
     const s = village(), th = hallOf(s);
     const near = addBuilding(s, 'cannon', 24, 19, 5);  // a few tiles from the hall
-    const far = addBuilding(s, 'cannon', 29, 19, 5);   // ~8-9 tiles off
+    const far = addBuilding(s, 'cannon', 28, 19, 5);   // none of it within 7 tiles, 3/4 of it within 9 (v0.24 coverage)
     const base = towerFireInterval(near);
     pick(th, 'a');                                     // Rallying Cry +10%, 7 tiles
     stepHallAura(s, 0.1);

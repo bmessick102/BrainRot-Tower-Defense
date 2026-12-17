@@ -39,6 +39,54 @@ export function knockback(state, e, dx, dy, dist) {
   return moved;
 }
 
+// ---------- v0.24: knockback resistance and tiredness ----------
+// Every enemy has a weight (CONFIG.enemies[kind].knockResist, 0 light ... 1 immune: every boss). A push or pull moves it
+// (1 - resist) as far. Pushes also tire it (e.knockTired, CONFIG.rules.knockFatigue): each tile it is shoved adds
+// `perTile`, fading by `decay` a second; past the first `free` tiles a push is cut by (tired - free) / `full`, so no
+// defense can hold it back forever.
+// Only damage-free movement changes: resistance never touches damage, stuns or slows. Gandolf's Blink (a teleport) and
+// Case-O's Zero-G (floating) aren't pushes and skip it.
+const F = () => CONFIG.rules.knockFatigue;
+
+/** How much of a push or pull this enemy resists (0..1, 1 = immune). */
+export function knockResist(e) {
+  const r = (CONFIG.enemies[e.kind] || {}).knockResist ?? 0;
+  return Math.max(0, Math.min(1, r));
+}
+
+/**
+ * The share of a push that lands on this enemy (0..1): its weight, then its tiredness. `resistCap` lets a perk (the
+ * Village Bell's Thunder Bell) count at most that much resistance; an immune enemy (1) stays immune.
+ */
+export function pushShare(e, { resistCap = 1, tired = true } = {}) {
+  let r = knockResist(e);
+  if (r < 1) r = Math.min(r, resistCap);
+  const t = tired ? Math.max(0, 1 - Math.max(0, (e.knockTired || 0) - F().free) / F().full) : 1;
+  return (1 - r) * t;
+}
+
+/** Record that an enemy was shoved `tiles` tiles (it tires). */
+export function tireFromPush(e, tiles) {
+  if (tiles > 0) e.knockTired = (e.knockTired || 0) + tiles * F().perTile;
+}
+
+/** Each step: tiredness fades. */
+export function stepKnockTired(e, dt) {
+  if (e.knockTired > 0) e.knockTired = Math.max(0, e.knockTired - F().decay * dt);
+}
+
+/**
+ * A one-off push or pull of a ground enemy (a Cannon shot, a stomp, a Bass Drop...): knockback with its weight and
+ * tiredness applied. Returns how far it moved; `pushShare` x dist is how far it would have gone with nothing in the way.
+ */
+export function shove(state, e, dx, dy, dist, opts = {}) {
+  if (!e.alive || !(dist > 0)) return 0;
+  const want = dist * pushShare(e, opts);
+  const moved = knockback(state, e, dx, dy, want);
+  tireFromPush(e, moved);
+  return moved;
+}
+
 /** Slow an enemy by `slow` (0.3 = 30% slower) for `seconds`; the strongest slow wins, the longest timer wins. */
 export function applySlow(e, slow, seconds) {
   if (!e.alive || !(slow > 0)) return;

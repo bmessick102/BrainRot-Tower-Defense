@@ -23,7 +23,8 @@ import { overdriveMult } from './overdrive.js';
 import { CONFIG } from '../config.js';
 import { levelStats } from './buildings.js';
 import { abilityFx } from './abilities.js';
-import { footprintCenter, distanceToFootprint } from './grid.js';
+import { footprintCenter } from './grid.js';
+import { auraCovers } from './coverage.js';
 import { distance } from './iso.js';
 import { emit, isWaveActive, random, nextId } from './util.js';
 import { damageEnemy, enemyIsAir, isBurrowedUnseen, applyVuln, dodges } from './combat.js';
@@ -106,7 +107,7 @@ function markDefenses(state, h, st, home) {
   const fx = st.fx;
   const awake = h.status === 'ready';
   for (const b of state.buildings) {
-    const near = awake && !b.destroyed && b.type !== QUEEN_TYPE && distanceToFootprint(b, home.x, home.y) <= st.guardRange;
+    const near = awake && !b.destroyed && b.type !== QUEEN_TYPE && auraCovers(b, home.x, home.y, st.guardRange); // v0.24: half or more
     b._queenWarmup = near && fx.queenWarmupPct ? fx.queenWarmupPct : 0;
     b._queenEncore = near && fx.encoreDefensePct && h.cloakT > 0 ? fx.encoreDefensePct : 0;
   }

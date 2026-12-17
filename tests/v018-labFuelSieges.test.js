@@ -6,7 +6,7 @@ import { describe, it, expect } from 'vitest';
 import { CONFIG } from '../src/config.js';
 import { GameState } from '../src/state/GameState.js';
 import { createBuilding, maxLevel } from '../src/logic/buildings.js';
-import { serializeGame, parseSave, migrateV13, levelAllowance, SAVE_VERSION } from '../src/logic/save.js';
+import { serializeGame, parseSave, migrateV13, migrateV18, levelAllowance, SAVE_VERSION } from '../src/logic/save.js';
 import { checkResearch, labMaxTier } from '../src/logic/abilities.js';
 import { masteryTier } from '../src/logic/merge.js';
 import { SPELL_KINDS, spellUnlocked } from '../src/logic/spells.js';
@@ -42,18 +42,18 @@ describe('RV Lab: 10 levels', () => {
   });
 });
 
-describe('Fuel Station: 12 levels', () => {
+describe('Fuel Station: 10 levels (v0.24; 12 in v0.18-0.23)', () => {
   const station = (level) => {
     const s = makeStateWithTownHall({}, 13);
     addBuilding(s, 'fuelStation', 5, 5, level);
     return s;
   };
-  it('a new spell on every odd level', () => {
+  it('a new spell on every odd level, and the last on the top level', () => {
     const open = (l) => SPELL_KINDS.filter((k) => spellUnlocked(station(l), k)).length;
-    expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(open)).toEqual([1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6]);
+    expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(open)).toEqual([1, 1, 2, 2, 3, 3, 4, 4, 5, 6]);
   });
   it('every level is priced in Shakes the village can hold at its Village Hall', () => {
-    for (let l = 2; l <= 12; l++) {
+    for (let l = 2; l <= 10; l++) {
       const row = CONFIG.fuelStation.levels[l - 1];
       expect(row.cost, `Lv${l}`).toBeLessThanOrEqual(shakeCapAt(row.townHall));
     }
@@ -76,26 +76,27 @@ describe('older saves (save 13 -> 14)', () => {
     const out = migrateV13(v13(10, 3, 4));
     expect(out.version).toBe(14);
     expect([lv(out, 'rvlab'), lv(out, 'fuelStation')]).toEqual([5, 7]);
-    // v0.17 station levels 1-8 -> 1, 3, 5, 7, 9, 10, 11, 12: the same spells (v0.17: 1, 2, 3, 4, 5, 7).
-    const v017Spells = [1, 2, 3, 4, 5, 5, 6, 6];
+    // v0.17 station levels 1-8 -> 1, 3, 5, 7, 9, 10, 11, 12 (save 14), then 11 and 12 -> 10 (save 19): every spell
+    // kept (v0.17: 1, 2, 3, 4, 5, 7); v0.24's Level 10 also opens Lightning, so old Level 6 gains it.
+    const v017Spells = [1, 2, 3, 4, 5, 6, 6, 6];
     [1, 2, 3, 4, 5, 6, 7, 8].forEach((old, i) => {
       const s = makeStateWithTownHall({}, 13);
-      addBuilding(s, 'fuelStation', 5, 5, lv(migrateV13(v13(10, 1, old)), 'fuelStation'));
+      addBuilding(s, 'fuelStation', 5, 5, lv(migrateV18({ ...migrateV13(v13(10, 1, old)), version: 18 }), 'fuelStation'));
       expect(SPELL_KINDS.filter((k) => spellUnlocked(s, k)).length, `old Lv${old}`).toBe(v017Spells[i]);
     });
   });
 
-  it('a top village from v0.17 loads past its Village Hall level (VH8: lab 5 -> 9; VH10: station 8 -> 12)', () => {
+  it('a top village from v0.17 loads past its Village Hall level (VH8: lab 5 -> 9; VH10: station 8 -> 12 -> 10 in v0.24)', () => {
     expect(levelAllowance('rvlab', 8)).toBe(9);
-    expect(levelAllowance('fuelStation', 10)).toBe(12);
+    expect(levelAllowance('fuelStation', 10)).toBe(10);
     expect(levelAllowance('cannon', 8)).toBe(0);
     const p = parseSave(JSON.stringify(v13(8, 5, 7)));
     expect(p.status).toBe('ok');
-    expect([lv(p.data, 'rvlab'), lv(p.data, 'fuelStation')]).toEqual([9, 11]);
+    expect([lv(p.data, 'rvlab'), lv(p.data, 'fuelStation')]).toEqual([9, 10]);
     expect(p.data.research.cannon).toBe('bbbbb');
     const top = parseSave(JSON.stringify(v13(10, 5, 8)));
     expect(top.status).toBe('ok');
-    expect(lv(top.data, 'fuelStation')).toBe(12);
+    expect(lv(top.data, 'fuelStation')).toBe(10);
   });
 
   it('a new save still may not put a lab past what its hall allows', () => {

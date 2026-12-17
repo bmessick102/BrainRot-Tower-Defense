@@ -54,8 +54,8 @@ describe('Shakes: the name and the buildings', () => {
       expect(shakeStorageCapacity(l), `Lv${l}`).toBe(levelStats('storage', l).capacity / 10);
       if (l > 1) expect(shakeStorageCapacity(l)).toBeGreaterThan(shakeStorageCapacity(l - 1));
     }
-    expect(CONFIG.shakeStorage.levels.map((x) => x.capacity)).toEqual([100, 200, 350, 550, 800, 1200, 1800, 2700, 4050, 6100, 7300, 8500, 9700, 10900, 12100, 13300]);
-    expect(shakeCapAt(20)).toBe(27_550); // 950 (the hall) + 2 x 13,300 (v0.15.6: 34,500)
+    expect(CONFIG.shakeStorage.levels.map((x) => x.capacity)).toEqual([100, 200, 350, 550, 800, 1200, 1800, 2700, 4050, 6100, 7300, 8500, 9700, 10900, 12100, 13300, 14500, 15700, 16900, 18100]);
+    expect(shakeCapAt(20)).toBe(37_150); // 950 (the hall) + 2 x 18,100 (v0.24: 20 levels; v0.23: 27,550)
   });
 
   it('v0.16: Shakes are worth 10 Bitcoin (rebuilding a Shake-priced level counts each Shake as 10)', () => {
@@ -68,10 +68,10 @@ describe('Shakes: the name and the buildings', () => {
     expect(rpText(2500)).toBe('2,500 Shakes');
   });
 
-  it('two new economy buildings: Shake Collector (10 levels) and Shake Storage (16 levels), from Village Hall 3, for gold', () => {
+  it('two new economy buildings: Shake Collector (10 levels) and Shake Storage (20 levels since v0.24), from Village Hall 3, for gold', () => {
     expect(ECONOMY_TYPES).toEqual(expect.arrayContaining(['shakeCollector', 'shakeStorage']));
     expect(maxLevel('shakeCollector')).toBe(10);
-    expect(maxLevel('shakeStorage')).toBe(16);
+    expect(maxLevel('shakeStorage')).toBe(20);
     for (const t of ['shakeCollector', 'shakeStorage']) {
       expect(CONFIG[t].unlockTownHall).toBe(3);
       expect(CONFIG[t].levels.every((l) => !l.costCurrency)).toBe(true); // gold
@@ -389,7 +389,7 @@ describe('achievement: a Shake Storage at its top level', () => {
     const s = makeStateWithTownHall({}, 12);
     const st = addBuilding(s, 'shakeStorage', 5, 5, 11);
     expect(villageStats(s).shakeVault).toBe(0);
-    st.level = 16;
+    st.level = maxLevel('shakeStorage');
     expect(villageStats(s).shakeVault).toBe(1);
   });
 });

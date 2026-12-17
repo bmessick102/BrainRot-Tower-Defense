@@ -13,7 +13,7 @@ import { abilityFx } from './abilities.js';
 import { getNav, distanceField, nextStep } from './pathfinding.js';
 import { emit, nextId, random } from './util.js';
 import { enrageFactor } from './enrage.js';
-import { walkToward, moveToward } from './motion.js';
+import { walkToward, moveToward, stepKnockTired } from './motion.js';
 import { stepEnemyAbility, breatheFire, stepPirouette, coconutWater } from './specialEnemies.js';
 import { bossOnSpawn, stepBoss, bossDeaths, groundSpot } from './bosses.js'; // v0.17 bosses
 import { stepLevelUp, stepLevelFlash } from './levelUp.js';   // v0.17: Steve
@@ -402,6 +402,7 @@ function stepEnemyBody(state, e, dt, nav) {
   stepLevelFlash(e, dt);
   if (e.healFlashT > 0) e.healFlashT = Math.max(0, e.healFlashT - dt); // healed by Coconut Water: the glow fades
   if (e.pinT > 0) e.pinT = Math.max(0, e.pinT - dt); // pinned by a Ballista Bolt: drawn while it lasts (the hold is e.held)
+  stepKnockTired(e, dt); // v0.24: a pushed enemy's tiredness fades (motion.js)
   // Slowed (a Catapult pool): stepPools refreshes slowTimer while the enemy stands in one.
   const slowed = e.slowTimer > 0 ? 1 - (e.slow || 0) : 1;
   e.slowTimer = Math.max(0, (e.slowTimer || 0) - dt);

@@ -5,7 +5,7 @@ import { emit, isWaveActive } from './util.js';
 import { abilityFx } from './abilities.js';
 import { isDark } from './clockLight.js';
 import { bellBoost } from './bell.js';
-import { footprintCenter, distanceToFootprint } from './grid.js';
+import { auraCoversFrom } from './coverage.js';
 import { villageCapMult } from './hallPerks.js';
 import { prestigeMult } from './prestige.js'; // v0.19
 
@@ -29,12 +29,11 @@ export function mineProduction(state, b) {
   let pct = (fx.productionPct || 0) + (b.compound || 0);
   if (fx.nightProductionPct && isDark(state.clock)) pct += fx.nightProductionPct;
   if (fx.poolPct) pct += fx.poolPct * state.buildings.filter((o) => o.type === 'mine' && o.id !== b.id && !o.destroyed).length;
-  const c = footprintCenter(b);
   for (const o of state.buildings) {
     if (o.destroyed) continue;
     if (o.type === 'storage') {
       const ofx = abilityFx(o);
-      if (ofx.mineAuraPct && distanceToFootprint(o, c.x, c.y) <= ofx.auraRadius) pct += ofx.mineAuraPct;
+      if (ofx.mineAuraPct && auraCoversFrom(o, b, ofx.auraRadius)) pct += ofx.mineAuraPct; // v0.24: half the Mine or more
     } else if (o.type === 'house') {
       pct += abilityFx(o).pridePct || 0;
     }

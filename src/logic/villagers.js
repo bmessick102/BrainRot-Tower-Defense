@@ -17,6 +17,7 @@
 import { CONFIG } from '../config.js';
 import { getTownHall, levelStats, maxHp } from './buildings.js';
 import { distanceToFootprint, footprintCenter } from './grid.js';
+import { auraCoversFrom } from './coverage.js';
 import { emit, isWaveActive } from './util.js';
 import { gnomeBoost } from './dj.js';
 import { bellGnomeBoost } from './bell.js';
@@ -196,11 +197,10 @@ export function tripTime(mine, drop) {
 function gnomeMinePerk(state, a, mine) {
   const home = buildingById(state, a.homeId);
   let pct = home ? abilityFx(home).gnomeMinePct || 0 : 0;
-  const c = footprintCenter(mine);
   for (const o of state.buildings) {
     if (o.type !== 'storage' || o.destroyed) continue;
     const fx = abilityFx(o);
-    if (fx.gnomeAuraPct && distanceToFootprint(o, c.x, c.y) <= fx.auraRadius) pct = pct + fx.gnomeAuraPct;
+    if (fx.gnomeAuraPct && auraCoversFrom(o, mine, fx.auraRadius)) pct = pct + fx.gnomeAuraPct; // v0.24: half the Mine or more
   }
   return 1 + pct / 100;
 }

@@ -12,7 +12,7 @@ import { mergedConfigOf, masteryFxOf, typeConfig, mergeShotMult } from './buildi
 import { abilityFx, towerDamageMult } from './abilities.js';
 import { validTargets, enemyIsAir, applySlow, applyVuln, isBurrowedUnseen, areaDamage } from './combat.js';
 import { attackBy } from './battleStats.js';
-import { knockback, moveToward } from './motion.js';
+import { knockback, moveToward, knockResist } from './motion.js';
 import { footprintCenter } from './grid.js';
 import { distance } from './iso.js';
 import { emit, nextId } from './util.js';
@@ -120,7 +120,7 @@ export function stepSkyNets(state, dt) {
       if (n.dps > 0) { areaDamage(state, e, n.dps * dt, 'skyNet'); if (state.gameOver) return; if (!e.alive) continue; } // Barbed Mesh
       if (CONFIG.enemies[e.kind].boss) continue;    // bosses: slowed, never pulled
       const d = distance(n.x, n.y, e.x, e.y);
-      const step = Math.min(n.pullRate * dt, Math.max(0, d - core));
+      const step = Math.min(n.pullRate * dt * (1 - knockResist(e)), Math.max(0, d - core)); // v0.24: less its weight
       if (step <= 0) continue;
       if (enemyIsAir(e) || CONFIG.enemies[e.kind].type === 'air') moveToward(e, n.x, n.y, step); // flyers glide in
       else knockback(state, e, n.x - e.x, n.y - e.y, step);                                     // ground troops: stopped by walls

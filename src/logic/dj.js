@@ -9,10 +9,11 @@
 //     loot bonus still applies). See enrage.js.
 import { levelStats, maxHp } from './buildings.js';
 import { abilityFx } from './abilities.js';
-import { applyStun, applySlow, knockback } from './motion.js';
+import { applyStun, applySlow, shove } from './motion.js';
 import { damageEnemy } from './combat.js';
 import { isAirKind } from './enemies.js';
-import { footprintCenter, distanceToFootprint } from './grid.js';
+import { footprintCenter } from './grid.js';
+import { auraCoversFrom } from './coverage.js';
 import { distance } from './iso.js';
 import { emit, isWaveActive } from './util.js';
 import { isDark } from './clockLight.js';
@@ -44,14 +45,13 @@ function inRange(b, x, y) {
   return distance(c.x, c.y, x, y) <= djStats(b).range;
 }
 
-/** Is any part of building `t` inside this booth's range? */
+/** Is building `t` inside this booth's range (v0.24: half its footprint or more, coverage.js)? */
 function buildingInRange(b, t) {
-  const c = footprintCenter(b);
-  return distanceToFootprint(t, c.x, c.y) <= djStats(b).range;
+  return auraCoversFrom(b, t, djStats(b).range);
 }
 
 /**
- * The buildings a booth reaches (any part inside its range): every one of them gets something from it
+ * The buildings a booth reaches (half or more inside its range, coverage.js): every one of them gets something from it
  * (gnomes work faster there, defenses get the drop, VIP Lounge heals). Walls and the booth itself excluded.
  * `list` lets the map pass its draft layout in edit mode.
  */
@@ -116,7 +116,7 @@ export function dropTheBeat(state, b, defenseTypes) {
       if (fx.dropDamage) damageEnemy(state, e, fx.dropDamage, 'beat');
       if (fx.dropKnockback && e.alive && !isAirKind(e.kind)) {
         const dx = e.x - c.x, dy = e.y - c.y, d = Math.hypot(dx, dy) || 1;
-        knockback(state, e, dx / d, dy / d, fx.dropKnockback);
+        shove(state, e, dx / d, dy / d, fx.dropKnockback);
       }
     }
   }

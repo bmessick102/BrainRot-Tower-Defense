@@ -43,13 +43,13 @@ describe('Tower of Rah sizes', () => {
   };
   const size = (level) => levelSizeFactor(level, maxLevel('ra'), 'ra') * tierSizeFactor(sprite(`bld_ra_lv${artTier(level, 'ra')}`), 'ra');
 
-  it('levelSizeFactor x tierSizeFactor grows at every level from 1 to 8', () => {
-    expect(maxLevel('ra')).toBe(8);
+  it('levelSizeFactor x tierSizeFactor grows at every level from 1 to 10 (v0.24: 10 levels)', () => {
+    expect(maxLevel('ra')).toBe(10);
     expect(TIER_GROWTH.ra).toBeGreaterThan(0);
-    for (let l = 2; l <= 8; l++) expect(size(l)).toBeGreaterThan(size(l - 1) * 1.01);
+    for (let l = 2; l <= 10; l++) expect(size(l)).toBeGreaterThan(size(l - 1) * 1.01);
   });
 
-  it('the merged Great Pyramid of Rah is drawn bigger than a Level 8 Tower of Rah', () => {
+  it('the merged Great Pyramid of Rah is drawn bigger than a Level 10 Tower of Rah', () => {
     expect(CONFIG.merges.ra.art.scale).toBeGreaterThan(1);
     expect(CONFIG.merges.ra.art.standInScale).toBeGreaterThan(1);
   });

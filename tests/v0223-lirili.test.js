@@ -60,7 +60,7 @@ describe('Lirili Larila, the time boss', () => {
   });
 
   it('save 18: a village that met it in a wave meets it again as a boss', () => {
-    expect(SAVE_VERSION).toBe(18);
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(18);
     const out = migrateV17({ version: 17, debuted: ['toilet', 'lirili', 'grimace'] });
     expect(out.version).toBe(18);
     expect(out.debuted).toEqual(['toilet', 'grimace']);

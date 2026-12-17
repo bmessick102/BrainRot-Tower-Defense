@@ -58,6 +58,14 @@ export const CONFIG = {
         escortMultiplier: 2.5, bonusBounty: 1.5, noBossWaveWithin: 5, bosses: { babycar: 2, tropy: 2, glurbo: 1, lirili: 1, patapim: 1, nick: 1, grimace: 1 } } // (v0.19.6: + Nick Eh 30)
     ],
     endless: { hpGrowth: 1.03, checkpointEvery: 10, repeatPay: 0.25 },
+    // v0.24 (Brady): a player's aura or spell reaches a building only when at least this share of its footprint is
+    // inside the circle (src/logic/coverage.js). Walls (long segments) and enemy effects still count any part.
+    auraCoverage: 0.5,
+    // v0.24: knockback resistance (CONFIG.enemies[kind].knockResist, 0..1) and the tiredness that stops endless pushing:
+    // each tile an enemy is pushed adds `perTile`, it fades by `decay` a second, the first `free` tiles cost nothing, and
+    // a push is cut by (tired - free) / `full`. Pushes can't keep up more than `decay` tiles a second for long, slower
+    // than any enemy that can be pushed walks (0.5), so nothing is held back forever.
+    knockFatigue: { perTile: 1, decay: 0.4, free: 1, full: 2 },
     // Everything destroyed in a night is rebuilt for free when the wave is beaten. During a wave a destroyed
     // building (not a wall) can be rebuilt early for this share of its current level's cost.
     rebuildCostShare: 0.3,
@@ -323,7 +331,12 @@ export const CONFIG = {
       { cost: 167040, hp: 8725, capacity: 9700 },
       { cost: 184320, hp: 10906, capacity: 10900 },
       { cost: 201600, hp: 13633, capacity: 12100 },
-      { cost: 218880, hp: 17041, capacity: 13300 }
+      { cost: 218880, hp: 17041, capacity: 13300 },
+      // v0.24 (Brady): 20 levels like the Bitcoin Storage (Levels 17-20 at Village Halls 17-20), the same steps on.
+      { cost: 236160, hp: 21301, capacity: 14500 },
+      { cost: 253440, hp: 26626, capacity: 15700 },
+      { cost: 270720, hp: 33283, capacity: 16900 },
+      { cost: 288000, hp: 41604, capacity: 18100 }
     ]
   },
   // Each house is home to `gnomes` villagers. Between waves every gnome works a Mine or a Shake Collector (more gold / Shakes); during attacks
@@ -385,22 +398,21 @@ export const CONFIG = {
     size: 2,
     unlockTownHall: 2,
     spellSlots: [0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
-    powerPerStep: 0.12, // every even level (v0.17: +8% every level above 1, powerPerLevel)
-    // 12 levels, a picture per 3 (4 pictures); HP x1.25 per level; each level needs a Village Hall level (VH2 -> VH13).
-    // v0.17's 8 levels cost 150 / 300 / 500 / 900 / 1,500 / 2,700 / 4,500 Shakes (VH10 for Level 8).
+    powerPerStep: 0.144, // every even level: x1.72 at Level 10 (v0.18-0.23: 0.12 over 12 levels, the same top power)
+    // v0.24 (Brady): 10 levels (was 12), a picture each 2-3 (assetPlan ART_TIERS); each level needs a Village Hall level
+    // (VH2 -> VH11). Top price and health kept, the levels between spread evenly. Save 19 moves Levels 11-12 to 10 and
+    // gives their Shakes back (save.js migrateV18). v0.17's 8 levels cost 150 ... 4,500 Shakes (VH10 for Level 8).
     levels: [
       { cost: 400, hp: 500, townHall: 2 },
-      { cost: 150, costCurrency: 'rp', hp: 625, townHall: 3 },
-      { cost: 300, costCurrency: 'rp', hp: 781, townHall: 4 },
-      { cost: 500, costCurrency: 'rp', hp: 977, townHall: 5 },
-      { cost: 800, costCurrency: 'rp', hp: 1221, townHall: 6 },
-      { cost: 1200, costCurrency: 'rp', hp: 1526, townHall: 7 },
-      { cost: 1800, costCurrency: 'rp', hp: 1907, townHall: 8 },
-      { cost: 2700, costCurrency: 'rp', hp: 2384, townHall: 9 },
-      { cost: 3600, costCurrency: 'rp', hp: 2980, townHall: 10 },
-      { cost: 4500, costCurrency: 'rp', hp: 3725, townHall: 11 },
-      { cost: 6000, costCurrency: 'rp', hp: 4657, townHall: 12 },
-      { cost: 7500, costCurrency: 'rp', hp: 5821, townHall: 13 }
+      { cost: 150, costCurrency: 'rp', hp: 657, townHall: 3 },
+      { cost: 300, costCurrency: 'rp', hp: 863, townHall: 4 },
+      { cost: 500, costCurrency: 'rp', hp: 1133, townHall: 5 },
+      { cost: 900, costCurrency: 'rp', hp: 1489, townHall: 6 },
+      { cost: 1400, costCurrency: 'rp', hp: 1955, townHall: 7 },
+      { cost: 2100, costCurrency: 'rp', hp: 2568, townHall: 8 },
+      { cost: 3200, costCurrency: 'rp', hp: 3373, townHall: 9 },
+      { cost: 5000, costCurrency: 'rp', hp: 4431, townHall: 10 },
+      { cost: 7500, costCurrency: 'rp', hp: 5821, townHall: 11 }
     ],
     // Each spell is an item (`name`, its title everywhere, with its icon art-source/spells/ui_spell_<kind>.png) with an
     // `effect` (shown under the name: "Karuba Coffee" / "Rage: defenses fire faster..."). Ids stay rage, heal, ...
@@ -410,7 +422,7 @@ export const CONFIG = {
       freeze: { name: 'Ice Bag', effect: 'Freeze', level: 5, brewCost: 120, radius: 3, duration: 4, bossSlow: 0.5 },
       heat: { name: 'Spicy Tornado', effect: 'Heat Field', level: 7, brewCost: 150, radius: 3, duration: 8, dps: 40 },
       invisibility: { name: 'Chocolate Milk', effect: 'Invisibility', level: 9, brewCost: 180, radius: 3.5, duration: 6 },
-      lightning: { name: 'Energy Drink', effect: 'Lightning Strike', level: 11, brewCost: 270, radius: 3.5, duration: 0, targets: 3, damage: 600 }
+      lightning: { name: 'Energy Drink', effect: 'Lightning Strike', level: 10, brewCost: 270, radius: 3.5, duration: 0, targets: 3, damage: 600 }
     }
   },
   // DJ Babyface (src/logic/dj.js): a utility building. Gnomes working inside its range go gnomeBoostPct%
@@ -433,7 +445,7 @@ export const CONFIG = {
   // Level 0 ruin (enemies ignore it; it can't move until rebuilt). Rebuilding it is Level 1. Ring the Bell (between waves;
   // v0.22.4, Brady: ready again `cooldown` s of play after it's rung or when a wave is cleared, whichever comes first): Bitcoin Mines and Shake
   // Collectors make ringBoost x as much for ringSeconds. In a wave, while an enemy is within pulseRadius tiles, every pulseEvery s a shockwave pushes enemies
-  // pushTiles straight away from it (big ones, Space >= bigSpace or Da Baby Car, bigShare as far). No damage.
+  // pushTiles straight away from it (less each enemy's weight, knockResist). No damage.
   // (The ruin's hp only fills the field: nothing can hit it.)
   bell: {
     name: "Village Bell",
@@ -441,9 +453,7 @@ export const CONFIG = {
     unlockTownHall: 3,
     ruinSpot: [25, 29],     // where every village's ruin stands (2 tiles in front of the starting Village Hall), else the nearest free spot
     pushTiles: 1,           // how far a pulse pushes
-    bigShare: 0.25,         // big enemies go this share of it (0.25 tile)
-    bigSpace: 10,           // enemies with this much Space or more are big (CONFIG.enemies[kind].space)
-    bigKinds: ['lirili', 'patapim', 'grimace', 'glurbo', 'babycar'], // ...and these, whatever their Space
+    // (v0.24: each enemy's weight, CONFIG.enemies[kind].knockResist, decides how far it goes; was bigShare 0.25 for big ones)
     ruin: { hp: 1000 },
     cooldown: 300,          // v0.22.4: seconds of play from a ring until it can ring again (the boost runs inside it); a cleared wave also readies it
     // v0.16.1 (Brady): 10 levels (was 5), a picture per 2 levels, and every upgrade costs Bitcoin (`cost`) AND Shakes
@@ -878,14 +888,19 @@ export const CONFIG = {
       // edge (La Vaca Saturno, nudged by the crowd) kept stepping out and back, so the beam kept starting cold.
       leash: 0.75,
       unlockTownHall: 13,
+      // v0.24 (Brady): 10 levels (was 8), so perks unlock on Levels 1/3/5/7/9 like every other defense. Stretched:
+      // Level 1 and Level 10 are the old Level 1 and Level 8 (top stats and the merge unchanged), the levels between
+      // spread evenly; prices follow the capacity curve (weight 3). Save 19 moves old towers up (save.js migrateV18).
       levels: [
-        { cost: 2700, hp: 450, dps: 20 },
-        { cost: 5400, hp: 563, dps: 25 },
-        { cost: 10800, hp: 703, dps: 30 },
-        { cost: 21600, hp: 879, dps: 36 },
-        { cost: 43200, hp: 1099, dps: 43 },
-        { cost: 86400, hp: 1373, dps: 51 },
-        { cost: 172800, hp: 1717, dps: 60 },
+        { cost: 675, hp: 450, dps: 20 },
+        { cost: 1350, hp: 535, dps: 23 },
+        { cost: 2700, hp: 637, dps: 26 },
+        { cost: 5400, hp: 758, dps: 30 },
+        { cost: 10800, hp: 901, dps: 35 },
+        { cost: 21600, hp: 1072, dps: 40 },
+        { cost: 43200, hp: 1276, dps: 46 },
+        { cost: 86400, hp: 1518, dps: 53 },
+        { cost: 172800, hp: 1805, dps: 61 },
         { cost: 345600, hp: 2146, dps: 70 }
       ]
     },
@@ -1690,6 +1705,7 @@ export const CONFIG = {
       name: "Tung Tung Tung Sahur",
       role: "Grunt",
       space: 1,
+      knockResist: 0, // v0.24 weight: light
       radius: 0.22,
       type: "ground",
       hp: 75,
@@ -1703,6 +1719,7 @@ export const CONFIG = {
       name: "Cappuccino Assasino",
       role: "Slinger",
       space: 2,
+      knockResist: 0.25, // v0.24 weight: medium
       radius: 0.25,
       type: "ranged",
       hp: 150,
@@ -1716,6 +1733,7 @@ export const CONFIG = {
       name: "Bombadillo Crocadillo",
       role: "Bomber",
       space: 3,
+      knockResist: 0.25, // v0.24 weight: medium
       radius: 0.35,
       type: "air",
       hp: 220,
@@ -1733,6 +1751,7 @@ export const CONFIG = {
       name: "Tripi Tropi Tropi Tripa",
       role: "Tank",
       space: 5,
+      knockResist: 0.5, // v0.24 weight: large
       radius: 0.4,
       type: "ground",
       hp: 900,
@@ -1747,6 +1766,7 @@ export const CONFIG = {
       name: "Tralalero Tralala",
       role: "Wall Jumper",
       space: 2,
+      knockResist: 0.25, // v0.24 weight: medium
       radius: 0.3,
       type: "ground",
       jumpsWalls: true,
@@ -1763,6 +1783,7 @@ export const CONFIG = {
       name: "Mr. Least",
       role: "Sneaky thief",
       space: 1,
+      knockResist: 0, // v0.24 weight: light
       radius: 0.22,
       type: "ground",
       prefers: ["mine", "storage", "shakeCollector", "shakeStorage"], // (v0.14: the Shake buildings too, like the gold ones)
@@ -1786,6 +1807,7 @@ export const CONFIG = {
       name: "Boneca Ambalabu",
       role: "Wall Breaker",
       space: 2,
+      knockResist: 0, // v0.24 weight: light
       radius: 0.28,
       type: "ground",
       prefers: ["wall"],
@@ -1810,6 +1832,7 @@ export const CONFIG = {
       name: "Da Baby Car",
       role: "Raid Boss",
       space: 30,
+      knockResist: 1, // v0.24 weight: immovable (every boss)
       radius: 0.5,
       type: "ground",
       boss: true,
@@ -1834,6 +1857,7 @@ export const CONFIG = {
       name: "Skibidi Toilet",
       role: "Burrower",
       space: 3,
+      knockResist: 0.25, // v0.24 weight: medium
       radius: 0.26,
       type: "ground",
       burrows: true,
@@ -1856,6 +1880,7 @@ export const CONFIG = {
       name: "Neegy Balloon",
       role: "Air Drop",
       space: 6,
+      knockResist: 0.5, // v0.24 weight: large
       radius: 0.4,
       type: "air",
       prefers: ["airDefense"],
@@ -1878,6 +1903,7 @@ export const CONFIG = {
       name: "Neegy",
       role: "Summoned Paratrooper",
       space: 2,
+      knockResist: 0, // v0.24 weight: light
       radius: 0.22,
       type: "ground",
       droppedBy: "balloon",
@@ -1902,6 +1928,7 @@ export const CONFIG = {
       name: "John Pork",
       role: "Phone Jammer",
       space: 4,
+      knockResist: 0.25, // v0.24 weight: medium
       radius: 0.28,
       type: "ground",
       call: { radius: 5, seconds: 6, cooldown: 14, poseSeconds: 1.2 },
@@ -1923,6 +1950,7 @@ export const CONFIG = {
       name: "Rahhh Skeleton",
       role: "Skeleton Summoner",
       space: 5,
+      knockResist: 0.5, // v0.24 weight: large
       radius: 0.26,
       type: "ground",
       summon: { kind: "bones", count: 3, range: 4, cooldown: 10, maxAlive: 6, poseSeconds: 0.8, riseSeconds: 0.6 },
@@ -1940,6 +1968,7 @@ export const CONFIG = {
       name: "Skeleton",
       role: "Summoned Minion",
       space: 1,
+      knockResist: 0, // v0.24 weight: light
       radius: 0.2,
       type: "ground",
       droppedBy: "skeleton",
@@ -1958,6 +1987,7 @@ export const CONFIG = {
       name: "La Vaca Saturno",
       role: "Boulder Flyer",
       space: 8,
+      knockResist: 0.75, // v0.24 weight: heavy
       radius: 0.45,
       type: "air",
       bounce: { count: 3, step: 1.5, radius: 1, falloff: 0.3 },
@@ -1977,6 +2007,7 @@ export const CONFIG = {
       name: "Big Yahu",
       role: "Missile Caller",
       space: 6,
+      knockResist: 0.5, // v0.24 weight: large
       radius: 0.26,
       type: "ranged",
       missileStrike: true,
@@ -2002,6 +2033,7 @@ export const CONFIG = {
       name: "Lirili Larila",
       role: "Time Boss",
       space: 35,
+      knockResist: 1, // v0.24 weight: immovable (every boss)
       radius: 0.6,
       type: "ground",
       boss: true,
@@ -2026,6 +2058,7 @@ export const CONFIG = {
       name: "Brr Brr Patapim",
       role: "Jungle Boss",
       space: 40,
+      knockResist: 1, // v0.24 weight: immovable (every boss)
       radius: 0.6,
       type: "ground",
       boss: true,
@@ -2044,6 +2077,7 @@ export const CONFIG = {
       name: "Chimpanzini Bananini",
       role: "Banana Diver",
       space: 1,
+      knockResist: 0, // v0.24 weight: light
       radius: 0.22,
       type: "ground",
       droppedBy: "patapim",
@@ -2064,6 +2098,7 @@ export const CONFIG = {
       name: "Bri Bri Bicus Dicus",
       role: "Armored Legionary",
       space: 4,
+      knockResist: 0.5, // v0.24 weight: large
       radius: 0.27,
       type: "ground",
       armor: 450,
@@ -2084,6 +2119,7 @@ export const CONFIG = {
       name: "Frigo Camillo",
       role: "Frost Walker",
       space: 6,
+      knockResist: 0.5, // v0.24 weight: large
       radius: 0.3,
       type: "ground",
       chillAura: { radius: 2.5, slowPct: 35 },
@@ -2103,6 +2139,7 @@ export const CONFIG = {
       name: "Bombombini Gusini",
       role: "Fire Breather",
       space: 8,
+      knockResist: 0.5, // v0.24 weight: large
       radius: 0.42,
       type: "air",
       breath: { splashRadius: 1, splashPct: 35 },
@@ -2124,6 +2161,7 @@ export const CONFIG = {
       name: "Quandale Dingle",
       role: "Dash Striker",
       space: 4,
+      knockResist: 0.25, // v0.24 weight: medium
       radius: 0.26,
       type: "ground",
       dash: { minRange: 1.5, range: 4, speed: 4.5, maxSeconds: 1.4, cooldown: 2, impactMult: 3, stunSeconds: 1.5 },
@@ -2144,6 +2182,7 @@ export const CONFIG = {
       name: "Grimace Golem",
       role: "Goo Tank",
       space: 12,
+      knockResist: 0.75, // v0.24 weight: heavy
       radius: 0.4,
       type: "ground",
       goo: { every: 1, radius: 0.55, seconds: 6, rageSeconds: 4, speedMult: 1.3, damageMult: 1.3, deathRadius: 2, deathSeconds: 8 },
@@ -2165,6 +2204,7 @@ export const CONFIG = {
       name: "Ballerina Cappuccina",
       role: "Spinning Dodger",
       space: 2,
+      knockResist: 0, // v0.24 weight: light
       radius: 0.26,
       type: "ground",
       pirouette: { every: 5, seconds: 2, firstMin: 1, firstMax: 3 },
@@ -2183,6 +2223,7 @@ export const CONFIG = {
       name: "Fruli Frula",
       role: "Air Swarm",
       space: 1,
+      knockResist: 0, // v0.24 weight: light
       radius: 0.2,
       type: "air",
       melee: true,
@@ -2203,6 +2244,7 @@ export const CONFIG = {
       name: "Keys O Algo",
       role: "Ground Swarm",
       space: 1,
+      knockResist: 0, // v0.24 weight: light
       radius: 0.2,
       type: "ground",
       pack: { min: 5, max: 7, gap: 0.12 },
@@ -2228,6 +2270,7 @@ export const CONFIG = {
       name: "67 Kid",
       role: "Brainrot Thrower",
       space: 4,
+      knockResist: 0.25, // v0.24 weight: medium
       radius: 0.27,
       type: "ranged",
       shot: "six7",
@@ -2248,6 +2291,7 @@ export const CONFIG = {
       name: "Glurbo Fruttodrillo",
       role: "Damage Tank",
       space: 15,
+      knockResist: 0.75, // v0.24 weight: heavy
       radius: 0.45,
       type: "ground",
       targetsWalls: true,
@@ -2267,6 +2311,7 @@ export const CONFIG = {
       name: "Bobrini Cocosini",
       role: "Coconut Healer",
       space: 5,
+      knockResist: 0.5, // v0.24 weight: large
       radius: 0.3,
       type: "ground",
       heal: { radius: 2.5, pct: 0.04, bossPct: 0.01 },
@@ -2295,6 +2340,7 @@ export const CONFIG = {
       name: "Tim Cheese",
       role: "Trap Saboteur",
       space: 3,
+      knockResist: 0.25, // v0.24 weight: medium
       radius: 0.24,
       type: "ground",
       heist: { radius: 6, poseSeconds: 0.8 },
@@ -2313,6 +2359,7 @@ export const CONFIG = {
       name: "Steve",
       role: "Level-Up Support",
       space: 3,
+      knockResist: 0.25, // v0.24 weight: medium
       radius: 0.3,
       type: "ground",
       levelUp: { every: 8, firstMin: 3, firstMax: 5, radius: 3, maxLevel: 3, hpPer: 0.2, damagePer: 0.15, speedPer: 0.05, poseSeconds: 0.9 },
@@ -2334,6 +2381,7 @@ export const CONFIG = {
       name: "Rizzler",
       role: "Dazzle Support",
       space: 3,
+      knockResist: 0.25, // v0.24 weight: medium
       radius: 0.28,
       type: "ranged",
       shot: "cookie",
@@ -2362,6 +2410,7 @@ export const CONFIG = {
       name: "Tropy",
       role: "Sky Boss",
       space: 35,
+      knockResist: 1, // v0.24 weight: immovable (every boss)
       radius: 0.6,
       type: "air",
       boss: true,
@@ -2390,6 +2439,7 @@ export const CONFIG = {
       name: "Nick Eh 30",
       role: "Family Friendly Boss",
       space: 40,
+      knockResist: 1, // v0.24 weight: immovable (every boss)
       radius: 0.55,
       type: "ground",
       boss: true,

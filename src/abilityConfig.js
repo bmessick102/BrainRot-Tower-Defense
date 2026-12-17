@@ -481,7 +481,7 @@ registerPerkTree('shakeStorage', {
 }, 'economy');
 
 // ---------- Village Bell (v0.16; fx read by src/logic/bell.js bellStats) ----------
-// bellRadiusAdd: a bigger pulse radius. bellPush: how far a pulse pushes. bellBigShare: the share of it big enemies go.
+// bellRadiusAdd: a bigger pulse radius. bellPush: how far a pulse pushes. bellResistCap: heavy enemies resist the Bell at most this much (v0.24).
 // bellSlow / bellSlowSeconds: pulses slow. bellEveryAdd: seconds between pulses. bellSenseAdd: an enemy this far past the
 // radius already runs the pulse timer. bellEchoPush / bellEchoDelay: a second, weaker ring. ringSecondsAdd / ringBoostAdd:
 // a longer / stronger ring. ringGnomes: the ring also boosts gnome trips.
@@ -491,7 +491,7 @@ registerPerkTree('bell', {
     t('Deep Toll', 'Pulses push enemies 1.25 tiles.', { bellPush: 1.25 }),
     t('Great Bell', 'Pulses reach 0.5 tiles further again.', { bellRadiusAdd: 0.5 }),
     t('Shock Toll', 'Pulses also slow enemies 30% for 2 s.', { bellSlow: 0.3, bellSlowSeconds: 2 }),
-    t('Thunder Bell', 'Pulses reach 1 tile further, and big enemies are pushed half as far as others.', { bellRadiusAdd: 1, bellBigShare: 0.5 })
+    t('Thunder Bell', 'Pulses reach 1 tile further, and heavy enemies are pushed at least half as far as others.', { bellRadiusAdd: 1, bellResistCap: 0.5 })
   ] },
   b: { name: 'Faster', tiers: [
     t('Oiled Yoke', 'Pulses come 1 s sooner.', { bellEveryAdd: -1 }),

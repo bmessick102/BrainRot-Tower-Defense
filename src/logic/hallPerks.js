@@ -11,6 +11,7 @@ import { ABILITY_RULES } from '../abilityConfig.js';
 import { abilityFx } from './abilities.js';
 import { isDefense, maxHp } from './buildings.js';
 import { footprintCenter, distanceToFootprint } from './grid.js';
+import { auraCovers } from './coverage.js';
 import { distance } from './iso.js';
 import { applyStun } from './motion.js';
 import { pushFromBell } from './bell.js';
@@ -56,7 +57,7 @@ export function stepHallAura(state, dt = 0) {
   const c = pct || dmg ? footprintCenter(th) : null;
   for (const b of state.buildings) {
     if (!isDefense(b.type)) continue;
-    const near = c && !b.destroyed && distanceToFootprint(b, c.x, c.y) <= fx.hallAuraRadius;
+    const near = c && !b.destroyed && auraCovers(b, c.x, c.y, fx.hallAuraRadius); // v0.24: half its footprint or more
     b._hallAura = near ? pct : 0;
     b._hallDmg = near ? dmg : 0;
   }

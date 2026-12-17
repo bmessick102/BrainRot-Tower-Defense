@@ -7,7 +7,7 @@
 //     and Shake Collector makes ringBoost x as much (bellBoost, read by economy.js mineProduction and shakes.js
 //     collectorProduction). Gnome trips aren't boosted, unless the Richer path's Worker's Chime (bellGnomeBoost).
 //   - Pulses: during a wave, while an enemy (ground or air) is near, a shockwave every pulseEvery s pushes the enemies
-//     within pulseRadius tiles of its center straight away from it (pushTiles; big ones bigShare as far), stopping at a
+//     within pulseRadius tiles of its center straight away from it (pushTiles, less each enemy's weight), stopping at a
 //     wall or building for ground enemies, and cuts a Quandale Dingle dash short. No damage.
 //   - The Bell guide: three steps after the rebuild (ringing and its boost, once per break, the pulses), like the Fuel
 //     Station's (fuelGuide.js). v0.16.1: a village at Village Hall 3+ whose bell is still a ruin (an existing player's,
@@ -18,7 +18,7 @@
 import { CONFIG } from '../config.js';
 import { levelStats, footprintDims, isBellRuin } from './buildings.js';
 import { abilityFx } from './abilities.js';
-import { knockback, applySlow } from './motion.js';
+import { knockback, applySlow, pushShare, tireFromPush } from './motion.js';
 import { canPlaceRect, footprintCenter, isRectOnGrass } from './grid.js';
 import { distance } from './iso.js';
 import { emit, isWaveActive } from './util.js';
@@ -67,7 +67,7 @@ export function bellRuinSpot(buildings, blockers = []) {
 // ---------- numbers with perks ----------
 /**
  * A bell's numbers at its level with its RV Lab perks: radius (+Bronze Lip, Great Bell, Thunder Bell), push (Deep Toll),
- * bigShare (Thunder Bell: big enemies go half as far), slow / slowSeconds (Shock Toll), every (-Oiled Yoke, Light Clapper,
+ * resistCap (Thunder Bell: heavy enemies resist at most half), slow / slowSeconds (Shock Toll), every (-Oiled Yoke, Light Clapper,
  * Clockwork Toll), sense (Quick Ears: how far past the radius an enemy starts the pulse cycle), echoPush / echoDelay (Echo
  * Toll), boost (+Golden Toll, Jubilee), seconds (+Market Day, Long Festival) and gnomes (Worker's Chime). The ruin: null.
  */
@@ -78,7 +78,7 @@ export function bellStats(b) {
   return {
     radius: l.pulseRadius + (fx.bellRadiusAdd || 0),
     push: Math.max(B().pushTiles, fx.bellPush || 0),
-    bigShare: Math.max(B().bigShare, fx.bellBigShare || 0),
+    resistCap: fx.bellResistCap ?? 1, // Thunder Bell (v0.24: was bigShare, the share big enemies went)
     slow: fx.bellSlow || 0,
     slowSeconds: fx.bellSlowSeconds || 0,
     every: Math.max(1, l.pulseEvery + (fx.bellEveryAdd || 0)),
@@ -138,23 +138,19 @@ export function bellAfterWave(state) {
 }
 
 // ---------- pulses ----------
-/** Is this enemy big (pushed only CONFIG.bell.bigShare as far): Space >= bigSpace, or one of bigKinds (Da Baby Car...)? */
-export function isBigEnemy(kind) {
-  const cfg = CONFIG.enemies[kind] || {};
-  return (cfg.space ?? 0) >= B().bigSpace || B().bigKinds.includes(kind);
-}
-
 const isAir = (e) => (CONFIG.enemies[e.kind] || {}).type === 'air';
 
 /**
- * Push one enemy `dist` tiles straight away from (cx, cy) (big enemies: dist x bigShare). A flyer glides freely; a ground
+ * Push one enemy `dist` tiles straight away from (cx, cy), less its weight and tiredness (v0.24, motion.js pushShare;
+ * `resistCap`: Thunder Bell counts at most that much of its weight, bosses stay immune). A flyer glides freely; a ground
  * enemy is shoved with knockback (motion.js), which stops before a wall or building (it then finds its way again from
  * where it stands, like every knockback: ground movement follows the distance field from its tile each step). A
  * Quandale Dingle dash ends with no impact. The enemy flashes bronze (e.knockFlashT). Returns how far it moved.
  */
-export function pushFromBell(state, e, cx, cy, dist, bigShare = B().bigShare) {
+export function pushFromBell(state, e, cx, cy, dist, resistCap = 1) {
   if (!e.alive || !(dist > 0)) return 0;
-  const want = isBigEnemy(e.kind) ? dist * bigShare : dist;
+  const want = dist * pushShare(e, { resistCap });
+  if (!(want > 0)) return 0;
   let dx = e.x - cx, dy = e.y - cy;
   if (Math.hypot(dx, dy) < 1e-6) { dx = 0; dy = 1; } // right on the bell's center: straight down
   if (e.dashT > 0) { e.dashT = 0; e.dashTargetId = null; } // a dash is cut off
@@ -163,9 +159,12 @@ export function pushFromBell(state, e, cx, cy, dist, bigShare = B().bigShare) {
     const len = Math.hypot(dx, dy);
     e.x += (dx / len) * want;
     e.y += (dy / len) * want;
+    tireFromPush(e, want);
     return want;
   }
-  return knockback(state, e, dx, dy, want);
+  const moved = knockback(state, e, dx, dy, want);
+  tireFromPush(e, moved);
+  return moved;
 }
 
 /** Enemies within `r` tiles of the bell's center. */
@@ -178,7 +177,7 @@ function pulse(state, b, st, echo) {
   const c = footprintCenter(b);
   const hit = enemiesNear(state, c, st.radius);
   for (const e of hit) {
-    pushFromBell(state, e, c.x, c.y, echo ? st.echoPush : st.push, st.bigShare);
+    pushFromBell(state, e, c.x, c.y, echo ? st.echoPush : st.push, st.resistCap);
     if (!echo && st.slow > 0) applySlow(e, st.slow, st.slowSeconds);
   }
   emit(state, 'bellPulse', { id: b.id, x: c.x, y: c.y, radius: st.radius, echo, count: hit.length });

@@ -854,7 +854,7 @@ describe('Harpoon Ballista: Reel In', () => {
     hook(s, t, e);
     reel(s, 1);
     expect(e.x).toBeCloseTo(6.5);
-    expect(e.y).toBeCloseTo(5.5 + H.pull, 1);
+    expect(e.y).toBeCloseTo(5.5 + H.pull * (1 - CONFIG.enemies.bomber.knockResist), 1); // (v0.24: less its weight)
   });
 
   it('bosses are only slowed, never dragged', () => {
@@ -1200,23 +1200,23 @@ describe('Great Pyramid of Rah: Solar Lance', () => {
     offLine: tough(s, 'grunt', cx + 4.5, cy + 0.7, { hp: 1e6, maxHp: 1e6 })
   });
 
-  it('two Level 8 Towers of Rah merge into the Great Pyramid of Rah; a Level 7 one only shows the greyed Merge', () => {
+  it('two Level 10 Towers of Rah merge into the Great Pyramid of Rah; a Level 9 one only shows the greyed Merge', () => {
     const s = village();
-    const low = addBuilding(s, 'ra', 5, 5, 7);
-    expect(TOP('ra')).toBe(8);
-    expect(checkMerge(s, low)).toMatchObject({ show: false, preview: true, reason: 'Needs Level 8' });
+    const low = addBuilding(s, 'ra', 5, 5, 9);
+    expect(TOP('ra')).toBe(10); // (v0.24: 10 levels, 8 before)
+    expect(checkMerge(s, low)).toMatchObject({ show: false, preview: true, reason: 'Needs Level 10' });
     const [a, b] = pair(s, 'ra');
     expect(checkMerge(s, a)).toMatchObject({ show: true, ok: true });
     mergeBuildings(s, a.id, b.id);
     expect(a.merged).toBe(true);
     expect(displayName(a)).toBe('Great Pyramid of Rah');
-    expect(maxHp(a)).toBe(levelStats('ra', 8).hp * 2);
+    expect(maxHp(a)).toBe(levelStats('ra', 10).hp * 2);
     expect(towerRange(a)).toBeCloseTo(CONFIG.defenses.ra.range + 0.5);
     expect(towerDamageMult(a)).toBeCloseTo(2); // the beam's dps x2
     // The merge window shows the beam's damage per second (it has no shots): 70/s -> 140/s.
     const pv = mergePreview(s, a, a);
     expect(pv.merged).toMatchObject({ perSecond: true });
-    expect(pv.merged.damage).toBeCloseTo(levelStats('ra', 8).dps * 2);
+    expect(pv.merged.damage).toBeCloseTo(levelStats('ra', 10).dps * 2);
   });
 
   it('no lance below top heat; at top heat enemies on the line (ground and air) take 50% of the beam tick, off the line nothing', () => {
@@ -1234,7 +1234,7 @@ describe('Great Pyramid of Rah: Solar Lance', () => {
     const before = [e.target.hp, e.onLine.hp, e.flyer.hp];
     burn(s, TICK * 5);
     const tick = loss(e.target, before[0]);
-    expect(tick).toBeCloseTo(levelStats('ra', 8).dps * 2 * 8 * TICK * 5);
+    expect(tick).toBeCloseTo(levelStats('ra', 10).dps * 2 * 8 * TICK * 5);
     expect(loss(e.onLine, before[1])).toBeCloseTo(tick * L.mult);
     expect(loss(e.flyer, before[2])).toBeCloseTo(tick * L.mult);
     expect(e.offLine.hp).toBe(1e6); // 0.7 tiles off the line: beyond halfWidth 0.5
@@ -1247,7 +1247,7 @@ describe('Great Pyramid of Rah: Solar Lance', () => {
     burn(s, 3.5); // Hot Start: x3 at once, top heat 3 s later
     const before = [e.target.hp, e.onLine.hp];
     burn(s, TICK * 5);
-    expect(loss(e.target, before[0])).toBeCloseTo(levelStats('ra', 8).dps * 2 * 10 * TICK * 5);
+    expect(loss(e.target, before[0])).toBeCloseTo(levelStats('ra', 10).dps * 2 * 10 * TICK * 5);
     expect(loss(e.onLine, before[1])).toBeCloseTo(loss(e.target, before[0]) * L.mult);
     damageEnemy(s, e.target, 1e9);
     burn(s, 0.05);
@@ -1279,7 +1279,7 @@ describe('Great Pyramid of Rah: Solar Lance', () => {
     expect(t.beamChains).toEqual([{ from: target.id, to: chained.id, stage: 0 }]);
     const before = chained.hp;
     burn(s, TICK * 5);
-    expect(loss(chained, before)).toBeCloseTo(levelStats('ra', 8).dps * 2 * 0.4 * TICK * 5); // its chain only
+    expect(loss(chained, before)).toBeCloseTo(levelStats('ra', 10).dps * 2 * 0.4 * TICK * 5); // its chain only
     expect(behind.hp).toBe(1e6);
   });
 

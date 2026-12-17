@@ -60,7 +60,7 @@ describe('Small Rocks', () => {
   });
 
   it('save version 16: a save with rocks loads, and a version 15 save still loads', () => {
-    expect(SAVE_VERSION).toBe(18); // (v0.22.1: the Sniper Tower's 10 levels; v0.22.3: Lirili Larila a boss)
+    expect(SAVE_VERSION).toBe(19); // (v0.22.1: the Sniper Tower's 10 levels; v0.22.3: Lirili Larila a boss; v0.24: Rah and Fuel Station levels)
     const gs = village();
     gs.decor.push({ kind: 'rocks', col: 40, row: 20 });
     const back = parseSave(JSON.stringify(serializeGame(gs)));

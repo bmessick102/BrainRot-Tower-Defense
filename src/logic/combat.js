@@ -6,6 +6,7 @@ import { ABILITY_RULES } from '../abilityConfig.js';
 import { typeConfig, isDefense, isSupport, maxHp, mergedConfigOf, mergeShotMult, masteryFxOf, isBellRuin } from './buildings.js';
 import { abilityFx, towerRange, towerMinRange, towerDamageMult, towerFireInterval, auraOf } from './abilities.js';
 import { footprintCenter, distanceToFootprint } from './grid.js';
+import { auraCovers } from './coverage.js';
 import { distance } from './iso.js';
 // v0.17 late game
 import { repeatBitcoin } from './endless.js';
@@ -17,7 +18,7 @@ import { addGold, setGold, storageDrainAmount } from './economy.js';
 import { emit, nextId, random } from './util.js';
 import { enrageFactor, nightLootMult } from './enrage.js';
 import { addHype } from './dj.js';
-import { knockback, applySlow, applyStun } from './motion.js';
+import { applySlow, applyStun, shove, pushShare } from './motion.js';
 import { addKillResearchPoints, killResearchPoints } from './researchPoints.js';
 import { shakeStorageDrainAmount, drainShakes } from './shakes.js';
 import { fireBoulderAt, fireMissileAt, stepEnemyShot, dropGoo } from './specialEnemies.js';
@@ -923,9 +924,10 @@ export function hitEffects(state, p, e, dir, area = false) {
   const n = area ? areaPack(e) : 1;
   if (!e.alive) return;
   if (fx.knockback && dir) {
-    const moved = knockback(state, e, dir.x, dir.y, fx.knockback);
-    // Cannon Anvil Shot: slammed into a wall or building (the shove was cut short).
-    if (fx.slamStun && !enemyIsAir(e) && moved < fx.knockback - 0.05) {
+    const want = fx.knockback * pushShare(e); // v0.24: less its weight and tiredness
+    const moved = shove(state, e, dir.x, dir.y, fx.knockback);
+    // Cannon Anvil Shot: slammed into a wall or building (the shove was cut short; a resisted push isn't a slam).
+    if (fx.slamStun && !enemyIsAir(e) && want > 0.05 && moved < want - 0.05) {
       applyStun(e, fx.slamStun);
       emit(state, 'slam', { id: e.id, x: e.x, y: e.y });
       damageEnemy(state, e, p.damage * fx.slamDamage, 'slam');
@@ -984,7 +986,7 @@ function landSplash(state, p, x, y, primary) {
     for (const e of state.enemies) {
       if (!e.alive || enemyIsAir(e)) continue;
       const d = distance(x, y, e.x, e.y);
-      if (d <= fx.pullRadius && d > 0.05) knockback(state, e, x - e.x, y - e.y, Math.min(fx.pull, d));
+      if (d <= fx.pullRadius && d > 0.05) shove(state, e, x - e.x, y - e.y, Math.min(fx.pull, d)); // (v0.24: less its weight)
     }
   }
   const hit = applySplash(state, x, y, radius, p.damage, p.hitsGround, p.hitsAir, p.kind,
@@ -1175,8 +1177,7 @@ export function onTowerKill(state, p, e) {
     const c = footprintCenter(b);
     for (const d of state.buildings) {
       if (d.destroyed || !isDefense(d.type)) continue;
-      const dc = footprintCenter(d);
-      if (distance(c.x, c.y, dc.x, dc.y) <= fx.celebrateRange) { d.celebrateT = fx.celebrateSeconds; d.celebratePct = fx.celebratePct; }
+      if (auraCovers(d, c.x, c.y, fx.celebrateRange)) { d.celebrateT = fx.celebrateSeconds; d.celebratePct = fx.celebratePct; }
     }
     emit(state, 'celebrate', { id: b.id });
   }
@@ -1319,7 +1320,7 @@ function startRoll(state, p, target, dir, missed = false) {
 function rollHit(state, p, e) {
   const R = p.roll;
   if (R.vuln) applyVuln(e, R.vuln, R.vulnSeconds);
-  if (R.knock && !CONFIG.enemies[e.kind].boss && !enemyIsAir(e)) knockback(state, e, p.dirX, p.dirY, R.knock);
+  if (R.knock && !enemyIsAir(e)) shove(state, e, p.dirX, p.dirY, R.knock); // (v0.24: bosses are immune by weight)
 }
 
 /** Each step of a roll: Scorched Path's burning trail (a fire pool every tile), and the burst where it stops. */

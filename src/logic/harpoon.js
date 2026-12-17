@@ -13,7 +13,7 @@
 import { CONFIG } from '../config.js';
 import { mergedConfigOf, masteryFxOf } from './buildings.js';
 import { validTargets, damageEnemy, applySlow, fireDefense, enemyIsAir } from './combat.js';
-import { applyStun, knockback, moveToward } from './motion.js';
+import { applyStun, knockback, moveToward, knockResist } from './motion.js';
 import { footprintCenter } from './grid.js';
 import { distance } from './iso.js';
 import { emit } from './util.js';
@@ -75,7 +75,8 @@ export function hookEnemy(state, h, e, hit = 0) {
     }
     const len = Math.hypot(dx, dy) || 1;
     Object.assign(e, {
-      reelT: h.pullSeconds, reelLeft: h.pull, reelRate: h.pull / h.pullSeconds, reelDx: dx / len, reelDy: dy / len,
+      // v0.24: heavy enemies are dragged less far (their weight, motion.js knockResist).
+      reelT: h.pullSeconds, reelLeft: h.pull * (1 - knockResist(e)), reelRate: h.pull / h.pullSeconds, reelDx: dx / len, reelDy: dy / len,
       reelSourceId: h.sourceId, reelDrag: h.dragShare * hit, reelDragRadius: h.dragRadius, reelHitIds: []
     });
     applyStun(e, h.pullSeconds + (h.hold || 0)); // dragged: no walking or attacking meanwhile (and a dash ends with no impact); Anchor holds it after

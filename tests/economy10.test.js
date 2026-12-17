@@ -23,8 +23,8 @@ describe('v0.16 Shake prices (1.5x the v0.15 prices, trimmed to fit each hall\'s
     expect(CONFIG.rvlab.levels.slice(1).every((l) => l.costCurrency === 'rp')).toBe(true);
   });
 
-  it('Fuel Station Levels 2-12 and brewing (v0.18: 12 levels, were 150 ... 4,500 for Levels 2-8)', () => {
-    expect(rpCosts('fuelStation')).toEqual([150, 300, 500, 800, 1200, 1800, 2700, 3600, 4500, 6000, 7500]);
+  it('Fuel Station Levels 2-10 and brewing (v0.24: 10 levels; v0.18: 12, were 150 ... 4,500 for Levels 2-8)', () => {
+    expect(rpCosts('fuelStation')).toEqual([150, 300, 500, 900, 1400, 2100, 3200, 5000, 7500]);
     const brew = Object.fromEntries(Object.entries(CONFIG.fuelStation.spells).map(([k, s]) => [k, s.brewCost]));
     expect(brew).toMatchObject({ rage: 60, heal: 75, freeze: 120, heat: 150, invisibility: 180, lightning: 270 });
   });
