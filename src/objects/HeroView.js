@@ -314,14 +314,14 @@ export class HeroView {
     this.sprite.setTint(fx ? effectTint(fx, { ambient: tint, strength: 0.8 + 0.2 * Math.sin(time * 0.01) }) : tint);
     // v0.19.4: healing pluses and a frost snowflake as markers too (Brisket Feast has its anger puffs, Encore Cloak
     // its notes), over his health bar.
-    const marks = h.status === 'down' ? [] : marksFor(heroEffects(h).filter((k) => k === 'heal' || k === 'chilled'));
+    const marks = h.status === 'down' ? [] : marksFor(heroEffects(h).filter((k) => k === 'heal' || k === 'chilled' || k === 'rage')); // (v0.24: + a Rage spell)
     this.marks.setVisible(marks.length > 0);
     if (marks.length) {
       const top = this.sprite.y - this.sprite.displayHeight;
       drawEffectMarks(this.marks, marks, { x: s.x, feet: this.sprite.y, top, head: top - 20, w: this.sprite.displayWidth, time, k: 1.25 });
     }
     // Encore Cloak: she shimmers, half see-through, with music notes floating up around her.
-    this.sprite.setAlpha(cloaked ? 0.55 + 0.15 * Math.sin(time * 0.012) : 1);
+    this.sprite.setAlpha(cloaked ? 0.55 + 0.15 * Math.sin(time * 0.012) : h.spellInvisT > 0 ? 0.6 : 1); // (v0.24: Chocolate Milk too)
     if (this.notes) {
       // (From the top of her head, v0.16.0: they rose from her middle before.)
       this.notes.setPosition(s.x, this.sprite.y - this.sprite.displayHeight * (1 - artClearTop(this.sprite)));

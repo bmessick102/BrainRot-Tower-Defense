@@ -19,6 +19,7 @@
 // Status: 'ready' | 'asleep' | 'waking' | 'down', like the Brisket King's.
 import { heroAbilityLevelValue } from './heroAbilityLevels.js';
 // v0.17 late game
+import { rageRate, rageDamage } from './heroSpells.js';
 import { overdriveMult } from './overdrive.js';
 import { CONFIG } from '../config.js';
 import { levelStats } from './buildings.js';
@@ -133,7 +134,7 @@ export function stepQueen(state, dt, recoveryDt = dt) {
   syncHeroMaxHp(h, st.maxHp); // (altar level-up / health perk: the bar keeps its share)
   if (h.hp > st.maxHp) h.hp = st.maxHp;
   // Near a Frigo Camillo she reloads slower (its cold aura, specialEnemies.js).
-  h.cooldown = Math.max(0, h.cooldown - dt * (1 - Math.max(0, Math.min(90, h.frigoSlow || 0)) / 100));
+  h.cooldown = Math.max(0, h.cooldown - dt * rageRate(h) * (1 - Math.max(0, Math.min(90, h.frigoSlow || 0)) / 100)); // (v0.24: x Rage)
   if (h.cloakT > 0) { h.cloakT = Math.max(0, h.cloakT - dt); if (h.cloakT === 0) emit(state, 'queenEncoreEnd', { x: h.x, y: h.y }); }
   const home = footprintCenter(altar);
   markDefenses(state, h, st, home);
@@ -236,7 +237,7 @@ function shoot(state, h, st, target) {
   const fx = st.fx;
   const E = Q().encore;
   h.shots++;
-  let damage = st.damage;
+  let damage = st.damage * rageDamage(h); // (v0.24: x Rage)
   const head = !!fx.headlinerEvery && h.shots % fx.headlinerEvery === 0;   // Headliner
   if (head) damage *= fx.headlinerMult;
   const crit = st.critChance > 0 && random(state) < st.critChance;          // Critical Note

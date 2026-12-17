@@ -15,6 +15,7 @@
 // The hero lives in state.hero (not saved: rebuilt from the altar), status 'ready' | 'asleep' | 'waking' | 'down'.
 import { heroAbilityLevelValue } from './heroAbilityLevels.js';
 // v0.17 late game
+import { rageRate, rageDamage } from './heroSpells.js';
 import { overdriveMult } from './overdrive.js';
 import { CONFIG } from '../config.js';
 import { levelStats, maxHp } from './buildings.js';
@@ -267,7 +268,7 @@ export function stepHero(state, dt, recoveryDt = dt) {
   syncHeroMaxHp(h, st.maxHp);
   if (h.hp > st.maxHp) h.hp = st.maxHp;
   // Near a Frigo Camillo his swings come slower (its cold aura, specialEnemies.js).
-  h.cooldown = Math.max(0, h.cooldown - dt * (1 - Math.max(0, Math.min(90, h.frigoSlow || 0)) / 100));
+  h.cooldown = Math.max(0, h.cooldown - dt * rageRate(h) * (1 - Math.max(0, Math.min(90, h.frigoSlow || 0)) / 100)); // (v0.24: x Rage)
   if (h.boostT > 0) h.boostT = Math.max(0, h.boostT - dt);
   // Royal Decree: defenses in his guard range fire faster while he's awake (read by towerFireInterval).
   const home = footprintCenter(altar);
@@ -340,7 +341,7 @@ export function stepHero(state, dt, recoveryDt = dt) {
 function heroHit(state, h, st, target, boost) {
   const fx = st.fx;
   h.hits++;
-  let dmg = st.damage * (1 + (boost ? boost.damagePct : 0) / 100);
+  let dmg = st.damage * (1 + (boost ? boost.damagePct : 0) / 100) * rageDamage(h); // (v0.24: x Rage)
   const hog = fx.wholeHogEvery && h.hits % fx.wholeHogEvery === 0;
   if (hog) dmg *= fx.wholeHogMult;
   const before = target.hp;

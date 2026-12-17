@@ -186,13 +186,17 @@ export function buildingEffects(b, { defense = true, damaged = true, boosted = f
   return out;
 }
 
-/** The effects on a hero: Brisket Feast (rage), Encore Cloak (hidden), Frigo's chill, Sanctuary Aura's heal. */
+/**
+ * The effects on a hero: Brisket Feast (rage), Encore Cloak (hidden), Frigo's chill, Sanctuary Aura's heal, and since
+ * v0.24 the friendly spells: Karuba Coffee (rage), Donut (heal) and Chocolate Milk (hidden).
+ */
 export function heroEffects(h) {
   if (!h) return [];
   const out = [];
-  if (h.cloakT > 0) out.push('hidden');
-  if (h._auraHealT > 0) out.push('heal');
+  if (h.cloakT > 0 || h.spellInvisT > 0) out.push('hidden');
+  if (h._auraHealT > 0 || h.spellHealT > 0) out.push('heal');
   if (h.frigoSlow > 0) out.push('chilled');
+  if (h.spellRageT > 0) out.push('rage');
   if (h.boostT > 0) out.push('feast');
   return out;
 }

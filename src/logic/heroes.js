@@ -10,6 +10,7 @@ import { ensureCaseo, stepCaseo, caseoWaveStarted, caseoAfterWave, damageCaseo, 
 import { abilityFx } from './abilities.js';
 import { HEROES, WALKING_HEROES, heroByAltar } from '../heroList.js';
 import { abilityLevelProgress } from './heroAbilityLevels.js';
+import { spellHidden } from './heroSpells.js';
 
 // Each hero's logic, registered under its kind in src/heroList.js (v0.19.10). Every function below loops over the list
 // in its order (the Brisket King, the Hatsune Queen, the Locklair Mage, Captain Case-O), as the hand-written calls did.
@@ -63,19 +64,19 @@ export function allHeroes(state) {
   return WALKING_HEROES.map((h) => state[h.stateKey]).filter(Boolean);
 }
 
-/** Heroes enemies can fight right now: awake, and (the Queen) not hidden by Encore Cloak. */
+/** Heroes enemies can fight right now: awake, not hidden by Encore Cloak (the Queen) or an Invisibility spell (v0.24). */
 export function fightableHeroes(state) {
   const out = [];
   for (const h of WALKING_HEROES) {
     const hero = state[h.stateKey];
-    if (HERO_LOGIC[h.kind].targetable(hero)) out.push(hero);
+    if (HERO_LOGIC[h.kind].targetable(hero) && !spellHidden(hero)) out.push(hero);
   }
   return out;
 }
 
 /** An enemy hits hero `h` for `amount`. `melee`: from right next to the hero (the Queen's Dodge Roll). */
 export function hitHero(state, h, amount, melee = false) {
-  if (!h) return;
+  if (!h || spellHidden(h)) return; // (v0.24: an Invisibility spell keeps it from being hurt, like a building)
   const entry = WALKING_HEROES.find((x) => state[x.stateKey] === h);
   if (entry) HERO_LOGIC[entry.kind].damage(state, amount, { melee });
 }

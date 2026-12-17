@@ -17,6 +17,7 @@
 // Status: 'ready' | 'asleep' | 'waking' | 'down', like the other heroes; `resting` while ready at night between raids.
 import { heroAbilityLevelValue } from './heroAbilityLevels.js';
 // v0.17 late game
+import { rageRate, rageDamage } from './heroSpells.js';
 import { overdriveMult } from './overdrive.js';
 import { CONFIG } from '../config.js';
 import { levelStats, maxHp } from './buildings.js';
@@ -183,7 +184,7 @@ export function stepMage(state, dt, recoveryDt = dt) {
   if (state.gameOver) return;
   // Zap: keep the same enemy while it's valid; else the nearest one in range.
   const home = footprintCenter(altar);
-  h.cooldown = Math.max(0, h.cooldown - dt * (1 - Math.max(0, Math.min(90, altar.frigoSlow || 0)) / 100));
+  h.cooldown = Math.max(0, h.cooldown - dt * rageRate(altar) * (1 - Math.max(0, Math.min(90, altar.frigoSlow || 0)) / 100)); // (v0.24: x Rage on his altar)
   let target = h.targetId ? enemyById(state, h.targetId) : null;
   if (!target || !validFoe(target, home, st.attackRange)) {
     target = null;
@@ -233,7 +234,7 @@ function stepAura(state, h, st, altar, dt) {
 function zap(state, h, st, altar, target) {
   h.zaps++;
   const over = st.overchargeEvery > 0 && h.zaps % st.overchargeEvery === 0;
-  const dmg = st.damage * (over ? st.overchargeMult : 1);
+  const dmg = st.damage * (over ? st.overchargeMult : 1) * rageDamage(altar); // (v0.24: x Rage)
   const hits = [{ id: target.id, x: target.x, y: target.y }];
   const chained = [];
   if (st.chain) {

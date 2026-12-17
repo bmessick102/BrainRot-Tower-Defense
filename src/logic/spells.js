@@ -32,6 +32,7 @@ import { distance } from './iso.js';
 import { MAP } from '../mapTiles.js';
 import { emit, isWaveActive, nextId } from './util.js';
 import { isFreeBrew } from './fuelGuide.js';
+import { walkingHeroesOf, heroByAltar } from '../heroList.js';
 
 /** Every spell, in the order the Fuel Station opens them (the hotbar and the window use this order). */
 export const SPELL_KINDS = orderedKeys(['rage', 'heal', 'freeze', 'heat', 'invisibility', 'lightning'], CONFIG.fuelStation.spells); // (v0.19.9: a spell only the config has joins at the end)
@@ -288,15 +289,26 @@ export function castSpell(state, kind, x, y) {
   return { ok: true, reason: '', spell };
 }
 
+/** The walking heroes standing in a spell's circle, awake (v0.24: by point, they move; heroSpells.js). */
+function heroesIn(state, x, y, r) {
+  return walkingHeroesOf(state).filter((h) => h.status === 'ready' && distance(h.x, h.y, x, y) <= r);
+}
+
 /** One step of a zone's effect. */
 function applyZone(state, s, dt = 0) {
   const st = s.stats;
   if (s.kind === 'rage') {
+    // Defenses, and the Locklair Mage's altar (he is his building, v0.24).
     for (const b of buildingsIn(state, s.x, s.y, s.radius, { walls: false })) {
-      if (!isDefense(b.type)) continue;
+      if (!isDefense(b.type) && heroByAltar(b.type)?.walks !== false) continue;
       b.spellRageT = REFRESH;
       b.spellRagePct = Math.max(b.spellRagePct || 0, st.fireRatePct);
       b.spellRageDmgPct = Math.max(b.spellRageDmgPct || 0, st.damagePct);
+    }
+    for (const h of heroesIn(state, s.x, s.y, s.radius)) {
+      h.spellRageT = REFRESH;
+      h.spellRagePct = Math.max(h.spellRagePct || 0, st.fireRatePct);
+      h.spellRageDmgPct = Math.max(h.spellRageDmgPct || 0, st.damagePct);
     }
   } else if (s.kind === 'heal') {
     for (const b of buildingsIn(state, s.x, s.y, s.radius)) {
@@ -304,8 +316,13 @@ function applyZone(state, s, dt = 0) {
       if (b.hp < max) b.hp = Math.min(max, b.hp + max * st.healPctPerSec / 100 * dt);
       b.spellHealT = REFRESH;
     }
+    for (const h of heroesIn(state, s.x, s.y, s.radius)) {
+      if (h.hpMax && h.hp < h.hpMax) h.hp = Math.min(h.hpMax, h.hp + h.hpMax * st.healPctPerSec / 100 * dt);
+      h.spellHealT = REFRESH;
+    }
   } else if (s.kind === 'invisibility') {
     for (const b of buildingsIn(state, s.x, s.y, s.radius, { walls: false })) b.spellInvisT = REFRESH;
+    for (const h of heroesIn(state, s.x, s.y, s.radius)) h.spellInvisT = REFRESH;
   } else if (s.kind === 'freeze') {
     for (const e of enemiesIn(state, s.x, s.y, s.radius)) {
       if (CONFIG.enemies[e.kind].boss) applySlow(e, st.bossSlow, REFRESH);
@@ -333,6 +350,13 @@ export function stepSpells(state, dt) {
     if (b.spellInvisT > 0) b.spellInvisT = Math.max(0, b.spellInvisT - dt);
     if (b.spellHealT > 0) b.spellHealT = Math.max(0, b.spellHealT - dt);
     marks = marks || b.spellRageT > 0 || b.spellInvisT > 0 || b.spellHealT > 0;
+  }
+  for (const h of walkingHeroesOf(state)) { // v0.24: the heroes' spell marks run down too (and end when one goes down)
+    const down = h.status !== 'ready';
+    if (h.spellRageT > 0) { h.spellRageT = down ? 0 : Math.max(0, h.spellRageT - dt); if (!h.spellRageT) { h.spellRagePct = 0; h.spellRageDmgPct = 0; } }
+    if (h.spellInvisT > 0) h.spellInvisT = down ? 0 : Math.max(0, h.spellInvisT - dt);
+    if (h.spellHealT > 0) h.spellHealT = down ? 0 : Math.max(0, h.spellHealT - dt);
+    marks = marks || h.spellRageT > 0 || h.spellInvisT > 0 || h.spellHealT > 0;
   }
   for (const e of state.enemies) if (e.frozenT > 0) { e.frozenT = Math.max(0, e.frozenT - dt); marks = marks || e.frozenT > 0; }
   for (const e of state.enemies) {

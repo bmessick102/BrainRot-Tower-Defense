@@ -17,6 +17,7 @@
 //   - Knocked out in a raid he lies where he fell until the raid ends; after a wave he naps off the damage taken.
 // Status: 'ready' | 'asleep' | 'waking' | 'down', like the other heroes'.
 import { heroAbilityLevelValue } from './heroAbilityLevels.js';
+import { rageRate, rageDamage } from './heroSpells.js';
 import { overdriveMult } from './overdrive.js';
 import { CONFIG } from '../config.js';
 import { levelStats } from './buildings.js';
@@ -199,7 +200,7 @@ export function stepCaseo(state, dt, recoveryDt = dt) {
   if (!inRange || h.overheatT > 0) {
     h.attacking = false;
     if (!inRange) h.spin = Math.max(0, h.spin - st.spinDown * dt);
-    h.cooldown = Math.max(0, h.cooldown - dt);
+    h.cooldown = Math.max(0, h.cooldown - dt * rageRate(h)); // (v0.24: x Rage)
     return;
   }
   h.attacking = true;
@@ -245,7 +246,7 @@ function shoot(state, h, st, target) {
   h.shots++;
   h.sinceShot = 0;
   const hot = !!fx.redHotPct && h.heat >= st.heatMax * (fx.redHotAbove || 0.6);
-  const damage = st.damage * (hot ? 1 + fx.redHotPct / 100 : 1);
+  const damage = st.damage * (hot ? 1 + fx.redHotPct / 100 : 1) * rageDamage(h); // (v0.24: x Rage)
   damageEnemy(state, target, damage, 'hero', { single: true });
   if (fx.caseoMarkPct && target.alive) applyVuln(target, fx.caseoMarkPct / 100, MARK_SECONDS);
   h.heat = Math.min(st.heatMax, h.heat + st.heatPerShot);
