@@ -36,7 +36,7 @@ export class SpellFx {
 
   /** The aiming ring at grid point (x, y): the spell's radius in its color, with a crosshair. */
   showAim(kind, x, y, radius) {
-    const g = this.aimGfx, c = gridToScreen(x, y), { rx, ry } = rangeEllipse(radius);
+    const g = this.aimGfx, c = gridToScreen(x, y), { rx, ry } = rangeEllipse(radius, x, y); // (v0.24: the local shape, like the range rings)
     const color = SPELL_COLORS[kind] || 0xffffff;
     const t = this.scene.time.now;
     g.clear().setVisible(true);
@@ -127,7 +127,7 @@ export class SpellFx {
     for (const s of active) {
       const z = this.zones.get(s.id);
       if (!z) continue;
-      const c = gridToScreen(s.x, s.y), { rx, ry } = rangeEllipse(s.radius);
+      const c = gridToScreen(s.x, s.y), { rx, ry } = rangeEllipse(s.radius, s.x, s.y); // (v0.24: local shape)
       const color = SPELL_COLORS[s.kind] || 0xffffff;
       const anim = domeAnim(s.duration - s.t, s.t);
       drawDome(z.g.clear(), c.x, c.y, rx, ry, color, anim);

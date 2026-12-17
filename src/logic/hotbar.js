@@ -97,12 +97,17 @@ export function hotbarSlots(state) {
       desc: `Defenses near DJ Babyface fire ${s.beatPct}% faster for ${s.beatSeconds} s. Defeating enemies fills the hype meter.`
     });
   }
+  // v0.24: a spell used up mid-wave keeps its slot (grey, 0) until the wave ends, so the slots after it never move
+  // under the player's finger. state._hotbarSpells (not saved) remembers the kinds that showed this wave.
+  const waveOn = !!state.wave && state.wave.phase !== 'idle';
+  if (!waveOn || !state._hotbarSpells) state._hotbarSpells = new Set();
   for (const kind of SPELL_KINDS) {
     const n = spellCount(state, kind);
-    if (!n) continue;
-    const c = checkCast(state, kind);
+    if (n && waveOn) state._hotbarSpells.add(kind);
+    if (!n && !state._hotbarSpells.has(kind)) continue;
+    const c = n ? checkCast(state, kind) : { ok: false, reason: 'All used this wave' };
     slots.push({
-      id: `spell:${kind}`, type: 'spell', kind, name: spellName(kind), ready: c.ok, reason: c.reason,
+      id: `spell:${kind}`, type: 'spell', kind, name: spellName(kind), ready: c.ok, reason: c.reason, empty: !n,
       guide: kind === 'rage' && fuelGuidePulses(state), // the Fuel Station guide's free Karuba Coffee (Rage): its slot pulses until cast
       meter: null, count: n, desc: `${spellSubtext(state, kind)} Click it, then click the map.`
     });

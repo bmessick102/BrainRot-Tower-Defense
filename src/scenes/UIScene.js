@@ -30,7 +30,7 @@ import { gnomeStats, gnomeTier } from '../logic/villagers.js';
 import { markShort } from '../objects/CurrencyCost.js';
 import { Button } from '../objects/Button.js';
 import { ResourceBar, formatSpaced } from '../objects/ResourceBar.js';
-import { drawWindow, drawGlossy, drawHudPill, drawRibbon, drawBadge, drawShowcaseCard, drawCardStrip, drawAngledArrow, drawGuideRing, drawGuideArrow, fitWidth, fitIcon, addHeroBadge, heroKindOf, addCapacityBadge, addCapacityMeter } from '../objects/uiDraw.js';
+import { drawWindow, drawGlossy, drawHudPill, drawHeaderBand, drawRibbon, drawBadge, drawShowcaseCard, drawCardStrip, drawAngledArrow, drawGuideRing, drawGuideArrow, fitWidth, fitIcon, addHeroBadge, heroKindOf, addCapacityBadge, addCapacityMeter } from '../objects/uiDraw.js';
 import {
   TOP_ROW_CY, topRowY, GOLD_BAR, RP_BAR, CLOCK, clockRect, PROFILE, WAVE_CX, waveSpan,
   fitInSpan, fitPill, liftClear, rectsOverlap, findOverlaps, SCREEN, SHOP_TAB, shopTabLayout
@@ -162,7 +162,8 @@ const MERGE_PREVIEW_W = { info: 118, qb: 104 };
 const INFO_SELL_W = 92; // v0.18: the Info panel's Sell, at the right end of its last row
 const EARLY_W = 150; // "Start Wave" button beside the wave pill
 const EARLY_GAP = 10;
-const FAST_D = 46;  // the round "1x" / "2x" / "4x" wave speed button after the Start Wave / Cancel buttons
+const FAST_D = 46;  // the "1x" / "2x" / "4x" wave speed button after the Start Wave / Cancel buttons (its height)
+const FAST_W = 70;  // (v0.24: a rounded button with a fast-forward mark, as tall as the wave plate; it was a 46 px circle)
 const FAST_ON = 0xf08a1a, FAST_MAX = 0xe0402a, FAST_OFF = 0x5b5750; // the wave speed button: 2x, 4x, off
 const CANCEL_W = 112; // "Cancel" beside Start Now during the countdown
 const EARLY_H = 54;         // Start Wave button height: room for its label and a hint line without touching the edges
@@ -515,14 +516,32 @@ export class UIScene extends Phaser.Scene {
     // (v0.12.5: 1x, then 2x, then 4x, then back to 1x; before, it showed the next speed and pulsed a ring while sped
     // up). The choice is remembered (settings) for the following waves.
     setWaveSpeed(loadWaveSpeed(this.gs.storage));
-    this.fastBtn = new Button(this, 0, -500, FAST_D, FAST_D, '1x', () => this.toggleFast(),
-      { circle: true, fontSize: 18, color: FAST_OFF });
+    this.fastBtn = new Button(this, 0, -500, FAST_W, FAST_D, '1x', () => this.toggleFast(),
+      { fontSize: 18, color: FAST_OFF, radius: 12 });
+    // v0.24: the marks on the wave buttons (a play triangle on Start Wave, a fast-forward one on the speed button),
+    // drawn in the buttons themselves beside their labels.
+    this.earlyGlyph = this.add.graphics();
+    this.earlyBtn.add(this.earlyGlyph);
+    this.fastGlyph = this.add.graphics();
+    this.fastBtn.add(this.fastGlyph);
     this.fastBtn.setVisible(false);
     this.input.keyboard.on('keydown-T', () => {
       if (!this.fastBtn.visible || Modal.isOpen(this)) return;
       playSfx(this, SFX.uiClick);
       this.toggleFast();
     });
+  }
+
+  /** v0.24: a play triangle before "Start Wave" / "Start Now", with the label nudged right to make room. */
+  drawStartGlyph() {
+    const b = this.earlyBtn, g = this.earlyGlyph;
+    if (!g) return;
+    g.clear();
+    const lw = b.label.width * b.label.scaleX;
+    b.label.setX(9);
+    const s = 8, x = b.label.x - lw / 2 - 16, y = b.label.y;
+    g.fillStyle(COLORS.frame, 0.9).fillTriangle(x - 1, y - s - 1, x - 1, y + s + 1, x + s * 1.5 + 2, y);
+    g.fillStyle(0xffffff, 1).fillTriangle(x, y - s, x, y + s, x + s * 1.5, y);
   }
 
   /** Each press (or T): off -> 2x -> 4x -> off. */
@@ -539,6 +558,17 @@ export class UIScene extends Phaser.Scene {
     if (b.label.text !== label) b.setLabel(label);
     b.color = speed === 4 ? FAST_MAX : speed > 1 ? FAST_ON : FAST_OFF;
     b.redraw();
+    // (v0.24) a fast-forward mark before the speed: two small triangles.
+    b.label.setX(10);
+    const g = this.fastGlyph;
+    if (g) {
+      g.clear();
+      const x = b.label.x - b.label.width / 2 - 18, y = -2, s = 6;
+      for (const dx of [0, 8]) {
+        g.fillStyle(COLORS.frame, 0.9).fillTriangle(x + dx - 1, y - s - 1, x + dx - 1, y + s + 1, x + dx + s + 2, y);
+        g.fillStyle(0xffffff, 1).fillTriangle(x + dx, y - s, x + dx, y + s, x + dx + s, y);
+      }
+    }
   }
 
   refreshWave() {
@@ -612,7 +642,7 @@ export class UIScene extends Phaser.Scene {
     this.waveSpanFor = this.profile ? this.profileRight : undefined;
     const avail = span.hi - span.lo;
     const widths = texts.map((t) => this.waveText.setScale(1).setText(t).width);
-    let gap = (canCall ? EARLY_GAP + bw : 0) + (counting && canCall ? EARLY_GAP + CANCEL_W : 0) + (fastShown ? EARLY_GAP + FAST_D : 0);
+    let gap = (canCall ? EARLY_GAP + bw : 0) + (counting && canCall ? EARLY_GAP + CANCEL_W : 0) + (fastShown ? EARLY_GAP + FAST_W : 0);
     let fit = fitPill(avail, widths, gap);
     if (fit.overflow > 0 && canCall) {
       const nbw = Math.max(EARLY_W - 20, bw - Math.ceil(fit.overflow));
@@ -629,13 +659,15 @@ export class UIScene extends Phaser.Scene {
     const tw = fit.pillW;
     const left = fitInSpan(span.lo, span.hi, tw + gap, WAVE_CX).left;
     this.waveText.setX(left + tw / 2);
-    drawHudPill(this.waveBg, left, TOP_ROW_CY - PILL_H / 2, tw, PILL_H);
+    // v0.24 (Brady: the game's style): the wave plate is a slate header band (the windows' title bars), a red one
+    // before a special wave, not a see-through black pill.
+    drawHeaderBand(this.waveBg, left, TOP_ROW_CY - PILL_H / 2, tw, PILL_H, special ? 0x8a2f26 : COLORS.header);
     this.wavePillRect = { x: left, y: TOP_ROW_CY - PILL_H / 2, w: tw, h: PILL_H };
-    if (canCall) this.earlyBtn.setPosition(left + tw + EARLY_GAP + bw / 2, TOP_ROW_CY);
+    if (canCall) { this.earlyBtn.setPosition(left + tw + EARLY_GAP + bw / 2, TOP_ROW_CY); this.drawStartGlyph(); }
     else this.earlyBtn.setY(-500);
     if (counting && canCall) this.cancelWaveBtn.setPosition(left + tw + EARLY_GAP + bw + EARLY_GAP + CANCEL_W / 2, TOP_ROW_CY);
     if (fastShown) {
-      const fx = left + tw + (canCall ? EARLY_GAP + bw : 0) + (counting && canCall ? EARLY_GAP + CANCEL_W : 0) + EARLY_GAP + FAST_D / 2;
+      const fx = left + tw + (canCall ? EARLY_GAP + bw : 0) + (counting && canCall ? EARLY_GAP + CANCEL_W : 0) + EARLY_GAP + FAST_W / 2;
       this.fastBtn.setPosition(fx, TOP_ROW_CY);
     }
   }

@@ -45,7 +45,7 @@ import { missileWarningFx, quakeFx, ICE_BLUE } from '../objects/EnemyFx.js';
 import { playSfxClip, playSfx, playSfxCapped, playSfxEndingIn, playVoiceLine, playMusic, pauseMusic, resumeMusic, stopMusic, crossfadeMusic, fadeOutMusic, hasAmbience, startAmbience, updateAmbience, stopAmbience, soundDuration, prefetchMusic, hasMusicFile, releaseMusic, keepAudioAlive, playBuildingSelect, playQueenEncore, withStandIn } from '../audio.js';
 import { requestAudio, requestImages } from '../assetLoader.js';
 import { villageImageKeys, reachableImageKeys } from '../assetPlan.js';
-import { COLORS, RP_TEXT_COLOR, textStyle } from '../theme.js';
+import { COLORS, RP_TEXT_COLOR, textStyle, mix } from '../theme.js';
 import { abilityFx, towerRange, towerFireInterval } from '../logic/abilities.js';
 import { chainLightningFx, arrowStormFx, meteorFx, solarFlareFx, sparklerFx, drawFireRing } from '../objects/AbilityFx.js';
 import { Modal, confirmDialog } from '../objects/Modal.js';
@@ -64,6 +64,10 @@ import { BladeFx } from '../objects/BladeFx.js';
 import { ZapFx, MAGE_ZAP_COLORS } from '../objects/ZapFx.js';
 import { MageFx } from '../objects/MageFx.js';
 import { mageStats, inMageAura } from '../logic/mage.js';
+import { auraCovers, auraCoversFrom } from '../logic/coverage.js';
+import { heroStats } from '../logic/hero.js';
+import { queenStats } from '../logic/queen.js';
+import { SPELL_COLORS } from '../objects/SpellIcons.js';
 import { zoomLimit, dragThreshold, renderScale, toView } from '../renderScale.js';
 import { MapDetail } from '../objects/MapDetail.js';
 import { hideTitleBackdrop } from './TitleBackdropScene.js';
@@ -654,6 +658,7 @@ export class GameScene extends Phaser.Scene {
   cancelSpellAim() {
     if (!this.spellAim) return;
     this.spellAim = null;
+    this.spellAimSpot = null;
     this.spellFx.hideAim();
     this.gs.emit('spellAimChanged', { kind: null });
   }
@@ -664,9 +669,10 @@ export class GameScene extends Phaser.Scene {
     if (!aim) return;
     if (!checkCast(this.gs, aim.kind).ok) { this.cancelSpellAim(); return; }
     const p = this.input.activePointer;
-    if (!force && !this.touchMode && this.isOverUI(p)) { this.spellFx.hideAim(); return; }
-    const w = this.screenToWorld(p.x, p.y), g = screenToGrid(w.x, w.y);
-    this.spellFx.showAim(aim.kind, g.x, g.y, spellStats(this.gs, aim.kind).radius);
+    if (!force && !this.touchMode && this.isOverUI(p)) { this.spellFx.hideAim(); this.spellAimSpot = null; return; }
+    const w = this.screenToWorld(p.x, p.y), g = screenToGrid(w.x, w.y), radius = spellStats(this.gs, aim.kind).radius;
+    this.spellFx.showAim(aim.kind, g.x, g.y, radius);
+    this.spellAimSpot = { kind: aim.kind, x: g.x, y: g.y, radius }; // (v0.24: the buildings it would reach are tinted)
   }
 
   /** Cast the aimed spell where the player clicked (screen point). */
@@ -694,16 +700,12 @@ export class GameScene extends Phaser.Scene {
    */
   updateDjHighlight() {
     const list = this.layoutList || [];
-    const sel = this.selectedId ? list.find((b) => b.id === this.selectedId) : null;
-    const mage = sel && sel.type === 'mageAltar';
-    const affected = !sel || sel.destroyed ? []
-      : sel.type === 'dj' ? buildingsInDjRange(sel, list)
-        : mage ? (() => { const st = mageStats(sel); return list.filter((b) => inMageAura(sel, st, b)); })() : [];
+    const { affected, color, tag } = this.auraHighlight(list);
     this.djAffected = affected.length ? new Set(affected.map((b) => b.id)) : null;
-    this.affectedTint = mage ? [0xffe27a, 0xffbf3a] : null; // (BuildingView: null = DJ Babyface's purple)
-    const fill = mage ? 0xffd25a : 0xb066ff, rim = mage ? 0xfff0b8 : 0xe2c2ff;
-    // ...and a purple diamond on the ground under each one (clear even on dark pictures).
-    const key = `${mage ? 'm' : 'd'}|` + affected.map((b) => `${b.id}:${b.col},${b.row}`).join('|');
+    this.affectedTint = color === null ? null : [mix(color, 0xffffff, 0.45), color]; // (BuildingView: null = DJ Babyface's purple)
+    const fill = color ?? 0xb066ff, rim = color === null ? 0xe2c2ff : mix(color, 0xffffff, 0.6);
+    // ...and a diamond on the ground under each one (clear even on dark pictures).
+    const key = `${tag}|` + affected.map((b) => `${b.id}:${b.col},${b.row}`).join('|');
     if (key === this.djGroundKey) return;
     this.djGroundKey = key;
     if (!this.djGroundGfx) this.djGroundGfx = this.add.graphics().setDepth(-8990); // over the dirt plots
@@ -714,6 +716,35 @@ export class GameScene extends Phaser.Scene {
       const pts = [gridToScreen(b.col, b.row), gridToScreen(b.col + w, b.row), gridToScreen(b.col + w, b.row + h), gridToScreen(b.col, b.row + h)];
       g.fillStyle(fill, 0.32).fillPoints(pts, true);
       g.lineStyle(2, rim, 0.9).strokePoints(pts, true);
+    }
+  }
+
+  /**
+   * v0.24: the buildings an aura or an aimed spell reaches, by the same rule the logic uses (coverage.js: half the
+   * footprint or more), so the tint shows exactly who gets it. { affected, color (null: DJ purple), tag }.
+   * Aiming a spell comes first; else the selected building's aura: DJ Babyface, the Locklair Mage, the Village Hall's
+   * rally, the Brisket King's Royal Decree, the Hatsune Queen's Warm-Up, a Storage's Mine boost.
+   */
+  auraHighlight(list) {
+    const none = { affected: [], color: null, tag: '' };
+    const aim = this.spellAim && this.spellAimSpot;
+    if (aim) {
+      const reach = { rage: (b) => isDefense(b.type) || b.type === 'mageAltar', heal: () => true, invisibility: (b) => b.type !== 'wall' }[aim.kind];
+      if (!reach) return none; // (enemy-only spells)
+      const affected = list.filter((b) => !b.destroyed && reach(b) && auraCovers(b, aim.x, aim.y, aim.radius));
+      return { affected, color: SPELL_COLORS[aim.kind] ?? 0xffffff, tag: `s${aim.kind}` };
+    }
+    const sel = this.selectedId ? list.find((b) => b.id === this.selectedId) : null;
+    if (!sel || sel.destroyed) return none;
+    const covered = (r, keep) => list.filter((b) => b !== sel && !b.destroyed && keep(b) && auraCoversFrom(sel, b, r));
+    switch (sel.type) {
+      case 'dj': return { affected: buildingsInDjRange(sel, list), color: null, tag: 'd' };
+      case 'mageAltar': { const st = mageStats(sel); return { affected: list.filter((b) => inMageAura(sel, st, b)), color: 0xffbf3a, tag: 'm' }; }
+      case 'townHall': { const fx = abilityFx(sel); return fx.hallAuraRadius ? { affected: covered(fx.hallAuraRadius, (b) => isDefense(b.type)), color: 0x5fb2ff, tag: 'h' } : none; }
+      case 'altar': { const st = heroStats(sel); return st.fx.heroDecreePct ? { affected: covered(st.guardRange, (b) => isDefense(b.type)), color: 0xffa64d, tag: 'k' } : none; }
+      case 'queenAltar': { const st = queenStats(sel); return st.fx.queenWarmupPct ? { affected: covered(st.guardRange, (b) => isDefense(b.type)), color: 0x5fe0d6, tag: 'q' } : none; }
+      case 'storage': { const fx = abilityFx(sel); return fx.mineAuraPct || fx.gnomeAuraPct ? { affected: covered(fx.auraRadius, (b) => b.type === 'mine'), color: 0xffd84a, tag: 's' } : none; }
+      default: return none;
     }
   }
 
