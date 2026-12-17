@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GameState } from '../src/state/GameState.js';
 import { CONFIG } from '../src/config.js';
+import { maxTierOf } from '../src/abilityConfig.js';
 import { SAVE_KEYS, SAVE_VERSION, loadGame, parseSave, serializeGame, validateSave, restoreCheckpoint } from '../src/logic/save.js';
 import { damageEnemy, fireDefense } from '../src/logic/combat.js';
 import { checkWaveCleared, nextWaveInfo, nextWaveComposition, scaledWaveComposition, triggerWave, stepWaveSpawning } from '../src/logic/waves.js';
@@ -32,6 +33,11 @@ function clear(g) {
   g.wave.phase = 'active';
   g.wave.queues = {};
   expect(checkWaveCleared(g)).toBe(true);
+}
+/** v0.24: Overdrive waits for a type's perk path and, if it merges, its Mastery. */
+function finishTrees(g, type) {
+  g.research = { ...g.research, [type]: Array(maxTierOf(type)).fill('a') };
+  if (CONFIG.merges[type]) g.mastery = { ...g.mastery, [type]: CONFIG.merges[type].mastery.tiers.length };
 }
 function atCheckpoint(g, wave = 150) {
   g.finaleBeaten = true;
@@ -219,6 +225,7 @@ describe('Overdrive and save compatibility', () => {
     fireDefense(g,b,target);
     const dmg=g.projectiles.at(-1).damage;
     expect(overdriveOffer(g,a)).toBeNull();
+    finishTrees(g,'cannon'); // v0.24: Overdrive needs the perks and the Mastery done
     atCheckpoint(g);g.gold=50000;g.researchPoints=1499;
     expect(g.upgradeOverdrive(a.id,0)).toBe(false);
     expect(g.gold).toBe(50000);
@@ -234,7 +241,7 @@ describe('Overdrive and save compatibility', () => {
     expect(overdriveOffer(g,a).reason).toBe('Maximum Overdrive Power reached');
   });
   it.each([['altar',heroStats],['queenAltar',queenStats],['mageAltar',mageStats]])('applies health and damage to %s only past level 20', (type,stats) => {
-    const g=village();atCheckpoint(g);
+    const g=village();finishTrees(g,type);atCheckpoint(g);
     const hero=addBuilding(g,type,10,10,19);
     g.gold=50000;g.researchPoints=1500;
     expect(g.upgradeOverdrive(hero.id,0)).toBe(false);

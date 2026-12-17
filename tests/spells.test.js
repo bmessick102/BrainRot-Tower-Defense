@@ -113,7 +113,7 @@ describe('spell slots and brewing', () => {
   it('brewing costs RP, fills a slot, and stops when the slots are full or in a wave', () => {
     const { s } = village({ vh: 4, rp: 1000 });
     expect(brewSpell(s, 'rage').ok).toBe(true);
-    expect(s.researchPoints).toBe(1000 - CONFIG.fuelStation.spells.rage.brewCost);
+    expect(s.researchPoints).toBe(1000 - Math.round(CONFIG.fuelStation.spells.rage.brewCost * levelPower(8))); // (v0.24: a Level 8 station's power)
     expect(brewSpell(s, 'heal').ok).toBe(true);
     expect(s.spells).toEqual(['rage', 'heal']);
     expect(checkBrew(s, 'freeze')).toMatchObject({ ok: false, reason: 'Spell slots full (2)' });
@@ -129,7 +129,7 @@ describe('spell slots and brewing', () => {
 
   it('Refinery perks make brewing cheaper', () => {
     const { s, fs } = village();
-    const base = CONFIG.fuelStation.spells.heal.brewCost;
+    const base = CONFIG.fuelStation.spells.heal.brewCost * levelPower(fs.level); // (v0.24: x the station's power)
     withPicks(s, fs, 'c', 1);
     expect(brewCost(s, 'heal')).toBe(Math.round(base * 0.85));
     withPicks(s, fs, 'c', 5);

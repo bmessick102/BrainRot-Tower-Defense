@@ -12,11 +12,11 @@ const line = (s, c, r, n, dc, dr) => Array.from({ length: n }, (_, i) => wall(s,
 const partsOf = (s, walls) => { const t = wallTiles(s.buildings); return walls.flatMap((w) => wallParts(t, w)); };
 
 describe('single-tile walls', () => {
-  it('a wall is one tile and cheap (10 gold); 24 allowed at Village Hall 1', () => {
+  it('a wall is one tile and starts cheap (10 Bitcoin); 24 allowed at Village Hall 1', () => {
     expect(CONFIG.walls.segmentLength).toBe(1);
     expect(footprintDims('wall', 'x')).toEqual({ w: 1, h: 1 });
     expect(footprintDims('wall', 'y')).toEqual({ w: 1, h: 1 });
-    expect(CONFIG.walls.levels.map((l) => l.cost)).toEqual([10, 20, 40, 80, 150, 220, 300, 500, 800, 1200]);
+    expect(CONFIG.walls.levels.map((l) => l.cost)).toEqual([10, 125, 270, 590, 1290, 2300, 2625, 2860, 3050, 3200]); // (v0.24 prices)
     expect(CONFIG.limits.wall[0]).toBe(24);
   });
 

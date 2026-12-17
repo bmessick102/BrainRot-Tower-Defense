@@ -449,8 +449,8 @@ export function createBuilding(state, type, col, row, level = 1, id = null, orie
   else b.size = buildingSize(type); // square buildings keep `size` too (w = h = size)
   if (COLLECTOR_TYPES.includes(type)) b.stock = 0;
   if (isDefense(type)) { b.cooldown = 0; b.targetId = null; }
-  // RV Lab perks: every building of a type gets its type's picks (its level plays no part).
-  if (ABILITIES[type]) b.picks = picksFor(state && state.research, type);
+  // RV Lab perks: every building of a type gets its type's picks (a defense or trap: those its level has reached, v0.24).
+  if (ABILITIES[type]) b.picks = picksFor(state && state.research, type, level);
   if (state?.overdrive?.[type]) { b.overdrive = state.overdrive[type]; b.hp = maxHp(b); } // v0.17 late game
   return b;
 }

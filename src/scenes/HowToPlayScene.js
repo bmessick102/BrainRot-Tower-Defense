@@ -51,7 +51,7 @@ import { SELL_SHARE } from '../logic/sell.js';
 import { SPELL_KINDS, spellConfig, spellName, spellEffect } from '../logic/spells.js';
 import { addSpellIcon } from '../objects/SpellIcons.js';
 import { showTitleBackdrop, setBackdropMode } from './TitleBackdropScene.js';
-import { MERGE_TYPES, masteryLabLevels } from '../logic/merge.js';
+import { MERGE_TYPES, masteryHalls } from '../logic/merge.js';
 import { labMaxTier, labLevelForTier } from '../logic/abilities.js';
 import { MERGE_GEAR } from '../objects/BuildingView.js';
 import { abilityIcon } from '../objects/MergeIcons.js';
@@ -300,9 +300,8 @@ function buildingStats(type) {
     const evens = Math.floor(top / 2); // v0.18: every even level makes spells stronger
     out.push(fixed('Stronger every even level', `+${Math.round(cfg.powerPerStep * 100)}%, +${Math.round(cfg.powerPerStep * evens * 100)}% at ${top}`, cfg.powerPerStep * 3, 0xff6b3d));
   } else if (type === 'rvlab') {
-    // v0.18: odd levels open the path tiers, even levels the Mastery tiers.
+    // v0.18: odd levels open the path tiers (v0.24: Mastery tiers follow the Village Hall).
     out.push(fixed('Perk tiers, odd levels', `Tier 1 at Lv 1 → Tier ${labMaxTier(top)} at Lv ${labLevelForTier(labMaxTier(top))}`, 1, 0xff9a3c));
-    out.push(fixed('Mastery tiers, even levels', `Lv ${masteryLabLevels().join(' / ')}`, 1, 0xd9a21b));
     out.push(fixed('Village Hall needed', `${levelStats('rvlab', 1).townHall} → ${levelStats('rvlab', top).townHall}`, 1, 0x3cb8ff));
   } else if (type === 'wall') {
     const prices = typeConfig('wall').levels.map((l) => l.cost);
@@ -799,9 +798,9 @@ export class HowToPlayScene extends Phaser.Scene {
         { icon: { keys: ['ui_capacity_defense'], color: COLORS.button, letter: '2' }, title: 'Counts twice',
           text: 'A merged building uses the capacity of both copies.' },
         { icon: { keys: [MASTERY_ICON], color: 0xd9a21b, letter: '★' }, title: 'Mastery',
-          text: 'Research just for merged buildings, once their perk path is finished. In the RV Lab, switch the card to Merged.' },
+          text: 'Research just for merged buildings. Tier 1 opens as soon as you merge. In the RV Lab, switch the card to Merged.' },
         { icon: { keys: [TEX.researchReady], color: 0xd9a21b, letter: '★' }, title: 'Mastery tiers',
-          text: `Even RV Lab levels open them, ${masteryLabLevels().join(', ')}. They cost Shakes and Bitcoin.` },
+          text: `Tiers 2-5 need the perk path finished and Village Hall ${masteryHalls().slice(1).join(', ')}. They cost Shakes and Bitcoin.` },
         { icon: { keys: [TEX.overdrive], color: 0x2f7fd1, letter: 'O' }, title: 'Overdrive',
           text: 'Beat the Final Siege to power buildings past their top level in the RV Lab.' }
       ]]

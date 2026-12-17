@@ -4,7 +4,9 @@
 // that path (A, B or C) for good; the later tiers can only be that path's. (A paid respec in the RV Lab resets a
 // type's path: see respecCost in logic/abilities.js.) The RV Lab's level caps the tier (v0.18: tier N needs lab level
 // 2N - 1, labLevelForTier).
-// A pick applies to EVERY building of the type at once, whatever its level. Nothing is bought per building.
+// A pick applies to EVERY building of the type at once. Nothing is bought per building. v0.24 (Brady): on a defense or
+// trap, tier T only works once that building reaches Level 2T - 1 (1/3/5/7/9; a 5-level one, one tier a level):
+// perkLevelFor. Other buildings (economy, heroes, the Hall, lab and station) use every tier at any level.
 // Tiers of a path are bought in order, so a tier can lean on the earlier ones of its path, but every tier's fx
 // still lists what it needs on its own (older mixed saves were converted).
 //
@@ -15,6 +17,8 @@
 //   - every other key keeps the largest value any owned tier gives it (pierce: 1 then 3 = 3).
 // The logic that reads each key lives in src/logic/abilities.js (merging, costs, rules) and
 // src/logic/abilityEffects.js plus combat.js / beams.js / traps.js / flock.js (what they do in a fight).
+
+import { CONFIG } from './config.js';
 
 /**
  * Prices per tier (index 0 = tier 1), in RESEARCH POINTS (RP), paid once per pick in the RV Lab (it then applies
@@ -49,13 +53,32 @@ export const MASTERY_BUTTONS = { a: 0xd9a21b, b: 0x14996a };
 export const MASTERY_INK = { a: '#8a5a00', b: '#0b6b47' };
 
 /**
- * The tiers every building of this type has: the RV Lab's picks for the type (research[type], e.g.
- * ['a', 'a', 'a']: one path, locked by the first pick). A building's own level does not matter. Here (not in
- * abilities.js) so buildings.js can use it without an import loop.
+ * v0.24 (Brady): the building level a perk tier needs on a defense or trap (CONFIG.defenses): Level 2T - 1 on a 10-level
+ * one (1, 3, 5, 7, 9), spread the same way over fewer levels (the Diddypult's 5: one tier a level). 1 for every other
+ * building. Asked by tier, never assuming five tiers.
  */
-export function picksFor(research, type) {
+export function perkLevelFor(type, tier) {
+  const cfg = CONFIG.defenses && CONFIG.defenses[type];
+  if (!cfg || !(tier >= 1)) return 1;
+  return Math.max(1, Math.ceil(((2 * tier - 1) * cfg.levels.length) / 10));
+}
+
+/** How many of `count` researched tiers a building of this type uses at `level`. */
+export function perkTiersAt(type, level, count) {
+  let n = 0;
+  while (n < count && perkLevelFor(type, n + 1) <= level) n++;
+  return n;
+}
+
+/**
+ * The tiers a building of this type has: the RV Lab's picks for the type (research[type], e.g. ['a', 'a', 'a']: one
+ * path, locked by the first pick). With `level` (a building's), a defense or trap gets only the tiers its level has
+ * reached (perkLevelFor); without it, every researched tier (the RV Lab's view). Here (not in abilities.js) so
+ * buildings.js can use it without an import loop.
+ */
+export function picksFor(research, type, level = Infinity) {
   const picks = (research && research[type]) || [];
-  return picks.slice();
+  return picks.slice(0, perkTiersAt(type, level, picks.length));
 }
 
 // Shared timings for the effects (seconds unless noted).

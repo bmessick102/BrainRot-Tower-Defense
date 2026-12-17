@@ -68,3 +68,34 @@ describe('save 19 (migrateV18)', () => {
     expect(parseSave('{"version":18,"buildings":"x"}').status).toBe('invalid');
   });
 });
+
+describe('perks by building level (v0.24, defenses and traps)', async () => {
+  const { perkLevelFor, perkTiersAt, picksFor } = await import('../src/abilityConfig.js');
+  it('10-level defenses: tiers at Levels 1/3/5/7/9; the Diddypult one a level; the Mousetrap too', () => {
+    for (const t of DEFENSE_TYPES) {
+      const want = maxLevel(t) === 10 ? [1, 3, 5, 7, 9] : [1, 2, 3, 4, 5];
+      expect([1, 2, 3, 4, 5].map((n) => perkLevelFor(t, n)), t).toEqual(want);
+    }
+    expect(perkLevelFor('mousetrap', 3)).toBe(5);
+  });
+  it('other buildings use every tier at any level', () => {
+    for (const t of ['mine', 'storage', 'dj', 'townHall', 'rvlab', 'fuelStation', 'altar']) expect(perkLevelFor(t, 5), t).toBe(1);
+    expect(picksFor({ dj: ['a', 'a', 'a', 'a', 'a'] }, 'dj', 1)).toHaveLength(5);
+  });
+  it('a merged (max-level) building has every tier; the RV Lab view (no level) has every researched tier', () => {
+    expect(perkTiersAt('cannon', maxLevel('cannon'), 5)).toBe(5);
+    expect(picksFor({ cannon: ['c', 'c', 'c'] }, 'cannon')).toEqual(['c', 'c', 'c']);
+    expect(picksFor({ cannon: ['c', 'c', 'c'] }, 'cannon', 4)).toEqual(['c', 'c']);
+  });
+});
+
+describe('spell prices grow with the Fuel Station (v0.24)', async () => {
+  const { brewCost, spellConfig } = await import('../src/logic/spells.js');
+  const { makeStateWithTownHall, addBuilding } = await import('./helpers.js');
+  it('a spell costs its base price x the station level\'s power, so Shakes per point of power stay the same', () => {
+    const at = (level) => { const s = makeStateWithTownHall({ fuelGuide: 99 }, 13); addBuilding(s, 'fuelStation', 5, 5, level); return s; };
+    expect(brewCost(at(1), 'heat')).toBe(spellConfig('heat').brewCost);
+    expect(brewCost(at(10), 'heat')).toBe(Math.round(spellConfig('heat').brewCost * levelPower(10)));
+    expect(brewCost(at(10), 'heat') / levelPower(10)).toBeCloseTo(brewCost(at(1), 'heat'), 0);
+  });
+});

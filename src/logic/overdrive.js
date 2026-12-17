@@ -2,6 +2,7 @@ import { CONFIG } from '../config.js';
 import { DEFENSE_TYPES, HERO_TYPES, maxHp, maxLevel } from './buildings.js';
 import { getCapacity } from './economy.js';
 import { isWaveInProgress } from './util.js';
+import { maxTierOf } from '../abilityConfig.js';
 
 export function isTrack(type) {
   return DEFENSE_TYPES.includes(type) || HERO_TYPES.includes(type);
@@ -26,6 +27,20 @@ export function overdriveCost(level) {
   return { bitcoin: Math.min(cfg.bitcoinCap, Math.round(cfg.bitcoin * growth)),
     shakes: Math.min(cfg.shakesCap, Math.round(cfg.shakes * growth)) };
 }
+/**
+ * v0.24 (Brady): a type can be overdriven only once its perk path is finished and, for a type that merges, its Mastery
+ * too (asked of the trees, never assuming five tiers). Read straight from the state so this file stays import-light.
+ * '' when ready, else why not.
+ */
+export function overdriveTreesReason(state, type) {
+  const perks = maxTierOf(type), picked = ((state.research && state.research[type]) || []).length;
+  if (perks && picked < perks) return 'Finish its perks first';
+  const m = CONFIG.merges && CONFIG.merges[type];
+  const mastery = m ? m.mastery.tiers.length : 0, have = (state.mastery && state.mastery[type]) || 0;
+  if (mastery && have < mastery) return 'Finish its Mastery first';
+  return '';
+}
+
 export function overdriveOffer(state, b) {
   if (!state.finaleBeaten || !b || !isTrack(b.type)) return null;
   const level = state.overdrive?.[b.type] || 0;
@@ -35,6 +50,7 @@ export function overdriveOffer(state, b) {
   else if (b.destroyed) reason = 'Rebuild first';
   else if (overdrivePower(state.overdrive) >= Number.MAX_SAFE_INTEGER) reason = 'Maximum Overdrive Power reached';
   else if (HERO_TYPES.includes(b.type) && b.level < maxLevel(b.type)) reason = 'Needs hero level 20';
+  else if (overdriveTreesReason(state, b.type)) reason = overdriveTreesReason(state, b.type);
   else if (state.gold < cost.bitcoin || state.researchPoints < cost.shakes) reason = 'More resources needed';
   return { level, cost, reason };
 }

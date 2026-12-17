@@ -124,14 +124,15 @@ export function perkPrice(state, tier) {
 }
 
 /**
- * Give every building with ability paths its type's RV Lab picks (b.picks; its level plays no part). Health
- * tiers keep the same share of health. Returns the ids of the buildings whose tiers changed.
+ * Give every building with ability paths its type's RV Lab picks (b.picks; a defense or trap only the tiers its level
+ * has reached, v0.24 perkLevelFor). Health tiers keep the same share of health. Returns the ids of the buildings whose
+ * tiers changed.
  */
 export function syncAbilityPicks(state) {
   const changed = [];
   for (const b of state.buildings) {
     if (!hasAbilities(b.type)) continue;
-    const next = picksFor(state.research, b.type);
+    const next = picksFor(state.research, b.type, b.level);
     if (next.join('') === picksOf(b).join('')) continue;
     const oldMax = maxHp(b);
     b.picks = next;

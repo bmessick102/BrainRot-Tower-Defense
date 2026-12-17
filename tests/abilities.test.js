@@ -203,7 +203,7 @@ describe('RV Lab', () => {
     expect(checkRespec(gs, 'cannon').reason).toBe('Not during a wave');
   });
 
-  it('perks ignore the building level: a level 1 building has every researched tier', () => {
+  it('v0.24: a defense uses perk tier T from Level 2T - 1; upgrading it turns the next tier on', () => {
     const gs = new GameState({ storage: memoryStorage() });
     gs.startNew();
     gs.buildings[0].level = 10;
@@ -213,9 +213,19 @@ describe('RV Lab', () => {
     const c = createBuilding(gs, 'cannon', 9, 16, 1);
     gs.buildings.push(c);
     gs.researchPoints = 1e6;
+    gs.gold = 1e7;
     for (let i = 0; i < 3; i++) gs.researchAbility('cannon', 'b');
-    expect(c.picks).toEqual(['b', 'b', 'b']);
-    expect(createBuilding(gs, 'cannon', 2, 2, 1).picks).toEqual(['b', 'b', 'b']);
+    expect(gs.research.cannon).toEqual(['b', 'b', 'b']); // researched once for the type
+    expect(c.picks).toEqual(['b']);                      // Level 1: Tier 1 only
+    const applied = [];
+    gs.on('abilitiesApplied', (d) => applied.push(d.ids));
+    expect(gs.upgradeBuilding(c.id).ok).toBe(true);      // Level 2: still Tier 1
+    expect(c.picks).toEqual(['b']);
+    expect(gs.upgradeBuilding(c.id).ok).toBe(true);      // Level 3: Tier 2 turns on
+    expect(c.picks).toEqual(['b', 'b']);
+    expect(applied).toEqual([[c.id]]);
+    expect(createBuilding(gs, 'cannon', 2, 2, 5).picks).toEqual(['b', 'b', 'b']);
+    expect(createBuilding(gs, 'cannon', 2, 2, 1).picks).toEqual(['b']);
   });
 
   it('the RV Lab book shows only when there is research to do that you can afford', () => {
@@ -230,7 +240,7 @@ describe('RV Lab', () => {
     expect(canResearchSomething(s)).toBe(false);          // not during a wave
   });
 
-  it('a pick goes onto every building of that type at once, whatever its level', () => {
+  it('a pick goes onto every building of that type at once, as far as each one\'s level allows (v0.24)', () => {
     const gs = new GameState({ storage: memoryStorage() });
     gs.startNew();
     gs.buildings[0].level = 10;
@@ -249,14 +259,16 @@ describe('RV Lab', () => {
     expect(gs.researchAbility('cannon', 'a').ok).toBe(true);   // A1
     expect(gs.researchAbility('cannon', 'b').ok).toBe(false);  // locked to Path A
     expect(gs.researchAbility('cannon', 'a').ok).toBe(true);   // A2
-    for (const c of [c1, c2, c3]) expect(c.picks).toEqual(['a', 'a']); // every level has both tiers
+    expect(c1.picks).toEqual(['a', 'a']); // Level 4: Tiers 1 and 2
+    for (const c of [c2, c3]) expect(c.picks).toEqual(['a']); // Levels 2 and 1: Tier 2 waits for Level 3
     expect(applied[0].sort()).toEqual([c1.id, c2.id, c3.id].sort());
-    expect(applied[1].sort()).toEqual([c1.id, c2.id, c3.id].sort());
+    expect(applied[1]).toEqual([c1.id]);
     // Research is the only price: RP, once. No gold.
     expect(rp0 - gs.researchPoints).toBe(ABILITY_COSTS.research[0] + ABILITY_COSTS.research[1]);
     expect(gs.gold).toBe(gold0);
-    // A new cannon has them too.
-    expect(createBuilding(gs, 'cannon', 2, 2, 1).picks).toEqual(['a', 'a']);
+    // A new cannon has them as its level allows.
+    expect(createBuilding(gs, 'cannon', 2, 2, 1).picks).toEqual(['a']);
+    expect(createBuilding(gs, 'cannon', 2, 2, 3).picks).toEqual(['a', 'a']);
     // Other types aren't touched.
     expect(abilityFx(gs.buildings.find((b) => b.type === 'storage'))).toEqual({});
   });

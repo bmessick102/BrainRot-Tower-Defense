@@ -107,11 +107,15 @@ export function spellUnlocked(state, kind) {
   return fuelLevel(state) >= spellConfig(kind).level;
 }
 
-/** RP to brew one (Refinery perks make it cheaper; never below 1). The guide's first Rage is free (0). */
+/**
+ * RP to brew one: its base price x the Fuel Station level's spell strength (v0.24, Brady: spells cost more as they get
+ * stronger, so Shakes per point of power stay the same), then the Refinery perks' discount; never below 1. The guide's
+ * first Rage is free (0).
+ */
 export function brewCost(state, kind) {
   if (isFreeBrew(state, kind)) return 0;
   const pct = spellFx(state).brewCostPct || 0;
-  return Math.max(1, Math.round(spellConfig(kind).brewCost * (1 + pct / 100)));
+  return Math.max(1, Math.round(spellConfig(kind).brewCost * levelPower(fuelLevel(state)) * (1 + pct / 100)));
 }
 
 /** The Fuel Station level's spell strength (v0.18: every even level adds powerPerStep; 1 at Levels 1, 1.12 at 2 and 3). */

@@ -18,17 +18,19 @@ const mergedSniper = (s) => {
 };
 
 describe('Mastery waits for a finished perk path', () => {
-  it('no path, a part path, then the whole path', () => {
+  it('Tier 1 needs no path (v0.24); Tier 2 waits for no path, a part path, then the whole path', () => {
     const s = village();
     mergedSniper(s);
     expect(basePathDone(s, 'sniper')).toBe(false);
-    expect(checkMastery(s, 'sniper')).toMatchObject({ ok: false, reason: 'Finish a perk path first', needsPath: true });
+    expect(checkMastery(s, 'sniper')).toMatchObject({ ok: true, tier: 1 });
+    s.mastery = { sniper: 1 };
+    expect(checkMastery(s, 'sniper')).toMatchObject({ ok: false, reason: 'Finish a perk path first', needsPath: true, tier: 2 });
     s.research.sniper = ['c', 'c', 'c'];
     expect(basePathReason(s, 'sniper')).toBe('Finish Path C first');
     expect(checkMastery(s, 'sniper')).toMatchObject({ ok: false, reason: 'Finish Path C first' });
     s.research.sniper = ['c', 'c', 'c', 'c', 'c'];
     expect(basePathDone(s, 'sniper')).toBe(true);
-    expect(checkMastery(s, 'sniper')).toMatchObject({ ok: true, tier: 1 });
+    expect(checkMastery(s, 'sniper')).toMatchObject({ ok: true, tier: 2 });
   });
 
   it('a merge comes first: without a merged building it still says so', () => {

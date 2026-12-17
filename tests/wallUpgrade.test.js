@@ -28,21 +28,21 @@ const walls = (s) => s.buildings.filter((b) => b.type === 'wall');
 const prices = () => CONFIG.walls.levels.map((l) => l.cost);
 
 describe('wall prices', () => {
-  it('are cheap per level; the old levels keep their HP and price (v0.11: new Levels 6 and 10)', () => {
-    expect(prices()).toEqual([10, 20, 40, 80, 150, 220, 300, 500, 800, 1200]);
+  it('rise per level (v0.24: 75% of the hall\'s storage for a full set); the levels keep their HP (v0.11: new Levels 6 and 10)', () => {
+    expect(prices()).toEqual([10, 125, 270, 590, 1290, 2300, 2625, 2860, 3050, 3200]);
     expect(CONFIG.walls.levels.map((l) => l.hp)).toEqual([400, 550, 800, 1150, 1600, 1900, 2200, 2980, 3800, 4800]);
   });
 
-  it('a full set of walls upgrades to a newly unlocked level for well under the gold that hall can hold', () => {
+  it('a full set of walls upgrades to a newly unlocked level for no more than the gold that hall can hold (v0.24: about 75%)', () => {
     for (let level = 2; level <= maxLevel('wall'); level++) {
       const vh = CONFIG.walls.levels[level - 1].townHall;
       const full = limitFor('wall', vh) * upgradeCost('wall', level - 1);
       const s = CONFIG.storage.levels[Math.min(vh, CONFIG.storage.levels.length) - 1].capacity; // (a Storage's top level is 10)
       const capacity = CONFIG.townHall.levels[vh - 1].capacity + limitFor('storage', vh) * s;
-      expect(full).toBeLessThanOrEqual(capacity * 0.5);
+      expect(full).toBeLessThanOrEqual(capacity * 0.8);
     }
     // The top level for all 240 walls at Village Hall 19.
-    expect(limitFor('wall', 19) * upgradeCost('wall', 9)).toBe(288000);
+    expect(limitFor('wall', 19) * upgradeCost('wall', 9)).toBe(768000);
   });
 });
 
@@ -118,7 +118,7 @@ describe('new walls start at the village wall level', () => {
     gs.upgradeWalls();
     expect(gs.wallLevel).toBe(4);
     expect(wallBuildCost(gs)).toBe(totalSpent('wall', 4));
-    expect(buildCost('wall', gs)).toBe(10 + 20 + 40 + 80);
+    expect(buildCost('wall', gs)).toBe(10 + 125 + 270 + 590);
     expect(buildCost('wall')).toBe(10); // no state: the Level 1 price
     const before = gs.gold;
     gs.decor = []; // (no tree on that spot, v0.16)

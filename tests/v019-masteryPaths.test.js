@@ -22,7 +22,7 @@ import { spinStats } from '../src/logic/multiTurret.js';
 import { masteryBars } from '../src/logic/perkStats.js';
 
 const village = (extra = {}) => {
-  const s = makeStateWithTownHall({ gold: 2000000, researchPoints: 9000, research: {}, tutorialDone: true, tutorialStep: 99, ...extra }, 10);
+  const s = makeStateWithTownHall({ gold: 2000000, researchPoints: 9000, research: {}, tutorialDone: true, tutorialStep: 99, ...extra }, 15); // (v0.24: VH15 opens every Mastery tier)
   addBuilding(s, 'rvlab', 21, 11, 10);
   return s;
 };

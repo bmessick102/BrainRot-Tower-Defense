@@ -16,7 +16,11 @@ const masteryPrices = {
   costs: [1800, 3000, 4500, 6300, 8400], // Shakes (v0.16: 1.5x, were 1,200 ... 5,600)
   // Bitcoin: set per merge below from its own merge fee (v0.19.3, Brady: Mastery costs more Bitcoin; it was 12,000,
   // 24,000, 40,000, 60,000, 85,000 for every type, so the dearest merges' Mastery was a bargain).
-  labLevel: [2, 4, 6, 8, 10] // the RV Lab's even levels open the Mastery tiers (v0.18, 10 lab levels; were 3, 4, 5, 5, 5)
+  // v0.24 (Brady): the Village Hall each Mastery tier needs. Tier 1 opens on the merge itself (no hall, no finished perk
+  // path); Tiers 2-5 need the type's perk path finished and Village Hall 12 / 13 / 14 / 15, so it's all open by VH15.
+  // (v0.18-0.23: RV Lab levels 2 / 4 / 6 / 8 / 10.)
+  townHall: [1, 12, 13, 14, 15],
+  pathFromTier: 2 // the first tier that needs the perk path finished
 };
 
 // v0.17: Da Baby Car's burst when it's destroyed, shared by Tropy's army (one rule, so they never drift
@@ -363,7 +367,7 @@ export const CONFIG = {
   // Research building (src/logic/abilities.js, src/abilityConfig.js): researches the defenses' ability
   // paths. v0.18 (Brady): 10 levels (were 5), one per Village Hall from 4 to 13. The odd levels open the path tiers
   // (tier T at level 2T - 1: a Level 1-2 lab researches Tier 1 only, Level 9 opens Tier 5; labMaxTier) and the even
-  // ones the Mastery tiers (masteryPrices.labLevel 2 / 4 / 6 / 8 / 10). A picture per 2 levels (BuildingView).
+  // ones opened the Mastery tiers until v0.24 (they follow the Village Hall now, masteryPrices.townHall). A picture per 2 levels (BuildingView).
   // Each level also needs a Village Hall level (`townHall`), on top of the usual "no higher than the Village Hall" rule.
   // Building it (level 1) costs gold; its upgrades cost research points: a level with `costCurrency: 'rp'`
   // charges its `cost` in RP instead of gold (any building or level can do this: the Fuel Station will too).
@@ -701,13 +705,15 @@ export const CONFIG = {
   // a segment's, and 3x as many are allowed. (segmentLength > 1 brings back straight segments rotated with R.)
   // Ten levels, one picture each (bld_wall_lv1..10; v0.11, the user's call: a new Level 6 between the stone blocks and
   // the skull fortress, the old Levels 6-8 moved up to 7-9 (save version 8 renumbers them), and a red skull fortress on
-  // top). One wall level every 2 Village Halls: Level N needs Hall 2N - 1 (1, 3, 5 ... 19; townHall). Cheap on purpose,
-  // so a broken village can wall up again fast. Levels 1-7 break in one Wall Breaker blast (2,400); Levels 8-10 take two.
+  // top). One wall level every 2 Village Halls: Level N needs Hall 2N - 1 (1, 3, 5 ... 19; townHall). Rebuilding stays
+  // free after a wave. Levels 1-7 break in one Wall Breaker blast (2,400); Levels 8-10 take two.
   // Walls all share one level (state.wallLevel): "Upgrade Walls" raises every wall at once for walls placed x
   // the new level's cost, and a new wall costs the sum of the costs up to the current level (buildings.js).
-  // Upgrading a full set (limits.wall) when a level unlocks costs 720 (L2, VH3), 2,880 (L3, VH5), 7,680 (L4, VH7),
-  // 18,000 (L5, VH9), 31,680 (L6, VH11), 50,400 (L7, VH13), 96,000 (L8, VH15), 172,800 (L9, VH17) and 288,000 (L10,
-  // VH19): always well inside that hall's gold capacity (619,000 at VH19). A new Level 10 wall costs 3,320.
+  // v0.24 (Brady): upgrading a full set (limits.wall) when a level unlocks costs 75% of that hall's biggest possible
+  // Bitcoin storage (the hall and every Storage at its top level allowed; tests/v024-walls.test.js), so a wall level is a
+  // real saving goal: 6,000 (L2, VH3), 19,440 (L3), 56,640 (L4), 154,800 (L5), 331,200 (L6), 441,000 (L7), 549,120 (L8),
+  // 658,800 (L9) and 768,000 (L10, VH19; 1,023,000 storage). Before v0.24: 960 ... 288,000. A new Level 10 wall costs
+  // 16,320.
   // (Before v0.11: eight levels at Halls 1, 2, 3, 5, 7, 8, 9, 10. A village whose walls are above the new rule keeps
   // them; it just can't upgrade until its hall catches up.)
   walls: {
@@ -716,15 +722,15 @@ export const CONFIG = {
     unlockTownHall: 1,
     levels: [
       { cost: 10, hp: 400, townHall: 1 },
-      { cost: 20, hp: 550, townHall: 3 },
-      { cost: 40, hp: 800, townHall: 5 },
-      { cost: 80, hp: 1150, townHall: 7 },
-      { cost: 150, hp: 1600, townHall: 9 },
-      { cost: 220, hp: 1900, townHall: 11 },  // (v0.11: the new dark stone tower)
-      { cost: 300, hp: 2200, townHall: 13 },  // the skull fortress (Level 6 before v0.11)
-      { cost: 500, hp: 2980, townHall: 15 },  // the lava block (Level 7 before)
-      { cost: 800, hp: 3800, townHall: 17 },  // the lava tower (Level 8 before)
-      { cost: 1200, hp: 4800, townHall: 19 }  // (v0.11: the red skull fortress, the top wall)
+      { cost: 125, hp: 550, townHall: 3 },
+      { cost: 270, hp: 800, townHall: 5 },
+      { cost: 590, hp: 1150, townHall: 7 },
+      { cost: 1290, hp: 1600, townHall: 9 },
+      { cost: 2300, hp: 1900, townHall: 11 },  // (v0.11: the new dark stone tower)
+      { cost: 2625, hp: 2200, townHall: 13 },  // the skull fortress (Level 6 before v0.11)
+      { cost: 2860, hp: 2980, townHall: 15 },  // the lava block (Level 7 before)
+      { cost: 3050, hp: 3800, townHall: 17 },  // the lava tower (Level 8 before)
+      { cost: 3200, hp: 4800, townHall: 19 }  // (v0.11: the red skull fortress, the top wall)
     ]
   },
   defenses: {
@@ -1112,7 +1118,7 @@ export const CONFIG = {
   //               nothing goes past two buildings' worth (see mergeDpsMult in buildings.js).
   //   ability     the merged ability's own numbers (roll / bolt / triple below; read by combat.js).
   //   mastery     a 5-tier track in the RV Lab that only upgrades the merged ability: Shakes and gold per tier, tier N
-  //               needs RV Lab level `labLevel[N - 1]`; it is not part of the perks' one-path lock. Tiers add up (each
+  //               needs Village Hall `townHall[N - 1]` (v0.24); it is not part of the perks' one-path lock. Tiers add up (each
   //               tier's fx merges with the ones before, a later tier's value winning). Researched per type, like perks
   //               (state.mastery). v0.19: two paths, `pathName` (Path A, the tiers) and `pathB` { name, tiers }; the
   //               first tier picks one (state.masteryPath[type] = 'b', missing for A) and Reset path switches it for

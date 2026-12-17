@@ -68,6 +68,7 @@ import { CONFIG } from '../src/config.js';
 import { BUILDING_TYPES, typeConfig, maxLevel, levelStats, limitFor } from '../src/logic/buildings.js';
 import { ABILITY_COSTS } from '../src/abilityConfig.js';
 import { labMaxTier } from '../src/logic/abilities.js';
+import { levelPower } from '../src/logic/spells.js';
 
 // ---------- v0.18: today's (v0.17) maximum village, the reference base for capacity tests and sims ----------
 import { readFileSync } from 'node:fs';
@@ -119,10 +120,10 @@ export function shakePricesAt(vh) {
   for (const [type, m] of Object.entries(CONFIG.merges || {})) {
     if (topLevelAt(type, vh) < maxLevel(type)) continue;
     out.push([`merge ${type}`, m.cost.rp]);
-    m.mastery.costs.forEach((c, i) => { if (m.mastery.labLevel[i] <= lab) out.push([`${type} Mastery ${i + 1}`, c]); });
+    m.mastery.costs.forEach((c, i) => { if (m.mastery.townHall[i] <= vh) out.push([`${type} Mastery ${i + 1}`, c]); }); // (v0.24: by Village Hall)
   }
   const fuel = topLevelAt('fuelStation', vh);
-  for (const [kind, sp] of Object.entries(CONFIG.fuelStation.spells)) if (sp.level <= fuel) out.push([`spell ${kind}`, sp.brewCost]);
+  for (const [kind, sp] of Object.entries(CONFIG.fuelStation.spells)) if (sp.level <= fuel) out.push([`spell ${kind}`, Math.round(sp.brewCost * levelPower(fuel))]); // (v0.24: x the station's power)
   return out;
 }
 

@@ -534,7 +534,7 @@ export function deserializeGame(obj) {
     if (s.type === 'dj') b.hype = 0; // (a saved charge from before v0.11.1 is dropped: the meter empties between waves)
     if (HERO_TYPES.includes(s.type)) b.heroSleep = s.heroSleep || 0;
     if (isDefense(s.type)) { b.cooldown = 0; b.targetId = null; }
-    if (hasAbilities(s.type)) b.picks = picksFor(research, s.type);
+    if (hasAbilities(s.type)) b.picks = picksFor(research, s.type, b.level); // (v0.24: a defense's level gates its tiers)
     if (obj.overdrive?.[s.type]) b.overdrive = obj.overdrive[s.type];
     if (s.merged) { b.merged = true; if (mastery[s.type]) { b.mastery = mastery[s.type]; if (masteryPath[s.type] === 'b') b.masteryPath = 'b'; } } // a merged defense, with its type's Mastery and path
     if (s.paid) b.paid = { gold: s.paid.gold, rp: s.paid.rp }; // v0.18: what it cost (sell.js)

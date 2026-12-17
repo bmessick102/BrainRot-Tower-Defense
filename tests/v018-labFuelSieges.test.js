@@ -18,10 +18,10 @@ import { achievementById } from '../src/logic/achievements.js';
 import { makeStateWithTownHall, addBuilding, shakeCapAt, topLevelAt } from './helpers.js';
 
 describe('RV Lab: 10 levels', () => {
-  it('odd levels open the perk tiers (a Level 1-2 lab researches Tier 1 only), even levels the Mastery tiers', () => {
+  it('odd levels open the perk tiers (a Level 1-2 lab researches Tier 1 only); Mastery follows the Village Hall (v0.24)', () => {
     expect(maxLevel('rvlab')).toBe(10);
     expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(labMaxTier)).toEqual([1, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
-    expect([1, 2, 3, 4, 5].map((t) => masteryTier('cannon', t).labLevel)).toEqual([2, 4, 6, 8, 10]);
+    expect([1, 2, 3, 4, 5].map((t) => masteryTier('cannon', t).townHall)).toEqual([1, 12, 13, 14, 15]);
     const s = makeStateWithTownHall({ researchPoints: 1e6 }, 13);
     const lab = addBuilding(s, 'rvlab', 5, 5, 2);
     s.research = { cannon: ['a'] };

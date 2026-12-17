@@ -439,23 +439,25 @@ describe('Litman Triple Mortar: Triple Strike', () => {
 });
 
 describe('Mastery research', () => {
-  it('tiers in order, Shakes each, gated by RV Lab level, not part of the path lock', () => {
+  it('tiers in order, Shakes each; Tier 1 on the merge, then the finished path and the Village Hall (v0.24); not part of the path lock', () => {
     const s = village({ research: { cannon: ['b'] } });
     const lab = s.buildings.find((b) => b.type === 'rvlab');
     // No merged Cannon yet: the RV Lab shows the column greyed out and nothing can be researched.
     expect(checkMastery(s, 'cannon')).toMatchObject({ ok: false, reason: `Needs a ${CONFIG.merges.cannon.name}: merge two at Level 10`, tier: 1 });
     const [ca, cb] = pair(s, 'cannon');
     mergeBuildings(s, ca.id, cb.id);
-    lab.level = 2;
-    // v0.22.3 (Brady): Mastery waits for the type's perk path to be finished.
-    expect(checkMastery(s, 'cannon')).toMatchObject({ ok: false, reason: 'Finish Path B first', tier: 1 });
-    s.research.cannon = fullPath('b');
-    lab.level = 1; // (v0.18: the lab's even levels open Mastery: 2 / 4 / 6 / 8 / 10)
-    expect(checkMastery(s, 'cannon')).toMatchObject({ ok: false, reason: 'Needs RV Lab level 2', tier: 1 });
-    lab.level = 2;
+    lab.level = 1;
+    // v0.24 (Brady): Tier 1 opens on the merge itself, with any RV Lab and an unfinished perk path.
     const c = checkMastery(s, 'cannon');
     expect(c).toMatchObject({ ok: true, tier: 1, cost: CONFIG.merges.cannon.mastery.costs[0] });
     expect(checkMastery(s, 'cannon', 3).reason).toBe('Research Mastery 1 first');
+    s.mastery = { cannon: 1 };
+    // Tier 2: the perk path finished (v0.22.3), then Village Hall 12.
+    expect(checkMastery(s, 'cannon')).toMatchObject({ ok: false, reason: 'Finish Path B first', tier: 2 });
+    s.research.cannon = fullPath('b');
+    expect(checkMastery(s, 'cannon')).toMatchObject({ ok: false, reason: 'Needs Village Hall 12', tier: 2 });
+    s.buildings.find((b) => b.type === 'townHall').level = 12;
+    expect(checkMastery(s, 'cannon')).toMatchObject({ ok: true, tier: 2 });
     s.mastery = { cannon: 5 };
     expect(checkMastery(s, 'cannon').reason).toBe('Fully mastered');
     expect(masteryLevel(s, 'cannon')).toBe(5);
@@ -471,6 +473,7 @@ describe('Mastery research', () => {
     expect(gs.researchMastery('archer').ok).toBe(true);
     expect(gs.researchPoints).toBe(rp - CONFIG.merges.archer.mastery.costs[0]);
     expect(a.mastery).toBe(1);
+    gs.buildings.find((x) => x.type === 'townHall').level = 12; // (v0.24: Tier 2 needs Village Hall 12)
     gs.wave.phase = 'active';
     expect(gs.researchMastery('archer').reason).toBe('Not during a wave');
   });

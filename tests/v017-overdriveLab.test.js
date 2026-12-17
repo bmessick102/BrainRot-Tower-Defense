@@ -6,6 +6,8 @@ import { DEFENSE_TYPES, HERO_TYPES, maxLevel } from '../src/logic/buildings.js';
 import { overdriveTracks, overdriveTrack, overdriveBuilding, overdriveCost } from '../src/logic/overdrive.js';
 import { TUTORIAL_DONE_STEP } from '../src/logic/tutorial.js';
 import { addBuilding, seededRng } from './helpers.js';
+import { maxTierOf } from '../src/abilityConfig.js';
+import { CONFIG } from '../src/config.js';
 
 function village() {
   const m = new Map();
@@ -37,6 +39,9 @@ describe('Overdrive tracks in the RV Lab', () => {
     const wrecked = addBuilding(g, 'cannon', 10, 10, 5), standing = addBuilding(g, 'cannon', 12, 10, 5);
     wrecked.destroyed = true;
     expect(overdriveBuilding(g, 'cannon')).toBe(standing);
+    expect(overdriveTrack(g, 'cannon').reason).toBe('Finish its perks first'); // v0.24
+    g.research = { ...g.research, cannon: Array(maxTierOf('cannon')).fill('a') };
+    g.mastery = { ...g.mastery, cannon: CONFIG.merges.cannon.mastery.tiers.length };
     expect(overdriveTrack(g, 'cannon')).toMatchObject({ level: 0, cost: overdriveCost(1), reason: 'More resources needed', building: standing });
     // None built yet: its level and price still show.
     expect(overdriveTrack(g, 'ra')).toMatchObject({ level: 0, cost: overdriveCost(1), reason: 'Build one first', building: null });
