@@ -196,7 +196,8 @@ export class AbilityHotbar {
           if (ev) ev.stopPropagation();
           this.hideTip();
           this.hoverId = null;
-          this.pressed = { id: s.id, timer: sc.time.delayedCall(HOLD_MS, () => { this.pressed = null; this.hoverId = s.id; this.showTip(cur() || s, i); }) };
+          // (held: its tooltip opens with the click sound; let go sooner: pointerup uses it, with its own sound)
+          this.pressed = { id: s.id, timer: sc.time.delayedCall(HOLD_MS, () => { this.pressed = null; this.hoverId = s.id; playClick(sc); this.showTip(cur() || s, i); }) };
         });
         zone.on('pointerup', () => {
           const pr = this.pressed;
