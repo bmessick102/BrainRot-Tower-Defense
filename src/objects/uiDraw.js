@@ -118,6 +118,17 @@ export function drawStatComparison(g, x, y, w, current, next, max, color, h = 12
   }
 }
 
+/**
+ * v0.24: a flat label pill (a tag, not a button): dark rim, colored face and a thin shine, but no bevel lip or drop
+ * shadow, so it never reads as something to press. What's New's section tags and the perk status chips use it.
+ */
+export function drawLabelPill(g, x, y, w, h, color, { radius = h / 2, rim = COLORS.frame, rimAlpha = 1 } = {}) {
+  const r = Math.min(radius, h / 2);
+  g.fillStyle(rim, rimAlpha).fillRoundedRect(x, y, w, h, r);
+  g.fillStyle(color, 1).fillRoundedRect(x + 2, y + 2, w - 4, h - 4, Math.max(1, r - 2));
+  g.fillStyle(0xffffff, 0.28).fillRoundedRect(x + 5, y + 3.5, w - 10, (h - 4) * 0.34, Math.max(1, r - 5));
+}
+
 /** Small glossy tag pill. Returns its width so callers can lay tags out in a row. */
 export function drawTag(scene, container, x, y, text, color, style) {
   const label = scene.add.text(0, 0, text, style).setOrigin(0.5);

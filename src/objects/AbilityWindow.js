@@ -15,8 +15,9 @@ import Phaser from 'phaser';
 import { Modal, confirmDialog } from './Modal.js';
 import { Button } from './Button.js';
 import { currencyCost, markShort } from './CurrencyCost.js';
+import { addStatusChip } from './StatusChip.js';
 import { buildingTextureKey, buildingPictureKey, isMergedStandIn, showcaseFooting } from './BuildingView.js';
-import { drawBadge, fitWidth, fitIcon, fillGradientRounded, drawWindow } from './uiDraw.js';
+import { drawBadge, fitWidth, fitIcon, fillGradientRounded, drawWindow, drawRibbon, drawLabelPill } from './uiDraw.js';
 import { abilityIcon } from './MergeIcons.js';
 import { drawShowcaseTile, drawFacts, drawYellowTag, standAltar, drawStatBars } from './PurchasePreview.js';
 import { openOverdriveConfirm, overdriveWhat } from './OverdriveConfirmWindow.js';
@@ -360,6 +361,18 @@ function lockButton(scene, m, x, y, r, draw, tip) {
   c.once('destroy', hide);
 }
 
+const CHIP_H = 22;
+/** The chip under a node: its price (red when short), what it waits for, or that it's owned (null: nothing). */
+function nodeChip(st, row, owned, dim) {
+  if (owned) return { tone: 'owned', text: st.nodeLine || 'Researched', color: row.color };
+  if (st.costs && !dim) return { tone: st.short ? 'short' : 'price', costs: st.costs };
+  const line = st.nodeLine;
+  if (!line) return null;
+  if (/merge/i.test(line)) return { tone: 'merge', text: 'Merge first' };
+  const short = line.replace(/^RV Lab lv /, 'RV Lab ').replace(/^Village Hall /, 'VH ');
+  return { tone: st.labLock ? 'locked' : 'note', text: short };
+}
+
 function drawPerkNode(scene, m, row, t, cx, cy, r, slot, onSelect, L) {
   const st = row.state(t);
   const owned = st.state === 'owned', avail = st.state === 'available';
@@ -431,17 +444,10 @@ function drawPerkNode(scene, m, row, t, cx, cy, r, slot, onSelect, L) {
   const nameY = cy + L.capR + SEL_OUT + NAME_GAP;
   const name = m.add(scene.add.text(cx, nameY, row.title(t, st), nameStyle(nameInk)).setOrigin(0.5, 0));
   fitWidth(name, slot - 4);
+  // v0.24 (Brady, Images 1-2): the price or the state as a status chip (StatusChip.js), not loose text.
   const lineY = nameY + L.nameH + L.lineH / 2;
-  const lineInk = gold ? (owned ? row.ink : dim ? mInk.dim : mInk.line)
-    : owned ? row.ink : avail ? (st.short ? COLORS.inkBad : COLORS.inkGood) : COLORS.inkDim;
-  const style = lineStyle(st.labLock && !owned ? LAB_LIMIT_INK : lineInk);
-  if (st.costs && !dim) {
-    const price = m.add(currencyCost(scene, st.costs, style, '', LINE_SIZE + 3));
-    const s = Math.min(1, (slot - 6) / price.width); // (Bitcoin and Shakes on Mastery: shrinks to its slot)
-    price.setScale(s).setPosition(cx - (price.width * s) / 2, lineY);
-  } else if (st.nodeLine) {
-    fitWidth(m.add(scene.add.text(cx, lineY, st.nodeLine, style).setOrigin(0.5)), slot - 6);
-  }
+  const chip = nodeChip(st, row, owned, dim);
+  if (chip) addStatusChip(scene, (o) => m.add(o), cx, lineY, slot - 4, { ...chip, h: CHIP_H, size: LINE_SIZE - 1 });
   const zone = m.add(scene.add.zone(cx - r - 4, cy - r - 4, r * 2 + 8, r * 2 + 8).setOrigin(0).setInteractive({ useHandCursor: true }));
   zone.on('pointerover', () => hover.setVisible(true));
   zone.on('pointerout', () => hover.setVisible(false));
@@ -461,7 +467,7 @@ function drawDetails(scene, m, x, y, w, h, d) {
   drawInfoPanel(scene, m, x, y, w, h, {
     color: d.color ?? PATH_COLORS[d.path], icon: d.icon, title: info.name, desc: info.desc, facts: d.facts,
     subtitle: d.subtitle || `Path ${d.path.toUpperCase()} · ${pathName(d.type, d.path)} · Tier ${d.tier}`, subInk: d.ink || INK[d.path],
-    button: d.button && { ...d.button, color: d.buttonColor }, note: d.note, noteGood: d.noteGood
+    button: d.button && { ...d.button, color: d.buttonColor }, note: d.note, noteGood: d.noteGood, noteRibbon: d.noteRibbon
   });
 }
 
@@ -519,12 +525,21 @@ export function drawInfoPanel(scene, m, x, y, w, h, p) {
     else b.setLabel(p.button.label, '');
     b.setEnabled(!!p.button.ok);
     m.add(b);
+  } else if (p.note && p.noteRibbon) {
+    // v0.24 (Brady): "Fully researched" / "Fully mastered" on the game's gold ribbon, like its other banners.
+    const nt = m.add(scene.add.text(x + w / 2, 0, p.note, textStyle(19)).setOrigin(0.5));
+    const ribbonW = Math.min(bandW - 64, Math.max(nt.width + 56, bandW * 0.55)), ribbonH = 38;
+    fitWidth(nt, ribbonW - 30);
+    footTop = bottom - ribbonH - 12;
+    drawRibbon(g, x + w / 2, footTop, ribbonW, ribbonH, GOLD);
+    nt.setY(footTop + ribbonH / 2 - 2).setDepth(m.depth + 1);
+    footTop -= 8;
   } else if (p.note) {
+    // v0.24: a label pill (rim and shine like the game's tags) instead of a flat band.
     const nt = m.add(scene.add.text(x + w / 2, 0, p.note, textStyle(17, COLORS.text, { align: 'center', wordWrap: { width: bandW - 28 } })).setOrigin(0.5));
     const bandH = nt.height + 22;
     footTop = bottom - bandH;
-    g.fillStyle(p.noteGood ? 0x4caf50 : 0x8f887a, 1).fillRoundedRect(bandX, footTop, bandW, bandH, 12);
-    g.fillStyle(0xffffff, 0.14).fillRoundedRect(bandX, footTop, bandW, 8, { tl: 12, tr: 12, bl: 0, br: 0 });
+    drawLabelPill(g, bandX, footTop, bandW, bandH, p.noteGood ? 0x4caf50 : 0x8f887a, { radius: 12 });
     nt.setY(footTop + bandH / 2);
     footTop -= 8;
   }
@@ -1086,8 +1101,9 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
           facts.splice(1, 1, { label: 'Needs', value: `A ${M.name}, merge two`, ink: COLORS.inkBad });
           detail.button = { label: 'Research', costs: masteryCosts(info), ok: false, sub: needsMergeReason(type) };
         } else if (s.state === 'owned') {
-          detail.note = have === masteryTierCount(type) ? '✔ Fully mastered' : '✔ Mastered';
+          detail.note = have === masteryTierCount(type) ? 'Fully mastered' : '✔ Mastered';
           detail.noteGood = true;
+          detail.noteRibbon = have === masteryTierCount(type);
         } else if (s.state === 'taken') {
           detail.note = `Your ${M.name} is locked to Mastery ${mPath.toUpperCase()}. Reset the path to switch.`;
         } else {
@@ -1124,7 +1140,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
       const detail = { type, path, tier, facts, hidden: !!s.hidden, rp: true, button: null,
         icon: s.hidden ? null : perkIconKey(type, path, tier) };
       if (s.hidden) detail.button = { label: 'Research', costs: shakeCost(c.cost ?? researchCost(tier)), ok: false, sub: c.reason };
-      else if (s.state === 'owned') { detail.note = count === tierCountOf(type, path) ? '✔ Fully researched' : '✔ Researched'; detail.noteGood = true; }
+      else if (s.state === 'owned') { const full = count === tierCountOf(type, path); detail.note = full ? 'Fully researched' : '✔ Researched'; detail.noteGood = true; detail.noteRibbon = full; }
       else if (s.state === 'taken') detail.note = `Your ${buildingName(type)}s are locked to Path ${locked.toUpperCase()}. Reset the path to switch.`;
       else {
         const target = type;

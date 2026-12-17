@@ -167,11 +167,19 @@ function enemyBars(cfg) {
  * v0.18: an enemy's fact rows (drawFacts): Ground or Air first (Brady: the one thing to know about what can hit it;
  * this replaced the "Hit by N of M defenses" row), then its role, Space and bounty, and what no bar or ability shows.
  */
+/** v0.24: an enemy's weight (CONFIG.enemies[kind].knockResist): how much of a push or pull it shrugs off. */
+export function weightText(resist = 0) {
+  if (resist >= 1) return 'Immune to pushes';
+  const name = resist >= 0.75 ? 'Heavy' : resist >= 0.5 ? 'Large' : resist >= 0.25 ? 'Medium' : 'Light';
+  return `${name}, resists ${Math.round(resist * 100)}%`;
+}
+
 function enemyFacts(kind) {
   const cfg = CONFIG.enemies[kind];
   const space = enemySpace(kind);
   const facts = [
     { label: 'Type', value: cfg.type === 'air' ? 'Air' : 'Ground' },
+    { label: 'Weight', value: weightText(cfg.knockResist) }, // v0.24 (Brady): knockback resistance
     { label: 'Role', value: cfg.role },
     { label: 'Space', value: cfg.droppedBy ? `${space}, not counted in waves` : String(space) },
     { label: 'Bounty', value: `${formatGold(cfg.bounty)} Bitcoin` }
@@ -184,7 +192,7 @@ function enemyFacts(kind) {
     const what = cfg.prefers.includes('wall') ? 'walls' : cfg.prefers.includes('airDefense') ? 'air defenses' : 'Mines and Storages';
     facts.push({ label: 'Hits harder', value: `${cfg.preferredDamageMultiplier}x vs ${what}` });
   }
-  return facts.slice(0, 6);
+  return facts.slice(0, 9); // (v0.24: three rows of three, with Weight)
 }
 
 // ---------- building stats ----------

@@ -1131,7 +1131,7 @@ export function erasPatches(era) {
 export const PATCH_SECTIONS = {
   feature: { title: 'New Features', color: 0x4caf3a },
   change: { title: 'Changes', color: 0x3d8bdc },
-  balance: { title: 'Balance', color: 0xd99a1e },
+  balance: { title: 'Balance', color: 0xd9871e }, // (v0.24: a deeper amber so its white tag reads)
   fix: { title: 'Bug Fixes', color: 0xc8463c }
 };
 /** v0.20: the short tag an entry gets in What's New, now that its patch is the heading. */

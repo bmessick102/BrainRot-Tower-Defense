@@ -8,7 +8,7 @@ import { addPager } from './Pager.js';
 import { pageOf, pageOfIndex } from '../logic/paging.js';
 import { Modal } from './Modal.js';
 import { Button } from './Button.js';
-import { drawShowcaseCard, drawGlossy, fitIcon, fitWidth, addHeroBadge } from './uiDraw.js';
+import { drawShowcaseCard, drawGlossy, drawLabelPill, fitIcon, fitWidth, addHeroBadge } from './uiDraw.js';
 import { buildingTextureKey } from './BuildingView.js';
 import { enemyKey, spellArtKey } from '../assetKeys.js';
 import { ensurePrestigeTexture } from './PrestigeIcon.js';
@@ -157,13 +157,14 @@ export class PatchNotesWindow {
       this.icon(m, e, left, y);
       // Title, with its section as a small tag at its end, in the section's color (v0.20: the patch is the heading).
       const sec = PATCH_SECTIONS[row.section];
-      const tag = sec ? s.add.text(0, y + 13, SECTION_TAGS[row.section], bodyStyle(13, COLORS.text, { fontStyle: 'bold' })).setOrigin(0, 0.5) : null;
+      // v0.24: the tag is a label pill like the game's others (rim, face, shine, the display font), not a flat chip.
+      const tag = sec ? s.add.text(0, y + 12, SECTION_TAGS[row.section], textStyle(13)).setOrigin(0, 0.5) : null;
       const t = s.add.text(textX, y + 2, e.title, textStyle(19));
       fitWidth(t, textW - (tag ? tag.width + 22 : 0));
       if (tag) {
-        tag.setX(textX + t.displayWidth + 14);
+        tag.setX(textX + t.displayWidth + 18);
         const tg = s.add.graphics();
-        tg.fillStyle(sec.color, 1).fillRoundedRect(tag.x - 7, y + 3, tag.width + 14, 20, 10);
+        drawLabelPill(tg, tag.x - 10, y + 1, tag.width + 20, 23, sec.color);
         m.add(tg, tag);
         tag.setDepth(m.depth + 2); // (over its pill)
       }
