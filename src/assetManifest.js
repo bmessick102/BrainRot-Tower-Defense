@@ -721,6 +721,7 @@ export const AUDIO_FILES = [
   { key: 'sfx_nick_censor', path: 'assets/audio/sfx_nick_censor.mp3' },
   { key: 'sfx_patapim_quake', path: 'assets/audio/sfx_patapim_quake.mp3' },
   { key: 'sfx_patapim_voice', path: 'assets/audio/sfx_patapim_voice.mp3' },
+  { key: 'sfx_perk_final', path: 'assets/audio/sfx_perk_final.mp3' },
   { key: 'sfx_pork_call', path: 'assets/audio/sfx_pork_call.mp3' },
   { key: 'sfx_quandale_dash', path: 'assets/audio/sfx_quandale_dash.mp3' },
   { key: 'sfx_quandale_voice', path: 'assets/audio/sfx_quandale_voice.mp3' },

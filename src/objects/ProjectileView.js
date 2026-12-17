@@ -19,7 +19,10 @@ const DISPLAY_WIDTH = {
 };
 const MEGA_BALL_WIDTH = 40; // a Mega Cannon's cannonball (Rolling Thunder), nearly three times a cannonball
 // Other shots from merged defenses are drawn this much bigger than their kind's width (the Missile Silo's rockets).
-const MERGED_SCALE = { cannon: 2.6, firework: 1.8, multiball: 1.3, boomerang: 1.3 }; // (the Barrage Bastion's balls, the Cyclone Glaive's boomerangs: a little bigger)
+const MERGED_SCALE = { cannon: 2.6, firework: 1.8, multiball: 1.3 }; // (the Barrage Bastion's balls: a little bigger)
+// v0.24 (Brady): the Cyclone Glaive throws glaives, not boomerangs: its ordinary throws use the glaive picture at this
+// width, smaller than Full Circle's great glaive (DISPLAY_WIDTH.glaive) so that one still stands out.
+const MERGED_GLAIVE_WIDTH = 52;
 const BOLT_WIDTH = 60;      // a Locklair Citadel's Ballista Bolt: the spear picture, a little longer than a thrown spear (52)
 const BARREL_WIDTH = 44;    // a Diddy Trebuchet's giant barrel (Barrel Burst): v0.23.4 Brady's picture, its pink splash included (the barrel itself about 35 px)
 const BARREL_SPIN = 0.07;   // radians per frame: it tumbles slowly through its lob
@@ -106,11 +109,14 @@ export class ProjectileView {
     this.kind = p.kind;
     this.barrel = !!p.barrel; // a Diddy Trebuchet's giant barrel (Barrel Burst)
     // (A Locklair Citadel's Ballista Bolt flies as the Spear Thrower's spear, v0.16; a tinted big arrow before.)
+    const mergedGlaive = p.kind === 'boomerang' && p.merged && scene.textures.exists(PROJECTILE_KEYS.glaive); // (v0.24)
     const key = this.barrel ? ensureBarrelTexture(scene) : p.kind === 'sniper' ? ensureTracerTexture(scene)
+      : mergedGlaive ? PROJECTILE_KEYS.glaive
       : p.bolt && scene.textures.exists(PROJECTILE_KEYS.spear) ? PROJECTILE_KEYS.spear : PROJECTILE_KEYS[p.kind];
     this.image = scene.add.image(0, 0, key).setDepth(2000);
     // Merged defenses' shots: the Mega Cannon's huge cannonball, the Locklair Citadel's ballista bolt, the Diddy Trebuchet's barrel.
-    const w = p.mega ? MEGA_BALL_WIDTH : p.bolt ? BOLT_WIDTH : this.barrel ? BARREL_WIDTH : (DISPLAY_WIDTH[p.kind] || 12) * (p.merged ? MERGED_SCALE[p.kind] || 1 : 1);
+    const w = p.mega ? MEGA_BALL_WIDTH : p.bolt ? BOLT_WIDTH : this.barrel ? BARREL_WIDTH : mergedGlaive ? MERGED_GLAIVE_WIDTH
+      : (DISPLAY_WIDTH[p.kind] || 12) * (p.merged ? MERGED_SCALE[p.kind] || 1 : 1);
     this.image.setScale(w / this.image.frame.width);
     if (p.bolt && key !== PROJECTILE_KEYS.spear) this.image.setTint(0xffe2b0);
     // v0.23.3: the Sniper Tower's round is drawn from its bullet (at the picture's front tip), its tracer trailing behind,

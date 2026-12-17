@@ -261,6 +261,7 @@ const DEFAULT_SPRITE_SCALE = 0.75;
 // one before) take it from 95 to 129 px tall at zoom 1 over Levels 1-10 (+36%; the Locklair +33%, the Sniper +40%, the
 // KSI +36%), its Level 10 feet just inside the tile's front edges. The Cyclone Glaive (Brady's V3: a stone tower on a
 // round base) is CONFIG.merges.boomerang.art.scale times a Level 10's plain size, its round base well inside the tile.
+// v0.24 (Brady: a little smaller, bases comfortably inside the tile): 0.64 -> 0.59 and the Glaive 1.36 -> 1.25 (-8%).
 // RV Lab: a long RV on its own paved pad; 0.77 of its 2x2 footprint (10% bigger than the earlier 0.7).
 // KSI Tower: a tall, slim tower like the Locklair's, a little narrower than the default. (The merged KSI Frost Fortress
 // stands further back on its plot instead, CONFIG.merges.ksi.art.ground, so it fits the tile's outline at this size.)
@@ -273,7 +274,7 @@ const DEFAULT_SPRITE_SCALE = 0.75;
 // 0.74-0.85 (BELL_SCALE 0.86, 4% per level). Measured from the pictures' ground outlines (the lowest pixel in each
 // column): picture 5's (its red carpet) fits the plot's 92% rim up to 0.625 wide, pictures 1-4 up to 0.67-0.73.
 export const PLOT_SHARE_BY_TIER = { bell: [0.6, 0.6, 0.605, 0.61, 0.615, 0.62] };
-const SPRITE_SCALE = { boomerang: 0.64, shakeCollector: 0.58, shakeStorage: 0.72, mortar: 0.585, cannon: 0.63, firework: 0.52, catapult: 0.66, spear: 0.66, sniper: 0.54, multiTurret: 0.62, ksi: 0.62, flock: 0.9, mousetrap: 1.1, ra: 0.40, rvlab: 0.77, dj: 0.77, altar: 0.66, queenAltar: 0.66, mageAltar: 0.78, caseoAltar: 0.66, fuelStation: 0.8 };
+const SPRITE_SCALE = { boomerang: 0.59, shakeCollector: 0.58, shakeStorage: 0.72, mortar: 0.585, cannon: 0.63, firework: 0.52, catapult: 0.66, spear: 0.66, sniper: 0.54, multiTurret: 0.62, ksi: 0.62, flock: 0.9, mousetrap: 1.1, ra: 0.40, rvlab: 0.77, dj: 0.77, altar: 0.66, queenAltar: 0.66, mageAltar: 0.78, caseoAltar: 0.66, fuelStation: 0.8 };
 
 // Buildings grow as they level up: this share of their normal size at Level 1, up to LEVEL_SIZE.max at
 // their top level (Level 10, or the type's own top level). They only grow on upgrades that keep the same

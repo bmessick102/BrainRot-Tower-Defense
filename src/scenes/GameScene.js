@@ -53,7 +53,8 @@ import { SpellFx } from '../objects/SpellFx.js';
 import { WaveMarkers } from '../objects/WaveMarkers.js';
 import { SpawnFog } from '../objects/SpawnFog.js';
 import { checkCast, checkCastSpot, spellStats } from '../logic/spells.js';
-import { checkMerge } from '../logic/merge.js';
+import { checkMerge, masteryTierCount } from '../logic/merge.js';
+import { tierCountOf, maxTierOf } from '../abilityConfig.js';
 import { MERGE_TILE, MERGE_ARROW, mergeArrowPose, mergeArrowDiff } from '../logic/mergeHighlight.js';
 import { NetFx } from '../objects/NetFx.js';
 import { WallFx, wallBlastFx } from '../objects/WallFx.js';
@@ -2269,7 +2270,8 @@ export class GameScene extends Phaser.Scene {
       if (key) playSfxCapped(this, key, ENEMY_HIT_MAX);
     });
     on('enemyJump', () => playSfxCapped(this, SFX.sharkJump, ENEMY_HIT_MAX));
-    on('spellBrewed', () => playSfx(this, SFX.spellBrewed)); // the Fuel Station brews a spell
+    on('spellBrewed', () => playSfx(this, SFX.spellBrewed)); // the Fuel Station brews a spell (v0.24: Brady's new sound)
+    on('spellDiscarded', () => playSfx(this, SFX.sell)); // v0.24: Remove Item, once it's really removed (never on Cancel)
     // An invisible Mr. Least gives himself away: a quick white puff where it pops into view.
     // A F.L.O.C.K Tower spots the first enemy to enter its (empty) range: its alert sound.
     on('flockSpotted', () => playSfxCapped(this, SFX.flockSpotted, 2));
@@ -2603,14 +2605,19 @@ export class GameScene extends Phaser.Scene {
           const v = this.views.buildings.get(id);
           if (v) { v.pop(); const top = v.topCenter(); floatText(this, top.x, top.y - 14, 'New ability!', '#ffe066', 18); }
         }
-        playSfx(this, unlockSfx); // (once: the same sound within 40 ms is skipped, so research + applied play it once)
+        // v0.24: a building whose last perk tier just turned on (research or a level-up) plays the final-perk sound.
+        const last = d.ids.some((id) => { const b = this.gs.getBuilding(id); return b && maxTierOf(b.type) > 0 && (b.picks || []).length >= maxTierOf(b.type); });
+        playSfx(this, last ? finalSfx() : unlockSfx); // (once: the same sound within 40 ms is skipped, so research + applied play it once)
       };
       const wait = this.unlockDelay();
       if (wait > 0) this.time.delayedCall(wait, show); else show();
     });
     const unlockSfx = this.cache.audio.exists(SFX.abilityUnlocked) ? SFX.abilityUnlocked : SFX.upgrade;
-    on('abilityResearched', () => playSfx(this, unlockSfx));
-    on('masteryResearched', () => playSfx(this, unlockSfx)); // a Mastery tier researched in the RV Lab: the same sound as a perk
+    // v0.24 (Brady): the last tier of a perk path or a Mastery gets its own sound, instead of the usual one (asked of
+    // the tree, never a fixed tier count). Only on a real research: loading a save or opening a window emits nothing.
+    const finalSfx = () => (this.cache.audio.exists(SFX.perkFinal) ? SFX.perkFinal : unlockSfx);
+    on('abilityResearched', (d) => playSfx(this, d.tier >= tierCountOf(d.type, d.path) ? finalSfx() : unlockSfx));
+    on('masteryResearched', (d) => playSfx(this, d.tier >= masteryTierCount(d.type) ? finalSfx() : unlockSfx)); // a Mastery tier: like a perk
     // A level-up that reaches a new ability tier: wait until the upgrade sound has played (its length, minus a
     // small overlap UNLOCK_OVERLAP_MS), then the unlock sound. 0 when there was no upgrade just now (research).
     this.unlockDelay = () => {

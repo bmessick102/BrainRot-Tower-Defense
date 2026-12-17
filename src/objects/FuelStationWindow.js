@@ -4,7 +4,7 @@
 // when you can brew it), the details panel on the right in the Upgrade window's look (v0.18, Brady: title, what it
 // does, number rows, the green Brew button, which asks first in BrewConfirmWindow.js, with the red "Note!" band when
 // it can't be brewed), and a recessed tray at the bottom with the spell slots for the next raid (click a brewed spell
-// there to pour it out). Its perk tree opens from the Abilities button on the building (v0.18, Brady: the window's
+// there to remove it, v0.24's Remove Item). Its perk tree opens from the Abilities button on the building (v0.18, Brady: the window's
 // Perks tab is gone), like every other building's. It redraws on RP, brewing, upgrades and waves. Rules live in
 // src/logic/spells.js.
 import { pageOf, pageOfIndex, gridSlot } from '../logic/paging.js';
@@ -188,7 +188,7 @@ function drawDetails(scene, m, gs, kind, x, y, w, h) {
   });
 }
 
-/** The recessed tray (shop style) with the spell slots for the next raid; a brewed spell there can be poured out. */
+/** The recessed tray (shop style) with the spell slots for the next raid; a brewed spell there can be removed. */
 function drawSlotTray(scene, m, gs, x, y, w, h) {
   const g = m.add(scene.add.graphics());
   g.fillStyle(COLORS.frame, 0.25).fillRoundedRect(x, y, w, h, 12);
@@ -210,8 +210,8 @@ function drawSlotTray(scene, m, gs, x, y, w, h) {
         if (isWaveActive(gs)) { playInvalid(scene); return; }
         playClick(scene);
         confirmDialog(scene, {
-          title: 'Pour it out?', lines: [`Pour out a ${spellFullName(kind)}?`, 'Its slot frees up. The Shakes it cost are not refunded.'],
-          confirmLabel: 'Pour out', onConfirm: () => gs.discardSpell(kind)
+          title: 'Remove this spell?', lines: [`Remove a ${spellFullName(kind)}?`, 'Its slot frees up. The Shakes it cost are not refunded.'],
+          confirmLabel: 'Remove Item', onConfirm: () => gs.discardSpell(kind) // (v0.24, Brady: was "Pour out"; plays the sell sound)
         });
       });
     } else {
@@ -221,5 +221,5 @@ function drawSlotTray(scene, m, gs, x, y, w, h) {
     }
     sx += SLOT_R * 2 + 12;
   }
-  if (list.length && sx < x + w - 200) m.add(scene.add.text(x + w - 18, sy, 'Click a spell to pour it out', bodyStyle(13, COLORS.inkDim, { fontStyle: 'italic' })).setOrigin(1, 0.5));
+  if (list.length && sx < x + w - 200) m.add(scene.add.text(x + w - 18, sy, 'Click a spell to remove it', bodyStyle(13, COLORS.inkDim, { fontStyle: 'italic' })).setOrigin(1, 0.5));
 }

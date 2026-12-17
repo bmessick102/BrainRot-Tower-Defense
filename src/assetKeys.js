@@ -106,6 +106,7 @@ export const SFX = {
   bellPulse: 'sfx_bell_pulse',           // v0.16: the bell's pulse in a wave (a 1.2 s cut of the ring at -8 dB)
   treeRemoved: 'sfx_tree_removed',       // v0.16: a tree or grove removed
   abilityUnlocked: 'sfx_ability_unlocked', // a building gets a new ability tier (RV Lab research, or a level-up)
+  perkFinal: 'sfx_perk_final',          // v0.24 (Brady): the last tier of a perk path or a Mastery researched, or turned on by a level-up
   merge: 'sfx_merge',                    // two defenses merge into one (replaces the upgrade + unlock sounds)
   sell: 'sfx_sell',
   coinCollect: 'sfx_coin_collect',

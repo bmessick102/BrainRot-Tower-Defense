@@ -6,7 +6,7 @@ import { CONFIG } from '../config.js';
 import { darkness } from './DayNight.js';
 import { gridToScreen } from '../logic/iso.js';
 import { isAirKind, LANDING_SECONDS, enemyLevel } from '../logic/enemies.js';
-import { enemyKey, TEX } from '../assetKeys.js';
+import { enemyKey, TEX, PROJECTILE_KEYS } from '../assetKeys.js';
 import { HealthBar, HP_TEAM } from './HealthBar.js';
 import { groundDepth } from './depth.js';
 import { isLowQuality } from '../quality.js';
@@ -445,19 +445,21 @@ export class EnemyView {
 
   drawPin(e, s, depth) {
     const on = e.pinT > 0 && e.alive;
-    if (!on) { if (this.pinGfx) this.pinGfx.setVisible(false); return; }
+    if (!on) { if (this.pinGfx) this.pinGfx.setVisible(false); if (this.pinImg) this.pinImg.setVisible(false); return; }
     if (!this.pinGfx) this.pinGfx = this.scene.add.graphics();
-    const g = this.pinGfx.setVisible(true).setDepth(depth + 0.2).setAlpha(Math.min(1, e.pinT / 0.3));
+    const alpha = Math.min(1, e.pinT / 0.3);
+    const g = this.pinGfx.setVisible(true).setDepth(depth + 0.2).setAlpha(alpha);
     g.clear();
     const body = s.y - this.lift - this.sprite.displayHeight * 0.45, r = Math.max(10, this.sprite.displayWidth * 0.32);
     g.lineStyle(2, EFFECT_COLORS.pinned, 0.9).strokeEllipse(s.x, s.y - this.lift + 2, r * 2.2, r * 0.9); // pinned: steel grey
-    // The bolt: from upper left through the body, its steel head poking out low right.
+    // The bolt: from upper left through the body, its steel head poking out low right. v0.24 (Brady): the painted spear
+    // the Ballista Bolt flies as (proj_spear, pointing right), not lines drawn in code.
     const x0 = s.x - r * 1.3, y0 = body - r * 1.1, x1 = s.x + r * 0.9, y1 = body + r * 0.7;
-    g.lineStyle(5, 0x3a2412, 1).lineBetween(x0, y0, x1, y1);
-    g.lineStyle(3, 0xb07a3c, 1).lineBetween(x0, y0, x1, y1);
-    const a = Math.atan2(y1 - y0, x1 - x0), hx = x1 + Math.cos(a) * 7, hy = y1 + Math.sin(a) * 7;
-    g.fillStyle(0xdfe6ee, 1).fillTriangle(hx, hy, x1 + Math.cos(a + 2.4) * 6, y1 + Math.sin(a + 2.4) * 6, x1 + Math.cos(a - 2.4) * 6, y1 + Math.sin(a - 2.4) * 6);
-    g.fillStyle(0xd23c3c, 1).fillTriangle(x0, y0, x0 - Math.cos(a - 0.5) * 9, y0 - Math.sin(a - 0.5) * 9, x0 - Math.cos(a + 0.5) * 9, y0 - Math.sin(a + 0.5) * 9);
+    const a = Math.atan2(y1 - y0, x1 - x0), len = Math.hypot(x1 - x0, y1 - y0) + 10;
+    if (!this.scene.textures.exists(PROJECTILE_KEYS.spear)) return;
+    if (!this.pinImg) this.pinImg = this.scene.add.image(0, 0, PROJECTILE_KEYS.spear);
+    this.pinImg.setVisible(true).setDepth(depth + 0.25).setAlpha(alpha).setRotation(a)
+      .setScale(len / this.pinImg.frame.width).setPosition((x0 + x1) / 2 + Math.cos(a) * 5, (y0 + y1) / 2 + Math.sin(a) * 5);
   }
 
   /**
@@ -492,6 +494,7 @@ export class EnemyView {
     if (this.vulnGfx) this.vulnGfx.destroy();
     if (this.knockGfx) this.knockGfx.destroy();
     if (this.pinGfx) this.pinGfx.destroy();
+    if (this.pinImg) this.pinImg.destroy();
     if (this.boostGfx) this.boostGfx.destroy();
     if (this.swirl) this.swirl.destroy();
     this.sprite.destroy();

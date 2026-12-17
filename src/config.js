@@ -1663,7 +1663,7 @@ export const CONFIG = {
       },
       // Brady's picture: Blade holding his spinning golden glaive overhead in a gold-trimmed wooden lookout on six legs, a
       // crown banner in front; one front-facing picture, no facings. scale: measured against a Level 10 Blade Tower (BuildingView).
-      art: { key: 'bld_boomerang_merged', scale: 1.36, standInScale: 1.4 }
+      art: { key: 'bld_boomerang_merged', scale: 1.25, standInScale: 1.4 } // (v0.24: 1.36 -> 1.25, 8% smaller with the tower)
     }
   },
   // v0.18 (docs/design/v0.18.0-design-capacity.md): Village Halls no longer give a set number of each defense. Each hall

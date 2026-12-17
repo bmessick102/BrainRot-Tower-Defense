@@ -12,8 +12,7 @@
 // Rows closed by the one-path lock, and the locked Overdrive row, stay still. Low graphics quality keeps the breathing, the ping, the halo and the
 // unlock's fill, flash and stamp, and drops the flowing energy, sparkles, rays and sparks.
 import { isLowQuality } from '../quality.js';
-import { TEX, SFX } from '../assetKeys.js';
-import { playSfx, playClick } from '../audio.js';
+import { TEX } from '../assetKeys.js';
 import { IS_TOUCH } from '../device.js';
 import { COLORS, mix } from '../theme.js';
 
@@ -212,7 +211,7 @@ export class PerkRowFx {
           sparks.explode(big ? 26 : 14);
           this.scene.time.delayedCall(1000, () => sparks.destroy());
         }
-        if (big && !u.sounded) { u.sounded = true; if (this.scene.cache.audio.exists(SFX.achievement)) playSfx(this.scene, SFX.achievement); }
+        // (v0.24: the final tier's sound plays from GameScene's research event, sfx_perk_final; nothing layered here)
       }
     }
     // 3. Its ✔ stamps in: a green ring closing on the badge.
