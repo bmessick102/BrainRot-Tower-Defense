@@ -52,7 +52,7 @@ assert(['legacy', 'value'].includes(values.base), 'Choose --base=legacy or --bas
 const LEGACY_LIMITS = JSON.parse(readFileSync(new URL('../tests/fixtures/limits-v0.17.json', import.meta.url), 'utf8')).limits;
 const VALUE_MIX = { cannon: 14, archer: 21, wizard: 12, firework: 6, flock: 4, ra: 6 };
 const countFor = (type) => capacityGroupOf(type)
-  ? (values.base === 'value' && VALUE_MIX[type] !== undefined ? VALUE_MIX[type] : LEGACY_LIMITS[type][hallLevel - 1])
+  ? (values.base === 'value' && VALUE_MIX[type] !== undefined ? VALUE_MIX[type] : (LEGACY_LIMITS[type] || [])[hallLevel - 1] ?? 0) // (types newer than v0.17's fixture: none)
   : limitFor(type, hallLevel);
 assert(['siege', 'live'].includes(values.mode), 'Choose --mode=siege or --mode=live');
 const escorts = Number(values.escorts ?? 1);

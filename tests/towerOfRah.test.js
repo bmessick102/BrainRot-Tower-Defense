@@ -27,8 +27,8 @@ describe('Tower of Rah', () => {
     expect(t.beamTargetId).toBe(balloon.id);
   });
 
-  it('heats up the longer it stays on one enemy: x1, then x3 after 2 s, x8 after 5 s', () => {
-    expect([0, 1.9, 2, 4.9, 5, 9].map((sec) => beamStage('ra', sec).mult)).toEqual([1, 1, 3, 3, 8, 8]);
+  it('heats up the longer it stays on one enemy: x1, then x3 after 1.5 s, x8 after 4 s (v0.24; 2 s / 5 s before)', () => {
+    expect([0, 1.4, 1.5, 3.9, 4, 9].map((sec) => beamStage('ra', sec).mult)).toEqual([1, 1, 3, 3, 8, 8]);
     const { s } = setup();
     const e = big(s, 'tank', 11, 17, 1e6);
     const dps = R.levels[0].dps;

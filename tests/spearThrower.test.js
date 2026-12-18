@@ -28,7 +28,7 @@ describe('Spear Thrower', () => {
     for (let l = 1; l < 10; l++) expect(cfg.levels[l].cost).toBeGreaterThan(cfg.levels[l - 1].cost);
     expect(unlockTownHall('spear')).toBe(9); // (v0.18; was 3)
     expect(CONFIG.capacity.weights.spear).toBe(1);
-    expect(cfg.levels[0].damage).toBeGreaterThan(CONFIG.defenses.cannon.levels[0].damage * 2);
+    expect(cfg.levels[0].damage).toBeGreaterThan(CONFIG.defenses.cannon.levels[0].damage * 1.5); // (v0.24: -20%, was over x2)
     expect(DEFENSE_TYPES.indexOf('spear')).toBeLessThan(DEFENSE_TYPES.indexOf('catapult'));
   });
 
@@ -68,7 +68,7 @@ describe('Spear Thrower', () => {
     expect(flyer.hp).toBe(hp);
   });
 
-  it('a spear hits the enemies in a line for 100 / 75 / 50 / 25% and skips the ones off the line', () => {
+  it('a spear hits the enemies in a line for 100 / 75 / 50% (v0.24: 3 at most, was 4) and skips the ones off the line', () => {
     const s = makeStateWithTownHall();
     const b = addBuilding(s, 'spear', 10, 10);   // center (11, 11)
     const hp = 100000;
@@ -78,7 +78,7 @@ describe('Spear Thrower', () => {
     fireDefense(s, b, line[0]);
     fly(s);
     const dmg = cfg.levels[0].damage;
-    line.forEach((e, i) => expect(hp - e.hp).toBeCloseTo(dmg * [1, 0.75, 0.5, 0.25][i], 5));
+    line.forEach((e, i) => expect(hp - e.hp).toBeCloseTo(dmg * [1, 0.75, 0.5, 0][i], 5)); // (the 4th: past pierce.max 3)
     expect(off.hp).toBe(hp);
     expect(fifth.hp).toBe(hp);   // out of pierces (max 4)
   });

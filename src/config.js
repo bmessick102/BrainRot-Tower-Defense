@@ -792,16 +792,16 @@ export const CONFIG = {
       splashRadius: 0,
       unlockTownHall: 1,
       levels: [
-        { cost: 225, hp: 350, damage: 11 },
-        { cost: 450, hp: 438, damage: 14 },
-        { cost: 900, hp: 547, damage: 17 },
-        { cost: 1800, hp: 684, damage: 21 },
-        { cost: 3600, hp: 854, damage: 26 },
-        { cost: 7200, hp: 1068, damage: 32 },
-        { cost: 14400, hp: 1335, damage: 41 },
-        { cost: 28800, hp: 1669, damage: 50 },
-        { cost: 57600, hp: 2086, damage: 63 },
-        { cost: 115200, hp: 2608, damage: 79 }
+        { cost: 225, hp: 350, damage: 12 },
+        { cost: 450, hp: 438, damage: 15 },
+        { cost: 900, hp: 547, damage: 19 },
+        { cost: 1800, hp: 684, damage: 23 },
+        { cost: 3600, hp: 854, damage: 29 },
+        { cost: 7200, hp: 1068, damage: 35 },
+        { cost: 14400, hp: 1335, damage: 45 },
+        { cost: 28800, hp: 1669, damage: 55 },
+        { cost: 57600, hp: 2086, damage: 69 },
+        { cost: 115200, hp: 2608, damage: 87 }
       ]
     },
     // v0.5: damage -5% (with Gandolf, the strongest per building in the balance runs).
@@ -889,7 +889,7 @@ export const CONFIG = {
       range: 6,
       minRange: 0,
       tickInterval: 0.2,
-      stages: [{ after: 0, mult: 1 }, { after: 2, mult: 3 }, { after: 5, mult: 8 }],
+      stages: [{ after: 0, mult: 1 }, { after: 1.5, mult: 3 }, { after: 4, mult: 8 }], // (v0.24 balance: heats sooner, was 2 s / 5 s; beam +35%)
       // Once locked on, the beam holds its target this many tiles past its range (v0.6.3): a flyer hovering at the
       // edge (La Vaca Saturno, nudged by the crowd) kept stepping out and back, so the beam kept starting cold.
       leash: 0.75,
@@ -898,16 +898,16 @@ export const CONFIG = {
       // Level 1 and Level 10 are the old Level 1 and Level 8 (top stats and the merge unchanged), the levels between
       // spread evenly; prices follow the capacity curve (weight 3). Save 19 moves old towers up (save.js migrateV18).
       levels: [
-        { cost: 675, hp: 450, dps: 20 },
-        { cost: 1350, hp: 535, dps: 23 },
-        { cost: 2700, hp: 637, dps: 26 },
-        { cost: 5400, hp: 758, dps: 30 },
-        { cost: 10800, hp: 901, dps: 35 },
-        { cost: 21600, hp: 1072, dps: 40 },
-        { cost: 43200, hp: 1276, dps: 46 },
-        { cost: 86400, hp: 1518, dps: 53 },
-        { cost: 172800, hp: 1805, dps: 61 },
-        { cost: 345600, hp: 2146, dps: 70 }
+        { cost: 675, hp: 450, dps: 27 },
+        { cost: 1350, hp: 535, dps: 31 },
+        { cost: 2700, hp: 637, dps: 35 },
+        { cost: 5400, hp: 758, dps: 40 },
+        { cost: 10800, hp: 901, dps: 47 },
+        { cost: 21600, hp: 1072, dps: 54 },
+        { cost: 43200, hp: 1276, dps: 62 },
+        { cost: 86400, hp: 1518, dps: 72 },
+        { cost: 172800, hp: 1805, dps: 82 },
+        { cost: 345600, hp: 2146, dps: 94 }
       ]
     },
     catapult: {
@@ -916,18 +916,18 @@ export const CONFIG = {
       hitsAir: false,
       fireInterval: 5,
       range: 16,
-      minRange: 6,
+      minRange: 4, // (v0.24 balance: 6 -> 4; damage and pools +50%: the weakest per capacity)
       splashRadius: 1,
       pool: { radius: 1.5, duration: 5, slow: 0.25 },
       unlockTownHall: 14,
       // 5 levels, one picture each (Levels 4 and 5 added in v0.5). Level 1 is the user's (20 impact, 8 pool dps);
       // v0.5 rebalance: x1.7 per level (was x1.25) so Level 5 holds up at Village Hall 10, and cheaper top levels.
       levels: [
-        { cost: 28800, hp: 600, damage: 20, poolDps: 8 },
-        { cost: 57600, hp: 750, damage: 34, poolDps: 14 },
-        { cost: 115200, hp: 938, damage: 58, poolDps: 23 },
-        { cost: 230400, hp: 1172, damage: 98, poolDps: 39 },
-        { cost: 460800, hp: 1465, damage: 167, poolDps: 67 }
+        { cost: 28800, hp: 600, damage: 30, poolDps: 12 },
+        { cost: 57600, hp: 750, damage: 51, poolDps: 21 },
+        { cost: 115200, hp: 938, damage: 87, poolDps: 34 },
+        { cost: 230400, hp: 1172, damage: 147, poolDps: 58 },
+        { cost: 460800, hp: 1465, damage: 250, poolDps: 100 }
       ]
     },
     // Long-range sniper (ground and air): slow, hard-hitting spears that pierce. The first enemy takes 100% damage and
@@ -942,21 +942,21 @@ export const CONFIG = {
       range: 8.5,
       minRange: 0,
       splashRadius: 0,
-      pierce: { max: 4, falloff: 0.25, length: 3 },
+      pierce: { max: 3, falloff: 0.25, length: 3 }, // (v0.24 balance: max 4 -> 3, damage -20%: the strongest defense per capacity in scripts/sim-defense-roles.mjs)
       unlockTownHall: 9,
       // 10 levels, a picture per 2 (like the Cannon): cost doubles per level (the top two less, so they fit in the
       // gold a village can hold), HP and damage x1.25 per level.
       levels: [
-        { cost: 225, hp: 300, damage: 90 },
-        { cost: 450, hp: 375, damage: 113 },
-        { cost: 900, hp: 469, damage: 141 },
-        { cost: 1800, hp: 586, damage: 176 },
-        { cost: 3600, hp: 732, damage: 220 },
-        { cost: 7200, hp: 916, damage: 275 },
-        { cost: 14400, hp: 1144, damage: 343 },
-        { cost: 28800, hp: 1430, damage: 429 },
-        { cost: 57600, hp: 1788, damage: 536 },
-        { cost: 115200, hp: 2235, damage: 671 }
+        { cost: 225, hp: 300, damage: 72 },
+        { cost: 450, hp: 375, damage: 90 },
+        { cost: 900, hp: 469, damage: 113 },
+        { cost: 1800, hp: 586, damage: 141 },
+        { cost: 3600, hp: 732, damage: 176 },
+        { cost: 7200, hp: 916, damage: 220 },
+        { cost: 14400, hp: 1144, damage: 274 },
+        { cost: 28800, hp: 1430, damage: 343 },
+        { cost: 57600, hp: 1788, damage: 429 },
+        { cost: 115200, hp: 2235, damage: 537 }
       ]
     },
     // MultiTurret (v0.16, src/logic/multiTurret.js): a swarm and flyer killer. Every fireInterval s (volley start to
@@ -1060,16 +1060,16 @@ export const CONFIG = {
       defaultPriority: 'strong',
       unlockTownHall: 13,
       levels: [
-        { cost: 450, hp: 721, damage: 328 },
-        { cost: 900, hp: 901, damage: 410 },
-        { cost: 1800, hp: 1126, damage: 512 },
-        { cost: 3600, hp: 1408, damage: 640 },
-        { cost: 7200, hp: 1760, damage: 800 },
-        { cost: 14400, hp: 2200, damage: 1000 },
-        { cost: 28800, hp: 2750, damage: 1250 },
-        { cost: 57600, hp: 3440, damage: 1560 },
-        { cost: 115200, hp: 4300, damage: 1950 },
-        { cost: 230400, hp: 5370, damage: 2440 }
+        { cost: 450, hp: 541, damage: 328 },
+        { cost: 900, hp: 676, damage: 410 },
+        { cost: 1800, hp: 844, damage: 512 },
+        { cost: 3600, hp: 1056, damage: 640 },
+        { cost: 7200, hp: 1320, damage: 800 },
+        { cost: 14400, hp: 1650, damage: 1000 },
+        { cost: 28800, hp: 2062, damage: 1250 },
+        { cost: 57600, hp: 2580, damage: 1560 },
+        { cost: 115200, hp: 3225, damage: 1950 },
+        { cost: 230400, hp: 4028, damage: 2440 }
       ]
     },
     // Blade Tower (v0.23, docs/design/v0.23.0-blade-tower.md; type `boomerang`, shown as the Blade Tower, Brady): the pack
@@ -1217,7 +1217,7 @@ export const CONFIG = {
       abilityText: 'Every volley fires three shells at once, one on its target and two on the next enemies in range, each at 67% damage with the full splash.',
       cost: { gold: 115200, rp: 4500 },
       hpMult: 2, rangeAdd: 1, damageMult: 1, fireIntervalMult: 1,
-      triple: { shells: 3, shellMult: 0.67, spread: 1.2, spreadApart: 1.1, sideShellDrops: ['cluster', 'bounce', 'crack', 'aftershock', 'craterSlow', 'fireRadius'] },
+      triple: { shells: 3, shellMult: 0.8, spread: 1.2, spreadApart: 1.1, sideShellDrops: ['cluster', 'bounce', 'crack', 'aftershock', 'craterSlow', 'fireRadius'] },
       mastery: {
         ...masteryPrices,
         pathName: 'Shock Barrage',
@@ -1233,7 +1233,7 @@ export const CONFIG = {
           name: 'Carpet Bomb',
           tiers: [
             { name: 'Fourth Shell', desc: 'Every volley fires 4 shells.', fx: { tripleShells: 4 } },
-            { name: 'Heavier Shells', desc: "Each shell hits for 75% of a shell's damage, up from 67%.", fx: { tripleShellMult: 0.75 } },
+            { name: 'Heavier Shells', desc: "Each shell hits for 90% of a shell's damage, up from 80%.", fx: { tripleShellMult: 0.9 } },
             { name: 'Firebombs', desc: 'Every shell leaves a fire patch 1 tile wide that burns for 20% of its damage every second for 3 s.', fx: { shellFire: 0.2, shellFireSeconds: 3, shellFireRadius: 1 } },
             { name: 'Fifth Shell', desc: 'Every volley fires 5 shells.', fx: { tripleShells: 5 } },
             { name: 'Inferno', desc: "The fire patches burn for 40% of the shell's damage every second, for 4 s.", fx: { shellFire: 0.4, shellFireSeconds: 4 } }
@@ -1551,7 +1551,7 @@ export const CONFIG = {
       description: 'Two MultiTurrets bolted onto one spinning gun deck. Its cannonballs hit twice as hard, and the longer it keeps firing, the faster its barrels spin.',
       abilityText: 'Every volley spins its barrels up a step, firing 15% faster each step, up to 60%. With nothing in range it slows down again.',
       cost: { gold: 115200, rp: 4500 }, // gold: the MultiTurret's own last upgrade, like every merge
-      hpMult: 2, rangeAdd: 0.5, damageMult: 2, fireIntervalMult: 1,
+      hpMult: 2, rangeAdd: 0.5, damageMult: 1.7, fireIntervalMult: 1,
       spinUp: { steps: 4, cut: 0.15, coolSeconds: 1 },
       mastery: {
         ...masteryPrices,

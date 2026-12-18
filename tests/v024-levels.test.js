@@ -12,9 +12,9 @@ describe('top levels', () => {
     for (const t of DEFENSE_TYPES) expect([5, 10], t).toContain(maxLevel(t));
   });
 
-  it("the Tower of Rah's Level 10 is the old Level 8, and every level is stronger than the last", () => {
+  it("the Tower of Rah's Level 10 is the old Level 8 (its beam +35% in v0.24's balance), and every level is stronger than the last", () => {
     expect(maxLevel('ra')).toBe(10);
-    expect(levelStats('ra', 10)).toMatchObject({ hp: 2146, dps: 70 });
+    expect(levelStats('ra', 10)).toMatchObject({ hp: 2146, dps: 94 }); // (70 x 1.35)
     for (let l = 2; l <= 10; l++) {
       expect(levelStats('ra', l).hp).toBeGreaterThan(levelStats('ra', l - 1).hp);
       expect(levelStats('ra', l).dps).toBeGreaterThan(levelStats('ra', l - 1).dps);

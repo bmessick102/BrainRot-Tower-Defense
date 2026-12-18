@@ -15,7 +15,7 @@ describe('Catapult', () => {
     const cat = addBuilding(s, 'catapult', 2, 2);
     const c = footprintCenter(cat);
     expect(isValidTarget(cat, addEnemy(s, 'grunt', c.x + 10, c.y))).toBe(true);
-    expect(isValidTarget(cat, addEnemy(s, 'grunt', c.x + 5, c.y))).toBe(false);  // dead zone
+    expect(isValidTarget(cat, addEnemy(s, 'grunt', c.x + 3.5, c.y))).toBe(false);  // dead zone (v0.24: 4 tiles, was 6)
     expect(isValidTarget(cat, addEnemy(s, 'grunt', c.x + cfg.range - 0.5, c.y))).toBe(true);
     expect(isValidTarget(cat, addEnemy(s, 'grunt', c.x + cfg.range + 1, c.y))).toBe(false); // out of range
     expect(isValidTarget(cat, addEnemy(s, 'bomber', c.x + 10, c.y))).toBe(false); // ground only

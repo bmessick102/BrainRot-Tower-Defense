@@ -27,6 +27,10 @@ import { stepFlockTowers } from '../src/logic/flock.js';
 import { facingToward, mergedFacingKey } from '../src/logic/merge.js';
 
 const TOP = (type) => maxLevel(type);
+// v0.24 balance (Brady approved the sim-defense-roles.mjs proposal): merges are about two buildings' worth, except the
+// Barrage Bastion (x1.7: it cleared every wave) and the Litman Triple Mortar (3 shells x 0.8 = 2.4 if all land; its side
+// shells often miss, and it was the weakest merge).
+const MERGE_DPS_EXCEPTIONS = { multiTurret: [1.65, 1.75], mortar: [2.3, 2.5] };
 const village = (extra = {}) => {
   const s = makeStateWithTownHall({ gold: 1000000, researchPoints: 9000, research: {}, tutorialDone: true, tutorialStep: 99, ...extra }, 10);
   addBuilding(s, 'rvlab', 21, 11, 5);
@@ -199,8 +203,9 @@ describe('merged stats', () => {
       expect(towerDamageMult(a)).toBeCloseTo(before.dmg * m.damageMult / m.fireIntervalMult); // timed specials: the DPS gain
       expect(preview.merged.hp).toBe(maxHp(a));
       expect(preview.merged.dps).toBeGreaterThan(preview.a.dps);
-      expect(preview.merged.dps).toBeGreaterThan(preview.a.dps * 1.9); // about two buildings' worth
-      expect(preview.merged.dps).toBeLessThan(preview.a.dps * 2.1);
+      const [lo, hi] = MERGE_DPS_EXCEPTIONS[type] || [1.9, 2.1]; // about two buildings' worth (v0.24 balance: two exceptions)
+      expect(preview.merged.dps).toBeGreaterThan(preview.a.dps * lo);
+      expect(preview.merged.dps).toBeLessThan(preview.a.dps * hi);
     }
   });
 });
@@ -1048,8 +1053,9 @@ describe('merged balance (v0.8: counts as two buildings)', () => {
       expect(m.hpMult).toBe(2);
       if (m.zap) continue; // the F.L.O.C.K Mothership: a support tower whose zaps are new (no damage to double)
       const dps = (m.triple ? m.triple.shells * m.triple.shellMult : m.damageMult) / (m.fireIntervalMult || 1);
-      expect(dps).toBeGreaterThanOrEqual(1.99);
-      expect(dps).toBeLessThanOrEqual(2.05);
+      const [lo, hi] = MERGE_DPS_EXCEPTIONS[t] || [1.99, 2.05];
+      expect(dps).toBeGreaterThanOrEqual(lo);
+      expect(dps).toBeLessThanOrEqual(hi);
     }
   });
 });
@@ -1225,12 +1231,12 @@ describe('Great Pyramid of Rah: Solar Lance', () => {
   it('no lance below top heat; at top heat enemies on the line (ground and air) take 50% of the beam tick, off the line nothing', () => {
     const { s, t, cx, cy } = setup();
     const e = scene(s, cx, cy);
-    burn(s, 4.9);
+    burn(s, 3.9); // (v0.24: top heat after 4 s, was 5)
     expect(t.beams[0].targetId).toBe(e.target.id);
     expect(t.beams[0].lance).toBeNull();
     expect(e.onLine.hp).toBe(1e6);
     expect(e.flyer.hp).toBe(1e6);
-    burn(s, 0.5); // past 5 s: x8, the lance stage
+    burn(s, 0.5); // past 4 s: x8, the lance stage
     expect(t.beams[0].stage).toBe(L.stage);
     expect(t.beams[0].lance).toMatchObject({ x1: cx, y1: cy });
     expect(Math.hypot(t.beams[0].lance.x2 - cx, t.beams[0].lance.y2 - cy)).toBeCloseTo(towerRange(t)); // out to its range
@@ -1313,7 +1319,7 @@ describe('Great Pyramid of Rah: Solar Lance', () => {
     let { s, t, cx, cy } = setup({}, 1);
     expect(lanceStats(t)).toMatchObject({ stage: 1, halfWidth: L.halfWidth, mult: L.mult, slow: 0 });
     let e = scene(s, cx, cy);
-    burn(s, 2.1); // x3
+    burn(s, 1.6); // x3 (v0.24: after 1.5 s)
     expect(t.beams[0].lance).not.toBeNull();
     let before = [e.target.hp, e.onLine.hp];
     burn(s, TICK * 5);
@@ -1331,8 +1337,8 @@ describe('Great Pyramid of Rah: Solar Lance', () => {
     expect(lanceStats(t).slow).toBe(0.3);
     e = scene(s, cx, cy);
     const boss = tough(s, 'babycar', cx + 6, cy, { hp: 1e6, maxHp: 1e6 });
-    burn(s, 1.9);
-    expect(e.onLine.slowTimer || 0).toBe(0); // not lancing yet
+    burn(s, 1.4);
+    expect(e.onLine.slowTimer || 0).toBe(0); // not lancing yet (x3 from 1.5 s)
     burn(s, 0.2);
     expect(e.onLine.slow).toBeCloseTo(0.3);
     expect(e.target.slow).toBeCloseTo(0.3);

@@ -167,15 +167,15 @@ describe('MultiTurret: the RV Lab tree', () => {
 });
 
 describe('Barrage Bastion: Spin-Up and Mastery', () => {
-  it('the merge entry: 115,200 Bitcoin + 4,500 Shakes, x2 health and damage, +0.5 range, Spin-Up 4 x -15%', () => {
+  it('the merge entry: 115,200 Bitcoin + 4,500 Shakes, x2 health, x1.7 damage (v0.24), +0.5 range, Spin-Up 4 x -15%', () => {
     const m = CONFIG.merges.multiTurret;
-    expect(m).toMatchObject({ name: 'Barrage Bastion', ability: 'Spin-Up', cost: { gold: 115200, rp: 4500 }, hpMult: 2, rangeAdd: 0.5, damageMult: 2, fireIntervalMult: 1 });
+    expect(m).toMatchObject({ name: 'Barrage Bastion', ability: 'Spin-Up', cost: { gold: 115200, rp: 4500 }, hpMult: 2, rangeAdd: 0.5, damageMult: 1.7, fireIntervalMult: 1 });
     expect(m.spinUp).toEqual({ steps: 4, cut: 0.15, coolSeconds: 1 });
     expect(m.mastery.tiers.map((t) => t.name)).toEqual(['Belt Feed', 'Hot Start', 'Incendiary Rounds', 'Flak Curtain', 'Meltdown']);
     const { b } = setup({ merged: true });
     const f = fightStats(b);
     expect(f).toMatchObject({ shots: 4, volley: true });
-    expect(Math.round(f.damage)).toBe(268);
+    expect(Math.round(f.damage)).toBe(228); // (134 x 1.7, v0.24; 268 before)
   });
 
   it('every volley in range adds a step (cooldown -15% each, up to -60%); with nothing in range it loses a step a second', () => {
