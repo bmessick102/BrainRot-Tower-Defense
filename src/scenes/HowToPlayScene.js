@@ -310,6 +310,7 @@ function buildingStats(type) {
   } else if (type === 'rvlab') {
     // v0.18: odd levels open the path tiers (v0.24: Mastery tiers follow the Village Hall).
     out.push(fixed('Perk tiers, odd levels', `Tier 1 at Lv 1 → Tier ${labMaxTier(top)} at Lv ${labLevelForTier(labMaxTier(top))}`, 1, 0xff9a3c));
+    out.push(fixed('Lab perks, even levels', `Tier 1 at Lv ${labLevelForTier(1, 'rvlab')} → Tier ${labMaxTier(top, 'rvlab')} at Lv ${labLevelForTier(labMaxTier(top, 'rvlab'), 'rvlab')}`, 1, 0x8e5bd6)); // (v0.24)
     out.push(fixed('Village Hall needed', `${levelStats('rvlab', 1).townHall} → ${levelStats('rvlab', top).townHall}`, 1, 0x3cb8ff));
   } else if (type === 'wall') {
     const prices = typeConfig('wall').levels.map((l) => l.cost);
@@ -797,7 +798,7 @@ export class HowToPlayScene extends Phaser.Scene {
         { icon: { keys: [pic('cannon', 5)], letter: '✔' }, title: 'All at once',
           text: 'A perk goes onto every building of its type. On a defense, tier 1 works from Level 1, then tiers 2 to 5 from Levels 3, 5, 7 and 9.' },
         { icon: { keys: [TEX.researchReady], color: 0x8e5bd6, letter: '5' }, title: 'Five tiers',
-          text: `Odd RV Lab levels open them: tier 2 at level ${labLevelForTier(2)}, up to tier 5 at level ${labLevelForTier(5)}.` },
+          text: `Odd RV Lab levels open them: tier 2 at level ${labLevelForTier(2)}, up to tier 5 at level ${labLevelForTier(5)}. Even levels open the lab's own perks.` },
         { icon: { keys: [TEX.researchPoint], color: RP_COLOR, letter: 'S' }, title: 'Prices',
           text: `${c(ABILITY_COSTS.research)} Shakes per tier.` }
       ]],

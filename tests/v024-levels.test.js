@@ -99,3 +99,24 @@ describe('spell prices grow with the Fuel Station (v0.24)', async () => {
     expect(brewCost(at(10), 'heat') / levelPower(10)).toBeCloseTo(brewCost(at(1), 'heat'), 0);
   });
 });
+
+describe('RV Lab levels (v0.24): odd levels open every other tree, even levels the lab\'s own', async () => {
+  const { labLevelForTier, labMaxTier, checkResearch } = await import('../src/logic/abilities.js');
+  const { makeStateWithTownHall, addBuilding } = await import('./helpers.js');
+  it('every level from 1 to 10 opens a tier of one tree or the other', () => {
+    expect([1, 2, 3, 4, 5].map((t) => labLevelForTier(t))).toEqual([1, 3, 5, 7, 9]);
+    expect([1, 2, 3, 4, 5].map((t) => labLevelForTier(t, 'rvlab'))).toEqual([2, 4, 6, 8, 10]);
+    for (let l = 2; l <= 10; l++) {
+      const opens = labMaxTier(l) > labMaxTier(l - 1) || labMaxTier(l, 'rvlab') > labMaxTier(l - 1, 'rvlab');
+      expect(opens, `lab level ${l}`).toBe(true);
+    }
+  });
+  it('the lab\'s own Tier 1 waits for lab Level 2; a cannon\'s does not', () => {
+    const s = makeStateWithTownHall({ researchPoints: 1e6, labGuideStep: 99 }, 10);
+    addBuilding(s, 'rvlab', 5, 5, 1);
+    expect(checkResearch(s, 'rvlab', 'a')).toMatchObject({ ok: false, reason: 'Needs RV Lab level 2' });
+    expect(checkResearch(s, 'cannon', 'a').ok).toBe(true);
+    s.buildings.find((b) => b.type === 'rvlab').level = 2;
+    expect(checkResearch(s, 'rvlab', 'a').ok).toBe(true);
+  });
+});

@@ -1805,9 +1805,11 @@ export class UIScene extends Phaser.Scene {
     if (b.type === 'rvlab') {
       // v0.18: odd levels open perk tiers (tier T at level 2T - 1). v0.24: Mastery tiers follow the Village Hall.
       const n = b.level + 1, next = b.level < maxLevel('rvlab') ? levelStats('rvlab', n) : null;
-      const tiers = labMaxTier(b.level), opensTier = labMaxTier(n) > tiers;
-      return [`Researches ${tiers > 1 ? `perk tiers 1-${tiers}` : 'perk tier 1'}`,
-        next ? `Level ${n}${opensTier ? ` opens perk tier ${labMaxTier(n)} and` : ''} needs Village Hall ${next.townHall}` : 'Every tier unlocked'];
+      // v0.24: odd levels open perk tiers for every other building, even levels the lab's own.
+      const tiers = labMaxTier(b.level), own = labMaxTier(b.level, 'rvlab');
+      const opens = labMaxTier(n) > tiers ? `perk tier ${labMaxTier(n)}` : labMaxTier(n, 'rvlab') > own ? `lab perk tier ${labMaxTier(n, 'rvlab')}` : '';
+      return [`Researches ${tiers > 1 ? `perk tiers 1-${tiers}` : 'perk tier 1'}${own ? `, lab perks 1-${own}` : ''}`,
+        next ? `Level ${n}${opens ? ` opens ${opens} and` : ''} needs Village Hall ${next.townHall}` : 'Every tier unlocked'];
     }
     if (b.type === 'townHall') {
       const rate = Math.round(hallIncomeRate(b.level, b) * 10) / 10;

@@ -96,7 +96,8 @@ export function standardStats(gs, type) {
     case 'townHall': return [S('Bitcoin capacity', (b) => levelStats('townHall', b.level).capacity, '', whole),
       S('Shake capacity', (b) => levelStats('townHall', b.level).shakeCapacity, '', whole), HP,
       S('Bitcoin income', (b) => hallIncomeRate(b.level, b), ' / s'), S('Shake income', (b) => hallShakeRate(b.level, b) * 60, ' / min', whole)];
-    case 'rvlab': return [HP, S('Perk tiers unlocked', (b) => labMaxTier(b.level), '', whole)]; // (v0.24: Mastery follows the Village Hall)
+    case 'rvlab': return [HP, S('Perk tiers unlocked', (b) => labMaxTier(b.level), '', whole), // (v0.24: Mastery follows the Village Hall)
+      S('Lab perk tiers', (b) => labMaxTier(b.level, 'rvlab'), '', whole)]; // ...and its even levels open its own tree
     case 'fuelStation': {
       const baseSlots = Math.max(0, spellSlots(gs) - (spellFx(gs).spellSlotsAdd || 0));
       return [HP, S('Spells unlocked', (b) => SPELL_KINDS.filter((kind) => spellConfig(kind).level <= b.level).length, '', whole),

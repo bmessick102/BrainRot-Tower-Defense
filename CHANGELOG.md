@@ -2,6 +2,18 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.24.1
+
+Every RV Lab level unlocks something again (Brady). No database change; saves need nothing.
+
+### Changes
+
+- **RV Lab levels**: abilities.js `labLevelForTier(tier, type)` / `labMaxTier(lab, type)` take the tree's type; the RV
+  Lab's own tree (`EVEN_LEVEL_TREES`) opens on its even levels, 2 / 4 / 6 / 8 / 10, while every other tree keeps 1 / 3 /
+  5 / 7 / 9 (v0.24.0 moved Mastery to the Village Hall, which left the even levels empty). `checkResearch`, the RV Lab
+  window (node locks, facts, title "lab perks 1-N"), the RV Lab's upgrade notes and stat bars ("Lab perk tiers") and How
+  to Play follow it. Lab perks a village already owns stay; only the next tier waits.
+
 ## 0.24.0
 
 Brady's v0.24 audit: perks by building level, Mastery by Village Hall, the 50% aura rule, enemy weights, spells on

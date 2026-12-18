@@ -20,14 +20,16 @@ const allEntries = (release) => release.sections.flatMap((s) => s.entries);
 
 export const PATCH_NOTES = {
   release: '0.24',
-  version: '0.24.0',
-  title: "What's New in v0.24",
+  version: '0.24.1',
+  title: "What's New in v0.24.1",
   sections: [
     { type: 'feature', entries: [
       { version: '0.24.0', icon: { enemy: 'grimace' }, title: 'Enemies have weight',
         text: 'Big enemies shrug off pushes and pulls. Light ones fly back, heavy ones barely move and bosses stand firm. Each enemy page in How to Play shows its weight.' }
     ] },
     { type: 'change', entries: [
+      { version: '0.24.1', icon: { building: 'rvlab', level: 6 }, title: 'Every RV Lab level unlocks something',
+        text: "Odd RV Lab levels open perk tiers for your other buildings. Even levels now open the lab's own perks, tier 1 at Level 2 up to tier 5 at Level 10. Lab perks you own stay." },
       { version: '0.24.0', icon: { building: 'cannon', level: 9 }, title: 'Perks unlock as you upgrade a defense',
         text: 'A defense uses perk tier 1 from Level 1, then tiers 2 to 5 from Levels 3, 5, 7 and 9. You still research each tier once in the RV Lab. Upgrade a tower to turn its next perk on.' },
       { version: '0.24.0', icon: { texture: 'ui_merge_gear' }, title: 'Mastery opens the moment you merge',

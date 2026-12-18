@@ -3,7 +3,7 @@
 // Commander aura).
 // Research: the FIRST pick for a type commits the type to that path (A, B or C); every later tier is that
 // path's (PATH LOCK). Tier N needs tier N-1; the RV Lab's level caps the tier (v0.18: tier N needs lab level 2N - 1,
-// labLevelForTier; the even lab levels open Mastery tiers, merge.js). Kept
+// labLevelForTier; v0.24: the even lab levels open the RV Lab's own tree). Kept
 // as state.research[type] = ['a', 'a', 'a'] (tier 1 first). A paid respec (respecCost) clears a type's picks so
 // it can take another path. A building's own level has no effect on perks.
 // Every building of that type gets the picks automatically. Kept on each building as b.picks (synced by
@@ -63,14 +63,22 @@ export function labTierCount(state, type) {
   return labPicks(state, type).length;
 }
 
-/** The RV Lab level a path tier needs (v0.18, 10 lab levels: 1 / 3 / 5 / 7 / 9, so a Level 1-2 lab researches Tier 1). */
-export function labLevelForTier(tier) {
-  return 2 * tier - 1;
+// v0.24 (Brady): the RV Lab's odd levels open every other tree's tiers and its even levels open its own perk tree's
+// (Mastery moved to the Village Hall, so the even levels opened nothing). One rule, asked with the tree's type.
+const EVEN_LEVEL_TREES = new Set(['rvlab']);
+
+/**
+ * The RV Lab level a path tier needs (v0.18, 10 lab levels): 1 / 3 / 5 / 7 / 9, so a Level 1-2 lab researches Tier 1;
+ * the RV Lab's own tree 2 / 4 / 6 / 8 / 10 (v0.24).
+ */
+export function labLevelForTier(tier, type = null) {
+  return EVEN_LEVEL_TREES.has(type) ? 2 * tier : 2 * tier - 1;
 }
 
-/** The highest path tier an RV Lab level researches (0 without one). */
-export function labMaxTier(lab) {
-  return Math.max(0, Math.min(MAX_TIER, Math.floor((lab + 1) / 2)));
+/** The highest path tier an RV Lab level researches for `type`'s tree (0 without one). */
+export function labMaxTier(lab, type = null) {
+  const n = EVEN_LEVEL_TREES.has(type) ? Math.floor(lab / 2) : Math.floor((lab + 1) / 2);
+  return Math.max(0, Math.min(MAX_TIER, n));
 }
 
 /** The path a type is committed to (its first pick), or null while it is still free to choose. */
@@ -261,7 +269,7 @@ export function checkResearch(state, type, path, tier = nextResearchTier(state, 
     const ruin = state.buildings.some((b) => b.type === 'rvlab');
     return { ok: false, reason: ruin ? 'Rebuild the RV Lab' : 'Build an RV Lab', cost, tier };
   }
-  if (tier > labMaxTier(lab)) return { ok: false, reason: `Needs RV Lab level ${labLevelForTier(tier)}`, cost, tier };
+  if (tier > labMaxTier(lab, type)) return { ok: false, reason: `Needs RV Lab level ${labLevelForTier(tier, type)}`, cost, tier };
   if (isWaveActive(state)) return { ok: false, reason: 'Not during a wave', cost, tier };
   if (researchPoints(state) < cost) return { ok: false, reason: needRpReason(cost, researchPoints(state)), cost, tier };
   return { ok: true, reason: '', cost, tier };

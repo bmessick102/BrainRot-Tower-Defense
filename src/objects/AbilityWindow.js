@@ -462,7 +462,7 @@ function drawPerkNode(scene, m, row, t, cx, cy, r, slot, onSelect, L) {
  */
 function drawDetails(scene, m, x, y, w, h, d) {
   const info = d.info || (d.hidden
-    ? { name: 'Locked tier', desc: `Level up your RV Lab to ${labLevelForTier(d.tier)} to reveal this tier and research it.` }
+    ? { name: 'Locked tier', desc: `Level up your RV Lab to ${labLevelForTier(d.tier, d.type)} to reveal this tier and research it.` }
     : tierInfo(d.type, d.path, d.tier));
   drawInfoPanel(scene, m, x, y, w, h, {
     color: d.color ?? PATH_COLORS[d.path], icon: d.icon, title: info.name, desc: info.desc, facts: d.facts,
@@ -605,14 +605,14 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
     // Tiers past what the RV Lab can reach stay hidden (name and text) until it levels up, so a new player
     // sees a few options at a time instead of the whole tree.
     // (v0.18: tier T needs lab level 2T - 1; labLock draws the padlock.)
-    const need = labLevelForTier(t);
-    if (t > Math.max(1, labMaxTier(lab))) return { state: t > count + 1 ? 'future' : 'locked', line: `Locked · RV Lab lv ${need}`, nodeLine: `RV Lab lv ${need}`, hidden: true, labLock: lab > 0 };
+    const need = labLevelForTier(t, type), reach = labMaxTier(lab, type); // (v0.24: the lab's own tree on its even levels)
+    if (t > Math.max(1, reach)) return { state: t > count + 1 ? 'future' : 'locked', line: `Locked · RV Lab lv ${need}`, nodeLine: `RV Lab lv ${need}`, hidden: true, labLock: lab > 0 };
     if (t > count + 1) return { state: 'future', line: `After tier ${t - 1}` };
     if (!lab) {
       const line = gs.buildings.some((b) => b.type === 'rvlab') ? 'RV Lab destroyed' : 'Build an RV Lab';
       return { state: 'locked', line, nodeLine: line };
     }
-    if (t > labMaxTier(lab)) return { state: 'locked', line: `RV Lab level ${need}`, nodeLine: `RV Lab lv ${need}`, labLock: true };
+    if (t > reach) return { state: 'locked', line: `RV Lab level ${need}`, nodeLine: `RV Lab lv ${need}`, labLock: true };
     const cost = checkResearch(gs, type, p, t).cost;
     return { state: 'available', line: cost === 0 ? 'Research · Free' : '', nodeLine: cost === 0 ? 'Free' : '',
       costs: cost > 0 ? [{ currency: 'rp', amount: cost }] : null, short: (gs.researchPoints || 0) < cost };
@@ -1007,7 +1007,9 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
     const lab = labLevel(gs);
     const od = tab === 'overdrive';
     const maxT = labMaxTier(lab), hall = townHallLevel(gs), maxM = masteryTiersAtHall(hall); // (v0.24: Mastery follows the Village Hall)
-    const reach = `${maxT > 1 ? `tiers 1-${maxT}` : 'tier 1'}${maxM > 1 ? `, Mastery 1-${maxM}` : maxM ? ', Mastery 1' : ''}`;
+    const own = labMaxTier(lab, 'rvlab'); // (v0.24: the lab's own perks, on its even levels)
+    const reach = type === 'rvlab' ? `lab perks ${own > 1 ? `1-${own}` : own ? '1' : 'from level 2'}`
+      : `${maxT > 1 ? `tiers 1-${maxT}` : 'tier 1'}${maxM > 1 ? `, Mastery 1-${maxM}` : maxM ? ', Mastery 1' : ''}`;
     // v0.19: opening the Overdrive tab moves the Overdrive guide on (which redraws the window: odGuideChanged).
     if (od && gs.finaleBeaten && odGuideStep(gs) === OD_GUIDE.open) { gs.emit('overdriveOpened'); if (odGuideStep(gs) !== OD_GUIDE.open) return; }
     const power = overdriveTracks().reduce((sum, t) => sum + (gs.overdrive?.[t] || 0), 0);
@@ -1047,7 +1049,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
       color: PATH_COLORS[p], ink: INK[p], letter: p.toUpperCase(), name: pathName(type, p), mark: PERK_PATH_ICON, n: tierCountOf(type, p), placeholder,
       state: (t) => st(p, t), title: (t, s) => (s.hidden ? '? ? ?' : tierInfo(type, p, t).name), icon: (t) => perkIconKey(type, p, t),
       isSel: (t) => !selected.mastery && selected.path === p && selected.tier === t, pick: (t) => ({ path: p, tier: t }),
-      taken: !!locked && locked !== p, limit: lab ? labMaxTier(lab) : 0, fx, fxKey: `p:${p}`,
+      taken: !!locked && locked !== p, limit: lab ? labMaxTier(lab, type) : 0, fx, fxKey: `p:${p}`,
       lockTip: locked && locked !== p ? { title: `Path ${p.toUpperCase()} is locked`,
         text: `You picked Path ${locked.toUpperCase()} for your ${buildingName(type)}s. Reset the path on the left to pick another one.` } : null
     }));
@@ -1140,7 +1142,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
       if (s.state === 'taken') facts.push({ label: 'Your path', value: `Path ${locked.toUpperCase()} · ${pathName(type, locked)}`, ink: INK[locked] });
       else facts.push(goesOnto(n, tier));
       if (s.state !== 'owned' && s.state !== 'taken') {
-        facts.push({ label: 'Needs RV Lab', value: `Level ${labLevelForTier(tier)}${lab ? ` (yours ${lab})` : ''}`, ink: good(lab >= labLevelForTier(tier)) });
+        facts.push({ label: 'Needs RV Lab', value: `Level ${labLevelForTier(tier, type)}${lab ? ` (yours ${lab})` : ''}`, ink: good(lab >= labLevelForTier(tier, type)) });
         if (tier > 1) facts.push({ label: 'Needs', value: `Tier ${tier - 1}`, ink: good(count >= tier - 1) });
         if (!s.hidden) facts.push({ label: 'When', value: isWaveActive(gs) ? 'Not during a wave' : 'Between waves', ink: good(!isWaveActive(gs)) });
         if (!locked && !s.hidden) facts.push({ label: 'Path lock', value: `Picks Path ${path.toUpperCase()}` });
