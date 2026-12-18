@@ -66,6 +66,15 @@ export function overdriveShowcase(state, type) {
   return pool.reduce((top, b) => (!top || (b.level || 1) > (top.level || 1) ? b : top), null);
 }
 /**
+ * v0.24.4 (Brady): a village whose Village Hall is at its top level but hasn't beaten the Final Siege sees the
+ * Overdrive tab as a preview: in color, every level's bonus and the stat bars, but nothing can be bought until wave 150.
+ */
+export function overdrivePreview(state) {
+  if (!state || state.finaleBeaten) return false;
+  const hall = (state.buildings || []).find((b) => b.type === 'townHall');
+  return !!hall && (hall.level || 1) >= maxLevel('townHall');
+}
+/**
  * One track as the RV Lab shows it: overdriveOffer for its building plus `building`; with none built, its level and
  * next price and the reason it can't be bought yet. Null before the Final Siege is beaten.
  */

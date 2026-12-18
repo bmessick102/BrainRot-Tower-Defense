@@ -20,8 +20,8 @@ const allEntries = (release) => release.sections.flatMap((s) => s.entries);
 
 export const PATCH_NOTES = {
   release: '0.24',
-  version: '0.24.3',
-  title: "What's New in v0.24.3",
+  version: '0.24.4',
+  title: "What's New in v0.24.4",
   sections: [
     { type: 'feature', entries: [
       { version: '0.24.0', icon: { enemy: 'grimace' }, title: 'Enemies have weight',
@@ -30,6 +30,8 @@ export const PATCH_NOTES = {
     { type: 'change', entries: [
       { version: '0.24.2', icon: { texture: 'ui_league_crystal' }, title: 'Your league card shines',
         text: 'Your league badge floats over turning light in its color. The bar through your league has its badge and the next one at its ends, with your furthest wave marked on it.' },
+      { version: '0.24.4', icon: { texture: 'ui_overdrive' }, title: 'Preview Overdrive at Village Hall 20',
+        text: 'With your Village Hall at its top level, the RV Lab Overdrive tab shows what every level adds. Beat the Final Siege at wave 150 to buy them.' },
       { version: '0.24.3', icon: { texture: 'ui_league_warlord' }, title: 'League waves on tags',
         text: 'Your furthest wave and the waves at each end of your league bar sit on small dark tags, and the bar now stops before the league badges.' },
       { version: '0.24.1', icon: { texture: 'ui_league_champion' }, title: 'A new look for Leagues and your Profile',

@@ -44,7 +44,7 @@ import { isMergeable, hasMergedOf, masteryLevel, masteryTier, masteryTierCount, 
 import { mergeConfig, maxLevel, townHallLevel } from '../logic/buildings.js';
 import { MERGE_GEAR } from './BuildingView.js';
 import { IS_TOUCH } from '../device.js';
-import { overdriveTracks, overdriveTrack, isTrack, overdriveCost, overdriveBonus, overdriveShowcase } from '../logic/overdrive.js';
+import { overdriveTracks, overdriveTrack, isTrack, overdriveCost, overdriveBonus, overdriveShowcase, overdrivePreview } from '../logic/overdrive.js';
 import { overdriveName, overdriveBonusText, overdriveCosts } from './LateGameWindow.js';
 import { HERO_TYPES } from '../logic/buildings.js';
 import { CONFIG } from '../config.js';
@@ -705,7 +705,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
       const odLocked = tb.key === 'overdrive' && !gs.finaleBeaten;
       const g = m.add(scene.add.graphics());
       g.fillStyle(COLORS.frame, 1).fillRoundedRect(tx, ty, tw, th, 9);
-      g.fillStyle(on ? (tb.key === 'overdrive' ? (odLocked ? 0x6c7a89 : OD_BLUE) : 0x6cbf2c) : 0x4a4f5a, 1).fillRoundedRect(tx + 2, ty + 2, tw - 4, th - 5, 8);
+      g.fillStyle(on ? (tb.key === 'overdrive' ? (odLocked && !overdrivePreview(gs) ? 0x6c7a89 : OD_BLUE) : 0x6cbf2c) : 0x4a4f5a, 1).fillRoundedRect(tx + 2, ty + 2, tw - 4, th - 5, 8);
       g.fillStyle(0xffffff, 0.18).fillRoundedRect(tx + 5, ty + 4, tw - 10, 7, 4);
       // A red "!" inside the tab's right end (not over its corner, where it ran into the next tab), or the padlock
       // of the locked Overdrive tab; the label moves left to make room.
@@ -762,7 +762,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
     shown.forEach((t, i) => {
       const tx = in0 + (inW - total) / 2 + i * (TILE_W + TILE_GAP), sel = t === cur;
       g.fillStyle(COLORS.frame, sel ? 1 : 0.25).fillRoundedRect(tx, ty, TILE_W, th, 10);
-      g.fillStyle(sel ? (od ? (gs.finaleBeaten ? OD_BLUE : 0x6c7a89) : 0x6cbf2c) : 0xf3ecdd, 1).fillRoundedRect(tx + 2, ty + 2, TILE_W - 4, th - 5, 9);
+      g.fillStyle(sel ? (od ? (gs.finaleBeaten || overdrivePreview(gs) ? OD_BLUE : 0x6c7a89) : 0x6cbf2c) : 0xf3ecdd, 1).fillRoundedRect(tx + 2, ty + 2, TILE_W - 4, th - 5, 9);
       g.fillStyle(0xffffff, sel ? 0.22 : 0.4).fillRoundedRect(tx + 5, ty + 4, TILE_W - 10, 8, 4);
       const pics = boxPicture(scene, m, t, 1, tx + 6, ty + 7, TILE_W - 12, th - 20);
       if (od) {
@@ -1011,7 +1011,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
     // v0.19: opening the Overdrive tab moves the Overdrive guide on (which redraws the window: odGuideChanged).
     if (od && gs.finaleBeaten && odGuideStep(gs) === OD_GUIDE.open) { gs.emit('overdriveOpened'); if (odGuideStep(gs) !== OD_GUIDE.open) return; }
     const power = overdriveTracks().reduce((sum, t) => sum + (gs.overdrive?.[t] || 0), 0);
-    m.setTitle(od ? (gs.finaleBeaten ? `RV Lab · Overdrive · Power ${power.toLocaleString('en-US')}` : 'RV Lab · Overdrive · Locked')
+    m.setTitle(od ? (gs.finaleBeaten ? `RV Lab · Overdrive · Power ${power.toLocaleString('en-US')}` : overdrivePreview(gs) ? 'RV Lab · Overdrive · Preview' : 'RV Lab · Overdrive · Locked')
       : lab ? `RV Lab · Research (level ${lab}: ${reach})` : 'RV Lab · Research');
     drawTabs();
     // The guide's note, while it has something to say, takes a row of its own over the body.
@@ -1168,19 +1168,20 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
    * every track can be looked at, greyed, with what opens it.
    */
   const drawOverdriveTab = (bodyY, bodyH) => {
-    const open = !!gs.finaleBeaten, t = odType;
+    // v0.24.4 (Brady): at the top Village Hall before the Final Siege, `preview` shows it all in color, nothing to buy.
+    const open = !!gs.finaleBeaten, preview = overdrivePreview(gs), shown = open || preview, t = odType;
     const o = overdriveTrack(gs, t), cur = gs.overdrive?.[t] || 0, L = cur + odSel;
     const cardX = m.x + 22, by = m.y + bodyY;
     const panelX = m.x + W - 22 - PANEL_W;
     const rowsX = cardX + CARD_W + 12, rowsW = panelX - 12 - rowsX;
     drawOdCard(cardX, by, CARD_W, bodyH, o, cur);
-    const color = open ? OD_BLUE : 0x8f9aa6;
+    const color = shown ? OD_BLUE : 0x8f9aa6;
     const blocked = o && o.reason && o.reason !== 'More resources needed';
     const row = {
-      color, ink: open ? OD_INK : '#8c8170', letter: '+', badge: TEX.overdrive, name: 'Next levels', n: MAX_TIER, noCap: true,
+      color, ink: shown ? OD_INK : '#8c8170', letter: '+', badge: TEX.overdrive, name: 'Next levels', n: MAX_TIER, noCap: true,
       placeholder: typePicture(scene, t, 1), limit: 0,
       state: (k) => {
-        if (!o) return { state: 'future', nodeLine: k === 1 ? 'Locked' : '' };
+        if (!o) return { state: 'future', nodeLine: preview ? overdriveBonusText(cur + k) : k === 1 ? 'Locked' : '' };
         if (k > 1) return { state: 'future', nodeLine: overdriveBonusText(cur + k) };
         if (blocked) return { state: 'locked', nodeLine: o.reason };
         return { state: 'available', costs: overdriveCosts(o.cost), short: !!o.reason };
@@ -1196,6 +1197,10 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
       'Overdrive goes past the top level. Each level makes a whole type stronger.',
       'Finish a type\'s perks and its Mastery first. Then buy levels with Bitcoin and Shakes.',
       'Your Overdrive Power is all your levels added up. It shows on your profile.'
+    ] : preview ? [
+      'Your Village Hall is at its top level. Here is what Overdrive will do.',
+      `Beat the Final Siege at wave ${CONFIG.rules.finale.wave} to buy levels.`,
+      'Each level adds damage and health to all of that type at once.'
     ] : [
       `Beat the Final Siege at wave ${CONFIG.rules.finale.wave} to open Overdrive.`,
       'Then finish a type\'s perks and Mastery to level it up past the top.',
@@ -1209,7 +1214,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
     if (open) facts.push({ label: 'When', value: isWaveActive(gs) ? 'Not during a wave' : 'Between waves', ink: good(!isWaveActive(gs)) });
     const why = !o ? 'Beat the Final Siege first' : odSel > 1 ? `Buy Level ${L - 1} first` : o.reason;
     drawInfoPanel(scene, m, panelX, by, PANEL_W, bodyH, {
-      color, icon: TEX.overdrive, title: `Level ${L}`, subtitle: `Overdrive · ${overdriveName(t)}`, subInk: open ? OD_INK : '#8c8170',
+      color, icon: TEX.overdrive, title: `Level ${L}`, subtitle: `Overdrive · ${overdriveName(t)}`, subInk: shown ? OD_INK : '#8c8170',
       desc: overdriveWhat(t), bars, facts,
       button: { label: 'Upgrade', costs: overdriveCosts(overdriveCost(L)), ok: !why, sub: why, color: COLORS.buttonGood,
         onClick: () => openOverdriveConfirm(scene, gs, t, { onDone: () => { odSel = 1; refresh(); fx.startUnlock({ key: 'od', tier: 1, stamp: false, shimmer: true }); } }) }
@@ -1226,11 +1231,11 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
     const tileY = y + (IS_TOUCH ? 210 : 206);
     const img = drawShowcaseTile(scene, m, g, { cx: x + w / 2, tileY, hw: 84, topY: y + 54, box: [w - 40, 150],
       picture: { key: buildingTextureKey(scene, t, level), level, footing: showcaseFooting(t, level) } });
-    if (!o || !own.length) [img, img?.heroImage].forEach((p) => p && p.setAlpha && p.setAlpha(0.55));
+    if ((!o && !overdrivePreview(gs)) || !own.length) [img, img?.heroImage].forEach((p) => p && p.setAlpha && p.setAlpha(0.55));
     const name = m.add(scene.add.text(x + w / 2, y + 28, overdriveName(t), textStyle(21, COLORS.text, { align: 'center', wordWrap: { width: w - 20 } })).setOrigin(0.5));
     name.setScale(Math.min(1, (w - 16) / name.width, 46 / name.height));
     const tagY = tileY + 58;
-    drawYellowTag(scene, m, x + 16, tagY, { small: 'Overdrive level', big: gs.finaleBeaten ? String(cur) : 'Locked' }, { w: w - 32, h: 52 });
+    drawYellowTag(scene, m, x + 16, tagY, { small: 'Overdrive level', big: gs.finaleBeaten ? String(cur) : overdrivePreview(gs) ? 'Preview' : 'Locked' }, { w: w - 32, h: 52 });
     let cy = tagY + 70;
     const hero = HERO_TYPES.includes(t);
     const built = hero ? (own.length ? `Hero level ${level}` : 'Altar not built') : own.length ? `${own.length} built` : 'None built yet';
@@ -1249,7 +1254,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
    * up to the picked level in light blue, with both numbers.
    */
   const drawOdMeter = (x, y, w, h, cur, L) => {
-    const g = m.add(scene.add.graphics()), open = !!gs.finaleBeaten;
+    const g = m.add(scene.add.graphics()), preview = overdrivePreview(gs), open = !!gs.finaleBeaten || preview;
     g.fillStyle(COLORS.frame, 0.18).fillRoundedRect(x, y, w, h, 14);
     g.fillStyle(mix(0xf6f1e6, OD_BLUE, open ? 0.1 : 0.03), 1).fillRoundedRect(x + 2, y + 2, w - 4, h - 5, 13);
     const cap = CONFIG.overdrive.bonusCap, pad = 24;
@@ -1265,7 +1270,8 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
       fill(overdriveBonus(cur) / cap, OD_BLUE);
     }
     g.fillStyle(0xffffff, 0.25).fillRect(bx + 10, barY + 5, bw - 20, 3);
-    const under = open ? `Level ${L}: ${overdriveBonusText(L)}. Each level adds a little less, up to almost +${Math.round(cap * 100)}%.`
+    const under = preview ? `Level ${L} would add ${overdriveBonusText(L)}. Beat the Final Siege to buy it.`
+      : open ? `Level ${L}: ${overdriveBonusText(L)}. Each level adds a little less, up to almost +${Math.round(cap * 100)}%.`
       : `Overdrive opens after the Final Siege. It adds up to almost +${Math.round(cap * 100)}%.`;
     const u = m.add(scene.add.text(x + pad, barY + bh + 12, under, bodyStyle(IS_TOUCH ? 17 : 16, COLORS.ink, { fontStyle: 'bold', wordWrap: { width: w - pad * 2 } })));
     u.setScale(Math.min(1, (y + h - 10 - u.y) / u.height));

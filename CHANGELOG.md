@@ -2,6 +2,20 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.24.4
+
+An Overdrive preview at the top Village Hall; Overdrive itself still opens with the wave 150 Final Siege (Brady). No
+database change; saves need nothing.
+
+### Changes
+
+- **Overdrive preview** (Brady: keep wave 150, preview at VH20): overdrive.js `overdrivePreview(state)` is true when
+  the Village Hall is at `maxLevel('townHall')` and `finaleBeaten` is false. AbilityWindow's Overdrive tab then draws
+  in Overdrive blue instead of grey: the title "RV Lab · Overdrive · Preview", each level's bonus under its node, the
+  bonus meter filled to the picked level, the building picture undimmed and a "Preview" tag. Its own notes; the
+  Upgrade button stays off ("Beat the Final Siege first"). `overdriveTrack` / `overdriveOffer` still return null
+  before the Final Siege, so nothing can be bought. Test: tests/v0244-overdrivePreview.test.js.
+
 ## 0.24.3
 
 Steeper Mastery prices and the league card's text on tags (Brady). No database change; saves need nothing.
