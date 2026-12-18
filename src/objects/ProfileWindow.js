@@ -9,8 +9,9 @@ import { Button } from './Button.js';
 import { AchievementsWindow } from './AchievementsWindow.js';
 import { LeaderboardWindow } from './LeaderboardWindow.js';
 import { PlayerCardWindow } from './PlayerCardWindow.js';
-import { drawBadge, drawTag, fitIcon, fitOrTrim } from './uiDraw.js';
-import { addLeagueRow } from './LeagueRow.js';
+import { drawBadge, drawTag, drawCard, fitIcon, fitOrTrim } from './uiDraw.js';
+import { addLeagueStairs } from './LeagueRow.js';
+import { addSkeleton } from './Skeleton.js';
 import { COLORS, bodyStyle, textStyle } from '../theme.js';
 import { leagueFor, nextLeague, LEAGUES, leagueBadgeSize } from '../logic/leagues.js';
 import { ACHIEVEMENTS } from '../logic/achievements.js';
@@ -39,19 +40,18 @@ const STATS = [
 // Below the rank / achievements cards: the leagues strip (every league's badge and what it takes), then the
 // stats card, the last thing in the window. The stats card starts STATS_TOP below the window top and has a row
 // per STAT_COLS stats, so the window's height follows the list (a new stat can't spill out of the bottom).
-const LEAGUES_TOP = 362, LEAGUES_H = 148;
+const LEAGUES_TOP = 336, LEAGUES_H = 186; // (v0.24: the league staircase, taller; the cards above it a little shorter)
 const STATS_TOP = LEAGUES_TOP + LEAGUES_H + 14, STAT_ROW = 30, STATS_HEAD = 46, BOTTOM_PAD = 18, STAT_COLS = 3;
 // v0.19.8: at most STAT_PAGE_ROWS rows show (the window stays on screen); more stats than that page in the card.
-const STAT_PAGE_ROWS = 4, STAT_ROWS = Math.min(STAT_PAGE_ROWS, gridRows(STATS.length, STAT_COLS));
+const STAT_PAGE_ROWS = 3, STAT_ROWS = Math.min(STAT_PAGE_ROWS, gridRows(STATS.length, STAT_COLS));
 const H = STATS_TOP + STATS_HEAD + STAT_ROWS * STAT_ROW + BOTTOM_PAD;
 
-/** A light card with a title, for one section of the window. */
+/** A light card with a title, for one section of the window (v0.24: the shared RV Lab / Fuel Station card). */
 function card(scene, m, x, y, w, h, title) {
   const g = scene.add.graphics();
-  g.fillStyle(COLORS.frame, 0.25).fillRoundedRect(x, y, w, h, 12);
-  g.fillStyle(0xf6f1e6, 1).fillRoundedRect(x + 2, y + 2, w - 4, h - 5, 11);
+  drawCard(g, x, y, w, h, { radius: 12 });
   m.add(g);
-  m.add(scene.add.text(x + 16, y + 12, title, bodyStyle(15, COLORS.inkDim, { fontStyle: 'bold' })));
+  if (title) m.add(scene.add.text(x + 16, y + 11, title, bodyStyle(15, COLORS.inkDim, { fontStyle: 'bold' })));
   return g;
 }
 
@@ -102,11 +102,11 @@ export class ProfileWindow {
 
     // ---- who you are + league ----
     let y = m.y + 72;
-    card(s, m, left, y, inner, 150, '');
-    const bx = left + 70, by = y + 75;
+    card(s, m, left, y, inner, 136, '');
+    const bx = left + 70, by = y + 68;
     if (league && s.textures.exists(league.texture)) {
       const img = m.add(s.add.image(bx, by, league.texture));
-      fitIcon(img, leagueBadgeSize(league, 118));
+      fitIcon(img, leagueBadgeSize(league, 108));
     } else {
       const g = m.add(s.add.graphics());
       g.fillStyle(COLORS.frame, 1).fillCircle(bx, by, 46);
@@ -142,7 +142,7 @@ export class ProfileWindow {
     if (this.news.newLeague) this.newTag(lt.x + lt.width + 10, lt.y, 'NEW!');
     m.add(s.add.text(tx, y + 82, `Furthest wave survived: ${best}`, bodyStyle(16, COLORS.ink)));
     // Progress to the next league.
-    const barX = tx, barY = y + 112, barW = left + inner - 24 - tx, barH = 16;
+    const barX = tx, barY = y + 108, barW = left + inner - 24 - tx, barH = 16;
     const from = league ? league.minWave : 0;
     const frac = next ? Math.max(0, Math.min(1, (best - from) / (next.minWave - from))) : 1;
     const g = m.add(s.add.graphics());
@@ -152,26 +152,31 @@ export class ProfileWindow {
     const label = next
       ? `${next.minWave - best} wave${next.minWave - best === 1 ? '' : 's'} to ${next.name}` // (v0.20: shorter)
       : `Top league reached! ${LEAGUES.length} of ${LEAGUES.length}`;
-    m.add(s.add.text(barX + barW, y + 84, label, bodyStyle(14, COLORS.inkAccent, { fontStyle: 'bold' })).setOrigin(1, 0));
+    m.add(s.add.text(barX + barW, y + 82, label, bodyStyle(14, COLORS.inkAccent, { fontStyle: 'bold' })).setOrigin(1, 0));
 
     // ---- rank + achievements ----
-    y += 164;
+    y += 150;
     const half = (inner - 16) / 2;
-    card(s, m, left, y, half, 112, 'Leaderboard rank');
-    const rankText = this.rank === 'loading' ? 'Loading…' : this.rank === 'error' ? (this.session.offline ? 'Offline' : 'Unavailable') : this.rank ? `#${this.rank}` : 'Unranked'; // (online but the server didn't answer: not "Offline")
-    m.add(animateDots(s, s.add.text(left + 16, y + 40, rankText, textStyle(this.rank > 0 ? 34 : 22, this.rank > 0 ? COLORS.textGold : COLORS.textDim)))); // ("Loading…" animates)
-    if (!this.rank && this.rank !== 'loading' && this.rank !== 'error') m.add(s.add.text(left + 16, y + 74, 'Survive a wave to rank', bodyStyle(13, COLORS.inkDim)));
-    if (this.gs) m.add(new Button(s, left + half - 82, y + 70, 140, 46, 'Leaderboard', () => this.openLeaderboard(), { color: COLORS.buttonBlue, fontSize: 17, radius: 10 }));
+    card(s, m, left, y, half, 100, 'Leaderboard rank');
+    if (this.rank === 'loading') {
+      // v0.24: a skeleton where the rank will go, not "Loading…" (Skeleton.js).
+      addSkeleton(s, (o) => m.add(o), [{ x: left + 16, y: y + 42, w: 92, h: 30 }, { x: left + 16, y: y + 78, w: 140, h: 10 }]);
+    } else {
+      const rankText = this.rank === 'error' ? (this.session.offline ? 'Offline' : 'Unavailable') : this.rank ? `#${this.rank}` : 'Unranked'; // (online but the server didn't answer: not "Offline")
+      m.add(s.add.text(left + 16, y + 38, rankText, textStyle(this.rank > 0 ? 34 : 22, this.rank > 0 ? COLORS.textGold : COLORS.textDim)));
+    }
+    if (!this.rank && this.rank !== 'loading' && this.rank !== 'error') m.add(s.add.text(left + 16, y + 72, 'Survive a wave to rank', bodyStyle(13, COLORS.inkDim)));
+    if (this.gs) m.add(new Button(s, left + half - 82, y + 62, 140, 46, 'Leaderboard', () => this.openLeaderboard(), { color: COLORS.buttonBlue, fontSize: 17, radius: 10 }));
 
     const ax = left + half + 16;
-    card(s, m, ax, y, half, 112, 'Village achievements');
+    card(s, m, ax, y, half, 100, 'Village achievements');
     const earned = ses.earnedIds().size, unclaimed = ses.unclaimed().length;
-    const count = m.add(s.add.text(ax + 16, y + 40, `${earned} / ${ACHIEVEMENTS.length}`, textStyle(30, COLORS.textGold)));
+    const count = m.add(s.add.text(ax + 16, y + 36, `${earned} / ${ACHIEVEMENTS.length}`, textStyle(30, COLORS.textGold)));
     const fresh = this.news.newAchievements.length;
     if (fresh) this.newTag(count.x + count.width + 10, count.y + 6, `${fresh} NEW!`);
     const toClaim = this.gs ? `${unclaimed} reward${unclaimed === 1 ? '' : 's'} to claim!` : `${unclaimed} to claim in the village`;
-    m.add(s.add.text(ax + 16, y + 78, unclaimed ? toClaim : 'All rewards claimed', bodyStyle(13, unclaimed ? COLORS.inkAccent : COLORS.inkDim, { fontStyle: 'bold' })));
-    const achBtn = m.add(new Button(s, ax + half - 82, y + 70, 140, 46, 'Open', () => this.openAchievements(), { color: COLORS.buttonGood, fontSize: 17, radius: 10 }));
+    m.add(s.add.text(ax + 16, y + 72, unclaimed ? toClaim : 'All rewards claimed', bodyStyle(13, unclaimed ? COLORS.inkAccent : COLORS.inkDim, { fontStyle: 'bold' })));
+    const achBtn = m.add(new Button(s, ax + half - 82, y + 62, 140, 46, 'Open', () => this.openAchievements(), { color: COLORS.buttonGood, fontSize: 17, radius: 10 }));
     if (unclaimed) {
       const rx = achBtn.x + 70 - 6, ry = achBtn.y - 23 + 2;
       drawBadge(m.add(s.add.graphics()), rx, ry, 12);
@@ -180,7 +185,7 @@ export class ProfileWindow {
 
     // ---- every league, lined out ----
     card(s, m, left, m.y + LEAGUES_TOP, inner, LEAGUES_H, 'Leagues by furthest wave');
-    addLeagueRow(s, (o) => m.add(o), { x: left + 14, y: m.y + LEAGUES_TOP + 38, w: inner - 28, h: LEAGUES_H - 50, best });
+    addLeagueStairs(s, (o) => m.add(o), { x: left + 14, y: m.y + LEAGUES_TOP + 34, w: inner - 28, h: LEAGUES_H - 44, best });
 
     // ---- lifetime stats ----
     y = m.y + STATS_TOP;

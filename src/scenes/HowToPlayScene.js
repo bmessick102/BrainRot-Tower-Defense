@@ -33,7 +33,7 @@ import { ENEMY_KINDS } from '../logic/enemies.js';
 import { formatGold } from '../logic/economy.js';
 import { ABILITIES, ABILITY_COSTS, PATH_COLORS, PATH_KEYS } from '../abilityConfig.js';
 import { Button } from '../objects/Button.js';
-import { addLeagueRow } from '../objects/LeagueRow.js';
+import { addLeagueStairs } from '../objects/LeagueRow.js';
 import { LEAGUES } from '../logic/leagues.js';
 import { session } from '../net/account.js';
 import { buildingTextureKey, artTier, showcaseFooting } from '../objects/BuildingView.js';
@@ -539,7 +539,7 @@ export class HowToPlayScene extends Phaser.Scene {
     const player = session && session.loggedIn;
     const best = player ? session.stats.bestWave || 0 : -1;
     const top = this.card(LEFT, CONTENT_TOP + 4, w, 262, 'Every league');
-    addLeagueRow(this, (o) => this.page.add(o), { x: LEFT + 18, y: top + 4, w: w - 36, h: 262 - 62, best, large: true });
+    addLeagueStairs(this, (o) => this.page.add(o), { x: LEFT + 18, y: top + 2, w: w - 36, h: 262 - 56, best, large: true }); // (v0.24: a staircase)
     const y = CONTENT_TOP + 4 + 262 + 14;
     const by = this.card(LEFT, y, w, CONTENT_BOTTOM - y, 'How leagues work');
     this.bullets(LEFT + 22, by - 6, w - 44, [
