@@ -795,7 +795,7 @@ export class HowToPlayScene extends Phaser.Scene {
         { icon: { keys: [PERK_PATH_ICON], color: PATH_COLORS.a, letter: 'A' }, title: 'Pick a path',
           text: 'Your first perk picks Path A, B or C for that building type. A reset costs Shakes.' },
         { icon: { keys: [pic('cannon', 5)], letter: '✔' }, title: 'All at once',
-          text: 'A perk goes onto every building of its type, at any level.' },
+          text: 'A perk goes onto every building of its type. On a defense, tier 1 works from Level 1, then tiers 2 to 5 from Levels 3, 5, 7 and 9.' },
         { icon: { keys: [TEX.researchReady], color: 0x8e5bd6, letter: '5' }, title: 'Five tiers',
           text: `Odd RV Lab levels open them: tier 2 at level ${labLevelForTier(2)}, up to tier 5 at level ${labLevelForTier(5)}.` },
         { icon: { keys: [TEX.researchPoint], color: RP_COLOR, letter: 'S' }, title: 'Prices',

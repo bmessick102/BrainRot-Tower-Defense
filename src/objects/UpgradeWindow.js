@@ -18,7 +18,8 @@ import { requestImages } from '../assetLoader.js';
 import { levelArtKey } from '../assetPlan.js';
 import { COLORS, bodyStyle, textStyle } from '../theme.js';
 import { buildingName, isDefense, typeConfig, HERO_TYPES } from '../logic/buildings.js';
-import { towerMinRange } from '../logic/abilities.js';
+import { towerMinRange, labPicks, tierInfo } from '../logic/abilities.js';
+import { perkTiersAt } from '../abilityConfig.js';
 import { upgradeBars, trimBars, infoStatBars } from '../logic/perkStats.js';
 import { previewUpgrade, hallUpgradeUnlocks } from '../logic/upgradePreview.js';
 import { heroStatsFor } from '../logic/heroes.js';
@@ -126,7 +127,12 @@ function upgradeContent(scene, b, level, nextLevel, preview) {
   if (b.type === 'wall') {
     facts = [{ label: 'Walls upgraded', value: `${preview.count}, all together` },
       { label: 'Price per wall', value: `${formatGold(preview.each)} Bitcoin` }];
-  } else if (isDefense(b.type)) facts = defenseFacts(start, next);
+  } else if (isDefense(b.type)) {
+    facts = defenseFacts(start, next);
+    // v0.24: a level that turns on a researched perk tier says so (perks work from Level 1 / 3 / 5 / 7 / 9).
+    const picks = labPicks(scene.gs, b.type), had = perkTiersAt(b.type, level, picks.length), gets = perkTiersAt(b.type, nextLevel, picks.length);
+    if (gets > had) facts.unshift({ label: 'New perk', value: `Tier ${gets} · ${tierInfo(b.type, picks[gets - 1], gets).name}`, ink: COLORS.inkGood });
+  }
   else if (HERO_TYPES.includes(b.type)) facts = heroFacts(next);
   else if (b.type === 'dj') facts = djFacts(start, next);
   else facts = scene.statNotes(next).slice(0, 4).map((text) => ({ text }));

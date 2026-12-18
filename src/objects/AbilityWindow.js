@@ -27,7 +27,7 @@ import { odGuideHint, odGuideStep, OD_GUIDE } from '../logic/overdriveGuide.js';
 import { openPerkConfirm } from './PerkConfirmWindow.js';
 import { COLORS, bodyStyle, textStyle, mix, shade, RP_TEXT_COLOR, BODY_OUTLINE } from '../theme.js';
 import { rpText } from '../logic/researchPoints.js';
-import { PATH_COLORS, MASTERY_COLORS, MASTERY_BUTTONS, MASTERY_INK as MASTERY_PATH_INKS } from '../abilityConfig.js';
+import { PATH_COLORS, MASTERY_COLORS, MASTERY_BUTTONS, MASTERY_INK as MASTERY_PATH_INKS, perkLevelFor } from '../abilityConfig.js';
 import {
   ABILITY_TYPES, DEFENSE_ABILITY_TYPES, ECONOMY_ABILITY_TYPES, MAX_TIER, tierInfo, pathName, labLevel, labPicks, labTierCount,
   checkResearch, canResearchFor, researchCost, lockedPath, checkRespec, labMaxTier, labLevelForTier, pathKeysOf, tierCountOf, maxTierOf
@@ -650,8 +650,16 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
     refresh();
   } });
   const good = (ok) => (ok ? COLORS.inkGood : COLORS.inkBad);
-  /** "Goes onto: 3 built" (every one of the type, whatever its level). */
-  const goesOnto = (n) => ({ label: 'Goes onto', value: n ? `${n} built, any level` : 'Every one you build' });
+  /**
+   * "Goes onto: 3 built" (every one of the type). v0.24: on a defense or trap, a tier works from its building level
+   * ("Level 5+ · 2 of 3 built").
+   */
+  const goesOnto = (n, tier = 1) => {
+    const lv = perkLevelFor(type, tier);
+    if (lv <= 1) return { label: 'Goes onto', value: n ? `${n} built, any level` : 'Every one you build' };
+    const ready = gs.buildings.filter((b) => b.type === type && b.level >= lv).length;
+    return { label: 'Goes onto', value: n ? `Level ${lv}+ · ${ready} of ${n} built` : `Each one from Level ${lv}`, ink: n && ready < n ? COLORS.inkAccent : undefined };
+  };
 
   /** Does this type show its Mastery row? (Every mergeable type; greyed out until it has a merged building.) */
   const masteryShown = (t) => isMergeable(t);
@@ -1130,7 +1138,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
       const n = gs.buildings.filter((b) => b.type === type).length;
       const facts = [{ label: 'Tier', value: `${tier} of ${tierCountOf(type, path)}` }];
       if (s.state === 'taken') facts.push({ label: 'Your path', value: `Path ${locked.toUpperCase()} · ${pathName(type, locked)}`, ink: INK[locked] });
-      else facts.push(goesOnto(n));
+      else facts.push(goesOnto(n, tier));
       if (s.state !== 'owned' && s.state !== 'taken') {
         facts.push({ label: 'Needs RV Lab', value: `Level ${labLevelForTier(tier)}${lab ? ` (yours ${lab})` : ''}`, ink: good(lab >= labLevelForTier(tier)) });
         if (tier > 1) facts.push({ label: 'Needs', value: `Tier ${tier - 1}`, ink: good(count >= tier - 1) });
