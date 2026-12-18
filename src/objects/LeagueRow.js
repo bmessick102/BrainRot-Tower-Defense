@@ -1,11 +1,8 @@
-// The leagues as a staircase (v0.24, Brady, after a league-ladder reference): one column per league rising left to right on one baseline, Bronze at the bottom and WarLord
-// at the top, each badge standing on its step in front of a soft glow in its league's color. Your step is outlined in
-// gold with the "YOU" tag and its glow pulses; small stair steps climb to the next league, filled as far as you've
-// got ("12 waves to WarLord"). Leagues you've reached show a tick; leagues ahead are dimmed with a faint glow.
-// Used by the How to Play Leagues tab (large) and the Profile window (compact). `best` < 0 means "no player" (How to
-// Play when logged out): every league is shown plainly.
-import { LEAGUES, leagueBadgeSize, nextLeague } from '../logic/leagues.js';
-import { drawTag, drawLabelPill, fillGradientRounded, fitWidth, fitIcon } from './uiDraw.js';
+// The leagues (v0.24.1, Brady): one straight track from wave 0 to WarLord with a YOU pin at your exact spot
+// (addLeagueTrack), and how far you are through your own league as one bar (addLeagueProgress). Used by the How to Play
+// Leagues tab (large) and the Profile window (compact). `best` < 0 means "no player" (How to Play when logged out).
+import { LEAGUES, leagueBadgeSize, nextLeague, leagueFor as leagueAt } from '../logic/leagues.js';
+import { drawTag, drawStatBar, fitWidth, fitIcon } from './uiDraw.js';
 import { COLORS, bodyStyle, textStyle } from '../theme.js';
 import { isLowQuality } from '../quality.js';
 
@@ -33,66 +30,41 @@ function ensureGlow(scene) {
 }
 
 /**
- * @param {Phaser.Scene} scene
- * @param {(obj) => void} add registers each object with the window / page that owns them
- * @param {object} o  x left edge, y top, w total width, h height of the whole staircase, best furthest wave (-1: none),
- *                    large: bigger text and the requirement in words (How to Play)
+ * v0.24.1 (Brady): the leagues on one straight track, left to right from wave 0 to WarLord, in the stat-bar look (dark
+ * frame and trough, gold fill up to where you are). Each league is a point on it with its badge (and glow) above and its
+ * name and "Wave N+" below; leagues you've reached are full color with a tick, those ahead dimmed. A gold knob and a
+ * "YOU" pin mark your exact spot: between two leagues it sits by waves (wave 149 is 78% of the way from 110 to 160).
  */
-export function addLeagueStairs(scene, add, { x, y, w, h, best, large = false }) {
-  const n = LEAGUES.length, gap = large ? 12 : 7;
-  const sw = (w - gap * (n - 1)) / n;
-  const hasPlayer = best >= 0;
-  const mine = hasPlayer ? LEAGUES.filter((l) => best >= l.minWave).pop() || null : null;
-  const next = hasPlayer ? nextLeague(best) : null;
-  // Columns stand on one baseline and rise left to right (like a league ladder); each badge sits on its column's top,
-  // overlapping it, with the name and the wave it needs on the column under it.
-  const badge = Math.min(sw - 14, large ? 74 : 40);
-  const nameSize = large ? 19 : 13, needSize = large ? 16 : 12;
-  // The badge's center sits 0.18 of it below the column's top: 0.68 of it reaches down onto the column, 0.32 stands above.
-  const below = badge * 0.68 + 4 + nameSize * 1.35 + needSize * 1.3 + (large ? 8 : 4);
-  const room = badge * 0.32 + 28; // the badge's top above its column, and the YOU tag over it
-  const minCol = Math.round(below), maxCol = Math.max(minCol + 12, Math.round(h - room));
-  // (a column with a note line under its wave, in How to Play: never shorter than its text)
-  const noteOf = (league) => (!large || !hasPlayer ? '' : league === mine ? 'You are here' : best >= league.minWave ? '' : `${league.minWave - best} more waves`);
-  const colH = (i) => Math.max(Math.round(minCol + (maxCol - minCol) * (i / (n - 1))), Math.round(below + (noteOf(LEAGUES[i]) ? 18 : 0)));
-  const base = y + h;
+export function addLeagueTrack(scene, add, { x, y, w, h, best, large = false }) {
+  const n = LEAGUES.length, hasPlayer = best >= 0;
+  const pad = large ? 46 : 30, x0 = x + pad * 0.5, x1 = x + w - pad;
+  const px = (i) => x0 + ((x1 - x0) * i) / n; // 0: the start (wave 0), i: league i - 1
+  const badge = Math.min(large ? 66 : 40, (x1 - x0) / n - 14);
+  const nameSize = large ? 17 : 12.5, needSize = large ? 14 : 11.5;
+  const bh = large ? 14 : 11, ty = y + h - (nameSize + needSize) * 1.45 - 14 - bh / 2; // the track's middle
+  const bcy = ty - bh / 2 - (large ? 30 : 24) - badge / 2;                               // the badges, a lane above for the pin
+  const T = [0, ...LEAGUES.map((l) => l.minWave)];
+  const at = (wave) => {
+    if (wave >= T[n]) return px(n);
+    let i = 0;
+    while (i < n && wave >= T[i + 1]) i++;
+    return px(i) + (px(i + 1) - px(i)) * ((wave - T[i]) / (T[i + 1] - T[i]));
+  };
+  const you = hasPlayer ? at(best) : x0;
+  const g = scene.add.graphics();
+  drawStatBar(g, x0 - 6, ty - bh / 2, x1 - x0 + 12, hasPlayer ? (you - x0 + 6) / (x1 - x0 + 12) : 0, 0xffc83a, bh);
+  // The start point (wave 0) and a point per league.
+  g.fillStyle(COLORS.frame, 1).fillCircle(px(0), ty, bh * 0.45);
   const glowKey = ensureGlow(scene), low = isLowQuality();
-  const tops = [];
-  // The baseline the columns stand on.
-  const line = scene.add.graphics();
-  line.fillStyle(COLORS.frame, 0.28).fillRoundedRect(x - 4, base - 1, w + 8, 3, 1.5);
-  add(line);
-
-  LEAGUES.forEach((league, i) => {
-    const sx = x + i * (sw + gap), cx = sx + sw / 2, ch = colH(i), top = base - ch;
-    const reached = hasPlayer && best >= league.minWave, current = mine === league, ahead = hasPlayer && !reached;
-    const bcy = top + badge * 0.18;
-    tops.push({ cx, top, bcy });
-    // The column: tinted at the top (green once reached, gold for yours, grey ahead), fading into the card below,
-    // rounded at the top only, with a soft rim (gold for yours).
-    const g = scene.add.graphics();
-    const tint = current ? 0xffd66b : reached ? 0xbfdea0 : ahead ? 0xd3ccbd : 0xe6d9bb;
-    fillGradientRounded(g, sx, top, sw, ch, 12, tint, 0xfaf5ea);
-    g.lineStyle(current ? 3 : 2, current ? 0xffc83a : COLORS.frame, current ? 1 : 0.18).strokeRoundedRect(sx, top, sw, ch, { tl: 12, tr: 12, bl: 0, br: 0 });
-    g.fillStyle(0xffffff, 0.3).fillRoundedRect(sx + 6, top + 3, sw - 12, 5, 2.5); // the top's shine
-    add(g);
-    // Under the badge: the league's name (the game's outlined display type) and the wave it needs, in gold.
-    const name = scene.add.text(cx, bcy + badge * 0.5 + 4, league.name, textStyle(nameSize, ahead ? '#e8e2d6' : '#ffffff')).setOrigin(0.5, 0);
-    fitWidth(name, sw - 10);
-    add(name);
-    const need = scene.add.text(cx, name.y + name.displayHeight - 1, `Wave ${league.minWave}+`, textStyle(needSize, ahead ? COLORS.textDim : COLORS.textGold)).setOrigin(0.5, 0);
-    fitWidth(need, sw - 10);
-    add(need);
-    const note = noteOf(league);
-    if (note) {
-      const t = scene.add.text(cx, need.y + need.displayHeight + 2, note, bodyStyle(13, current ? COLORS.inkAccent : COLORS.inkDim, { fontStyle: 'bold' })).setOrigin(0.5, 0);
-      fitWidth(t, sw - 10);
-      add(t);
-    }
-    if (reached && !current) add(scene.add.text(sx + sw - 6, top + 5, '✔', bodyStyle(large ? 16 : 12, COLORS.inkGood, { fontStyle: 'bold' })).setOrigin(1, 0)); // reached
-    // The glow and the badge, standing on the column's top.
+  LEAGUES.forEach((league, k) => {
+    const cx = px(k + 1), reached = hasPlayer && best >= league.minWave, ahead = hasPlayer && !reached;
+    const r = bh * 0.85;
+    g.fillStyle(COLORS.frame, 1).fillCircle(cx, ty, r + 2);
+    g.fillStyle(reached ? 0xffc83a : 0x2c261f, 1).fillCircle(cx, ty, r);
+    if (reached) g.fillStyle(0xffffff, 0.45).fillCircle(cx - r * 0.3, ty - r * 0.35, r * 0.35);
+    const current = hasPlayer && leagueAt(best) === league;
     const glow = scene.add.image(cx, bcy, glowKey).setTint(LEAGUE_GLOW[league.key] ?? 0xffffff);
-    glow.setDisplaySize(badge * 1.8, badge * 1.8).setAlpha(ahead ? 0.22 : 0.85);
+    glow.setDisplaySize(badge * 1.8, badge * 1.8).setAlpha(ahead ? 0.2 : current ? 0.95 : 0.7);
     add(glow);
     if (current && !low) scene.tweens.add({ targets: glow, alpha: { from: 0.6, to: 1 }, scale: { from: glow.scaleX * 0.92, to: glow.scaleX * 1.08 }, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     if (scene.textures.exists(league.texture)) {
@@ -101,80 +73,40 @@ export function addLeagueStairs(scene, add, { x, y, w, h, best, large = false })
       if (ahead) { img.setTint(0x8a857c); img.setAlpha(0.6); }
       add(img);
     }
-    if (current) {
-      const tag = scene.add.container(0, 0);
-      drawTag(scene, tag, cx - 24, bcy - badge / 2 - 24, 'YOU', COLORS.button, textStyle(large ? 14 : 12));
-      add(tag);
-    }
+    if (reached) add(scene.add.text(cx + badge * 0.42, bcy - badge * 0.4, '✔', bodyStyle(large ? 16 : 12, COLORS.inkGood, { fontStyle: 'bold' })).setOrigin(0.5));
+    const name = scene.add.text(cx, ty + bh / 2 + 8, league.name, textStyle(nameSize, ahead ? '#e8e2d6' : '#ffffff')).setOrigin(0.5, 0);
+    fitWidth(name, (x1 - x0) / n - 4);
+    add(name);
+    add(scene.add.text(cx, name.y + name.displayHeight - 1, `Wave ${league.minWave}+`, textStyle(needSize, ahead ? COLORS.textDim : COLORS.textGold)).setOrigin(0.5, 0));
   });
-
-  // The climb to the next league (v0.24, Brady: shown as steps): small stair blocks rising from your badge to the next
-  // one in the stat-bar look (dark frame and trough, gold fill), filled as far as you've got.
-  if (hasPlayer && mine && next) { // (no league yet: Bronze's column says how far it is)
-    const from = LEAGUES.indexOf(mine), to = LEAGUES.indexOf(next);
-    const a = { x: tops[from].cx + badge * 0.5, y: tops[from].bcy + badge * 0.25 }, b = { x: tops[to].cx - badge * 0.6, y: tops[to].bcy };
-    const fromWave = mine.minWave, frac = Math.max(0, Math.min(1, (best - fromWave) / (next.minWave - fromWave)));
-    const g = scene.add.graphics();
-    const n = large ? 5 : 3, hgt = Math.max(large ? 26 : 16, Math.abs(a.y - b.y));
-    drawSteps(g, a.x, a.y - hgt, b.x - a.x, hgt, n, frac * n, { min: 0.2, gap: large ? 3 : 2 });
-    add(g);
-    if (!large) return;
-    const left = next.minWave - best;
-    const label = scene.add.text((a.x + b.x) / 2, Math.max(a.y, b.y) + 22, `${left} wave${left === 1 ? '' : 's'} to ${next.name}`,
-      bodyStyle(13, COLORS.inkAccent, { fontStyle: 'bold' })).setOrigin(0.5, 0.5);
-    fitWidth(label, sw * 1.15);
-    const pw = label.displayWidth + 14, ph = label.displayHeight + 6;
-    const pill = scene.add.graphics();
-    drawLabelPill(pill, label.x - pw / 2, label.y - ph / 2, pw, ph, 0xfffaf0, { rimAlpha: 0.35 });
-    add(pill);
-    add(label);
-    label.setDepth(label.depth + 0.01); // (a window that gives everything one depth draws in creation order: keep it over its pill)
-  }
-}
-
-/**
- * v0.24 (Brady: progress shown as steps): `n` blocks side by side in the box (x, y, w, h), rising left to right
- * (`dir` -1: falling) from `min` of the height to all of it, each in the stat-bar look; `filled` of them gold (a
- * fraction fills the next one partway, bottom up).
- */
-export function drawSteps(g, x, y, w, h, n, filled, { gap = 3, min = 0.35, color = 0xffc83a, dir = 1 } = {}) {
-  const bw = (w - gap * (n - 1)) / n;
-  for (let i = 0; i < n; i++) {
-    const k = dir > 0 ? i : n - 1 - i;
-    const bh = Math.max(6, h * (min + (1 - min) * (n > 1 ? k / (n - 1) : 1)));
-    const bx = x + i * (bw + gap), by = y + h - bh, r = Math.min(4, bw / 3);
-    g.fillStyle(COLORS.frame, 1).fillRoundedRect(bx, by, bw, bh, r);
-    g.fillStyle(0x2c261f, 1).fillRoundedRect(bx + 1.5, by + 1.5, bw - 3, bh - 3, Math.max(1, r - 1));
-    const f = Math.max(0, Math.min(1, filled - i));
-    if (f <= 0) continue;
-    const fh = Math.max(3, (bh - 3) * f);
-    g.fillStyle(color, 1).fillRoundedRect(bx + 1.5, by + 1.5 + (bh - 3 - fh), bw - 3, fh, Math.max(1, r - 1));
-    g.fillStyle(0xffffff, 0.35).fillRect(bx + 3, by + 3 + (bh - 3 - fh), Math.max(0, bw - 6), 2);
-  }
-}
-
-/**
- * v0.24: your progress through the leagues as steps: a block per league rising from Bronze to WarLord, the ones you've
- * reached gold and the next one filled as far as you've got; each league's badge small under its block.
- */
-export function addLeagueSteps(scene, add, { x, y, w, h, best, badges = true }) {
-  const n = LEAGUES.length, mine = LEAGUES.filter((l) => best >= l.minWave).pop() || null, next = nextLeague(best);
-  const reached = mine ? LEAGUES.indexOf(mine) + 1 : 0;
-  const fromWave = mine ? mine.minWave : 0, frac = next ? Math.max(0, Math.min(1, (best - fromWave) / (next.minWave - fromWave))) : 0;
-  const icon = badges ? Math.min(22, (w / n) - 6) : 0;
-  const g = scene.add.graphics();
-  drawSteps(g, x, y, w, h - (badges ? icon + 4 : 0), n, reached + frac, { gap: 4, min: 0.18 });
   add(g);
-  if (!badges) return;
-  const bw = (w - 4 * (n - 1)) / n;
-  LEAGUES.forEach((l, i) => {
-    if (!scene.textures.exists(l.texture)) return;
-    const img = scene.add.image(x + i * (bw + 4) + bw / 2, y + h - icon / 2, l.texture);
-    fitIcon(img, icon);
-    if (i >= reached) { img.setTint(0x8a857c); img.setAlpha(0.6); }
-    add(img);
-  });
+  if (!hasPlayer) return;
+  // You: a gold knob on the track and the YOU pin over it, pointing down.
+  const pin = scene.add.graphics();
+  pin.fillStyle(COLORS.frame, 1).fillCircle(you, ty, bh * 0.85 + 3);
+  pin.fillStyle(0xffffff, 1).fillCircle(you, ty, bh * 0.85 + 1);
+  pin.fillStyle(COLORS.button, 1).fillCircle(you, ty, bh * 0.85 - 1.5);
+  const tipY = ty - bh / 2 - 4;
+  pin.fillStyle(COLORS.frame, 1).fillTriangle(you - 8, tipY - 9, you + 8, tipY - 9, you, tipY + 1);
+  pin.fillStyle(COLORS.button, 1).fillTriangle(you - 5.5, tipY - 9, you + 5.5, tipY - 9, you, tipY - 2);
+  add(pin);
+  const tag = scene.add.container(0, 0);
+  drawTag(scene, tag, you - 26, tipY - 9 - 26, 'YOU', COLORS.button, textStyle(large ? 14 : 12));
+  add(tag);
 }
 
-/** (v0.23 name, kept for callers) The leagues, now as a staircase. */
-export const addLeagueRow = addLeagueStairs;
+/**
+ * v0.24.1: how far you are through your own league, as one stat bar from its first wave to the next league's (the top
+ * league: full), the two waves at its ends. Returns the y below it.
+ */
+export function addLeagueProgress(scene, add, { x, y, w, best, h = 16, size = 13 }) {
+  const mine = leagueAt(best), next = nextLeague(best);
+  const from = mine ? mine.minWave : 0, to = next ? next.minWave : from;
+  const frac = next ? Math.max(0, Math.min(1, (best - from) / (to - from))) : 1;
+  const g = scene.add.graphics();
+  drawStatBar(g, x, y, w, frac, 0xffc83a, h);
+  add(g);
+  add(scene.add.text(x, y + h + 3, `Wave ${from}`, bodyStyle(size, COLORS.inkDim, { fontStyle: 'bold' })));
+  add(scene.add.text(x + w, y + h + 3, next ? `Wave ${to}` : 'Top league', bodyStyle(size, COLORS.inkDim, { fontStyle: 'bold' })).setOrigin(1, 0));
+  return y + h + 3 + size * 1.4;
+}

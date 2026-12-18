@@ -15,9 +15,10 @@ change; saves need nothing.
   window (node locks, facts, title "lab perks 1-N"), the RV Lab's upgrade notes and stat bars ("Lab perk tiers") and How
   to Play follow it. Lab perks a village already owns stay; only the next tier waits.
 - **Leagues tab and Profile** (Brady: like the RV Lab and building windows): uiDraw `drawBandCard` / `BAND_H` (a card
-  with a colored header band) for every section; the league badge on a showcase tile; LeagueRow `drawSteps` /
-  `addLeagueSteps` show progress as rising steps (a block per league; small stair steps on the ladder between your
-  league and the next); the Profile's name on a band in its league's color with Prestige and Overdrive as pills, and its
+  with a colored header band) for every section; the league badge on a showcase tile; LeagueRow `addLeagueTrack` (every
+  league on one straight track in the stat-bar look, a YOU pin at your exact spot by waves; replaces the v0.24.0
+  ladder) and `addLeagueProgress` (one bar through your own league, its first wave to the next league's); no
+  waves-to-go text; the Profile's name on a band in its league's color with Prestige and Overdrive as pills, and its
   lifetime stats as fact rows; How to Play's league notes as icon tips.
 
 ## 0.24.0

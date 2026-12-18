@@ -10,7 +10,7 @@ import { AchievementsWindow } from './AchievementsWindow.js';
 import { LeaderboardWindow } from './LeaderboardWindow.js';
 import { PlayerCardWindow } from './PlayerCardWindow.js';
 import { drawBadge, drawTag, drawCard, drawBandCard, drawHeaderBand, drawLabelPill, drawShowcaseCard, BAND_H, fitIcon, fitWidth, fitOrTrim } from './uiDraw.js';
-import { addLeagueStairs, addLeagueSteps, LEAGUE_GLOW } from './LeagueRow.js';
+import { addLeagueTrack, addLeagueProgress, LEAGUE_GLOW } from './LeagueRow.js';
 import { addSkeleton } from './Skeleton.js';
 import { COLORS, bodyStyle, textStyle, shade } from '../theme.js';
 import { leagueFor, nextLeague, LEAGUES, leagueBadgeSize } from '../logic/leagues.js';
@@ -130,9 +130,9 @@ export class ProfileWindow {
     // Under it: the league and the furthest wave, then the progress as steps (a block per league).
     const lt = m.add(s.add.text(tx + 4, y + 52, league ? `${league.name} League` : 'No league yet', textStyle(17, league ? COLORS.textGold : COLORS.textDim)));
     if (this.news.newLeague) this.newTag(lt.x + lt.width + 10, lt.y, 'NEW!');
-    m.add(s.add.text(right - 12, y + 54, `Furthest wave ${best}${next ? ` · ${next.minWave - best} to ${next.name}` : ' · top league!'}`,
-      bodyStyle(14, COLORS.inkAccent, { fontStyle: 'bold' })).setOrigin(1, 0));
-    addLeagueSteps(s, (o) => m.add(o), { x: tx + 4, y: y + 76, w: right - 12 - (tx + 4), h: 58, best });
+    m.add(s.add.text(right - 12, y + 54, `Furthest wave ${best}`, bodyStyle(14, COLORS.inkAccent, { fontStyle: 'bold' })).setOrigin(1, 0));
+    // How far you are through your league (v0.24.1: one bar, its first wave to the next league's).
+    addLeagueProgress(s, (o) => m.add(o), { x: tx + 4, y: y + 90, w: right - 12 - (tx + 4), best, h: 18 });
 
     // ---- rank + achievements ----
     y += 152;
@@ -164,7 +164,7 @@ export class ProfileWindow {
 
     // ---- every league, as the ladder ----
     cy = band(left, m.y + LEAGUES_TOP, inner, LEAGUES_H, 'Leagues by furthest wave', COLORS.header);
-    addLeagueStairs(s, (o) => m.add(o), { x: left + 14, y: cy - 6, w: inner - 28, h: m.y + LEAGUES_TOP + LEAGUES_H - 8 - (cy - 6), best });
+    addLeagueTrack(s, (o) => m.add(o), { x: left + 14, y: cy - 6, w: inner - 28, h: m.y + LEAGUES_TOP + LEAGUES_H - 8 - (cy - 6), best });
 
     // ---- lifetime stats, as fact rows ----
     y = m.y + STATS_TOP;

@@ -29,7 +29,7 @@ export const PATCH_NOTES = {
     ] },
     { type: 'change', entries: [
       { version: '0.24.1', icon: { texture: 'ui_league_champion' }, title: 'A new look for Leagues and your Profile',
-        text: 'Both pages now match the RV Lab, with colored section bands and your badge on a showcase tile. Your progress to the next league climbs in steps.' },
+        text: 'Both pages now match the RV Lab, with colored section bands and your badge on a showcase tile. Every league sits on one track with a pin where you are.' },
       { version: '0.24.1', icon: { building: 'rvlab', level: 6 }, title: 'Every RV Lab level unlocks something',
         text: "Odd RV Lab levels open perk tiers for your other buildings. Even levels now open the lab's own perks, tier 1 at Level 2 up to tier 5 at Level 10. Lab perks you own stay." },
       { version: '0.24.0', icon: { building: 'cannon', level: 9 }, title: 'Perks unlock as you upgrade a defense',
