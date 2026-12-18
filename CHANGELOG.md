@@ -4,7 +4,8 @@ The version shows in the bottom-left corner of every screen (`package.json` `ver
 
 ## 0.24.1
 
-Every RV Lab level unlocks something again (Brady). No database change; saves need nothing.
+Every RV Lab level unlocks something again, and the Leagues tab and Profile get the RV Lab look (Brady). No database
+change; saves need nothing.
 
 ### Changes
 
@@ -13,6 +14,11 @@ Every RV Lab level unlocks something again (Brady). No database change; saves ne
   5 / 7 / 9 (v0.24.0 moved Mastery to the Village Hall, which left the even levels empty). `checkResearch`, the RV Lab
   window (node locks, facts, title "lab perks 1-N"), the RV Lab's upgrade notes and stat bars ("Lab perk tiers") and How
   to Play follow it. Lab perks a village already owns stay; only the next tier waits.
+- **Leagues tab and Profile** (Brady: like the RV Lab and building windows): uiDraw `drawBandCard` / `BAND_H` (a card
+  with a colored header band) for every section; the league badge on a showcase tile; LeagueRow `drawSteps` /
+  `addLeagueSteps` show progress as rising steps (a block per league; small stair steps on the ladder between your
+  league and the next); the Profile's name on a band in its league's color with Prestige and Overdrive as pills, and its
+  lifetime stats as fact rows; How to Play's league notes as icon tips.
 
 ## 0.24.0
 

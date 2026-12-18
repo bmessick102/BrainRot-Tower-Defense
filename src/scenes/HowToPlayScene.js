@@ -33,7 +33,8 @@ import { ENEMY_KINDS } from '../logic/enemies.js';
 import { formatGold } from '../logic/economy.js';
 import { ABILITIES, ABILITY_COSTS, PATH_COLORS, PATH_KEYS } from '../abilityConfig.js';
 import { Button } from '../objects/Button.js';
-import { addLeagueStairs } from '../objects/LeagueRow.js';
+import { addLeagueStairs, addLeagueSteps, LEAGUE_GLOW } from '../objects/LeagueRow.js';
+import { leagueFor as league0, nextLeague, leagueBadgeSize } from '../logic/leagues.js';
 import { LEAGUES } from '../logic/leagues.js';
 import { session } from '../net/account.js';
 import { buildingTextureKey, artTier, showcaseFooting } from '../objects/BuildingView.js';
@@ -42,10 +43,10 @@ import { infoBars } from '../objects/UpgradeWindow.js';
 import { TEX, enemyKey, buildingLevelKey, statIconKey, MASTERY_ICON, PERK_PATH_ICON } from '../assetKeys.js';
 import { playClick } from '../audio.js';
 import { ASSETS_ADDED } from '../assetLoader.js';
-import { drawWindow, drawShowcaseCard, drawCardStrip, drawTag, drawGlossy, fitWidth, fitIcon, addHeroBadge, heroKindOf, CAPACITY_COLORS } from '../objects/uiDraw.js';
+import { drawWindow, drawShowcaseCard, drawCardStrip, drawTag, drawGlossy, fitWidth, fitIcon, addHeroBadge, heroKindOf, CAPACITY_COLORS, drawBandCard, BAND_H } from '../objects/uiDraw.js';
 import { ENEMY_DESCRIPTIONS, enemyAbility, enemyDebutWave } from '../enemyText.js';
 import { BUILDING_DESCRIPTIONS } from '../buildingText.js';
-import { COLORS, bodyStyle, textStyle, RP_COLOR } from '../theme.js';
+import { COLORS, bodyStyle, textStyle, RP_COLOR, shade } from '../theme.js';
 import { rpText } from '../logic/researchPoints.js';
 import { SELL_SHARE } from '../logic/sell.js';
 import { SPELL_KINDS, spellConfig, spellName, spellEffect } from '../logic/spells.js';
@@ -535,20 +536,45 @@ export class HowToPlayScene extends Phaser.Scene {
 
   // ---------- Leagues ----------
   buildLeagues() {
-    const w = RIGHT - LEFT;
+    const w = RIGHT - LEFT, add = (o) => { this.page.add(o); return o; };
     // Where you stand, when you're logged in (the same number the Profile uses).
     const player = session && session.loggedIn;
     const best = player ? session.stats.bestWave || 0 : -1;
-    const LH = 300; // (v0.24: the league ladder needs the height to rise)
-    const top = this.card(LEFT, CONTENT_TOP + 4, w, LH, 'Every league');
-    addLeagueStairs(this, (o) => this.page.add(o), { x: LEFT + 24, y: top - 10, w: w - 48, h: LH - 52, best, large: true }); // (v0.24: a staircase)
-    const y = CONTENT_TOP + 4 + LH + 14;
-    const by = this.card(LEFT, y, w, CONTENT_BOTTOM - y, 'How leagues work');
-    this.bullets(LEFT + 22, by - 6, w - 44, [
-      'Your league comes from the furthest wave you have survived on your account.',
-      `Your badge shows on your Profile and on the Leaderboard, which ranks players by furthest wave. There are ${LEAGUES.length} leagues, from Bronze to WarLord.`,
-      player ? 'Your Profile at the top left shows how close you are to the next league.' : 'Log in to see your own league and how far you are from the next one.'
-    ], 14);
+    // v0.24 (Brady: like the RV Lab and building windows): band cards. The ladder across the top; your league on a
+    // showcase tile with your progress as steps; how leagues work as tips.
+    const band = (x, y, bw, bh, title, color) => {
+      const top = drawBandCard(add(this.add.graphics()), x, y, bw, bh, color);
+      add(this.add.text(x + 16, y + 4 + BAND_H / 2, title, textStyle(17)).setOrigin(0, 0.5));
+      return top;
+    };
+    const LH = 226, top = CONTENT_TOP + 2;
+    let cy = band(LEFT, top, w, LH, 'Every league', COLORS.header);
+    addLeagueStairs(this, add, { x: LEFT + 24, y: cy - 8, w: w - 48, h: top + LH - 8 - (cy - 8), best, large: true });
+    const y = top + LH + 12, h = CONTENT_BOTTOM - y, half = Math.round((w - 16) * 0.46);
+    // Your league.
+    cy = band(LEFT, y, half, h, player ? 'Your league' : 'Your league · log in to see it', league0(best) ? shade(LEAGUE_GLOW[league0(best).key], 0.72) : COLORS.header);
+    const g = add(this.add.graphics()), lg = league0(best), next = player ? nextLeague(best) : null;
+    const tile = { x: LEFT + 12, y: cy - 4, w: 104, h: y + h - 10 - (cy - 4) };
+    drawShowcaseCard(g, tile.x, tile.y, tile.w, tile.h, { tileY: tile.y + tile.h - 22, locked: !lg });
+    if (lg && this.textures.exists(lg.texture)) fitIcon(add(this.add.image(tile.x + tile.w / 2, tile.y + tile.h / 2 - 6, lg.texture)), leagueBadgeSize(lg, 76));
+    else add(this.add.text(tile.x + tile.w / 2, tile.y + tile.h / 2 - 6, '?', textStyle(38)).setOrigin(0.5));
+    const tx = tile.x + tile.w + 14, tw = LEFT + half - 12 - tx;
+    add(this.add.text(tx, cy - 4, lg ? `${lg.name} League` : 'No league yet', textStyle(19, lg ? COLORS.textGold : COLORS.textDim)));
+    fitWidth(add(this.add.text(tx, cy + 22, player ? `Furthest wave ${best}${next ? ` · ${next.minWave - best} to ${next.name}` : ' · top league!'}` : 'Survive waves to climb the leagues',
+      bodyStyle(14, COLORS.inkAccent, { fontStyle: 'bold' }))), tw);
+    addLeagueSteps(this, add, { x: tx, y: cy + 44, w: tw, h: y + h - 10 - (cy + 44), best: Math.max(0, best) });
+    // How leagues work.
+    const hx = LEFT + half + 16, hw = w - half - 16;
+    cy = band(hx, y, hw, h, 'How leagues work', 0x2f7d6d);
+    const L = (k) => LEAGUES.find((l) => l.key === k);
+    this.tips(hx + 14, cy - 10, hw - 28, y + h - 14, [
+      { icon: { keys: [L('gold').texture], color: 0xd9a21b, letter: 'W' }, title: 'Your furthest wave',
+        text: 'Your league comes from the furthest wave your account has survived.' },
+      { icon: { keys: ['ui_medal_1'], color: 0x8e5bd6, letter: '1' }, title: 'Leaderboard',
+        text: 'Players rank by furthest wave, and your badge shows beside your name.' },
+      { icon: { keys: [L('warlord').texture], color: 0xb03a2e, letter: LEAGUES.length }, title: `${LEAGUES.length} leagues`,
+        text: `From ${LEAGUES[0].name} at wave ${LEAGUES[0].minWave} to ${LEAGUES[LEAGUES.length - 1].name} at wave ${LEAGUES[LEAGUES.length - 1].minWave}.` }
+    ]);
   }
 
   /**

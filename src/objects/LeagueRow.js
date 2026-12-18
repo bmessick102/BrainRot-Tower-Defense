@@ -1,11 +1,11 @@
 // The leagues as a staircase (v0.24, Brady, after a league-ladder reference): one column per league rising left to right on one baseline, Bronze at the bottom and WarLord
 // at the top, each badge standing on its step in front of a soft glow in its league's color. Your step is outlined in
-// gold with the "YOU" tag and its glow pulses; a progress line climbs the rise to the next step, filled as far as you've
+// gold with the "YOU" tag and its glow pulses; small stair steps climb to the next league, filled as far as you've
 // got ("12 waves to WarLord"). Leagues you've reached show a tick; leagues ahead are dimmed with a faint glow.
 // Used by the How to Play Leagues tab (large) and the Profile window (compact). `best` < 0 means "no player" (How to
 // Play when logged out): every league is shown plainly.
 import { LEAGUES, leagueBadgeSize, nextLeague } from '../logic/leagues.js';
-import { drawTag, drawLabelPill, drawStatBar, fillGradientRounded, fitWidth, fitIcon } from './uiDraw.js';
+import { drawTag, drawLabelPill, fillGradientRounded, fitWidth, fitIcon } from './uiDraw.js';
 import { COLORS, bodyStyle, textStyle } from '../theme.js';
 import { isLowQuality } from '../quality.js';
 
@@ -108,23 +108,20 @@ export function addLeagueStairs(scene, add, { x, y, w, h, best, large = false })
     }
   });
 
-  // The climb to the next league (v0.24, Brady: a line in the game's style): the stat-bar look (dark frame and trough,
-  // gold fill with a shine) running from your badge up to the next one, filled as far as you've got.
+  // The climb to the next league (v0.24, Brady: shown as steps): small stair blocks rising from your badge to the next
+  // one in the stat-bar look (dark frame and trough, gold fill), filled as far as you've got.
   if (hasPlayer && mine && next) { // (no league yet: Bronze's column says how far it is)
     const from = LEAGUES.indexOf(mine), to = LEAGUES.indexOf(next);
-    const a = { x: tops[from].cx + badge * 0.45, y: tops[from].bcy };
-    const b = { x: tops[to].cx - badge * 0.45, y: tops[to].bcy };
-    const fromWave = mine ? mine.minWave : 0, frac = Math.max(0, Math.min(1, (best - fromWave) / (next.minWave - fromWave)));
-    const len = Math.hypot(b.x - a.x, b.y - a.y), bh = large ? 12 : 9;
+    const a = { x: tops[from].cx + badge * 0.5, y: tops[from].bcy + badge * 0.25 }, b = { x: tops[to].cx - badge * 0.6, y: tops[to].bcy };
+    const fromWave = mine.minWave, frac = Math.max(0, Math.min(1, (best - fromWave) / (next.minWave - fromWave)));
     const g = scene.add.graphics();
-    drawStatBar(g, 0, -bh / 2, len, frac, 0xffc83a, bh); // drawn level, then turned to the slope from a to b
-    g.setPosition(a.x, a.y).setRotation(Math.atan2(b.y - a.y, b.x - a.x));
+    const n = large ? 5 : 3, hgt = Math.max(large ? 26 : 16, Math.abs(a.y - b.y));
+    drawSteps(g, a.x, a.y - hgt, b.x - a.x, hgt, n, frac * n, { min: 0.2, gap: large ? 3 : 2 });
     add(g);
-    // Its label on a small cream pill just under the climb's middle (How to Play; the Profile says it on its top card).
     if (!large) return;
     const left = next.minWave - best;
-    const label = scene.add.text((a.x + b.x) / 2, (a.y + b.y) / 2 + (large ? 18 : 14), `${left} wave${left === 1 ? '' : 's'} to ${next.name}`,
-      bodyStyle(large ? 13 : 11, COLORS.inkAccent, { fontStyle: 'bold' })).setOrigin(0.5, 0.5);
+    const label = scene.add.text((a.x + b.x) / 2, Math.max(a.y, b.y) + 22, `${left} wave${left === 1 ? '' : 's'} to ${next.name}`,
+      bodyStyle(13, COLORS.inkAccent, { fontStyle: 'bold' })).setOrigin(0.5, 0.5);
     fitWidth(label, sw * 1.15);
     const pw = label.displayWidth + 14, ph = label.displayHeight + 6;
     const pill = scene.add.graphics();
@@ -133,6 +130,50 @@ export function addLeagueStairs(scene, add, { x, y, w, h, best, large = false })
     add(label);
     label.setDepth(label.depth + 0.01); // (a window that gives everything one depth draws in creation order: keep it over its pill)
   }
+}
+
+/**
+ * v0.24 (Brady: progress shown as steps): `n` blocks side by side in the box (x, y, w, h), rising left to right
+ * (`dir` -1: falling) from `min` of the height to all of it, each in the stat-bar look; `filled` of them gold (a
+ * fraction fills the next one partway, bottom up).
+ */
+export function drawSteps(g, x, y, w, h, n, filled, { gap = 3, min = 0.35, color = 0xffc83a, dir = 1 } = {}) {
+  const bw = (w - gap * (n - 1)) / n;
+  for (let i = 0; i < n; i++) {
+    const k = dir > 0 ? i : n - 1 - i;
+    const bh = Math.max(6, h * (min + (1 - min) * (n > 1 ? k / (n - 1) : 1)));
+    const bx = x + i * (bw + gap), by = y + h - bh, r = Math.min(4, bw / 3);
+    g.fillStyle(COLORS.frame, 1).fillRoundedRect(bx, by, bw, bh, r);
+    g.fillStyle(0x2c261f, 1).fillRoundedRect(bx + 1.5, by + 1.5, bw - 3, bh - 3, Math.max(1, r - 1));
+    const f = Math.max(0, Math.min(1, filled - i));
+    if (f <= 0) continue;
+    const fh = Math.max(3, (bh - 3) * f);
+    g.fillStyle(color, 1).fillRoundedRect(bx + 1.5, by + 1.5 + (bh - 3 - fh), bw - 3, fh, Math.max(1, r - 1));
+    g.fillStyle(0xffffff, 0.35).fillRect(bx + 3, by + 3 + (bh - 3 - fh), Math.max(0, bw - 6), 2);
+  }
+}
+
+/**
+ * v0.24: your progress through the leagues as steps: a block per league rising from Bronze to WarLord, the ones you've
+ * reached gold and the next one filled as far as you've got; each league's badge small under its block.
+ */
+export function addLeagueSteps(scene, add, { x, y, w, h, best, badges = true }) {
+  const n = LEAGUES.length, mine = LEAGUES.filter((l) => best >= l.minWave).pop() || null, next = nextLeague(best);
+  const reached = mine ? LEAGUES.indexOf(mine) + 1 : 0;
+  const fromWave = mine ? mine.minWave : 0, frac = next ? Math.max(0, Math.min(1, (best - fromWave) / (next.minWave - fromWave))) : 0;
+  const icon = badges ? Math.min(22, (w / n) - 6) : 0;
+  const g = scene.add.graphics();
+  drawSteps(g, x, y, w, h - (badges ? icon + 4 : 0), n, reached + frac, { gap: 4, min: 0.18 });
+  add(g);
+  if (!badges) return;
+  const bw = (w - 4 * (n - 1)) / n;
+  LEAGUES.forEach((l, i) => {
+    if (!scene.textures.exists(l.texture)) return;
+    const img = scene.add.image(x + i * (bw + 4) + bw / 2, y + h - icon / 2, l.texture);
+    fitIcon(img, icon);
+    if (i >= reached) { img.setTint(0x8a857c); img.setAlpha(0.6); }
+    add(img);
+  });
 }
 
 /** (v0.23 name, kept for callers) The leagues, now as a staircase. */

@@ -9,10 +9,10 @@ import { Button } from './Button.js';
 import { AchievementsWindow } from './AchievementsWindow.js';
 import { LeaderboardWindow } from './LeaderboardWindow.js';
 import { PlayerCardWindow } from './PlayerCardWindow.js';
-import { drawBadge, drawTag, drawCard, fitIcon, fitOrTrim } from './uiDraw.js';
-import { addLeagueStairs } from './LeagueRow.js';
+import { drawBadge, drawTag, drawCard, drawBandCard, drawHeaderBand, drawLabelPill, drawShowcaseCard, BAND_H, fitIcon, fitWidth, fitOrTrim } from './uiDraw.js';
+import { addLeagueStairs, addLeagueSteps, LEAGUE_GLOW } from './LeagueRow.js';
 import { addSkeleton } from './Skeleton.js';
-import { COLORS, bodyStyle, textStyle } from '../theme.js';
+import { COLORS, bodyStyle, textStyle, shade } from '../theme.js';
 import { leagueFor, nextLeague, LEAGUES, leagueBadgeSize } from '../logic/leagues.js';
 import { ACHIEVEMENTS } from '../logic/achievements.js';
 import { formatGold } from '../logic/economy.js';
@@ -40,20 +40,11 @@ const STATS = [
 // Below the rank / achievements cards: the leagues strip (every league's badge and what it takes), then the
 // stats card, the last thing in the window. The stats card starts STATS_TOP below the window top and has a row
 // per STAT_COLS stats, so the window's height follows the list (a new stat can't spill out of the bottom).
-const LEAGUES_TOP = 336, LEAGUES_H = 186; // (v0.24: the league staircase, taller; the cards above it a little shorter)
-const STATS_TOP = LEAGUES_TOP + LEAGUES_H + 14, STAT_ROW = 30, STATS_HEAD = 46, BOTTOM_PAD = 18, STAT_COLS = 3;
+const LEAGUES_TOP = 336, LEAGUES_H = 190; // (v0.24: the league staircase, taller; the cards above it a little shorter)
+const STATS_TOP = LEAGUES_TOP + LEAGUES_H + 12, STAT_ROW = 28, STATS_HEAD = 50, BOTTOM_PAD = 18, STAT_COLS = 3;
 // v0.19.8: at most STAT_PAGE_ROWS rows show (the window stays on screen); more stats than that page in the card.
 const STAT_PAGE_ROWS = 3, STAT_ROWS = Math.min(STAT_PAGE_ROWS, gridRows(STATS.length, STAT_COLS));
 const H = STATS_TOP + STATS_HEAD + STAT_ROWS * STAT_ROW + BOTTOM_PAD;
-
-/** A light card with a title, for one section of the window (v0.24: the shared RV Lab / Fuel Station card). */
-function card(scene, m, x, y, w, h, title) {
-  const g = scene.add.graphics();
-  drawCard(g, x, y, w, h, { radius: 12 });
-  m.add(g);
-  if (title) m.add(scene.add.text(x + 16, y + 11, title, bodyStyle(15, COLORS.inkDim, { fontStyle: 'bold' })));
-  return g;
-}
 
 export class ProfileWindow {
   /** scene: UIScene; gs: the village being played (rewards are claimed into it); onClose: called after. */
@@ -98,116 +89,114 @@ export class ProfileWindow {
     const stats = ses.stats;
     const best = stats.bestWave || 0;
     const league = leagueFor(best), next = nextLeague(best);
-    const left = m.x + 24, inner = W - 48;
+    const left = m.x + 24, inner = W - 48, right = left + inner;
+    // v0.24 (Brady: like the RV Lab and building windows): band cards, the league badge on a showcase tile, progress
+    // as steps, the stats as fact rows.
+    const band = (x, y, w, h, title, color) => {
+      const top = drawBandCard(m.add(s.add.graphics()), x, y, w, h, color);
+      if (title) fitWidth(m.add(s.add.text(x + 16, y + 4 + BAND_H / 2, title, textStyle(16)).setOrigin(0, 0.5)), w - 40);
+      return top;
+    };
 
     // ---- who you are + league ----
     let y = m.y + 72;
-    card(s, m, left, y, inner, 136, '');
-    const bx = left + 70, by = y + 68;
+    const g0 = m.add(s.add.graphics());
+    drawCard(g0, left, y, inner, 140, { radius: 12, frameAlpha: 0.4 });
+    const tile = { x: left + 10, y: y + 10, w: 120, h: 120 };
+    drawShowcaseCard(g0, tile.x, tile.y, tile.w, tile.h, { tileY: tile.y + tile.h - 26, locked: !league });
     if (league && s.textures.exists(league.texture)) {
-      const img = m.add(s.add.image(bx, by, league.texture));
-      fitIcon(img, leagueBadgeSize(league, 108));
+      fitIcon(m.add(s.add.image(tile.x + tile.w / 2, tile.y + tile.h / 2 - 6, league.texture)), leagueBadgeSize(league, 92));
+    } else m.add(s.add.text(tile.x + tile.w / 2, tile.y + tile.h / 2 - 6, '?', textStyle(44)).setOrigin(0.5));
+    const tx = tile.x + tile.w + 14, bandW = right - 8 - tx;
+    drawHeaderBand(g0, tx, y + 8, bandW, 38, league ? shade(LEAGUE_GLOW[league.key] ?? COLORS.header, 0.72) : COLORS.header);
+    // On the band: your name, then Prestige and this village's Overdrive Power as cream pills, and the i button.
+    const iX = right - 30;
+    m.add(new Button(s, iX, y + 27, 28, 28, 'i', () => this.openInfo(), { fontSize: 17, radius: 14, color: COLORS.buttonBlue }));
+    let px = iX - 22;
+    const pill = (icon, value, ring) => {
+      const v = s.add.text(0, y + 27, value, textStyle(15)).setOrigin(1, 0.5);
+      const w = v.width + 40;
+      px -= w;
+      drawLabelPill(g0, px, y + 14, w, 26, 0x000000, { rimAlpha: 0.6 });
+      if (ring) addElectricRing(s, m, px + 15, y + 27, 11);
+      fitIcon(m.add(s.add.image(px + 15, y + 27, icon)), 22);
+      m.add(v.setX(px + w - 9));
+      px -= 6;
+    };
+    if (this.village?.overdrivePower != null) pill(TEX.overdrive, formatGold(this.village.overdrivePower), true);
+    const prestige = ses.prestigeLevel(this.gs);
+    pill(ensurePrestigeTexture(s, Math.max(1, prestige)), `${prestige}/${CONFIG.prestige.max}`, false);
+    fitOrTrim(m.add(s.add.text(tx + 14, y + 27, ses.user.username, textStyle(24)).setOrigin(0, 0.5)), px - tx - 20);
+    // Under it: the league and the furthest wave, then the progress as steps (a block per league).
+    const lt = m.add(s.add.text(tx + 4, y + 52, league ? `${league.name} League` : 'No league yet', textStyle(17, league ? COLORS.textGold : COLORS.textDim)));
+    if (this.news.newLeague) this.newTag(lt.x + lt.width + 10, lt.y, 'NEW!');
+    m.add(s.add.text(right - 12, y + 54, `Furthest wave ${best}${next ? ` · ${next.minWave - best} to ${next.name}` : ' · top league!'}`,
+      bodyStyle(14, COLORS.inkAccent, { fontStyle: 'bold' })).setOrigin(1, 0));
+    addLeagueSteps(s, (o) => m.add(o), { x: tx + 4, y: y + 76, w: right - 12 - (tx + 4), h: 58, best });
+
+    // ---- rank + achievements ----
+    y += 152;
+    const half = (inner - 16) / 2;
+    let cy = band(left, y, half, 100, 'Leaderboard rank', 0x8e5bd6);
+    if (this.rank === 'loading') {
+      addSkeleton(s, (o) => m.add(o), [{ x: left + 16, y: cy + 4, w: 92, h: 28 }, { x: left + 16, y: cy + 38, w: 120, h: 10 }]); // (v0.24: not "Loading…")
     } else {
-      const g = m.add(s.add.graphics());
-      g.fillStyle(COLORS.frame, 1).fillCircle(bx, by, 46);
-      g.fillStyle(0xb9b1a2, 1).fillCircle(bx, by, 43);
-      m.add(s.add.text(bx, by, '?', textStyle(40)).setOrigin(0.5));
+      const rankText = this.rank === 'error' ? (this.session.offline ? 'Offline' : 'Unavailable') : this.rank ? `#${this.rank}` : 'Unranked'; // (online but the server didn't answer: not "Offline")
+      m.add(s.add.text(left + 16, cy + 12, rankText, textStyle(this.rank > 0 ? 32 : 22, this.rank > 0 ? COLORS.textGold : COLORS.textDim)).setOrigin(0, 0.5));
+      if (!this.rank && this.rank !== 'error') m.add(s.add.text(left + 16, cy + 33, 'Survive a wave to rank', bodyStyle(13, COLORS.inkDim, { fontStyle: 'bold' })));
     }
-    const tx = left + 140;
-    // Top right (v0.20, Brady: less wordy, with icons): the account's Prestige badge and level, and this village's
-    // Overdrive Power on its icon in a crackling blue ring; the small i button explains both (infoDialog).
-    const right = left + inner - 20, prestige = ses.prestigeLevel(this.gs);
-    const iconX = right - 222, valX = iconX + 28, odX = right - 112;
-    const pIcon = fitIcon(m.add(s.add.image(iconX, y + 30, ensurePrestigeTexture(s, Math.max(1, prestige)))), 40);
-    if (!prestige) pIcon.setAlpha(0.35);
-    m.add(s.add.text(valX, y + 10, `${prestige}/${CONFIG.prestige.max}`, textStyle(22, prestige ? COLORS.textGold : COLORS.textDim)));
-    m.add(s.add.text(valX, y + 37, prestige ? `Prestige +${prestigeBonusPct(prestige)}%` : 'Prestige', bodyStyle(12, prestige ? COLORS.inkAccent : COLORS.inkDim, { fontStyle: 'bold' })));
-    if (this.village?.overdrivePower != null) {
-      const odY = y + 30;
-      addElectricRing(s, m, odX, odY, 19);
-      fitIcon(m.add(s.add.image(odX, odY, TEX.overdrive)), 30);
-      const v = m.add(s.add.text(odX + 28, odY - 20, formatGold(this.village.overdrivePower), textStyle(22, COLORS.text)));
-      m.add(s.add.text(odX + 28, odY + 7, 'Overdrive', bodyStyle(12, COLORS.inkDim, { fontStyle: 'bold' })));
-      if (this.village.finaleBeaten) fitIcon(m.add(s.add.image(v.x + v.width + 14, odY - 8, 'ui_final_siege_trophy')), 20);
+    if (this.gs) m.add(new Button(s, left + half - 80, cy + 20, 136, 42, 'Leaderboard', () => this.openLeaderboard(), { color: COLORS.buttonBlue, fontSize: 16, radius: 10 }));
+
+    const ax = left + half + 16;
+    cy = band(ax, y, half, 100, 'Village achievements', 0xc98d12);
+    const earned = ses.earnedIds().size, unclaimed = ses.unclaimed().length;
+    const count = m.add(s.add.text(ax + 16, cy + 12, `${earned} / ${ACHIEVEMENTS.length}`, textStyle(28, COLORS.textGold)).setOrigin(0, 0.5));
+    const fresh = this.news.newAchievements.length;
+    if (fresh) this.newTag(count.x + count.width + 10, count.y - 10, `${fresh} NEW!`);
+    const toClaim = this.gs ? `${unclaimed} reward${unclaimed === 1 ? '' : 's'} to claim!` : `${unclaimed} to claim in the village`;
+    m.add(s.add.text(ax + 16, cy + 30, unclaimed ? toClaim : 'All rewards claimed', bodyStyle(13, unclaimed ? COLORS.inkAccent : COLORS.inkDim, { fontStyle: 'bold' })));
+    const achBtn = m.add(new Button(s, ax + half - 80, cy + 20, 136, 42, 'Open', () => this.openAchievements(), { color: COLORS.buttonGood, fontSize: 17, radius: 10 }));
+    if (unclaimed) {
+      const rx = achBtn.x + 68 - 6, ry = achBtn.y - 21 + 2;
+      drawBadge(m.add(s.add.graphics()), rx, ry, 12);
+      m.add(s.add.text(rx, ry - 1, String(unclaimed), textStyle(14)).setOrigin(0.5));
     }
-    m.add(new Button(s, right - 4, y + 24, 30, 30, 'i', () => infoDialog(s, { title: 'Prestige and Overdrive', rows: [
+
+    // ---- every league, as the ladder ----
+    cy = band(left, m.y + LEAGUES_TOP, inner, LEAGUES_H, 'Leagues by furthest wave', COLORS.header);
+    addLeagueStairs(s, (o) => m.add(o), { x: left + 14, y: cy - 6, w: inner - 28, h: m.y + LEAGUES_TOP + LEAGUES_H - 8 - (cy - 6), best });
+
+    // ---- lifetime stats, as fact rows ----
+    y = m.y + STATS_TOP;
+    const statH = STAT_ROW, pg = pageOf(STATS, STAT_COLS * STAT_ROWS, this.statPage || 0);
+    this.statPage = pg.page;
+    cy = band(left, y, inner, STATS_HEAD + STAT_ROWS * statH, 'Lifetime stats, all villages', 0x2f7d6d);
+    if (pg.pages > 1) {
+      m.add(addPager(s, { x: left + inner - 80, y: y + 4 + BAND_H / 2, spread: 46, w: 34, h: 24, size: 14, page: pg.page, pages: pg.pages,
+        onPage: (n) => { this.statPage = n; this.render(); } }));
+    }
+    const gl = m.add(s.add.graphics());
+    pg.items.forEach(([name, get], i) => {
+      const { col, row } = gridSlot(i, STAT_COLS);
+      const sx = left + 16 + col * (inner / STAT_COLS), sy = cy - 4 + row * statH, sw = inner / STAT_COLS - 32;
+      fitWidth(m.add(s.add.text(sx, sy + statH / 2, `${name}:`, bodyStyle(14.5, '#2d5f9a', { fontStyle: 'bold' })).setOrigin(0, 0.5)), sw - 70);
+      m.add(s.add.text(sx + sw, sy + statH / 2, formatGold(get(stats) || 0), bodyStyle(15, COLORS.ink, { fontStyle: 'bold' })).setOrigin(1, 0.5));
+      gl.fillStyle(COLORS.frame, 0.12).fillRect(sx, sy + statH - 2, sw, 2);
+    });
+  }
+
+  /** Prestige and Overdrive, explained (the i button on the name band). */
+  openInfo() {
+    const s = this.scene, prestige = this.session.prestigeLevel(this.gs);
+    infoDialog(s, { title: 'Prestige and Overdrive', rows: [
       { icon: prestigeIconKey(Math.max(1, prestige)), title: `Prestige ${prestige}/${CONFIG.prestige.max}`,
         text: `Each village that beats wave ${CONFIG.rules.finale.wave} adds one. Each one gives all your villages +${CONFIG.prestige.pctPerLevel}% Bitcoin and Shakes.` },
       { icon: TEX.overdrive, title: 'Overdrive Power',
         text: `Beat wave ${CONFIG.rules.finale.wave} to open Overdrive in the RV Lab. Your power is all of this village's Overdrive levels added up.` },
       { icon: 'ui_final_siege_trophy', title: 'Siege trophy', text: `This village beat the Final Siege at wave ${CONFIG.rules.finale.wave}.` }
-    ] }), { fontSize: 18, radius: 15, color: COLORS.buttonBlue }));
-    fitOrTrim(m.add(s.add.text(tx, y + 16, ses.user.username, textStyle(30))), iconX - 30 - tx); // (clear of Prestige)
-    const lt = m.add(s.add.text(tx, y + 54, league ? `${league.name} League` : 'No league yet', textStyle(19, league ? COLORS.textGold : COLORS.textDim)));
-    if (this.news.newLeague) this.newTag(lt.x + lt.width + 10, lt.y, 'NEW!');
-    m.add(s.add.text(tx, y + 82, `Furthest wave survived: ${best}`, bodyStyle(16, COLORS.ink)));
-    // Progress to the next league.
-    const barX = tx, barY = y + 108, barW = left + inner - 24 - tx, barH = 16;
-    const from = league ? league.minWave : 0;
-    const frac = next ? Math.max(0, Math.min(1, (best - from) / (next.minWave - from))) : 1;
-    const g = m.add(s.add.graphics());
-    g.fillStyle(COLORS.frame, 1).fillRoundedRect(barX, barY, barW, barH, barH / 2);
-    g.fillStyle(0x2c261f, 1).fillRoundedRect(barX + 2, barY + 2, barW - 4, barH - 4, (barH - 4) / 2);
-    if (frac > 0) g.fillStyle(0xffc83a, 1).fillRoundedRect(barX + 2, barY + 2, Math.max(barH - 4, (barW - 4) * frac), barH - 4, (barH - 4) / 2);
-    const label = next
-      ? `${next.minWave - best} wave${next.minWave - best === 1 ? '' : 's'} to ${next.name}` // (v0.20: shorter)
-      : `Top league reached! ${LEAGUES.length} of ${LEAGUES.length}`;
-    m.add(s.add.text(barX + barW, y + 82, label, bodyStyle(14, COLORS.inkAccent, { fontStyle: 'bold' })).setOrigin(1, 0));
-
-    // ---- rank + achievements ----
-    y += 150;
-    const half = (inner - 16) / 2;
-    card(s, m, left, y, half, 100, 'Leaderboard rank');
-    if (this.rank === 'loading') {
-      // v0.24: a skeleton where the rank will go, not "Loading…" (Skeleton.js).
-      addSkeleton(s, (o) => m.add(o), [{ x: left + 16, y: y + 42, w: 92, h: 30 }, { x: left + 16, y: y + 78, w: 140, h: 10 }]);
-    } else {
-      const rankText = this.rank === 'error' ? (this.session.offline ? 'Offline' : 'Unavailable') : this.rank ? `#${this.rank}` : 'Unranked'; // (online but the server didn't answer: not "Offline")
-      m.add(s.add.text(left + 16, y + 38, rankText, textStyle(this.rank > 0 ? 34 : 22, this.rank > 0 ? COLORS.textGold : COLORS.textDim)));
-    }
-    if (!this.rank && this.rank !== 'loading' && this.rank !== 'error') m.add(s.add.text(left + 16, y + 72, 'Survive a wave to rank', bodyStyle(13, COLORS.inkDim)));
-    if (this.gs) m.add(new Button(s, left + half - 82, y + 62, 140, 46, 'Leaderboard', () => this.openLeaderboard(), { color: COLORS.buttonBlue, fontSize: 17, radius: 10 }));
-
-    const ax = left + half + 16;
-    card(s, m, ax, y, half, 100, 'Village achievements');
-    const earned = ses.earnedIds().size, unclaimed = ses.unclaimed().length;
-    const count = m.add(s.add.text(ax + 16, y + 36, `${earned} / ${ACHIEVEMENTS.length}`, textStyle(30, COLORS.textGold)));
-    const fresh = this.news.newAchievements.length;
-    if (fresh) this.newTag(count.x + count.width + 10, count.y + 6, `${fresh} NEW!`);
-    const toClaim = this.gs ? `${unclaimed} reward${unclaimed === 1 ? '' : 's'} to claim!` : `${unclaimed} to claim in the village`;
-    m.add(s.add.text(ax + 16, y + 72, unclaimed ? toClaim : 'All rewards claimed', bodyStyle(13, unclaimed ? COLORS.inkAccent : COLORS.inkDim, { fontStyle: 'bold' })));
-    const achBtn = m.add(new Button(s, ax + half - 82, y + 62, 140, 46, 'Open', () => this.openAchievements(), { color: COLORS.buttonGood, fontSize: 17, radius: 10 }));
-    if (unclaimed) {
-      const rx = achBtn.x + 70 - 6, ry = achBtn.y - 23 + 2;
-      drawBadge(m.add(s.add.graphics()), rx, ry, 12);
-      m.add(s.add.text(rx, ry - 1, String(unclaimed), textStyle(14)).setOrigin(0.5));
-    }
-
-    // ---- every league, lined out ----
-    card(s, m, left, m.y + LEAGUES_TOP, inner, LEAGUES_H, 'Leagues by furthest wave');
-    addLeagueStairs(s, (o) => m.add(o), { x: left + 14, y: m.y + LEAGUES_TOP + 34, w: inner - 28, h: LEAGUES_H - 44, best });
-
-    // ---- lifetime stats ----
-    y = m.y + STATS_TOP;
-    const statH = STAT_ROW, pg = pageOf(STATS, STAT_COLS * STAT_ROWS, this.statPage || 0);
-    this.statPage = pg.page;
-    card(s, m, left, y, inner, STATS_HEAD + STAT_ROWS * statH, 'Lifetime stats, all villages');
-    if (pg.pages > 1) {
-      m.add(addPager(s, { x: left + inner - 80, y: y + 20, spread: 46, w: 34, h: 28, size: 15, page: pg.page, pages: pg.pages,
-        onPage: (n) => { this.statPage = n; this.render(); } }));
-    }
-    pg.items.forEach(([name, get], i) => {
-      const { col, row } = gridSlot(i, STAT_COLS);
-      const sx = left + 16 + col * (inner / STAT_COLS), sy = y + 40 + row * statH, sw = inner / STAT_COLS - 32;
-      m.add(s.add.text(sx, sy, name, bodyStyle(15, COLORS.inkDim)));
-      m.add(s.add.text(sx + sw, sy, formatGold(get(stats) || 0), bodyStyle(16, COLORS.ink, { fontStyle: 'bold' })).setOrigin(1, 0));
-    });
+    ] });
   }
 
-  /**
-   * A red "NEW!" tag at (x, y). drawTag makes its label before its background, so it's built inside its own
-   * container (which keeps the label on top) and the container goes in the window.
-   */
   newTag(x, y, text) {
     const c = this.scene.add.container(0, 0);
     drawTag(this.scene, c, x, y, text, COLORS.badge, textStyle(13));

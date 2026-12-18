@@ -430,6 +430,17 @@ export function drawCard(g, x, y, w, h, { stripe = null, band = null, selected =
   else if (good) g.lineStyle(3, 0x6cbf2c, 1).strokeRoundedRect(x - 2, y - 2, w + 4, h + 4, radius + 2);
 }
 
+/**
+ * v0.24: a section card in the RV Lab / Fuel Station look: drawCard with a header band of `color` across its top (the
+ * caller writes the title on it, at y + 4 + BAND_H / 2). Returns the y where its content starts.
+ */
+export const BAND_H = 30;
+export function drawBandCard(g, x, y, w, h, color = COLORS.header) {
+  drawCard(g, x, y, w, h, { radius: 12, frameAlpha: 0.4 });
+  drawHeaderBand(g, x + 4, y + 4, w - 8, BAND_H, color);
+  return y + BAND_H + 12;
+}
+
 /** The glossy header band over a column (the Fuel Station's "Spells" bar, the RV Lab's path headers). */
 export function drawHeaderBand(g, x, y, w, h, color) {
   g.fillStyle(COLORS.frame, 1).fillRoundedRect(x, y, w, h, 10);
