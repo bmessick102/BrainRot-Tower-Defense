@@ -4,20 +4,21 @@ The version shows in the bottom-left corner of every screen (`package.json` `ver
 
 ## 0.24.1
 
-Every RV Lab level unlocks something again, and the Leagues tab and Profile get the RV Lab look (Brady). No database
-change; saves need nothing.
+The RV Lab opens perks on Levels 1-5 and Mastery on 6-10, and the Leagues tab and Profile get the RV Lab look (Brady).
+No database change; saves need nothing.
 
 ### Changes
 
-- **RV Lab levels**: abilities.js `labLevelForTier(tier, type)` / `labMaxTier(lab, type)` take the tree's type; the RV
-  Lab's own tree (`EVEN_LEVEL_TREES`) opens on its even levels, 2 / 4 / 6 / 8 / 10, while every other tree keeps 1 / 3 /
-  5 / 7 / 9 (v0.24.0 moved Mastery to the Village Hall, which left the even levels empty). `checkResearch`, the RV Lab
-  window (node locks, facts, title "lab perks 1-N"), the RV Lab's upgrade notes and stat bars ("Lab perk tiers") and How
-  to Play follow it. Lab perks a village already owns stay; only the next tier waits.
+- **RV Lab levels** (Brady): abilities.js `labLevelForTier(tier)` = tier and `labMaxTier(lab)` = min(5, lab), so Levels
+  1-5 open perk tiers 1-5 of every tree (the lab's own included); `masteryPrices.labLevel` [6, 7, 8, 9, 10] opens the
+  Mastery tiers (merge.js `masteryLabLevels`, `masteryTiersAtLab`), replacing v0.24.0's Village Hall 12-15, and Mastery no
+  longer needs the finished perk path (`masteryPathFromTier` -> Infinity). A defense still uses a tier from its own
+  building level. Owned perks and Mastery stay. RV Lab window, upgrade notes, stat bars, perk bar and How to Play follow.
 - **Leagues tab and Profile** (Brady: like the RV Lab and building windows): uiDraw `drawBandCard` / `BAND_H` (a card
   with a colored header band) for every section; the league badge on a showcase tile; LeagueRow `addLeagueTrack` (every
   league on one straight track in the stat-bar look, a YOU pin at your exact spot by waves; replaces the v0.24.0
-  ladder) and `addLeagueProgress` (one bar through your own league, its first wave to the next league's); no
+  ladder) and `addLeagueProgress` (one bar through your own league, its first wave to the next league's), both green in
+  the building windows' stat-bar look; no
   waves-to-go text; the Profile's name on a band in its league's color with Prestige and Overdrive as pills, and its
   lifetime stats as fact rows; How to Play's league notes as icon tips.
 

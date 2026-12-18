@@ -39,7 +39,7 @@ import { labGuideHint } from '../logic/labGuide.js';
 import { LAB_NOTE, pickFontSize } from '../logic/guideFit.js';
 import { notifyGuideMessage, playClick } from '../audio.js';
 import { TEX, MASTERY_ICON, PERK_PATH_ICON } from '../assetKeys.js';
-import { isMergeable, hasMergedOf, masteryLevel, masteryTier, masteryTierCount, checkMastery, needsMergeReason, masteryTiersAtHall, masteryPathFromTier, masteryPrice, basePathDone,
+import { isMergeable, hasMergedOf, masteryLevel, masteryTier, masteryTierCount, checkMastery, needsMergeReason, masteryTiersAtLab, masteryPathFromTier, masteryPrice, basePathDone,
   masteryPathOf, masteryPathName, checkMasteryRespec, MASTERY_PATHS } from '../logic/merge.js';
 import { mergeConfig, maxLevel, townHallLevel } from '../logic/buildings.js';
 import { MERGE_GEAR } from './BuildingView.js';
@@ -1006,10 +1006,8 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
     fx.reset();
     const lab = labLevel(gs);
     const od = tab === 'overdrive';
-    const maxT = labMaxTier(lab), hall = townHallLevel(gs), maxM = masteryTiersAtHall(hall); // (v0.24: Mastery follows the Village Hall)
-    const own = labMaxTier(lab, 'rvlab'); // (v0.24: the lab's own perks, on its even levels)
-    const reach = type === 'rvlab' ? `lab perks ${own > 1 ? `1-${own}` : own ? '1' : 'from level 2'}`
-      : `${maxT > 1 ? `tiers 1-${maxT}` : 'tier 1'}${maxM > 1 ? `, Mastery 1-${maxM}` : maxM ? ', Mastery 1' : ''}`;
+    const maxT = labMaxTier(lab), maxM = masteryTiersAtLab(lab); // (v0.24.1: perks on Levels 1-5, Mastery on 6-10)
+    const reach = `${maxT > 1 ? `tiers 1-${maxT}` : 'tier 1'}${maxM > 1 ? `, Mastery 1-${maxM}` : maxM ? ', Mastery 1' : ''}`;
     // v0.19: opening the Overdrive tab moves the Overdrive guide on (which redraws the window: odGuideChanged).
     if (od && gs.finaleBeaten && odGuideStep(gs) === OD_GUIDE.open) { gs.emit('overdriveOpened'); if (odGuideStep(gs) !== OD_GUIDE.open) return; }
     const power = overdriveTracks().reduce((sum, t) => sum + (gs.overdrive?.[t] || 0), 0);
@@ -1067,11 +1065,11 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
         if (masteryLocked) return { state: 'future', line: t === 1 ? 'Merge to unlock' : `After Mastery ${t - 1}`, nodeLine: t === 1 ? 'Merge to unlock' : '' };
         if (mPath && mPath !== path) return { state: 'taken', line: `Locked to Mastery ${mPath.toUpperCase()}` };
         if (t <= have) return { state: 'owned', line: '✔ Mastered', nodeLine: 'Mastered' };
-        // v0.24: Tier 1 opens on the merge; later tiers need the perk path finished and their Village Hall.
+        // v0.24.1: each Mastery tier needs its RV Lab level, 6-10 (and a merged building).
         if (!pathDone && t >= pathFrom) return { state: t > have + 1 ? 'future' : 'locked', line: `Locked · ${pathLine} first`, nodeLine: pathLine, labLock: true };
-        const info = { ...masteryTier(type, t, path), ...masteryPrice(gs, type, t) }, hallLock = hall < info.townHall;
-        if (t > have + 1) return { state: 'future', line: `After Mastery ${t - 1}`, nodeLine: hallLock ? `Village Hall ${info.townHall}` : undefined, labLock: hallLock };
-        if (hallLock) return { state: 'locked', line: `Locked · Village Hall ${info.townHall}`, nodeLine: `Village Hall ${info.townHall}`, labLock: true };
+        const info = { ...masteryTier(type, t, path), ...masteryPrice(gs, type, t) }, needLab = lab < info.labLevel;
+        if (t > have + 1) return { state: 'future', line: `After Mastery ${t - 1}`, nodeLine: needLab ? `RV Lab lv ${info.labLevel}` : undefined, labLock: needLab };
+        if (needLab) return { state: 'locked', line: `Locked · RV Lab lv ${info.labLevel}`, nodeLine: `RV Lab lv ${info.labLevel}`, labLock: true };
         return { state: 'available', costs: masteryCosts(info), short: (gs.researchPoints || 0) < info.cost || gs.gold < info.goldCost };
       };
       for (const path of MASTERY_PATHS) {
@@ -1095,7 +1093,7 @@ export function openResearchWindow(scene, gs, { onClose = null, startType = null
         if (s.state === 'taken') facts.push({ label: 'Your path', value: `Mastery ${mPath.toUpperCase()} · ${masteryPathName(type, mPath)}`, ink: MASTERY_PATH_INK[mPath] });
         else facts.push({ label: 'Goes onto', value: n ? `${n} ${M.name}${n > 1 ? 's' : ''}` : `Every ${M.name}` });
         if (s.state !== 'owned' && s.state !== 'taken') {
-          if (info.townHall > 1) facts.push({ label: 'Needs Village Hall', value: `Level ${info.townHall} (yours ${townHallLevel(gs)})`, ink: good(townHallLevel(gs) >= info.townHall) });
+          facts.push({ label: 'Needs RV Lab', value: `Level ${info.labLevel}${lab ? ` (yours ${lab})` : ''}`, ink: good(lab >= info.labLevel) }); // (v0.24.1)
           if (!masteryLocked && t >= masteryPathFromTier(type)) facts.push({ label: 'Needs path', value: basePath ? `Path ${basePath} finished` : 'A perk path finished', ink: good(pathDone) });
           if (t > 1 && !masteryLocked) facts.push({ label: 'Needs', value: `Mastery ${t - 1}`, ink: good(have >= t - 1) });
           facts.push({ label: 'When', value: isWaveActive(gs) ? 'Not during a wave' : 'Between waves', ink: good(!isWaveActive(gs)) });

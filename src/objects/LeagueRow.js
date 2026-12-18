@@ -2,13 +2,27 @@
 // (addLeagueTrack), and how far you are through your own league as one bar (addLeagueProgress). Used by the How to Play
 // Leagues tab (large) and the Profile window (compact). `best` < 0 means "no player" (How to Play when logged out).
 import { LEAGUES, leagueBadgeSize, nextLeague, leagueFor as leagueAt } from '../logic/leagues.js';
-import { drawTag, drawStatBar, fitWidth, fitIcon } from './uiDraw.js';
+import { drawTag, fitWidth, fitIcon } from './uiDraw.js';
 import { COLORS, bodyStyle, textStyle } from '../theme.js';
 import { isLowQuality } from '../quality.js';
 
 /** What it takes, in words ("Survive wave 5" / "Reach wave 160"). */
 export function leagueRequirement(league) {
   return league.minWave <= 5 ? `Survive wave ${league.minWave}` : `Reach wave ${league.minWave}`;
+}
+
+// The building windows' stat-bar look (PurchasePreview drawStatBars): dark frame, warm dark trough, green fill, shine.
+const BAR_GREEN = 0x5fbf22, BAR_TROUGH = 0x3a332a;
+/** A bar in the game's stat-bar look, `frac` (0..1) filled green from the left. */
+function drawGameBar(g, x, y, w, h, frac) {
+  const r = h / 2, f = Math.max(0, Math.min(1, frac));
+  g.fillStyle(COLORS.frame, 1).fillRoundedRect(x, y, w, h, r);
+  g.fillStyle(BAR_TROUGH, 1).fillRoundedRect(x + 2.5, y + 2.5, w - 5, h - 5, Math.max(1, r - 2.5));
+  if (f > 0) {
+    const fw = Math.max(h - 5, (w - 5) * f);
+    g.fillStyle(BAR_GREEN, 1).fillRoundedRect(x + 2.5, y + 2.5, fw, h - 5, Math.max(1, r - 2.5));
+    g.fillStyle(0xffffff, 0.28).fillRect(x + 6, y + 4, Math.max(0, fw - 8), Math.max(2, h * 0.18));
+  }
 }
 
 /** Each league's glow color behind its badge. */
@@ -52,15 +66,15 @@ export function addLeagueTrack(scene, add, { x, y, w, h, best, large = false }) 
   };
   const you = hasPlayer ? at(best) : x0;
   const g = scene.add.graphics();
-  drawStatBar(g, x0 - 6, ty - bh / 2, x1 - x0 + 12, hasPlayer ? (you - x0 + 6) / (x1 - x0 + 12) : 0, 0xffc83a, bh);
-  // The start point (wave 0) and a point per league.
-  g.fillStyle(COLORS.frame, 1).fillCircle(px(0), ty, bh * 0.45);
+  // (v0.24.1, Brady: green like the game's other bars; no dot at its start)
+  drawGameBar(g, x0, ty - bh / 2, x1 - x0, bh, hasPlayer ? (you - x0) / (x1 - x0) : 0);
+  // A point per league.
   const glowKey = ensureGlow(scene), low = isLowQuality();
   LEAGUES.forEach((league, k) => {
     const cx = px(k + 1), reached = hasPlayer && best >= league.minWave, ahead = hasPlayer && !reached;
     const r = bh * 0.85;
     g.fillStyle(COLORS.frame, 1).fillCircle(cx, ty, r + 2);
-    g.fillStyle(reached ? 0xffc83a : 0x2c261f, 1).fillCircle(cx, ty, r);
+    g.fillStyle(reached ? BAR_GREEN : BAR_TROUGH, 1).fillCircle(cx, ty, r);
     if (reached) g.fillStyle(0xffffff, 0.45).fillCircle(cx - r * 0.3, ty - r * 0.35, r * 0.35);
     const current = hasPlayer && leagueAt(best) === league;
     const glow = scene.add.image(cx, bcy, glowKey).setTint(LEAGUE_GLOW[league.key] ?? 0xffffff);
@@ -104,7 +118,7 @@ export function addLeagueProgress(scene, add, { x, y, w, best, h = 16, size = 13
   const from = mine ? mine.minWave : 0, to = next ? next.minWave : from;
   const frac = next ? Math.max(0, Math.min(1, (best - from) / (to - from))) : 1;
   const g = scene.add.graphics();
-  drawStatBar(g, x, y, w, frac, 0xffc83a, h);
+  drawGameBar(g, x, y, w, h, frac);
   add(g);
   add(scene.add.text(x, y + h + 3, `Wave ${from}`, bodyStyle(size, COLORS.inkDim, { fontStyle: 'bold' })));
   add(scene.add.text(x + w, y + h + 3, next ? `Wave ${to}` : 'Top league', bodyStyle(size, COLORS.inkDim, { fontStyle: 'bold' })).setOrigin(1, 0));

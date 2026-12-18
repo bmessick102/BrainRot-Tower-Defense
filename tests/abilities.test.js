@@ -129,14 +129,12 @@ describe('RV Lab', () => {
     expect(labLevel(s)).toBe(1);
     expect(checkResearch(s, 'cannon', 'a')).toMatchObject({ ok: true, tier: 1, cost: ABILITY_COSTS.research[0] });
     s.research = { cannon: ['a'] };
-    // v0.18: tier T needs lab level 2T - 1, so a Level 1-2 lab researches Tier 1 only.
-    expect(checkResearch(s, 'cannon', 'a').reason).toBe('Needs RV Lab level 3');
+    // v0.24.1: tier T needs lab level T (Levels 1-5; 6-10 open Mastery).
+    expect(checkResearch(s, 'cannon', 'a').reason).toBe('Needs RV Lab level 2');
     lab.level = 2;
-    expect(checkResearch(s, 'cannon', 'a').reason).toBe('Needs RV Lab level 3');
-    lab.level = 3;
     expect(checkResearch(s, 'cannon', 'a').ok).toBe(true);
-    expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(labMaxTier)).toEqual([1, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
-    expect([1, 2, 3, 4, 5].map(labLevelForTier)).toEqual([1, 3, 5, 7, 9]);
+    expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((l) => labMaxTier(l))).toEqual([1, 2, 3, 4, 5, 5, 5, 5, 5, 5]);
+    expect([1, 2, 3, 4, 5].map((t) => labLevelForTier(t))).toEqual([1, 2, 3, 4, 5]);
     s.wave.phase = 'active';
     expect(checkResearch(s, 'cannon', 'a').reason).toBe('Not during a wave');
     s.wave.phase = 'idle';

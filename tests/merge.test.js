@@ -444,29 +444,28 @@ describe('Litman Triple Mortar: Triple Strike', () => {
 });
 
 describe('Mastery research', () => {
-  it('tiers in order, Shakes each; Tier 1 on the merge, then the finished path and the Village Hall (v0.24); not part of the path lock', () => {
+  it('tiers in order, Shakes each; RV Lab Levels 6-10, no finished perk path (v0.24.1); not part of the path lock', () => {
     const s = village({ research: { cannon: ['b'] } });
     const lab = s.buildings.find((b) => b.type === 'rvlab');
     // No merged Cannon yet: the RV Lab shows the column greyed out and nothing can be researched.
     expect(checkMastery(s, 'cannon')).toMatchObject({ ok: false, reason: `Needs a ${CONFIG.merges.cannon.name}: merge two at Level 10`, tier: 1 });
     const [ca, cb] = pair(s, 'cannon');
     mergeBuildings(s, ca.id, cb.id);
-    lab.level = 1;
-    // v0.24 (Brady): Tier 1 opens on the merge itself, with any RV Lab and an unfinished perk path.
+    lab.level = 5;
+    // v0.24.1 (Brady): Mastery tier T needs RV Lab level 5 + T; an unfinished perk path doesn't matter.
+    expect(checkMastery(s, 'cannon')).toMatchObject({ ok: false, reason: 'Needs RV Lab level 6', tier: 1 });
+    lab.level = 6;
     const c = checkMastery(s, 'cannon');
     expect(c).toMatchObject({ ok: true, tier: 1, cost: CONFIG.merges.cannon.mastery.costs[0] });
     expect(checkMastery(s, 'cannon', 3).reason).toBe('Research Mastery 1 first');
     s.mastery = { cannon: 1 };
-    // Tier 2: the perk path finished (v0.22.3), then Village Hall 12.
-    expect(checkMastery(s, 'cannon')).toMatchObject({ ok: false, reason: 'Finish Path B first', tier: 2 });
-    s.research.cannon = fullPath('b');
-    expect(checkMastery(s, 'cannon')).toMatchObject({ ok: false, reason: 'Needs Village Hall 12', tier: 2 });
-    s.buildings.find((b) => b.type === 'townHall').level = 12;
+    expect(checkMastery(s, 'cannon')).toMatchObject({ ok: false, reason: 'Needs RV Lab level 7', tier: 2 });
+    lab.level = 7;
     expect(checkMastery(s, 'cannon')).toMatchObject({ ok: true, tier: 2 });
     s.mastery = { cannon: 5 };
     expect(checkMastery(s, 'cannon').reason).toBe('Fully mastered');
     expect(masteryLevel(s, 'cannon')).toBe(5);
-    expect(s.research.cannon).toEqual(fullPath('b'));
+    expect(s.research.cannon).toEqual(['b']); // (Mastery never touched the perk path)
   });
 
   it('GameState: researching spends Shakes and every merged building of the type gets it', () => {
@@ -474,11 +473,12 @@ describe('Mastery research', () => {
     Object.assign(gs, village({ research: { archer: fullPath('a') } }), { emit: GameState.prototype.emit, listeners: new Map() });
     const [a, b] = pair(gs, 'archer');
     gs.mergeBuilding(a.id, b.id);
+    gs.buildings.find((x) => x.type === 'rvlab').level = 6; // (v0.24.1: Mastery Tier 1 needs RV Lab 6)
     const rp = gs.researchPoints;
     expect(gs.researchMastery('archer').ok).toBe(true);
     expect(gs.researchPoints).toBe(rp - CONFIG.merges.archer.mastery.costs[0]);
     expect(a.mastery).toBe(1);
-    gs.buildings.find((x) => x.type === 'townHall').level = 12; // (v0.24: Tier 2 needs Village Hall 12)
+    gs.buildings.find((x) => x.type === 'rvlab').level = 10; // (v0.24.1: Mastery tiers need RV Lab 6-10)
     gs.wave.phase = 'active';
     expect(gs.researchMastery('archer').reason).toBe('Not during a wave');
   });

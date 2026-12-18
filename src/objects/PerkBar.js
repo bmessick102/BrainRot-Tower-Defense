@@ -100,7 +100,7 @@ export function drawPerkBar(scene, add, gs, b, x, y, w, { nodeD = 44, onOpenLab 
       const info = masteryTier(type, t, mp), owned = t <= have;
       const c = !owned && t === have + 1 ? checkMastery(gs, type, t, mp) : null;
       const chip = owned ? { tone: 'owned', text: 'On' }
-        : c && c.hallLock ? { tone: 'locked', text: c.reason.replace(/^Needs Village Hall /, 'VH ') }
+        : c && c.labLock ? { tone: 'locked', text: c.reason.replace(/^Needs RV Lab level /, 'RV Lab ') }
           : c && c.needsPath ? { tone: 'locked', text: 'Path first' }
             : c ? { tone: 'note', text: 'Ready' } : null;
       tiers.push({ icon: perkIconKey(type, pathB ? 'n' : 'm', t), state: owned ? 'on' : c ? 'waits' : 'off', chip, name: info.name, desc: info.desc,

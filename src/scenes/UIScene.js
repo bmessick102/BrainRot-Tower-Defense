@@ -13,7 +13,7 @@ import {
 } from '../logic/buildings.js';
 import { checkMerge, plainName } from '../logic/merge.js';
 import { abilityIcon } from '../objects/MergeIcons.js';
-import { masteryLevel, masteryTierCount } from '../logic/merge.js';
+import { masteryLevel, masteryTierCount, masteryTiersAtLab } from '../logic/merge.js';
 import { volleyStats } from '../logic/multiTurret.js';
 import { checkRepair, formatGold, repairCost, hallIncomeRate, mineStockCap } from '../logic/economy.js';
 import { enemiesLeft, nightWaveNumber, nextWaveInfo, wavePlanCounts, themeInfo } from '../logic/waves.js';
@@ -1805,10 +1805,10 @@ export class UIScene extends Phaser.Scene {
     if (b.type === 'rvlab') {
       // v0.18: odd levels open perk tiers (tier T at level 2T - 1). v0.24: Mastery tiers follow the Village Hall.
       const n = b.level + 1, next = b.level < maxLevel('rvlab') ? levelStats('rvlab', n) : null;
-      // v0.24: odd levels open perk tiers for every other building, even levels the lab's own.
-      const tiers = labMaxTier(b.level), own = labMaxTier(b.level, 'rvlab');
-      const opens = labMaxTier(n) > tiers ? `perk tier ${labMaxTier(n)}` : labMaxTier(n, 'rvlab') > own ? `lab perk tier ${labMaxTier(n, 'rvlab')}` : '';
-      return [`Researches ${tiers > 1 ? `perk tiers 1-${tiers}` : 'perk tier 1'}${own ? `, lab perks 1-${own}` : ''}`,
+      // v0.24.1: Levels 1-5 open perk tiers, Levels 6-10 Mastery tiers.
+      const tiers = labMaxTier(b.level), mast = masteryTiersAtLab(b.level);
+      const opens = labMaxTier(n) > tiers ? `perk tier ${labMaxTier(n)}` : masteryTiersAtLab(n) > mast ? `Mastery tier ${masteryTiersAtLab(n)}` : '';
+      return [`Researches ${tiers > 1 ? `perk tiers 1-${tiers}` : 'perk tier 1'}${mast ? `, Mastery ${mast > 1 ? `1-${mast}` : '1'}` : ''}`,
         next ? `Level ${n}${opens ? ` opens ${opens} and` : ''} needs Village Hall ${next.townHall}` : 'Every tier unlocked'];
     }
     if (b.type === 'townHall') {

@@ -16,7 +16,7 @@
 // No Phaser here; GameState.mergeBuilding / researchMastery call these and save.
 import { CONFIG } from '../config.js';
 import {
-  mergeConfig, mergedConfigOf, maxLevel, maxHp, typeConfig, levelStats, buildingName, displayName, needGoldReason, masteryFxOf, townHallLevel
+  mergeConfig, mergedConfigOf, maxLevel, maxHp, typeConfig, levelStats, buildingName, displayName, needGoldReason, masteryFxOf
 } from './buildings.js';
 import { towerRange, towerFireInterval, towerDamageMult, labLevel, labFx, discounted, labPicks } from './abilities.js';
 import { maxTierOf } from '../abilityConfig.js';
@@ -187,21 +187,21 @@ export function masteryLevel(state, type) {
   return m && Number.isInteger(v) ? Math.max(0, Math.min(v, m.mastery.tiers.length)) : 0;
 }
 
-/** The Village Hall each Mastery tier needs (v0.24: 1 / 12 / 13 / 14 / 15; every mergeable type shares them). */
-export function masteryHalls() {
+/** The RV Lab level each Mastery tier needs (v0.24.1: 6 / 7 / 8 / 9 / 10; every mergeable type shares them). */
+export function masteryLabLevels() {
   const any = Object.values(CONFIG.merges || {})[0];
-  return any ? [...any.mastery.townHall] : [];
+  return any ? [...any.mastery.labLevel] : [];
 }
 
-/** The first Mastery tier that needs the type's perk path finished (v0.24: Tier 2; Tier 1 opens on the merge). */
+/** The first Mastery tier that needs the type's perk path finished (v0.24.1: none, unless a type's config sets one). */
 export function masteryPathFromTier(type) {
   const m = mergeConfig(type);
-  return (m && m.mastery.pathFromTier) || 1;
+  return (m && m.mastery.pathFromTier) || Infinity;
 }
 
-/** How many Mastery tiers a Village Hall level opens. */
-export function masteryTiersAtHall(hall) {
-  return masteryHalls().filter((h) => h <= hall).length;
+/** How many Mastery tiers an RV Lab level opens. */
+export function masteryTiersAtLab(lab) {
+  return masteryLabLevels().filter((l) => l <= lab).length;
 }
 
 // v0.19: two Mastery paths per type, like the perk paths: the first tier researched picks one (state.masteryPath[type],
@@ -221,11 +221,11 @@ export function masteryPathName(type, path) {
   return path === 'b' ? m.pathB.name : m.pathName;
 }
 
-/** One Mastery tier's data { name, desc, fx, cost, townHall } (tier is 1-based) on `path` (Path A when left out). */
+/** One Mastery tier's data { name, desc, fx, cost, labLevel } (tier is 1-based) on `path` (Path A when left out). */
 export function masteryTier(type, tier, path = 'a') {
   const m = mergeConfig(type).mastery;
   const tiers = path === 'b' && m.pathB ? m.pathB.tiers : m.tiers;
-  return { ...tiers[tier - 1], cost: m.costs[tier - 1], goldCost: m.goldCosts[tier - 1], townHall: m.townHall[tier - 1] };
+  return { ...tiers[tier - 1], cost: m.costs[tier - 1], goldCost: m.goldCosts[tier - 1], labLevel: m.labLevel[tier - 1] };
 }
 
 /** A Mastery tier's price { cost (Shakes), goldCost } after the RV Lab's Master Class path (v0.18; both paths alike). */
@@ -282,10 +282,8 @@ export function basePathReason(state, type) {
 
 /**
  * Can the RV Lab research this type's next Mastery tier (or `tier`)? { ok, reason, cost, tier }. Needs a merged
- * building of the type (v0.9.3: the RV Lab shows the column greyed out until then), from Tier 2 the type's perk path
- * finished (v0.22.3, Brady; v0.24: Tier 1 opens on the merge itself; Mastery tiers a village already owns stay, even
- * after a path reset), the previous tier, its Village Hall (v0.24; was an RV Lab level), a standing RV Lab, Shakes,
- * Bitcoin and no wave.
+ * building of the type (v0.9.3: the RV Lab shows the column greyed out until then), the previous tier, its RV Lab level
+ * (v0.24.1: 6-10; no finished perk path any more), Shakes, Bitcoin and no wave. Tiers a village already owns stay.
  */
 export function checkMastery(state, type, tier = masteryLevel(state, type) + 1, path = masteryPathOf(state, type) || 'a') {
   const m = mergeConfig(type);
@@ -299,11 +297,12 @@ export function checkMastery(state, type, tier = masteryLevel(state, type) + 1, 
   if (tier > have + 1) return { ok: false, reason: `Research Mastery ${have + 1} first`, cost: t.cost, tier };
   if (!hasMergedOf(state, type)) return { ok: false, reason: needsMergeReason(type), cost: t.cost, tier };
   if (tier >= masteryPathFromTier(type) && !basePathDone(state, type)) return { ok: false, reason: basePathReason(state, type), cost: t.cost, tier, needsPath: true };
-  if (townHallLevel(state) < t.townHall) return { ok: false, reason: `Needs Village Hall ${t.townHall}`, cost: t.cost, tier, hallLock: true };
-  if (!labLevel(state)) {
+  const lab = labLevel(state);
+  if (!lab) {
     const ruin = state.buildings.some((b) => b.type === 'rvlab');
     return { ok: false, reason: ruin ? 'Rebuild the RV Lab' : 'Build an RV Lab', cost: t.cost, tier };
   }
+  if (lab < t.labLevel) return { ok: false, reason: `Needs RV Lab level ${t.labLevel}`, cost: t.cost, tier, labLock: true }; // (v0.24.1: Levels 6-10)
   if (isWaveActive(state)) return { ok: false, reason: 'Not during a wave', cost: t.cost, tier };
   if (researchPoints(state) < t.cost) return { ok: false, reason: needRpReason(t.cost, researchPoints(state)), cost: t.cost, tier };
   if (state.gold < t.goldCost) return { ...price, ok: false, reason: needGoldReason(t.goldCost, state.gold) };

@@ -18,18 +18,18 @@ import { achievementById } from '../src/logic/achievements.js';
 import { makeStateWithTownHall, addBuilding, shakeCapAt, topLevelAt } from './helpers.js';
 
 describe('RV Lab: 10 levels', () => {
-  it('odd levels open the perk tiers (a Level 1-2 lab researches Tier 1 only); Mastery follows the Village Hall (v0.24)', () => {
+  it('Levels 1-5 open the perk tiers, one a level; Levels 6-10 the Mastery tiers (v0.24.1)', () => {
     expect(maxLevel('rvlab')).toBe(10);
-    expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(labMaxTier)).toEqual([1, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
-    expect([1, 2, 3, 4, 5].map((t) => masteryTier('cannon', t).townHall)).toEqual([1, 12, 13, 14, 15]);
+    expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((l) => labMaxTier(l))).toEqual([1, 2, 3, 4, 5, 5, 5, 5, 5, 5]);
+    expect([1, 2, 3, 4, 5].map((t) => masteryTier('cannon', t).labLevel)).toEqual([6, 7, 8, 9, 10]);
     const s = makeStateWithTownHall({ researchPoints: 1e6 }, 13);
     const lab = addBuilding(s, 'rvlab', 5, 5, 2);
-    s.research = { cannon: ['a'] };
+    s.research = { cannon: ['a', 'a'] };
     expect(checkResearch(s, 'cannon', 'a').reason).toBe('Needs RV Lab level 3');
     s.research = { cannon: ['a', 'a', 'a', 'a'] };
-    lab.level = 8;
-    expect(checkResearch(s, 'cannon', 'a').reason).toBe('Needs RV Lab level 9');
-    lab.level = 9;
+    lab.level = 4;
+    expect(checkResearch(s, 'cannon', 'a').reason).toBe('Needs RV Lab level 5');
+    lab.level = 5;
     expect(checkResearch(s, 'cannon', 'a')).toMatchObject({ ok: true, tier: 5 });
   });
 

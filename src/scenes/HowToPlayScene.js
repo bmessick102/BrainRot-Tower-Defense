@@ -52,7 +52,7 @@ import { SELL_SHARE } from '../logic/sell.js';
 import { SPELL_KINDS, spellConfig, spellName, spellEffect } from '../logic/spells.js';
 import { addSpellIcon } from '../objects/SpellIcons.js';
 import { showTitleBackdrop, setBackdropMode } from './TitleBackdropScene.js';
-import { MERGE_TYPES, masteryHalls } from '../logic/merge.js';
+import { MERGE_TYPES, masteryLabLevels } from '../logic/merge.js';
 import { labMaxTier, labLevelForTier } from '../logic/abilities.js';
 import { MERGE_GEAR } from '../objects/BuildingView.js';
 import { abilityIcon } from '../objects/MergeIcons.js';
@@ -309,9 +309,9 @@ function buildingStats(type) {
     const evens = Math.floor(top / 2); // v0.18: every even level makes spells stronger
     out.push(fixed('Stronger every even level', `+${Math.round(cfg.powerPerStep * 100)}%, +${Math.round(cfg.powerPerStep * evens * 100)}% at ${top}`, cfg.powerPerStep * 3, 0xff6b3d));
   } else if (type === 'rvlab') {
-    // v0.18: odd levels open the path tiers (v0.24: Mastery tiers follow the Village Hall).
-    out.push(fixed('Perk tiers, odd levels', `Tier 1 at Lv 1 → Tier ${labMaxTier(top)} at Lv ${labLevelForTier(labMaxTier(top))}`, 1, 0xff9a3c));
-    out.push(fixed('Lab perks, even levels', `Tier 1 at Lv ${labLevelForTier(1, 'rvlab')} → Tier ${labMaxTier(top, 'rvlab')} at Lv ${labLevelForTier(labMaxTier(top, 'rvlab'), 'rvlab')}`, 1, 0x8e5bd6)); // (v0.24)
+    // v0.24.1: Levels 1-5 open the perk tiers, Levels 6-10 the Mastery tiers.
+    out.push(fixed('Perk tiers', `Tier 1 at Lv 1 → Tier ${labMaxTier(top)} at Lv ${labLevelForTier(labMaxTier(top))}`, 1, 0xff9a3c));
+    out.push(fixed('Mastery tiers', `Lv ${masteryLabLevels()[0]} → Lv ${masteryLabLevels().slice(-1)[0]}`, 1, 0xd9a21b));
     out.push(fixed('Village Hall needed', `${levelStats('rvlab', 1).townHall} → ${levelStats('rvlab', top).townHall}`, 1, 0x3cb8ff));
   } else if (type === 'wall') {
     const prices = typeConfig('wall').levels.map((l) => l.cost);
@@ -826,7 +826,7 @@ export class HowToPlayScene extends Phaser.Scene {
         { icon: { keys: [pic('cannon', 5)], letter: '✔' }, title: 'All at once',
           text: 'A perk goes onto every building of its type. On a defense, tier 1 works from Level 1, then tiers 2 to 5 from Levels 3, 5, 7 and 9.' },
         { icon: { keys: [TEX.researchReady], color: 0x8e5bd6, letter: '5' }, title: 'Five tiers',
-          text: `Odd RV Lab levels open them: tier 2 at level ${labLevelForTier(2)}, up to tier 5 at level ${labLevelForTier(5)}. Even levels open the lab's own perks.` },
+          text: 'RV Lab Levels 1 to 5 open them, one tier a level. Levels 6 to 10 open the Mastery tiers.' },
         { icon: { keys: [TEX.researchPoint], color: RP_COLOR, letter: 'S' }, title: 'Prices',
           text: `${c(ABILITY_COSTS.research)} Shakes per tier.` }
       ]],
@@ -838,7 +838,7 @@ export class HowToPlayScene extends Phaser.Scene {
         { icon: { keys: [MASTERY_ICON], color: 0xd9a21b, letter: '★' }, title: 'Mastery',
           text: 'Research just for merged buildings. Tier 1 opens as soon as you merge. In the RV Lab, switch the card to Merged.' },
         { icon: { keys: [TEX.researchReady], color: 0xd9a21b, letter: '★' }, title: 'Mastery tiers',
-          text: `Tiers 2-5 need the perk path finished and Village Hall ${masteryHalls().slice(1).join(', ')}. They cost Shakes and Bitcoin.` },
+          text: `RV Lab Levels ${masteryLabLevels().join(', ')} open them. They cost Shakes and Bitcoin.` },
         { icon: { keys: [TEX.overdrive], color: 0x2f7fd1, letter: 'O' }, title: 'Overdrive',
           text: 'Beat the Final Siege to power buildings past their top level in the RV Lab.' }
       ]]

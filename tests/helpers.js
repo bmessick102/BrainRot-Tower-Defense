@@ -120,7 +120,7 @@ export function shakePricesAt(vh) {
   for (const [type, m] of Object.entries(CONFIG.merges || {})) {
     if (topLevelAt(type, vh) < maxLevel(type)) continue;
     out.push([`merge ${type}`, m.cost.rp]);
-    m.mastery.costs.forEach((c, i) => { if (m.mastery.townHall[i] <= vh) out.push([`${type} Mastery ${i + 1}`, c]); }); // (v0.24: by Village Hall)
+    m.mastery.costs.forEach((c, i) => { if (m.mastery.labLevel[i] <= lab) out.push([`${type} Mastery ${i + 1}`, c]); }); // (v0.24.1: lab Levels 6-10)
   }
   const fuel = topLevelAt('fuelStation', vh);
   for (const [kind, sp] of Object.entries(CONFIG.fuelStation.spells)) if (sp.level <= fuel) out.push([`spell ${kind}`, Math.round(sp.brewCost * levelPower(fuel))]); // (v0.24: x the station's power)

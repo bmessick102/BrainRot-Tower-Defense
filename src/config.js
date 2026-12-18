@@ -16,11 +16,10 @@ const masteryPrices = {
   costs: [1800, 3000, 4500, 6300, 8400], // Shakes (v0.16: 1.5x, were 1,200 ... 5,600)
   // Bitcoin: set per merge below from its own merge fee (v0.19.3, Brady: Mastery costs more Bitcoin; it was 12,000,
   // 24,000, 40,000, 60,000, 85,000 for every type, so the dearest merges' Mastery was a bargain).
-  // v0.24 (Brady): the Village Hall each Mastery tier needs. Tier 1 opens on the merge itself (no hall, no finished perk
-  // path); Tiers 2-5 need the type's perk path finished and Village Hall 12 / 13 / 14 / 15, so it's all open by VH15.
-  // (v0.18-0.23: RV Lab levels 2 / 4 / 6 / 8 / 10.)
-  townHall: [1, 12, 13, 14, 15],
-  pathFromTier: 2 // the first tier that needs the perk path finished
+  // v0.24.1 (Brady): the RV Lab level each Mastery tier needs, Levels 6-10 (its Levels 1-5 open the perk tiers). A merged
+  // building is all it needs besides; no finished perk path. (v0.24.0: Village Hall 12-15 and the finished path;
+  // v0.18-0.23: RV Lab 2 / 4 / 6 / 8 / 10.)
+  labLevel: [6, 7, 8, 9, 10]
 };
 
 // v0.17: Da Baby Car's burst when it's destroyed, shared by Tropy's army (one rule, so they never drift

@@ -1,4 +1,5 @@
-// v0.22.3 (Brady): Mastery waits for the type's perk path to be finished; Mastery a village already owns stays.
+// v0.22.3 (Brady): Mastery waited for the type's perk path to be finished. v0.24.1 (Brady): it no longer does; each
+// tier needs its RV Lab level (6-10) instead. Mastery a village already owns stays.
 import { describe, it, expect } from 'vitest';
 import { CONFIG } from '../src/config.js';
 import { checkMastery, mergeBuildings, masteryLevel, basePathDone, basePathReason } from '../src/logic/merge.js';
@@ -17,19 +18,15 @@ const mergedSniper = (s) => {
   return a;
 };
 
-describe('Mastery waits for a finished perk path', () => {
-  it('Tier 1 needs no path (v0.24); Tier 2 waits for no path, a part path, then the whole path', () => {
+describe('Mastery no longer waits for a finished perk path (v0.24.1)', () => {
+  it('a merged type can research Mastery with no path, a part path or a whole one', () => {
     const s = village();
     mergedSniper(s);
     expect(basePathDone(s, 'sniper')).toBe(false);
     expect(checkMastery(s, 'sniper')).toMatchObject({ ok: true, tier: 1 });
     s.mastery = { sniper: 1 };
-    expect(checkMastery(s, 'sniper')).toMatchObject({ ok: false, reason: 'Finish a perk path first', needsPath: true, tier: 2 });
     s.research.sniper = ['c', 'c', 'c'];
-    expect(basePathReason(s, 'sniper')).toBe('Finish Path C first');
-    expect(checkMastery(s, 'sniper')).toMatchObject({ ok: false, reason: 'Finish Path C first' });
-    s.research.sniper = ['c', 'c', 'c', 'c', 'c'];
-    expect(basePathDone(s, 'sniper')).toBe(true);
+    expect(basePathReason(s, 'sniper')).toBe('Finish Path C first'); // (the helper still answers; nothing asks it now)
     expect(checkMastery(s, 'sniper')).toMatchObject({ ok: true, tier: 2 });
   });
 
@@ -38,25 +35,14 @@ describe('Mastery waits for a finished perk path', () => {
     expect(checkMastery(s, 'sniper').reason).toBe(`Needs a ${CONFIG.merges.sniper.name}: merge two at Level ${maxLevel('sniper')}`);
   });
 
-  it('Mastery a village owns stays through a path reset, but the next tier waits for the path again', () => {
+  it('Mastery a village owns stays through a path reset, and the next tier is still open', () => {
     const gs = new GameState({ storage: null });
     Object.assign(gs, village({ sniper: ['a', 'a', 'a', 'a', 'a'] }), { emit: GameState.prototype.emit, listeners: new Map() });
     const a = mergedSniper(gs);
     expect(gs.researchMastery('sniper').ok).toBe(true);
-    expect(masteryLevel(gs, 'sniper')).toBe(1);
     expect(gs.respecPath('sniper').ok).toBe(true);
-    expect(gs.research.sniper || []).toEqual([]);
     expect(masteryLevel(gs, 'sniper')).toBe(1);
     expect(a.mastery).toBe(1);
-    expect(gs.researchMastery('sniper')).toMatchObject({ ok: false, reason: 'Finish a perk path first' });
-  });
-
-  it('an older save with Mastery but an unfinished path keeps its tiers', () => {
-    const s = village({ cannon: ['b'] });
-    const a = addBuilding(s, 'cannon', 13, 15, maxLevel('cannon')), b = addBuilding(s, 'cannon', 21, 15, maxLevel('cannon'));
-    mergeBuildings(s, a.id, b.id);
-    s.mastery = { cannon: 3 };
-    expect(masteryLevel(s, 'cannon')).toBe(3);
-    expect(checkMastery(s, 'cannon')).toMatchObject({ ok: false, reason: 'Finish Path B first', tier: 4 });
+    expect(gs.researchMastery('sniper').ok).toBe(true);
   });
 });
