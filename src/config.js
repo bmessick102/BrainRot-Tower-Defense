@@ -13,7 +13,9 @@ import { TILE_WORLD, FOOTPRINTS } from './gridConfig.js';
 // The grid's numbers (tile size, corners, the hall's and the usual footprint) live in src/gridConfig.js; a type's own
 // footprint is its `size` below.
 const masteryPrices = {
-  costs: [1800, 3000, 4500, 6300, 8400], // Shakes (v0.16: 1.5x, were 1,200 ... 5,600)
+  // Shakes. v0.24.3 (Brady: Mastery tiers are like upgrades, so they climb like them; tier 5 = RV Lab Level 10's price).
+  // v0.16-0.24.2: 1,800 / 3,000 / 4,500 / 6,300 / 8,400.
+  costs: [2000, 4000, 6500, 9000, 12000],
   // Bitcoin: set per merge below from its own merge fee (v0.19.3, Brady: Mastery costs more Bitcoin; it was 12,000,
   // 24,000, 40,000, 60,000, 85,000 for every type, so the dearest merges' Mastery was a bargain).
   // v0.24.1 (Brady): the RV Lab level each Mastery tier needs, Levels 6-10 (its Levels 1-5 open the perk tiers). A merged
@@ -2522,8 +2524,9 @@ export const CONFIG = {
 };
 
 // v0.19.3: each tier of a merge's Mastery costs this share of the merge's own Bitcoin fee (cost.gold), like the merge
-// fee follows the type's last upgrade: a 115,200 merge pays 17,280 ... 97,920, the Diddypult's 460,800 one 69,120 ... 391,680.
-export const MASTERY_GOLD_SHARES = [0.15, 0.25, 0.4, 0.6, 0.85];
+// fee follows the type's last upgrade: a 115,200 merge pays 17,280 ... 184,320, the Diddypult's 460,800 one 69,120 ... 737,280.
+// v0.24.3 (Brady): steeper, 3.65x the fee for all five (was 0.15 / 0.25 / 0.4 / 0.6 / 0.85, 2.25x).
+export const MASTERY_GOLD_SHARES = [0.15, 0.3, 0.6, 1, 1.6];
 for (const m of Object.values(CONFIG.merges)) m.mastery.goldCosts = MASTERY_GOLD_SHARES.map((s) => Math.round(m.cost.gold * s));
 
 export default CONFIG;

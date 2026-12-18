@@ -2,7 +2,7 @@
 // (addLeagueTrack), and how far you are through your own league as one bar (addLeagueProgress). Used by the How to Play
 // Leagues tab (large) and the Profile window (compact). `best` < 0 means "no player" (How to Play when logged out).
 import { LEAGUES, leagueBadgeSize, nextLeague, leagueFor as leagueAt } from '../logic/leagues.js';
-import { drawTag, fitWidth, fitIcon, drawShowcaseCard } from './uiDraw.js';
+import { drawTag, fitWidth, fitIcon, drawShowcaseCard, drawLabelPill } from './uiDraw.js';
 import { COLORS, bodyStyle, textStyle } from '../theme.js';
 import { isLowQuality } from '../quality.js';
 
@@ -168,6 +168,23 @@ export function addLeagueShowcase(scene, add, { x, y, w, h, league, badge }) {
 }
 
 /**
+ * v0.24.2: a dark label pill with a cream label and a gold number ("Furthest wave 149", "Wave 160"), in the tag look
+ * of What's New and the perk chips. `align` says which edge `x` is: left, center or right. Returns its width.
+ */
+export function addWavePill(scene, add, { x, y, label, value = '', h = 24, size = 13, align = 'left' }) {
+  const g = scene.add.graphics(); // made first: in a Modal everything shares one depth, so creation order stacks them
+  const l = scene.add.text(0, 0, label, bodyStyle(size, '#efe6d2', { fontStyle: 'bold' })).setOrigin(0, 0.5);
+  const v = value === '' ? null : scene.add.text(0, 0, `${value}`, textStyle(size + 2, COLORS.textGold)).setOrigin(0, 0.5);
+  const pad = Math.round(h * 0.45), w = Math.round(pad * 2 + l.width + (v ? 5 + v.width : 0));
+  const left = align === 'right' ? x - w : align === 'center' ? x - w / 2 : x;
+  drawLabelPill(g, left, y, w, h, BAR_TROUGH);
+  add(g);
+  add(l.setPosition(left + pad, y + h / 2));
+  if (v) add(v.setPosition(l.x + l.width + 5, y + h / 2));
+  return w;
+}
+
+/**
  * How far you are through your own league, as one stat bar from its first wave to the next league's (the top
  * league: full), the two waves under its ends. v0.24.2: your league's badge sits on the bar's left end and the next
  * one's, dimmed, on its right; a knob marks your furthest wave, and with `tag` a small pill above it names it.
@@ -177,8 +194,9 @@ export function addLeagueProgress(scene, add, { x, y, w, best, h = 16, size = 13
   const mine = leagueAt(best), next = nextLeague(best);
   const from = mine ? mine.minWave : 0, to = next ? next.minWave : from;
   const frac = next ? Math.max(0, Math.min(1, (best - from) / (to - from))) : 1;
-  const icon = Math.round(h * 2.1), inset = icon * 0.5;
-  const bx = x + inset, bw = w - inset * 2, my = y + h / 2;
+  // The bar runs between the two badges, never under them (v0.24.2, Brady).
+  const icon = Math.round(h * 2.1), inset = icon * 0.5, gap = icon + 4;
+  const bx = x + gap, bw = w - gap * 2, my = y + h / 2;
   const g = scene.add.graphics();
   drawGameBar(g, bx, y, bw, h, frac);
   add(g);
@@ -191,9 +209,9 @@ export function addLeagueProgress(scene, add, { x, y, w, best, h = 16, size = 13
     k.fillStyle(BAR_GREEN, 1).fillCircle(kx, my, r - 3);
     add(k);
     if (tag) {
+      const p = scene.add.graphics(); // (before its text: see addWavePill)
       const t = scene.add.text(kx, y - 15, `${best}`, textStyle(size + 1)).setOrigin(0.5);
       const tw = Math.max(30, t.width + 14), th = size + 9, ty = y - 15 - th / 2;
-      const p = scene.add.graphics();
       p.fillStyle(COLORS.frame, 1).fillRoundedRect(kx - tw / 2, ty, tw, th, th / 2);
       p.fillStyle(BAR_GREEN, 1).fillRoundedRect(kx - tw / 2 + 2, ty + 2, tw - 4, th - 4, th / 2 - 2);
       p.fillStyle(COLORS.frame, 1).fillTriangle(kx - 6, ty + th - 1, kx + 6, ty + th - 1, kx, ty + th + 6);
@@ -217,8 +235,10 @@ export function addLeagueProgress(scene, add, { x, y, w, best, h = 16, size = 13
   };
   end(mine, x + inset, false);
   end(next, x + w - inset, true);
-  const ly = y + h / 2 + icon / 2 + 1;
-  add(scene.add.text(x, ly, `Wave ${from}`, bodyStyle(size, COLORS.inkDim, { fontStyle: 'bold' })));
-  add(scene.add.text(x + w, ly, next ? `Wave ${to}` : 'Top league', bodyStyle(size, COLORS.inkDim, { fontStyle: 'bold' })).setOrigin(1, 0));
-  return ly + size * 1.4;
+  // The two ends' waves as pills under the badges.
+  const ly = y + h / 2 + icon / 2 + 3, ph = Math.round(size * 1.6);
+  addWavePill(scene, add, { x, y: ly, label: 'Wave', value: from, h: ph, size: size - 1 });
+  addWavePill(scene, add, next ? { x: x + w, y: ly, label: 'Wave', value: to, h: ph, size: size - 1, align: 'right' }
+    : { x: x + w, y: ly, label: 'Top league', h: ph, size: size - 1, align: 'right' });
+  return ly + ph;
 }

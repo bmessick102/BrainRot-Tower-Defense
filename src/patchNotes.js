@@ -20,8 +20,8 @@ const allEntries = (release) => release.sections.flatMap((s) => s.entries);
 
 export const PATCH_NOTES = {
   release: '0.24',
-  version: '0.24.2',
-  title: "What's New in v0.24.2",
+  version: '0.24.3',
+  title: "What's New in v0.24.3",
   sections: [
     { type: 'feature', entries: [
       { version: '0.24.0', icon: { enemy: 'grimace' }, title: 'Enemies have weight',
@@ -30,6 +30,8 @@ export const PATCH_NOTES = {
     { type: 'change', entries: [
       { version: '0.24.2', icon: { texture: 'ui_league_crystal' }, title: 'Your league card shines',
         text: 'Your league badge floats over turning light in its color. The bar through your league has its badge and the next one at its ends, with your furthest wave marked on it.' },
+      { version: '0.24.3', icon: { texture: 'ui_league_warlord' }, title: 'League waves on tags',
+        text: 'Your furthest wave and the waves at each end of your league bar sit on small dark tags, and the bar now stops before the league badges.' },
       { version: '0.24.1', icon: { texture: 'ui_league_champion' }, title: 'A new look for Leagues and your Profile',
         text: 'Both pages now match the RV Lab, with colored section bands and your badge on a showcase tile. Every league sits on one track with a pin where you are.' },
       { version: '0.24.1', icon: { building: 'rvlab', level: 6 }, title: 'RV Lab: perks first, then Mastery',
@@ -64,6 +66,8 @@ export const PATCH_NOTES = {
         text: 'An enemy pinned by the Locklair Citadel now shows the painted ballista bolt through it.' }
     ] },
     { type: 'balance', entries: [
+      { version: '0.24.3', icon: { texture: 'ui_merge_gear' }, title: 'Mastery tiers climb like upgrades',
+        text: 'Each Mastery tier costs more than the last, like a building upgrade: 2,000 to 12,000 Shakes, and more Bitcoin for the top tiers. Tiers you already own stay.' },
       { version: '0.24.2', icon: { building: 'ra', level: 10 }, title: 'Defenses rebalanced for the Final Siege',
         text: 'Every defense has 15% more health. The Tower of Rah beam hits 50% harder and reaches farther. Cannon, Mortar, Gandolf and Firework hit 10% harder, KSI 15%.' },
       { version: '0.24.2', icon: { building: 'catapult', level: 10 }, title: 'Diddypult oil pools spread wider',

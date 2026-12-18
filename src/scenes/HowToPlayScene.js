@@ -33,7 +33,7 @@ import { ENEMY_KINDS } from '../logic/enemies.js';
 import { formatGold } from '../logic/economy.js';
 import { ABILITIES, ABILITY_COSTS, PATH_COLORS, PATH_KEYS } from '../abilityConfig.js';
 import { Button } from '../objects/Button.js';
-import { addLeagueTrack, addLeagueProgress, addLeagueShowcase, LEAGUE_GLOW } from '../objects/LeagueRow.js';
+import { addLeagueTrack, addLeagueProgress, addLeagueShowcase, addWavePill, LEAGUE_GLOW } from '../objects/LeagueRow.js';
 import { leagueFor as league0, nextLeague, leagueBadgeSize } from '../logic/leagues.js';
 import { LEAGUES } from '../logic/leagues.js';
 import { session } from '../net/account.js';
@@ -558,8 +558,8 @@ export class HowToPlayScene extends Phaser.Scene {
     addLeagueShowcase(this, add, { ...tile, league: lg, badge: 76 }); // (v0.24.2: turning rays, glow, a floating badge)
     const tx = tile.x + tile.w + 14, tw = LEFT + half - 12 - tx;
     add(this.add.text(tx, cy - 4, lg ? `${lg.name} League` : 'No league yet', textStyle(19, lg ? COLORS.textGold : COLORS.textDim)));
-    fitWidth(add(this.add.text(tx, cy + 22, player ? `Furthest wave ${best}` : 'Survive waves to climb the leagues',
-      bodyStyle(14, COLORS.inkAccent, { fontStyle: 'bold' }))), tw);
+    if (player) addWavePill(this, add, { x: tx, y: cy + 22, label: 'Furthest wave', value: best }); // (v0.24.2: a pill)
+    else fitWidth(add(this.add.text(tx, cy + 24, 'Survive waves to climb the leagues', bodyStyle(14, COLORS.inkAccent, { fontStyle: 'bold' }))), tw);
     // How far you are through your league: one bar from its badge to the next league's, a pill over your wave.
     addLeagueProgress(this, add, { x: tx, y: cy + 78, w: tw, best: Math.max(0, best), h: 18, tag: player });
     // How leagues work.

@@ -2,6 +2,26 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.24.3
+
+Steeper Mastery prices and the league card's text on tags (Brady). No database change; saves need nothing.
+
+### Changes
+
+- **League card text**: LeagueRow `addWavePill` (a dark `drawLabelPill` with a cream label and a gold number) for
+  "Furthest wave N" in the How to Play Leagues tab and the Profile and for the two waves under the league bar.
+  `addLeagueProgress` now ends the bar `icon + 4` px before each badge instead of running under them. The pill's
+  graphics are created before its text: in a Modal every object shares one depth, so creation order stacks them (the
+  Profile hid the text otherwise).
+
+### Balance
+
+- **Mastery prices** (Brady: Mastery tiers are like upgrades): `masteryPrices.costs` 1,800 / 3,000 / 4,500 / 6,300 /
+  8,400 -> 2,000 / 4,000 / 6,500 / 9,000 / 12,000 Shakes (tier 5 = RV Lab Level 10's price, inside the VH13 cap);
+  `MASTERY_GOLD_SHARES` 0.15 / 0.25 / 0.4 / 0.6 / 0.85 -> 0.15 / 0.3 / 0.6 / 1 / 1.6 of the merge fee (all five: 3.65x
+  the fee, was 2.25x; a 115,200 merge 17,280 ... 184,320, the Diddypult 69,120 ... 737,280). Owned tiers stay. Tests:
+  economy10, v019-masteryPaths.
+
 ## 0.24.2
 
 Defense rebalance so the wave 150 Final Siege is beatable after v0.24.0's knockback weights (Brady), and a livelier

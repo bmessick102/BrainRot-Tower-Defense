@@ -10,7 +10,7 @@ import { AchievementsWindow } from './AchievementsWindow.js';
 import { LeaderboardWindow } from './LeaderboardWindow.js';
 import { PlayerCardWindow } from './PlayerCardWindow.js';
 import { drawBadge, drawTag, drawCard, drawBandCard, drawHeaderBand, drawLabelPill, drawShowcaseCard, BAND_H, fitIcon, fitWidth, fitOrTrim } from './uiDraw.js';
-import { addLeagueTrack, addLeagueProgress, addLeagueShowcase, LEAGUE_GLOW } from './LeagueRow.js';
+import { addLeagueTrack, addLeagueProgress, addLeagueShowcase, addWavePill, LEAGUE_GLOW } from './LeagueRow.js';
 import { addSkeleton } from './Skeleton.js';
 import { COLORS, bodyStyle, textStyle, shade } from '../theme.js';
 import { leagueFor, nextLeague, LEAGUES, leagueBadgeSize } from '../logic/leagues.js';
@@ -127,7 +127,7 @@ export class ProfileWindow {
     // Under it: the league and the furthest wave, then the progress as steps (a block per league).
     const lt = m.add(s.add.text(tx + 4, y + 52, league ? `${league.name} League` : 'No league yet', textStyle(17, league ? COLORS.textGold : COLORS.textDim)));
     if (this.news.newLeague) this.newTag(lt.x + lt.width + 10, lt.y, 'NEW!');
-    m.add(s.add.text(right - 12, y + 54, `Furthest wave ${best}`, bodyStyle(14, COLORS.inkAccent, { fontStyle: 'bold' })).setOrigin(1, 0));
+    addWavePill(s, (o) => m.add(o), { x: right - 12, y: y + 51, label: 'Furthest wave', value: best, align: 'right' }); // (v0.24.2: a pill)
     // How far you are through your league (v0.24.1: one bar, its first wave to the next league's).
     addLeagueProgress(s, (o) => m.add(o), { x: tx + 4, y: y + 86, w: right - 12 - (tx + 4), best, h: 16 });
 

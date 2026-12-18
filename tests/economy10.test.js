@@ -37,13 +37,13 @@ describe('v0.16 Shake prices (1.5x the v0.15 prices, trimmed to fit each hall\'s
     }
   });
 
-  it('Mastery costs 1,800 ... 8,400 Shakes for every merge, and Bitcoin by its merge fee (v0.19.3)', () => {
+  it('Mastery costs 2,000 ... 12,000 Shakes for every merge, and Bitcoin by its merge fee (v0.19.3; v0.24.3 steeper)', () => {
     for (const [type, m] of Object.entries(CONFIG.merges)) {
-      expect(m.mastery.costs, type).toEqual([1800, 3000, 4500, 6300, 8400]);
-      expect(m.mastery.goldCosts, type).toEqual([0.15, 0.25, 0.4, 0.6, 0.85].map((s) => Math.round(m.cost.gold * s)));
+      expect(m.mastery.costs, type).toEqual([2000, 4000, 6500, 9000, 12000]);
+      expect(m.mastery.goldCosts, type).toEqual([0.15, 0.3, 0.6, 1, 1.6].map((s) => Math.round(m.cost.gold * s)));
     }
-    expect(CONFIG.merges.cannon.mastery.goldCosts).toEqual([17280, 28800, 46080, 69120, 97920]);
-    expect(CONFIG.merges.catapult.mastery.goldCosts).toEqual([69120, 115200, 184320, 276480, 391680]);
+    expect(CONFIG.merges.cannon.mastery.goldCosts).toEqual([17280, 34560, 69120, 115200, 184320]);
+    expect(CONFIG.merges.catapult.mastery.goldCosts).toEqual([69120, 138240, 276480, 460800, 737280]);
   });
 
   it('hero levels: the Locklair Mage 3,000 ... 15,000 (+750 a level), then 15,000 x2', () => {
