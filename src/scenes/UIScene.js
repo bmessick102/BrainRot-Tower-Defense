@@ -30,7 +30,7 @@ import { gnomeStats, gnomeTier } from '../logic/villagers.js';
 import { markShort } from '../objects/CurrencyCost.js';
 import { Button } from '../objects/Button.js';
 import { ResourceBar, formatSpaced } from '../objects/ResourceBar.js';
-import { drawWindow, drawGlossy, drawHudPill, drawHeaderBand, drawRibbon, drawBadge, drawShowcaseCard, drawCardStrip, drawAngledArrow, drawGuideRing, drawGuideArrow, fitWidth, fitIcon, addHeroBadge, heroKindOf, addCapacityBadge, addCapacityMeter } from '../objects/uiDraw.js';
+import { drawWindow, drawGlossy, drawHudPill, drawHeaderBand, drawCard, drawRibbon, drawBadge, drawShowcaseCard, drawCardStrip, drawAngledArrow, drawGuideRing, drawGuideArrow, fitWidth, fitIcon, addHeroBadge, heroKindOf, addCapacityBadge, addCapacityMeter } from '../objects/uiDraw.js';
 import {
   TOP_ROW_CY, topRowY, GOLD_BAR, RP_BAR, CLOCK, clockRect, PROFILE, WAVE_CX, waveSpan,
   fitInSpan, fitPill, liftClear, rectsOverlap, findOverlaps, SCREEN, SHOP_TAB, shopTabLayout
@@ -73,7 +73,8 @@ import { Modal } from '../objects/Modal.js';
 import { openSellWindow } from '../objects/SellWindow.js';
 import { checkSell } from '../logic/sell.js';
 import { openUpgradeWindow, infoBars, statIconFor } from '../objects/UpgradeWindow.js';
-import { drawTags, drawPerkChips, drawMasteryChips } from '../objects/statChips.js'; // v0.20
+import { drawTags } from '../objects/statChips.js'; // v0.20
+import { drawPerkBar } from '../objects/PerkBar.js'; // v0.24
 import { openBuildingInfo } from '../objects/BuildingInfoWindow.js';
 import { openMergeWindow } from '../objects/MergeWindow.js';
 import { ProfileWindow } from '../objects/ProfileWindow.js';
@@ -1555,12 +1556,32 @@ export class UIScene extends Phaser.Scene {
 
   hideInfo() {
     const was = this.infoPanel.visible;
+    if (this.perkTip) { this.perkTip.destroy(); this.perkTip = null; }
     this.infoPanel.setVisible(false).setX(2000);
     if (was && this.guide) this.refreshGuide(); // back, if a tall panel had hidden it
   }
 
   // ---------- RV Lab windows ----------
   /** The selected defense's ability tree: the RV Lab's research window, opened on its type. */
+  /** v0.24: a perk bar node's name and text, in a small card over it (the panel's perk bar); gone after a few seconds. */
+  showPerkTip(t, x, y) {
+    if (this.perkTip) this.perkTip.destroy();
+    const W = 240, c = this.add.container(0, 0).setDepth((this.infoPanel.depth || 400) + 20); // (over the panel)
+    const g = this.add.graphics();
+    const title = this.add.text(12, 8, t.name, textStyle(15));
+    fitWidth(title, W - 24);
+    const desc = this.add.text(12, 36, t.desc || '', bodyStyle(12.5, COLORS.ink, { wordWrap: { width: W - 24 }, lineSpacing: 2 }));
+    const why = t.why ? this.add.text(12, desc.y + desc.height + 4, t.why, bodyStyle(12.5, COLORS.inkAccent, { fontStyle: 'bold', wordWrap: { width: W - 24 } })) : null;
+    const h = (why ? why.y + why.height : desc.y + desc.height) + 10;
+    drawCard(g, 0, 0, W, h, { frameAlpha: 1, radius: 10 });
+    drawHeaderBand(g, 3, 3, W - 6, 28, COLORS.header);
+    c.add([g, title, desc, ...(why ? [why] : [])]);
+    const wm = this.infoContent.getWorldTransformMatrix(), p = { x: wm.tx, y: wm.ty }; // (the panel's content, in screen space)
+    c.setPosition(Math.max(6, Math.min(SCREEN.w - W - 6, p.x + x - W / 2)), Math.max(6, p.y + y - h - 8));
+    this.perkTip = c;
+    this.time.delayedCall(3500, () => { if (this.perkTip === c) { c.destroy(); this.perkTip = null; } });
+  }
+
   openAbilities(focusMastery = false) {
     const b = this.gs.getBuilding(this.selectedId);
     if (!b || !hasAbilities(b.type) || Modal.isOpen(this)) return;
@@ -2237,14 +2258,14 @@ export class UIScene extends Phaser.Scene {
       return mergeInfo ? this.drawMergeAbility(box, mergeInfo, y) : y;
     }
     y = this.drawInfoStats(box, b, y, T);
-    // (A merged defense's ability is on the Info tab.) v0.20 (Brady): a chip per researched perk path with its tier
-    // icons (no line for a path it hasn't taken), then a merged defense's Mastery as one chip row.
+    // (A merged defense's ability is on the Info tab.) v0.24 (Brady: like the RV Lab, bigger and clearer): the perk bar,
+    // a node per tier of its path with what each does here (On, Lv 7...), and a merged building's Mastery row
+    // (src/objects/PerkBar.js). Its nodes shrink with the panel's room (INFO_TIGHT).
     const add = (o) => { box.add(o); return o; }, full = INFO_W - PIC.x * 2;
     if (hasAbilities(b.type)) {
-      const below = drawPerkChips(this, add, b, PIC.x, y, full, { h: T.chipH, size: T.pathSize });
-      if (below > y) y = below + 6;
+      y = drawPerkBar(this, add, this.gs, b, PIC.x, y, full, { nodeD: Math.round(T.chipH * 1.35),
+        onOpenLab: (mastery) => this.openAbilities(mastery), onTip: (t, tx, ty) => this.showPerkTip(t, tx, ty) });
     }
-    if (mergedConfigOf(b) && !b.destroyed) y = drawMasteryChips(this, add, this.gs, b, PIC.x, y, full, { h: T.chipH, size: T.pathSize }) + 6;
     return y;
   }
 
