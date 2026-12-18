@@ -8,6 +8,7 @@ import { leagueFor, leagueBadgeSize } from '../logic/leagues.js';
 import { ACHIEVEMENTS } from '../logic/achievements.js';
 import { fitIcon, fitWidth, drawCard, drawHeaderBand, drawTray } from './uiDraw.js';
 import { animateDots } from './waitingDots.js';
+import { addSkeleton } from './Skeleton.js';
 import { ensurePrestigeTexture } from './PrestigeIcon.js';
 import { prestigeFrom } from '../logic/prestige.js';
 
@@ -42,7 +43,7 @@ export class PlayerCardWindow {
   }
 
   async load() {
-    this.message('Loading…');
+    this.skeleton(); // (v0.24: content-shaped blocks, not "Loading…")
     try {
       const p = await this.session.playerProfile(this.username);
       if (!this.modal.frame) return;
@@ -51,6 +52,24 @@ export class PlayerCardWindow {
     } catch (e) {
       if (this.modal.frame) this.message(e.message || 'Couldn’t load that player.', true);
     }
+  }
+
+  /** v0.24: the card's shape in grey while the profile loads: badge and name, the stat tiles, a few village rows. */
+  skeleton() {
+    const m = this.modal, s = this.scene;
+    if (!m.frame) return;
+    m.clear();
+    const left = m.x + 28, w = W - 56, top = m.y + 72;
+    const shapes = [{ x: left + 10, y: top + 6, w: 90, h: 90, r: 45 }, { x: left + 120, y: top + 18, w: 220, h: 26 }, { x: left + 120, y: top + 58, w: 150, h: 16 }];
+    for (let i = 0; i < 4; i++) shapes.push({ x: left + i * (w / 4) + 12, y: top + 128, w: w / 4 - 24, h: 52, r: 10 });
+    const g = m.add(s.add.graphics());
+    drawHeaderBand(g, left, top + 200, w, 30, COLORS.buttonBlue);
+    for (let i = 0; i < 4; i++) {
+      const y = top + 238 + i * 50;
+      drawCard(g, left, y, w, 46, { stripe: 0xb9b1a2, radius: 9 });
+      shapes.push({ x: left + 16, y: y + 15, w: 36, h: 16 }, { x: left + 66, y: y + 15, w: 160 + (i * 53) % 90, h: 16 }, { x: left + w - 180, y: y + 8, w: 150, h: 30, r: 8 });
+    }
+    addSkeleton(s, (o) => m.add(o), shapes);
   }
 
   message(text, error = false) {

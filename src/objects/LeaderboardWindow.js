@@ -15,6 +15,7 @@ import { fitIcon, fitWidth, drawCard, drawHeaderBand, drawTray } from './uiDraw.
 import { profileButton, VISIT_W } from './PlayerCardWindow.js';
 import { LEADERBOARD_PAGE } from '../net/paging.js';
 import { animateDots } from './waitingDots.js';
+import { addSkeleton } from './Skeleton.js';
 
 const W = 640, H = 640, TOP = 40, TOP_N = LEADERBOARD_PAGE, ROW_H = 38, ROW_GAP = 2;
 const MEDALS = [0xffc83a, 0xc9d1da, 0xd08a4a];
@@ -43,7 +44,7 @@ export class LeaderboardWindow {
     if (this.session.offline) { this.show('You’re playing offline.\nThe leaderboard needs a connection: your progress is sent when you log in again.'); return; }
     if (this.loading || page < 0) return;
     this.loading = true;
-    if (!this.lastPage) this.show('Loading…');
+    if (!this.lastPage) this.skeleton(); // (v0.24: content-shaped blocks, not "Loading…")
     let emptyPage = false;
     try {
       if (!this.sent) { await this.session.sendOutbox(); this.sent = true; } // your newest best wave first
@@ -61,6 +62,24 @@ export class LeaderboardWindow {
       this.loading = false;
     }
     if (emptyPage) this.load(page - 1);
+  }
+
+  /** v0.24: while the first page loads, the board's shape in grey: its header band and a card per row (Skeleton.js). */
+  skeleton() {
+    const m = this.modal, s = this.scene;
+    if (!m.frame) return;
+    m.clear();
+    const left = m.x + 28, w = W - 56, hy = m.y + 120;
+    drawHeaderBand(m.add(s.add.graphics()), left, hy - 14, w, 28, HEAD_COLOR);
+    const g = m.add(s.add.graphics()), shapes = [];
+    const rows = Math.min(TOP_N, Math.floor((H - 200) / (ROW_H + ROW_GAP)));
+    for (let i = 0; i < rows; i++) {
+      const y = m.y + 140 + i * (ROW_H + ROW_GAP);
+      drawCard(g, left, y, w, ROW_H, { stripe: 0xb9b1a2, radius: 9 });
+      shapes.push({ x: left + 22, y: y + 9, w: 24, h: 20, r: 10 }, { x: left + 78, y: y + 12, w: 150 + (i * 47) % 120, h: 14 },
+        { x: left + w - 250, y: y + 12, w: 60, h: 14 }, { x: left + w - 130, y: y + 12, w: 44, h: 14 });
+    }
+    addSkeleton(s, (o) => m.add(o), shapes);
   }
 
   /** A status message in the middle (with Retry for errors). */

@@ -2,6 +2,7 @@
 // confirm step) and a Credits tab. Built at the scene root on a dim backdrop; destroy() removes it all.
 import { addPager } from './Pager.js';
 import { Button } from './Button.js';
+import { addSkeleton } from './Skeleton.js';
 import { addVolumeSlider } from './VolumeSlider.js';
 import { addGraphicsToggle } from './GraphicsToggle.js';
 import { drawWindow, drawGlossy, drawCard, drawHeaderBand } from './uiDraw.js';
@@ -145,6 +146,8 @@ export class SettingsWindow {
     }, { color: this.publicBases === false ? COLORS.buttonDark : COLORS.buttonGood, fontSize: 19 });
     btn.setEnabled(this.publicBases !== null);
     this.add(btn);
+    // v0.24: until the account answers, a grey block where the switch will be (Skeleton.js), not "…".
+    if (this.publicBases === null) { btn.setVisible(false); this.add(addSkeleton(s, (o) => o, [{ x: btn.x - 70, y: y - 21, w: 140, h: 42, r: 12 }])); }
     if (this.privacyNote) this.add(s.add.text(this.px + 44, y + 22, this.privacyNote, bodyStyle(14, COLORS.inkBad)).setOrigin(0, 0.5));
     if (this.publicBases === null && !this.loadingPrivacy) {
       this.loadingPrivacy = true;

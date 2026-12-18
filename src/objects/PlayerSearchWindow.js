@@ -14,6 +14,7 @@ import { fitIcon, fitWidth, drawCard, drawHeaderBand, drawTray } from './uiDraw.
 import { profileButton, VISIT_W } from './PlayerCardWindow.js';
 import { SEARCH_PAGE } from '../net/paging.js';
 import { animateDots } from './waitingDots.js';
+import { addSkeleton } from './Skeleton.js';
 
 const W = 780, H = 650, ROW_H = 38, ROW_GAP = 3, PER_PAGE = SEARCH_PAGE; // (8 rows end above the page arrows)
 // Spam guard: one request at a time, at least this long apart. Presses in between (Search, Enter, the filters, the page
@@ -136,7 +137,7 @@ export class PlayerSearchWindow {
     this.searching = true;
     this.lastSearchAt = Date.now();
     const f = this.active, page = this.wantPage;
-    if (page === 0 || !this.results) this.status('Searching…'); // (paging keeps the rows on screen until the next ones come)
+    if (page === 0 || !this.results) this.skeleton(); // (v0.24: result-shaped blocks; paging keeps the rows on screen until the next ones come)
     try {
       const range = leagueWaveRange(f.league);
       // One page, plus one row to know if there's another.
@@ -153,6 +154,22 @@ export class PlayerSearchWindow {
       this.searching = false;
       if (this.queued) { this.queued = false; this.request(); }
     }
+  }
+
+  /** v0.24: grey result rows while a search runs (Skeleton.js), not "Searching…". */
+  skeleton() {
+    const m = this.modal, s = this.scene;
+    this.clearBody(this.body);
+    const left = m.x + 28, w = W - 56, y = m.y + 234;
+    const g = this.addBody(s.add.graphics()), shapes = [];
+    drawHeaderBand(g, left, y - 14, w, 28, COLORS.buttonBlue);
+    for (let i = 0; i < 5; i++) {
+      const ry = y + 22 + i * 48;
+      drawCard(g, left, ry, w, 44, { radius: 9 });
+      shapes.push({ x: left + 14, y: ry + 10, w: 24, h: 24, r: 12 }, { x: left + 50, y: ry + 15, w: 140 + (i * 41) % 110, h: 14 },
+        { x: left + w - 330, y: ry + 15, w: 50, h: 14 }, { x: left + w - 235, y: ry + 15, w: 50, h: 14 }, { x: left + w - 150, y: ry + 9, w: 120, h: 26, r: 8 });
+    }
+    this.addBody(addSkeleton(s, (o) => o, shapes));
   }
 
   status(text, error = false) {

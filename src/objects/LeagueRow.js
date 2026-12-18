@@ -1,11 +1,11 @@
 // The leagues as a staircase (v0.24, Brady): one step per league rising left to right, Bronze at the bottom and WarLord
 // at the top, each badge standing on its step in front of a soft glow in its league's color. Your step is outlined in
-// gold with the "YOU" tag and its glow pulses; a dotted climb runs up the rise to the next step, filled as far as you've
+// gold with the "YOU" tag and its glow pulses; a progress line climbs the rise to the next step, filled as far as you've
 // got ("12 waves to WarLord"). Leagues you've reached show a tick; leagues ahead are dimmed with a faint glow.
 // Used by the How to Play Leagues tab (large) and the Profile window (compact). `best` < 0 means "no player" (How to
 // Play when logged out): every league is shown plainly.
 import { LEAGUES, leagueBadgeSize, nextLeague } from '../logic/leagues.js';
-import { drawTag, drawCard, drawLabelPill, fitWidth, fitIcon } from './uiDraw.js';
+import { drawTag, drawCard, drawLabelPill, drawStatBar, fitWidth, fitIcon } from './uiDraw.js';
 import { COLORS, bodyStyle, textStyle } from '../theme.js';
 import { isLowQuality } from '../quality.js';
 
@@ -94,19 +94,17 @@ export function addLeagueStairs(scene, add, { x, y, w, h, best, large = false })
     }
   });
 
-  // The climb to the next league: a dotted path from your badge up to the next one, filled as far as you've got.
+  // The climb to the next league (v0.24, Brady: a line in the game's style): the stat-bar look (dark frame and trough,
+  // gold fill with a shine) running from your badge up to the next one, filled as far as you've got.
   if (hasPlayer && next) {
     const from = mine ? LEAGUES.indexOf(mine) : -1, to = LEAGUES.indexOf(next);
     const a = from >= 0 ? { x: tops[from].cx + badge * 0.45, y: tops[from].bcy } : { x: x - 4, y: y + h - 6 };
     const b = { x: tops[to].cx - badge * 0.45, y: tops[to].bcy };
     const fromWave = mine ? mine.minWave : 0, frac = Math.max(0, Math.min(1, (best - fromWave) / (next.minWave - fromWave)));
+    const len = Math.hypot(b.x - a.x, b.y - a.y), bh = large ? 12 : 9;
     const g = scene.add.graphics();
-    const dots = Math.max(4, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / (large ? 11 : 8)));
-    for (let k = 0; k <= dots; k++) {
-      const t = k / dots, px = a.x + (b.x - a.x) * t, py = a.y + (b.y - a.y) * t, done = t <= frac;
-      g.fillStyle(COLORS.frame, done ? 0.85 : 0.35).fillCircle(px, py, large ? 3.6 : 2.8);
-      g.fillStyle(done ? 0xffc83a : 0xfffaf0, 1).fillCircle(px, py, large ? 2.4 : 1.8);
-    }
+    drawStatBar(g, 0, -bh / 2, len, frac, 0xffc83a, bh); // drawn level, then turned to the slope from a to b
+    g.setPosition(a.x, a.y).setRotation(Math.atan2(b.y - a.y, b.x - a.x));
     add(g);
     // Its label on a small cream pill just under the climb's middle (clear of the YOU tag above the badge).
     const left = next.minWave - best;
