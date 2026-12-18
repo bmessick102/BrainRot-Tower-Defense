@@ -10,7 +10,7 @@ import { AchievementsWindow } from './AchievementsWindow.js';
 import { LeaderboardWindow } from './LeaderboardWindow.js';
 import { PlayerCardWindow } from './PlayerCardWindow.js';
 import { drawBadge, drawTag, drawCard, drawBandCard, drawHeaderBand, drawLabelPill, drawShowcaseCard, BAND_H, fitIcon, fitWidth, fitOrTrim } from './uiDraw.js';
-import { addLeagueTrack, addLeagueProgress, LEAGUE_GLOW } from './LeagueRow.js';
+import { addLeagueTrack, addLeagueProgress, addLeagueShowcase, LEAGUE_GLOW } from './LeagueRow.js';
 import { addSkeleton } from './Skeleton.js';
 import { COLORS, bodyStyle, textStyle, shade } from '../theme.js';
 import { leagueFor, nextLeague, LEAGUES, leagueBadgeSize } from '../logic/leagues.js';
@@ -103,10 +103,7 @@ export class ProfileWindow {
     const g0 = m.add(s.add.graphics());
     drawCard(g0, left, y, inner, 140, { radius: 12, frameAlpha: 0.4 });
     const tile = { x: left + 10, y: y + 10, w: 120, h: 120 };
-    drawShowcaseCard(g0, tile.x, tile.y, tile.w, tile.h, { tileY: tile.y + tile.h - 26, locked: !league });
-    if (league && s.textures.exists(league.texture)) {
-      fitIcon(m.add(s.add.image(tile.x + tile.w / 2, tile.y + tile.h / 2 - 6, league.texture)), leagueBadgeSize(league, 92));
-    } else m.add(s.add.text(tile.x + tile.w / 2, tile.y + tile.h / 2 - 6, '?', textStyle(44)).setOrigin(0.5));
+    addLeagueShowcase(s, (o) => m.add(o), { ...tile, league, badge: 92 }); // (v0.24.2: turning rays, glow, a floating badge)
     const tx = tile.x + tile.w + 14, bandW = right - 8 - tx;
     drawHeaderBand(g0, tx, y + 8, bandW, 38, league ? shade(LEAGUE_GLOW[league.key] ?? COLORS.header, 0.72) : COLORS.header);
     // On the band: your name, then Prestige and this village's Overdrive Power as cream pills, and the i button.
@@ -132,7 +129,7 @@ export class ProfileWindow {
     if (this.news.newLeague) this.newTag(lt.x + lt.width + 10, lt.y, 'NEW!');
     m.add(s.add.text(right - 12, y + 54, `Furthest wave ${best}`, bodyStyle(14, COLORS.inkAccent, { fontStyle: 'bold' })).setOrigin(1, 0));
     // How far you are through your league (v0.24.1: one bar, its first wave to the next league's).
-    addLeagueProgress(s, (o) => m.add(o), { x: tx + 4, y: y + 90, w: right - 12 - (tx + 4), best, h: 18 });
+    addLeagueProgress(s, (o) => m.add(o), { x: tx + 4, y: y + 86, w: right - 12 - (tx + 4), best, h: 16 });
 
     // ---- rank + achievements ----
     y += 152;

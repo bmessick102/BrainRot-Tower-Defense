@@ -14,7 +14,7 @@ describe('top levels', () => {
 
   it("the Tower of Rah's Level 10 is the old Level 8 (its beam +35% in v0.24's balance), and every level is stronger than the last", () => {
     expect(maxLevel('ra')).toBe(10);
-    expect(levelStats('ra', 10)).toMatchObject({ hp: 2146, dps: 94 }); // (70 x 1.35)
+    expect(levelStats('ra', 10)).toMatchObject({ hp: 2468, dps: 142 }); // 70 x 1.35, then x1.5 and +15% health in v0.24.2
     for (let l = 2; l <= 10; l++) {
       expect(levelStats('ra', l).hp).toBeGreaterThan(levelStats('ra', l - 1).hp);
       expect(levelStats('ra', l).dps).toBeGreaterThan(levelStats('ra', l - 1).dps);

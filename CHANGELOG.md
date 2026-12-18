@@ -2,6 +2,27 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.24.2
+
+Defense rebalance so the wave 150 Final Siege is beatable after v0.24.0's knockback weights (Brady), and a livelier
+league card. No database change; saves need nothing.
+
+### Changes
+
+- **League card** (Brady: "more visually interesting"): LeagueRow `addLeagueShowcase` puts the badge on a deep tile in
+  its league's color (`LEAGUE_DEEP`) with turning rays (`league_rays` canvas texture), a pulsing glow and a floating
+  badge (no tweens on low quality). `addLeagueProgress` now has your league's badge at the bar's left end and the next
+  one's, dimmed, at the right, a knob at your furthest wave and, with `tag`, a pill naming it (How to Play only). Used
+  by the How to Play Leagues tab and the Profile; the "Through X" line is gone.
+
+### Balance
+
+- **Final Siege rebalance** (scripts/sim-maxed-base.mjs, live wave 150, 4 seeds: v0.24.1 1/4 on the legacy base;
+  now 4/4 legacy, 2/4 value base). config.js: every defense's `hp` +15% at every level; Tower of Rah beam x1.5 more
+  (x1.25 x1.2) and `range` 6 -> 6.5; Diddypult `damage` x1.3, `pool` radius 1.5 -> 2, slow 0.25 -> 0.4, pool burn
+  x1.25; Cannon, Mortar, Gandolf and Firework `damage` +10%, KSI +15%. Tests updated: multiTurret (hp), spearThrower
+  (Spear L1 now exactly 1.5x the Cannon), v024-levels (Rah L10 hp 2468, dps 142).
+
 ## 0.24.1
 
 The RV Lab opens perks on Levels 1-5 and Mastery on 6-10, and the Leagues tab and Profile get the RV Lab look (Brady).

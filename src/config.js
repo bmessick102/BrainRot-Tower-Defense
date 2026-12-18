@@ -744,16 +744,16 @@ export const CONFIG = {
       splashRadius: 0,
       unlockTownHall: 1,
       levels: [
-        { cost: 225, hp: 400, damage: 44 },
-        { cost: 450, hp: 500, damage: 55 },
-        { cost: 900, hp: 625, damage: 69 },
-        { cost: 1800, hp: 781, damage: 86 },
-        { cost: 3600, hp: 977, damage: 108 },
-        { cost: 7200, hp: 1221, damage: 135 },
-        { cost: 14400, hp: 1526, damage: 169 },
-        { cost: 28800, hp: 1908, damage: 212 },
-        { cost: 57600, hp: 2385, damage: 265 },
-        { cost: 115200, hp: 2981, damage: 331 }
+        { cost: 225, hp: 460, damage: 48 },
+        { cost: 450, hp: 575, damage: 61 },
+        { cost: 900, hp: 719, damage: 76 },
+        { cost: 1800, hp: 898, damage: 95 },
+        { cost: 3600, hp: 1124, damage: 119 },
+        { cost: 7200, hp: 1404, damage: 148 },
+        { cost: 14400, hp: 1755, damage: 186 },
+        { cost: 28800, hp: 2194, damage: 233 },
+        { cost: 57600, hp: 2743, damage: 292 },
+        { cost: 115200, hp: 3428, damage: 364 }
       ]
     },
     // Anti-air only: rockets burst among flyers. Fragile, and only a few allowed. v0.5: damage -10% (the Spear
@@ -768,16 +768,16 @@ export const CONFIG = {
       splashRadius: 1,
       unlockTownHall: 5,
       levels: [
-        { cost: 450, hp: 250, damage: 81 },
-        { cost: 900, hp: 313, damage: 102 },
-        { cost: 1800, hp: 391, damage: 127 },
-        { cost: 3600, hp: 488, damage: 158 },
-        { cost: 7200, hp: 610, damage: 198 },
-        { cost: 14400, hp: 763, damage: 248 },
-        { cost: 28800, hp: 954, damage: 309 },
-        { cost: 57600, hp: 1192, damage: 386 },
-        { cost: 115200, hp: 1490, damage: 482 },
-        { cost: 230400, hp: 1863, damage: 604 }
+        { cost: 450, hp: 288, damage: 89 },
+        { cost: 900, hp: 360, damage: 112 },
+        { cost: 1800, hp: 450, damage: 140 },
+        { cost: 3600, hp: 561, damage: 174 },
+        { cost: 7200, hp: 702, damage: 218 },
+        { cost: 14400, hp: 877, damage: 273 },
+        { cost: 28800, hp: 1097, damage: 340 },
+        { cost: 57600, hp: 1371, damage: 425 },
+        { cost: 115200, hp: 1713, damage: 530 },
+        { cost: 230400, hp: 2142, damage: 664 }
       ]
     },
     // v0.5: damage -10% (air cover is shared with the Spear Thrower now).
@@ -791,16 +791,16 @@ export const CONFIG = {
       splashRadius: 0,
       unlockTownHall: 1,
       levels: [
-        { cost: 225, hp: 350, damage: 12 },
-        { cost: 450, hp: 438, damage: 15 },
-        { cost: 900, hp: 547, damage: 19 },
-        { cost: 1800, hp: 684, damage: 23 },
-        { cost: 3600, hp: 854, damage: 29 },
-        { cost: 7200, hp: 1068, damage: 35 },
-        { cost: 14400, hp: 1335, damage: 45 },
-        { cost: 28800, hp: 1669, damage: 55 },
-        { cost: 57600, hp: 2086, damage: 69 },
-        { cost: 115200, hp: 2608, damage: 87 }
+        { cost: 225, hp: 402, damage: 12 },
+        { cost: 450, hp: 504, damage: 15 },
+        { cost: 900, hp: 629, damage: 19 },
+        { cost: 1800, hp: 787, damage: 23 },
+        { cost: 3600, hp: 982, damage: 29 },
+        { cost: 7200, hp: 1228, damage: 35 },
+        { cost: 14400, hp: 1535, damage: 45 },
+        { cost: 28800, hp: 1919, damage: 55 },
+        { cost: 57600, hp: 2399, damage: 69 },
+        { cost: 115200, hp: 2999, damage: 87 }
       ]
     },
     // v0.5: damage -5% (with Gandolf, the strongest per building in the balance runs).
@@ -814,16 +814,16 @@ export const CONFIG = {
       splashRadius: 1.5,
       unlockTownHall: 2,
       levels: [
-        { cost: 225, hp: 450, damage: 48 },
-        { cost: 450, hp: 563, damage: 60 },
-        { cost: 900, hp: 703, damage: 74 },
-        { cost: 1800, hp: 879, damage: 93 },
-        { cost: 3600, hp: 1099, damage: 116 },
-        { cost: 7200, hp: 1374, damage: 145 },
-        { cost: 14400, hp: 1718, damage: 181 },
-        { cost: 28800, hp: 2148, damage: 227 },
-        { cost: 57600, hp: 2685, damage: 284 },
-        { cost: 115200, hp: 3356, damage: 355 }
+        { cost: 225, hp: 518, damage: 53 },
+        { cost: 450, hp: 647, damage: 66 },
+        { cost: 900, hp: 808, damage: 81 },
+        { cost: 1800, hp: 1011, damage: 102 },
+        { cost: 3600, hp: 1264, damage: 128 },
+        { cost: 7200, hp: 1580, damage: 160 },
+        { cost: 14400, hp: 1976, damage: 199 },
+        { cost: 28800, hp: 2470, damage: 250 },
+        { cost: 57600, hp: 3088, damage: 312 },
+        { cost: 115200, hp: 3859, damage: 391 }
       ]
     },
     // Long-range lobber with a big dead zone. Light impact, but it leaves a pink pool that hurts ground
@@ -841,16 +841,16 @@ export const CONFIG = {
       minRange: 0,
       unlockTownHall: 6,
       levels: [
-        { cost: 300, hp: 300, damage: 150, hold: 3 },
-        { cost: 600, hp: 375, damage: 200, hold: 3.2 },
-        { cost: 1200, hp: 469, damage: 255, hold: 3.3 },
-        { cost: 2400, hp: 586, damage: 315, hold: 3.5 },
-        { cost: 4800, hp: 732, damage: 380, hold: 3.7 },
-        { cost: 9600, hp: 915, damage: 450, hold: 3.8 },
-        { cost: 19200, hp: 1144, damage: 525, hold: 4 },
-        { cost: 38400, hp: 1430, damage: 600, hold: 4.2 },
-        { cost: 76800, hp: 1788, damage: 650, hold: 4.3 },
-        { cost: 153600, hp: 2235, damage: 700, hold: 4.5 }
+        { cost: 300, hp: 345, damage: 150, hold: 3 },
+        { cost: 600, hp: 431, damage: 200, hold: 3.2 },
+        { cost: 1200, hp: 539, damage: 255, hold: 3.3 },
+        { cost: 2400, hp: 674, damage: 315, hold: 3.5 },
+        { cost: 4800, hp: 842, damage: 380, hold: 3.7 },
+        { cost: 9600, hp: 1052, damage: 450, hold: 3.8 },
+        { cost: 19200, hp: 1316, damage: 525, hold: 4 },
+        { cost: 38400, hp: 1644, damage: 600, hold: 4.2 },
+        { cost: 76800, hp: 2056, damage: 650, hold: 4.3 },
+        { cost: 153600, hp: 2570, damage: 700, hold: 4.5 }
       ]
     },
     // v0.5: upgrades cheaper (it was the worst value per gold). Support: never attacks. Marks enemies in range (+markBonus% damage from all defenses, strongest tower
@@ -865,16 +865,16 @@ export const CONFIG = {
       minRange: 0,
       unlockTownHall: 3,
       levels: [
-        { cost: 450, hp: 400, range: 6, markBonus: 15 },
-        { cost: 900, hp: 500, range: 6.25, markBonus: 17 },
-        { cost: 1800, hp: 625, range: 6.5, markBonus: 19 },
-        { cost: 3600, hp: 781, range: 6.75, markBonus: 21 },
-        { cost: 7200, hp: 977, range: 7, markBonus: 24 },
-        { cost: 14400, hp: 1221, range: 7.25, markBonus: 26 },
-        { cost: 28800, hp: 1526, range: 7.5, markBonus: 28 },
-        { cost: 57600, hp: 1907, range: 7.75, markBonus: 30 },
-        { cost: 115200, hp: 2384, range: 8, markBonus: 32 },
-        { cost: 230400, hp: 2981, range: 8.5, markBonus: 35 }
+        { cost: 450, hp: 460, range: 6, markBonus: 15 },
+        { cost: 900, hp: 575, range: 6.25, markBonus: 17 },
+        { cost: 1800, hp: 719, range: 6.5, markBonus: 19 },
+        { cost: 3600, hp: 898, range: 6.75, markBonus: 21 },
+        { cost: 7200, hp: 1124, range: 7, markBonus: 24 },
+        { cost: 14400, hp: 1404, range: 7.25, markBonus: 26 },
+        { cost: 28800, hp: 1755, range: 7.5, markBonus: 28 },
+        { cost: 57600, hp: 2193, range: 7.75, markBonus: 30 },
+        { cost: 115200, hp: 2742, range: 8, markBonus: 32 },
+        { cost: 230400, hp: 3428, range: 8.5, markBonus: 35 }
       ]
     },
     // v0.5: upgrades cheaper (it cost about 3x as much per wave held as the other towers). Beam tower
@@ -885,7 +885,7 @@ export const CONFIG = {
       beam: true,
       hitsGround: true,
       hitsAir: true,
-      range: 6,
+      range: 6.5, // (v0.24.2: 6 -> 6.5, beam +25% more: the boss melter)
       minRange: 0,
       tickInterval: 0.2,
       stages: [{ after: 0, mult: 1 }, { after: 1.5, mult: 3 }, { after: 4, mult: 8 }], // (v0.24 balance: heats sooner, was 2 s / 5 s; beam +35%)
@@ -897,16 +897,16 @@ export const CONFIG = {
       // Level 1 and Level 10 are the old Level 1 and Level 8 (top stats and the merge unchanged), the levels between
       // spread evenly; prices follow the capacity curve (weight 3). Save 19 moves old towers up (save.js migrateV18).
       levels: [
-        { cost: 675, hp: 450, dps: 27 },
-        { cost: 1350, hp: 535, dps: 31 },
-        { cost: 2700, hp: 637, dps: 35 },
-        { cost: 5400, hp: 758, dps: 40 },
-        { cost: 10800, hp: 901, dps: 47 },
-        { cost: 21600, hp: 1072, dps: 54 },
-        { cost: 43200, hp: 1276, dps: 62 },
-        { cost: 86400, hp: 1518, dps: 72 },
-        { cost: 172800, hp: 1805, dps: 82 },
-        { cost: 345600, hp: 2146, dps: 94 }
+        { cost: 675, hp: 518, dps: 41 },
+        { cost: 1350, hp: 615, dps: 47 },
+        { cost: 2700, hp: 733, dps: 53 },
+        { cost: 5400, hp: 872, dps: 60 },
+        { cost: 10800, hp: 1036, dps: 71 },
+        { cost: 21600, hp: 1233, dps: 82 },
+        { cost: 43200, hp: 1467, dps: 94 },
+        { cost: 86400, hp: 1746, dps: 108 },
+        { cost: 172800, hp: 2076, dps: 122 },
+        { cost: 345600, hp: 2468, dps: 142 }
       ]
     },
     catapult: {
@@ -917,16 +917,16 @@ export const CONFIG = {
       range: 16,
       minRange: 4, // (v0.24 balance: 6 -> 4; damage and pools +50%: the weakest per capacity)
       splashRadius: 1,
-      pool: { radius: 1.5, duration: 5, slow: 0.25 },
+      pool: { radius: 2, duration: 5, slow: 0.4 }, // (v0.24.2: 1.5 / 0.25 -> 2 / 0.4, pools +25%: area denial)
       unlockTownHall: 14,
       // 5 levels, one picture each (Levels 4 and 5 added in v0.5). Level 1 is the user's (20 impact, 8 pool dps);
       // v0.5 rebalance: x1.7 per level (was x1.25) so Level 5 holds up at Village Hall 10, and cheaper top levels.
       levels: [
-        { cost: 28800, hp: 600, damage: 30, poolDps: 12 },
-        { cost: 57600, hp: 750, damage: 51, poolDps: 21 },
-        { cost: 115200, hp: 938, damage: 87, poolDps: 34 },
-        { cost: 230400, hp: 1172, damage: 147, poolDps: 58 },
-        { cost: 460800, hp: 1465, damage: 250, poolDps: 100 }
+        { cost: 28800, hp: 690, damage: 39, poolDps: 15 },
+        { cost: 57600, hp: 862, damage: 66, poolDps: 26 },
+        { cost: 115200, hp: 1079, damage: 113, poolDps: 42 },
+        { cost: 230400, hp: 1348, damage: 191, poolDps: 72 },
+        { cost: 460800, hp: 1685, damage: 325, poolDps: 125 }
       ]
     },
     // Long-range sniper (ground and air): slow, hard-hitting spears that pierce. The first enemy takes 100% damage and
@@ -946,16 +946,16 @@ export const CONFIG = {
       // 10 levels, a picture per 2 (like the Cannon): cost doubles per level (the top two less, so they fit in the
       // gold a village can hold), HP and damage x1.25 per level.
       levels: [
-        { cost: 225, hp: 300, damage: 72 },
-        { cost: 450, hp: 375, damage: 90 },
-        { cost: 900, hp: 469, damage: 113 },
-        { cost: 1800, hp: 586, damage: 141 },
-        { cost: 3600, hp: 732, damage: 176 },
-        { cost: 7200, hp: 916, damage: 220 },
-        { cost: 14400, hp: 1144, damage: 274 },
-        { cost: 28800, hp: 1430, damage: 343 },
-        { cost: 57600, hp: 1788, damage: 429 },
-        { cost: 115200, hp: 2235, damage: 537 }
+        { cost: 225, hp: 345, damage: 72 },
+        { cost: 450, hp: 431, damage: 90 },
+        { cost: 900, hp: 539, damage: 113 },
+        { cost: 1800, hp: 674, damage: 141 },
+        { cost: 3600, hp: 842, damage: 176 },
+        { cost: 7200, hp: 1053, damage: 220 },
+        { cost: 14400, hp: 1316, damage: 274 },
+        { cost: 28800, hp: 1644, damage: 343 },
+        { cost: 57600, hp: 2056, damage: 429 },
+        { cost: 115200, hp: 2570, damage: 537 }
       ]
     },
     // MultiTurret (v0.16, src/logic/multiTurret.js): a swarm and flyer killer. Every fireInterval s (volley start to
@@ -975,16 +975,16 @@ export const CONFIG = {
       lightShot: { space: 10, mult: 0.5, kinds: ['lirili', 'patapim', 'grimace', 'glurbo', 'babycar'] },
       unlockTownHall: 11,
       levels: [
-        { cost: 225, hp: 350, damage: 18 },
-        { cost: 450, hp: 438, damage: 23 },
-        { cost: 900, hp: 547, damage: 28 },
-        { cost: 1800, hp: 684, damage: 35 },
-        { cost: 3600, hp: 854, damage: 44 },
-        { cost: 7200, hp: 1068, damage: 55 },
-        { cost: 14400, hp: 1335, damage: 69 },
-        { cost: 28800, hp: 1669, damage: 86 },
-        { cost: 57600, hp: 2086, damage: 107 },
-        { cost: 115200, hp: 2608, damage: 134 }
+        { cost: 225, hp: 402, damage: 18 },
+        { cost: 450, hp: 504, damage: 23 },
+        { cost: 900, hp: 629, damage: 28 },
+        { cost: 1800, hp: 787, damage: 35 },
+        { cost: 3600, hp: 982, damage: 44 },
+        { cost: 7200, hp: 1228, damage: 55 },
+        { cost: 14400, hp: 1535, damage: 69 },
+        { cost: 28800, hp: 1919, damage: 86 },
+        { cost: 57600, hp: 2399, damage: 107 },
+        { cost: 115200, hp: 2999, damage: 134 }
       ]
     },
     // KSI Tower (v0.6): an ice tower (ground and air). It lobs bottles that burst in a splash, dealing light damage and
@@ -1005,16 +1005,16 @@ export const CONFIG = {
       chill: { seconds: 2.5, bossShare: 0.5 },
       unlockTownHall: 12,
       levels: [
-        { cost: 450, hp: 500, damage: 26, slow: 0.3 },
-        { cost: 900, hp: 625, damage: 32, slow: 0.32 },
-        { cost: 1800, hp: 781, damage: 40, slow: 0.34 },
-        { cost: 3600, hp: 977, damage: 50, slow: 0.36 },
-        { cost: 7200, hp: 1221, damage: 63, slow: 0.38 },
-        { cost: 14400, hp: 1526, damage: 78, slow: 0.4 },
-        { cost: 28800, hp: 1907, damage: 98, slow: 0.42 },
-        { cost: 57600, hp: 2384, damage: 122, slow: 0.44 },
-        { cost: 115200, hp: 2980, damage: 153, slow: 0.47 },
-        { cost: 230400, hp: 3725, damage: 191, slow: 0.5 }
+        { cost: 450, hp: 575, damage: 30, slow: 0.3 },
+        { cost: 900, hp: 719, damage: 37, slow: 0.32 },
+        { cost: 1800, hp: 898, damage: 46, slow: 0.34 },
+        { cost: 3600, hp: 1124, damage: 57, slow: 0.36 },
+        { cost: 7200, hp: 1404, damage: 72, slow: 0.38 },
+        { cost: 14400, hp: 1755, damage: 90, slow: 0.4 },
+        { cost: 28800, hp: 2193, damage: 113, slow: 0.42 },
+        { cost: 57600, hp: 2742, damage: 140, slow: 0.44 },
+        { cost: 115200, hp: 3427, damage: 176, slow: 0.47 },
+        { cost: 230400, hp: 4284, damage: 220, slow: 0.5 }
       ]
     },
     // v0.5: damage -7% (splash on ground and air: the strongest per building in the balance runs).
@@ -1028,16 +1028,16 @@ export const CONFIG = {
       splashRadius: 1,
       unlockTownHall: 7,
       levels: [
-        { cost: 225, hp: 400, damage: 20 },
-        { cost: 450, hp: 500, damage: 26 },
-        { cost: 900, hp: 625, damage: 32 },
-        { cost: 1800, hp: 781, damage: 40 },
-        { cost: 3600, hp: 977, damage: 50 },
-        { cost: 7200, hp: 1221, damage: 63 },
-        { cost: 14400, hp: 1526, damage: 79 },
-        { cost: 28800, hp: 1908, damage: 99 },
-        { cost: 57600, hp: 2385, damage: 124 },
-        { cost: 115200, hp: 2981, damage: 154 }
+        { cost: 225, hp: 460, damage: 22 },
+        { cost: 450, hp: 575, damage: 29 },
+        { cost: 900, hp: 719, damage: 35 },
+        { cost: 1800, hp: 898, damage: 44 },
+        { cost: 3600, hp: 1124, damage: 55 },
+        { cost: 7200, hp: 1404, damage: 69 },
+        { cost: 14400, hp: 1755, damage: 87 },
+        { cost: 28800, hp: 2194, damage: 109 },
+        { cost: 57600, hp: 2743, damage: 136 },
+        { cost: 115200, hp: 3428, damage: 169 }
       ]
     },
     // Sniper Tower (v0.22, docs/design/v0.22.0-sniper-tower.md): the boss and tank killer. One target, chosen by the most
@@ -1059,16 +1059,16 @@ export const CONFIG = {
       defaultPriority: 'strong',
       unlockTownHall: 13,
       levels: [
-        { cost: 450, hp: 541, damage: 328 },
-        { cost: 900, hp: 676, damage: 410 },
-        { cost: 1800, hp: 844, damage: 512 },
-        { cost: 3600, hp: 1056, damage: 640 },
-        { cost: 7200, hp: 1320, damage: 800 },
-        { cost: 14400, hp: 1650, damage: 1000 },
-        { cost: 28800, hp: 2062, damage: 1250 },
-        { cost: 57600, hp: 2580, damage: 1560 },
-        { cost: 115200, hp: 3225, damage: 1950 },
-        { cost: 230400, hp: 4028, damage: 2440 }
+        { cost: 450, hp: 622, damage: 328 },
+        { cost: 900, hp: 777, damage: 410 },
+        { cost: 1800, hp: 971, damage: 512 },
+        { cost: 3600, hp: 1214, damage: 640 },
+        { cost: 7200, hp: 1518, damage: 800 },
+        { cost: 14400, hp: 1897, damage: 1000 },
+        { cost: 28800, hp: 2371, damage: 1250 },
+        { cost: 57600, hp: 2967, damage: 1560 },
+        { cost: 115200, hp: 3709, damage: 1950 },
+        { cost: 230400, hp: 4632, damage: 2440 }
       ]
     },
     // Blade Tower (v0.23, docs/design/v0.23.0-blade-tower.md; type `boomerang`, shown as the Blade Tower, Brady): the pack
@@ -1092,16 +1092,16 @@ export const CONFIG = {
       boomerang: { flight: 1.4, past: 1, width: 1.2, hitRadius: 0.6, perPass: 6, guardEvery: 1 }, // (guardEvery: Bodyguard, a shot knocked down every 1 s)
       unlockTownHall: 16,
       levels: [
-        { cost: 450, hp: 600, damage: 40 },
-        { cost: 900, hp: 750, damage: 50 },
-        { cost: 1800, hp: 938, damage: 63 },
-        { cost: 3600, hp: 1172, damage: 78 },
-        { cost: 7200, hp: 1465, damage: 98 },
-        { cost: 14400, hp: 1831, damage: 123 },
-        { cost: 28800, hp: 2289, damage: 153 },
-        { cost: 57600, hp: 2861, damage: 192 },
-        { cost: 115200, hp: 3576, damage: 240 },
-        { cost: 230400, hp: 4470, damage: 300 }
+        { cost: 450, hp: 690, damage: 40 },
+        { cost: 900, hp: 862, damage: 50 },
+        { cost: 1800, hp: 1079, damage: 63 },
+        { cost: 3600, hp: 1348, damage: 78 },
+        { cost: 7200, hp: 1685, damage: 98 },
+        { cost: 14400, hp: 2106, damage: 123 },
+        { cost: 28800, hp: 2632, damage: 153 },
+        { cost: 57600, hp: 3290, damage: 192 },
+        { cost: 115200, hp: 4112, damage: 240 },
+        { cost: 230400, hp: 5140, damage: 300 }
       ]
     }
   },

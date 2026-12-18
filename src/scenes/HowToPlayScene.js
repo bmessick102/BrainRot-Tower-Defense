@@ -33,7 +33,7 @@ import { ENEMY_KINDS } from '../logic/enemies.js';
 import { formatGold } from '../logic/economy.js';
 import { ABILITIES, ABILITY_COSTS, PATH_COLORS, PATH_KEYS } from '../abilityConfig.js';
 import { Button } from '../objects/Button.js';
-import { addLeagueTrack, addLeagueProgress, LEAGUE_GLOW } from '../objects/LeagueRow.js';
+import { addLeagueTrack, addLeagueProgress, addLeagueShowcase, LEAGUE_GLOW } from '../objects/LeagueRow.js';
 import { leagueFor as league0, nextLeague, leagueBadgeSize } from '../logic/leagues.js';
 import { LEAGUES } from '../logic/leagues.js';
 import { session } from '../net/account.js';
@@ -553,18 +553,15 @@ export class HowToPlayScene extends Phaser.Scene {
     const y = top + LH + 12, h = CONTENT_BOTTOM - y, half = Math.round((w - 16) * 0.46);
     // Your league.
     cy = band(LEFT, y, half, h, player ? 'Your league' : 'Your league · log in to see it', league0(best) ? shade(LEAGUE_GLOW[league0(best).key], 0.72) : COLORS.header);
-    const g = add(this.add.graphics()), lg = league0(best);
+    const lg = league0(best);
     const tile = { x: LEFT + 12, y: cy - 4, w: 104, h: y + h - 10 - (cy - 4) };
-    drawShowcaseCard(g, tile.x, tile.y, tile.w, tile.h, { tileY: tile.y + tile.h - 22, locked: !lg });
-    if (lg && this.textures.exists(lg.texture)) fitIcon(add(this.add.image(tile.x + tile.w / 2, tile.y + tile.h / 2 - 6, lg.texture)), leagueBadgeSize(lg, 76));
-    else add(this.add.text(tile.x + tile.w / 2, tile.y + tile.h / 2 - 6, '?', textStyle(38)).setOrigin(0.5));
+    addLeagueShowcase(this, add, { ...tile, league: lg, badge: 76 }); // (v0.24.2: turning rays, glow, a floating badge)
     const tx = tile.x + tile.w + 14, tw = LEFT + half - 12 - tx;
     add(this.add.text(tx, cy - 4, lg ? `${lg.name} League` : 'No league yet', textStyle(19, lg ? COLORS.textGold : COLORS.textDim)));
     fitWidth(add(this.add.text(tx, cy + 22, player ? `Furthest wave ${best}` : 'Survive waves to climb the leagues',
       bodyStyle(14, COLORS.inkAccent, { fontStyle: 'bold' }))), tw);
-    // How far you are through your league: one bar from its first wave to the next league's.
-    add(this.add.text(tx, cy + 50, lg ? `Through ${lg.name}` : `On the way to ${LEAGUES[0].name}`, bodyStyle(13, COLORS.inkDim, { fontStyle: 'bold' })));
-    addLeagueProgress(this, add, { x: tx, y: cy + 70, w: tw, best: Math.max(0, best), h: 18 });
+    // How far you are through your league: one bar from its badge to the next league's, a pill over your wave.
+    addLeagueProgress(this, add, { x: tx, y: cy + 78, w: tw, best: Math.max(0, best), h: 18, tag: player });
     // How leagues work.
     const hx = LEFT + half + 16, hw = w - half - 16;
     cy = band(hx, y, hw, h, 'How leagues work', 0x2f7d6d);

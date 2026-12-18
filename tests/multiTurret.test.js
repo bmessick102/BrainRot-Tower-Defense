@@ -38,7 +38,7 @@ describe('MultiTurret: the defense', () => {
     expect(T).toMatchObject({ range: 6.5, fireInterval: 2.5, hitsGround: true, hitsAir: true, splashRadius: 0, unlockTownHall: 11, volley: { balls: 4, gap: 0.15 } });
     expect(T.levels).toHaveLength(10);
     expect(T.levels.map((l) => l.cost)).toEqual([225, 450, 900, 1800, 3600, 7200, 14400, 28800, 57600, 115200]); // (v0.18: the weight-1 curve)
-    expect(T.levels.map((l) => l.hp)).toEqual([350, 438, 547, 684, 854, 1068, 1335, 1669, 2086, 2608]);
+    expect(T.levels.map((l) => l.hp)).toEqual([402, 504, 629, 787, 982, 1228, 1535, 1919, 2399, 2999]);
     expect(T.levels.map((l) => l.damage)).toEqual([18, 23, 28, 35, 44, 55, 69, 86, 107, 134]);
     expect(T.lightShot).toMatchObject({ space: 10, mult: 0.5 });
     expect(CONFIG.projectiles.multiball.speed).toBe(14);

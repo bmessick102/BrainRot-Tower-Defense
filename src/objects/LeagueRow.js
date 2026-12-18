@@ -2,7 +2,7 @@
 // (addLeagueTrack), and how far you are through your own league as one bar (addLeagueProgress). Used by the How to Play
 // Leagues tab (large) and the Profile window (compact). `best` < 0 means "no player" (How to Play when logged out).
 import { LEAGUES, leagueBadgeSize, nextLeague, leagueFor as leagueAt } from '../logic/leagues.js';
-import { drawTag, fitWidth, fitIcon } from './uiDraw.js';
+import { drawTag, fitWidth, fitIcon, drawShowcaseCard } from './uiDraw.js';
 import { COLORS, bodyStyle, textStyle } from '../theme.js';
 import { isLowQuality } from '../quality.js';
 
@@ -109,18 +109,116 @@ export function addLeagueTrack(scene, add, { x, y, w, h, best, large = false }) 
   add(tag);
 }
 
+/** Each league's deep backdrop color on its showcase tile (the rays and glow light up on it). */
+const LEAGUE_DEEP = { bronze: 0x5a2e12, silver: 0x2f3f56, gold: 0x6b4706, crystal: 0x3a1570, champion: 0x26314d, warlord: 0x5c1208 };
+
+const RAYS_TEX = 'league_rays';
+/** Soft light rays from the middle, fading out before the edge (so they never spill out of a tile). Tinted per league. */
+function ensureRays(scene) {
+  if (scene.textures.exists(RAYS_TEX)) return RAYS_TEX;
+  const size = 256, c = size / 2, tex = scene.textures.createCanvas(RAYS_TEX, size, size), ctx = tex.getContext();
+  const n = 12;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2, half = Math.PI / n * 0.45;
+    ctx.beginPath();
+    ctx.moveTo(c, c);
+    ctx.arc(c, c, c, a - half, a + half);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(255,255,255,1)';
+    ctx.fill();
+  }
+  // Fade the rays out from the middle to the rim.
+  ctx.globalCompositeOperation = 'destination-in';
+  const grad = ctx.createRadialGradient(c, c, 0, c, c, c);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.6, 'rgba(255,255,255,0.6)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+  tex.refresh();
+  return RAYS_TEX;
+}
+
 /**
- * v0.24.1: how far you are through your own league, as one stat bar from its first wave to the next league's (the top
- * league: full), the two waves at its ends. Returns the y below it.
+ * v0.24.2 (Brady: "more visually interesting"): your league's badge on a showcase tile, with slowly turning light rays
+ * and a glow in the league's color behind it and the badge gently floating. No league yet: a locked tile with a "?".
  */
-export function addLeagueProgress(scene, add, { x, y, w, best, h = 16, size = 13 }) {
+export function addLeagueShowcase(scene, add, { x, y, w, h, league, badge }) {
+  const g = add(scene.add.graphics());
+  drawShowcaseCard(g, x, y, w, h, { tileY: y + h - Math.round(h * 0.19), locked: !league });
+  const cx = x + w / 2, cy = y + h / 2 - 6;
+  if (!league || !scene.textures.exists(league.texture)) {
+    add(scene.add.text(cx, cy, '?', textStyle(Math.round(badge * 0.5))).setOrigin(0.5));
+    return;
+  }
+  const color = LEAGUE_GLOW[league.key] ?? 0xffffff, low = isLowQuality(), span = Math.min(w, h) - 6;
+  // A deep backdrop in the league's color with a soft shadow for the badge to stand on.
+  g.fillStyle(LEAGUE_DEEP[league.key] ?? 0x26314d, 1).fillRoundedRect(x + 3, y + 3, w - 6, h - 6, 10);
+  g.fillStyle(0x000000, 0.28).fillEllipse(cx, y + h - Math.round(h * 0.17), w * 0.56, h * 0.1);
+  const rays = add(scene.add.image(cx, cy, ensureRays(scene)).setTint(color).setAlpha(0.8));
+  rays.setDisplaySize(span, span);
+  const glow = add(scene.add.image(cx, cy, ensureGlow(scene)).setTint(color).setAlpha(0.7));
+  glow.setDisplaySize(span * 0.65, span * 0.65);
+  const img = add(scene.add.image(cx, cy, league.texture));
+  fitIcon(img, leagueBadgeSize(league, badge));
+  if (low) return;
+  scene.tweens.add({ targets: rays, angle: 360, duration: 24000, repeat: -1 });
+  scene.tweens.add({ targets: glow, alpha: { from: 0.45, to: 0.8 }, duration: 1300, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  scene.tweens.add({ targets: img, y: cy - 4, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+}
+
+/**
+ * How far you are through your own league, as one stat bar from its first wave to the next league's (the top
+ * league: full), the two waves under its ends. v0.24.2: your league's badge sits on the bar's left end and the next
+ * one's, dimmed, on its right; a knob marks your furthest wave, and with `tag` a small pill above it names it.
+ * Returns the y below it.
+ */
+export function addLeagueProgress(scene, add, { x, y, w, best, h = 16, size = 13, tag = false }) {
   const mine = leagueAt(best), next = nextLeague(best);
   const from = mine ? mine.minWave : 0, to = next ? next.minWave : from;
   const frac = next ? Math.max(0, Math.min(1, (best - from) / (to - from))) : 1;
+  const icon = Math.round(h * 2.1), inset = icon * 0.5;
+  const bx = x + inset, bw = w - inset * 2, my = y + h / 2;
   const g = scene.add.graphics();
-  drawGameBar(g, x, y, w, h, frac);
+  drawGameBar(g, bx, y, bw, h, frac);
   add(g);
-  add(scene.add.text(x, y + h + 3, `Wave ${from}`, bodyStyle(size, COLORS.inkDim, { fontStyle: 'bold' })));
-  add(scene.add.text(x + w, y + h + 3, next ? `Wave ${to}` : 'Top league', bodyStyle(size, COLORS.inkDim, { fontStyle: 'bold' })).setOrigin(1, 0));
-  return y + h + 3 + size * 1.4;
+  // Your spot: a knob at the end of the fill (and the wave over it).
+  const kx = bx + 2.5 + Math.max(h - 5, (bw - 5) * frac) - (h - 5) / 2, r = h / 2 + 2;
+  if (next) {
+    const k = scene.add.graphics();
+    k.fillStyle(COLORS.frame, 1).fillCircle(kx, my, r + 2);
+    k.fillStyle(0xffffff, 1).fillCircle(kx, my, r);
+    k.fillStyle(BAR_GREEN, 1).fillCircle(kx, my, r - 3);
+    add(k);
+    if (tag) {
+      const t = scene.add.text(kx, y - 15, `${best}`, textStyle(size + 1)).setOrigin(0.5);
+      const tw = Math.max(30, t.width + 14), th = size + 9, ty = y - 15 - th / 2;
+      const p = scene.add.graphics();
+      p.fillStyle(COLORS.frame, 1).fillRoundedRect(kx - tw / 2, ty, tw, th, th / 2);
+      p.fillStyle(BAR_GREEN, 1).fillRoundedRect(kx - tw / 2 + 2, ty + 2, tw - 4, th - 4, th / 2 - 2);
+      p.fillStyle(COLORS.frame, 1).fillTriangle(kx - 6, ty + th - 1, kx + 6, ty + th - 1, kx, ty + th + 6);
+      p.fillStyle(BAR_GREEN, 1).fillTriangle(kx - 3.5, ty + th - 2, kx + 3.5, ty + th - 2, kx, ty + th + 2.5);
+      add(p);
+      add(t);
+    }
+  }
+  // The leagues at its ends: yours, and the next one dimmed (the top league: yours alone).
+  const glowKey = ensureGlow(scene);
+  const end = (league, ex, dim) => {
+    if (!league) return;
+    const glow = scene.add.image(ex, my, glowKey).setTint(LEAGUE_GLOW[league.key] ?? 0xffffff).setAlpha(dim ? 0.25 : 0.8);
+    glow.setDisplaySize(icon * 1.6, icon * 1.6);
+    add(glow);
+    if (!scene.textures.exists(league.texture)) return;
+    const img = scene.add.image(ex, my, league.texture);
+    fitIcon(img, leagueBadgeSize(league, icon));
+    if (dim) { img.setTint(0x8a857c); img.setAlpha(0.75); }
+    add(img);
+  };
+  end(mine, x + inset, false);
+  end(next, x + w - inset, true);
+  const ly = y + h / 2 + icon / 2 + 1;
+  add(scene.add.text(x, ly, `Wave ${from}`, bodyStyle(size, COLORS.inkDim, { fontStyle: 'bold' })));
+  add(scene.add.text(x + w, ly, next ? `Wave ${to}` : 'Top league', bodyStyle(size, COLORS.inkDim, { fontStyle: 'bold' })).setOrigin(1, 0));
+  return ly + size * 1.4;
 }
