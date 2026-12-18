@@ -538,9 +538,10 @@ export class HowToPlayScene extends Phaser.Scene {
     // Where you stand, when you're logged in (the same number the Profile uses).
     const player = session && session.loggedIn;
     const best = player ? session.stats.bestWave || 0 : -1;
-    const top = this.card(LEFT, CONTENT_TOP + 4, w, 262, 'Every league');
-    addLeagueStairs(this, (o) => this.page.add(o), { x: LEFT + 18, y: top + 2, w: w - 36, h: 262 - 56, best, large: true }); // (v0.24: a staircase)
-    const y = CONTENT_TOP + 4 + 262 + 14;
+    const LH = 300; // (v0.24: the league ladder needs the height to rise)
+    const top = this.card(LEFT, CONTENT_TOP + 4, w, LH, 'Every league');
+    addLeagueStairs(this, (o) => this.page.add(o), { x: LEFT + 24, y: top - 10, w: w - 48, h: LH - 52, best, large: true }); // (v0.24: a staircase)
+    const y = CONTENT_TOP + 4 + LH + 14;
     const by = this.card(LEFT, y, w, CONTENT_BOTTOM - y, 'How leagues work');
     this.bullets(LEFT + 22, by - 6, w - 44, [
       'Your league comes from the furthest wave you have survived on your account.',
