@@ -19,37 +19,51 @@
 const allEntries = (release) => release.sections.flatMap((s) => s.entries);
 
 export const PATCH_NOTES = {
-  release: '0.23',
-  version: '0.23.4',
-  title: "What's New in v0.23.4",
+  release: '0.24',
+  version: '0.24.0',
+  title: "What's New in v0.24",
   sections: [
     { type: 'feature', entries: [
-      { version: '0.23.0', icon: { building: 'boomerang', level: 5 }, title: 'New defense: Blade Tower, from Village Hall 16',
-        text: 'Blade throws a boomerang that loops out past the last enemy in reach and back, hitting every enemy on its way twice. Great against crowds. Three perk paths wait in the RV Lab.' },
-      { version: '0.23.0', icon: { texture: 'ui_ability_full_circle' }, title: 'New merge: the Cyclone Glaive',
-        text: 'Merge two Level 10 Blade Towers. Every 8 s Blade throws his great glaive in a full circle around the tower, hitting every enemy on the ring. Its Mastery adds laps or bounces.' }
+      { version: '0.24.0', icon: { enemy: 'grimace' }, title: 'Enemies have weight',
+        text: 'Big enemies shrug off pushes and pulls. Light ones fly back, heavy ones barely move and bosses stand firm. Each enemy page in How to Play shows its weight.' }
     ] },
     { type: 'change', entries: [
-      { version: '0.23.3', icon: { building: 'sniper', level: 10 }, title: 'Sniper and Blade Tower shots are easy to follow',
-        text: "The Sniper Tower's round is bigger and glows, and it leaves the rifle's barrel. Blade's boomerang is bigger, leaves a trail, and flies from the boomerang in his hand." },
-      { version: '0.23.3', icon: { texture: 'bld_sniper_merged' }, title: 'The Sniper Tower keeps one look',
-        text: 'The Sniper Tower and Railgun Spire no longer flip around to face each enemy. The Spire fires its rounds from its barrel and its Rail Shot from the eye on its roof.' },
-      { version: '0.23.0', icon: { building: 'cannon', level: 10 }, title: 'Buildings grow with their level in every menu',
-        text: 'A Level 1 building now looks smaller than a Level 10 one in the upgrade, info, sell, RV Lab and How to Play windows, just like in your village.' },
-      { version: '0.23.4', icon: { texture: 'proj_barrel' }, title: "A new picture for the Diddy Trebuchet's barrel",
-        text: 'The giant barrel the Diddy Trebuchet throws is now a hand-drawn barrel of pink oil, splashing as it flies.' },
-      { version: '0.23.2', icon: { enemy: 'grunt' }, title: 'A new app icon',
-        text: 'Tung Tung Tung Sahur is the face of the game now, on your browser tab and on your home screen.' },
-      { version: '0.23.1', icon: { texture: 'ui_stat_perkpath' }, title: 'Perk paths have their own icon',
-        text: 'In the RV Lab, a silver wreath now sits over the letter of every perk path, like the gold one over Mastery.' },
-      { version: '0.23.0', icon: { texture: 'ui_coin' }, title: 'Selling a building has a sound',
-        text: 'Selling a building now plays its own sound.' }
+      { version: '0.24.0', icon: { building: 'cannon', level: 9 }, title: 'Perks unlock as you upgrade a defense',
+        text: 'A defense uses perk tier 1 from Level 1, then tiers 2 to 5 from Levels 3, 5, 7 and 9. You still research each tier once in the RV Lab. Upgrade a tower to turn its next perk on.' },
+      { version: '0.24.0', icon: { texture: 'ui_merge_gear' }, title: 'Mastery opens the moment you merge',
+        text: 'Mastery tier 1 is ready as soon as you merge. Tiers 2 to 5 need the perk path finished and Village Hall 12, 13, 14 and 15.' },
+      { version: '0.24.0', icon: { building: 'dj', level: 5 }, title: 'Auras reach buildings mostly inside them',
+        text: 'DJ Babyface, the heroes, the Village Hall and your spells boost a building only if at least half of it is inside the circle. The buildings it reaches glow while you aim or select it.' },
+      { version: '0.24.0', icon: { spell: 'rage' }, title: 'Spells help your heroes',
+        text: 'Karuba Coffee, Donut and Chocolate Milk now reach the heroes standing in them: faster attacks, healing, or hidden from enemies. Their marks show over the hero.' },
+      { version: '0.24.0', icon: { texture: 'ui_overdrive' }, title: 'Overdrive needs perks and Mastery done',
+        text: 'A defense can go past its top level once its perk path and its Mastery are finished. Overdrive levels you already bought stay.' },
+      { version: '0.24.0', icon: { building: 'ra', level: 10 }, title: 'Every defense has 5 or 10 levels',
+        text: 'The Tower of Rah has 10 levels with the same top level, and yours moved up to match. The Fuel Station has 10 levels and the Shake Storage 20.' },
+      { version: '0.24.0', icon: { texture: 'ui_league_champion' }, title: 'Leagues climb like a ladder',
+        text: 'The Leagues page and your Profile show every league as a rising column, with a line up to your next league.' },
+      { version: '0.24.0', icon: { spell: 'heal' }, title: 'A cleaner spell bar',
+        text: 'Spells and abilities sit on colored tiles, a used-up spell keeps its place until the wave ends, and each tooltip shows the spell\'s reach and power. On phones, hold a slot to read it.' },
+      { version: '0.24.0', icon: { texture: 'ui_coin' }, title: 'Perk prices and locks on tags',
+        text: 'Under each perk in the RV Lab, its price or what it waits for sits on a small tag. A finished path or Mastery gets a gold ribbon.' },
+      { version: '0.24.0', icon: { building: 'boomerang', level: 10 }, title: 'The Cyclone Glaive throws glaives',
+        text: 'The merged Blade Tower throws spinning glaives instead of boomerangs. Every Blade Tower is a little smaller, so it sits inside its tile.' },
+      { version: '0.24.0', icon: { building: 'townHall', level: 5 }, title: 'New look for the wave buttons and loading',
+        text: 'The wave plate, Start Wave and the speed button match the rest of the game. The leaderboard, player cards and search show their shape in grey while they load.' },
+      { version: '0.24.0', icon: { building: 'fuelStation', level: 4 }, title: 'Pour Out is now Remove Item',
+        text: 'Removing a brewed spell at the Fuel Station plays the sell sound. Brewing a spell and finishing a perk path or a Mastery each have a new sound too.' },
+      { version: '0.24.0', icon: { building: 'archer', level: 10 }, title: 'A painted bolt pins enemies',
+        text: 'An enemy pinned by the Locklair Citadel now shows the painted ballista bolt through it.' }
+    ] },
+    { type: 'balance', entries: [
+      { version: '0.24.0', icon: { building: 'wall', level: 6 }, title: 'Wall upgrades cost more',
+        text: 'Raising every wall a level now costs about three quarters of your biggest Bitcoin storage at that Village Hall, so a new wall level is a real goal. A Level 1 wall still costs 10 Bitcoin.' },
+      { version: '0.24.0', icon: { spell: 'lightning' }, title: 'Spells cost more as they get stronger',
+        text: 'Brewing costs more at a higher Fuel Station level, by as much as the spell gets stronger. Energy Drink opens at Fuel Station Level 10, one Village Hall sooner.' }
     ] },
     { type: 'fix', entries: [
-      { version: '0.23.3', icon: { building: 'archer', level: 5 }, title: 'Shots fired to the left pointed backwards for a moment',
-        text: "Arrows, rounds and fireballs fired to the left showed pointing right on their first frame. They point at their target from the start now." },
-      { version: '0.23.0', icon: { building: 'archer', level: 10 }, title: 'RV Lab tooltips closed while you pointed at them',
-        text: 'The locked-path tooltip vanished whenever your Shakes or Bitcoin changed. It now stays open while you point at the padlock.' }
+      { version: '0.24.0', icon: { texture: 'ui_merge_gear' }, title: 'Mastery prices never turned red',
+        text: 'A Mastery tier you could not afford still showed its price in its usual color. It turns red now, like perks.' }
     ] }
   ],
   get entries() { return allEntries(this); }
@@ -57,6 +71,42 @@ export const PATCH_NOTES = {
 
 /** Older updates, newest first: one What's New tab each. Players can read them any time. */
 export const PATCH_HISTORY = [
+  {
+    release: '0.23',
+    version: '0.23.4',
+    title: "What's New in v0.23",
+    sections: [
+      { type: 'feature', entries: [
+        { version: '0.23.0', icon: { building: 'boomerang', level: 5 }, title: 'New defense: Blade Tower, from Village Hall 16',
+          text: 'Blade throws a boomerang that loops out past the last enemy in reach and back, hitting every enemy on its way twice. Great against crowds. Three perk paths wait in the RV Lab.' },
+        { version: '0.23.0', icon: { texture: 'ui_ability_full_circle' }, title: 'New merge: the Cyclone Glaive',
+          text: 'Merge two Level 10 Blade Towers. Every 8 s Blade throws his great glaive in a full circle around the tower, hitting every enemy on the ring. Its Mastery adds laps or bounces.' }
+      ] },
+      { type: 'change', entries: [
+        { version: '0.23.3', icon: { building: 'sniper', level: 10 }, title: 'Sniper and Blade Tower shots are easy to follow',
+          text: "The Sniper Tower's round is bigger and glows, and it leaves the rifle's barrel. Blade's boomerang is bigger, leaves a trail, and flies from the boomerang in his hand." },
+        { version: '0.23.3', icon: { texture: 'bld_sniper_merged' }, title: 'The Sniper Tower keeps one look',
+          text: 'The Sniper Tower and Railgun Spire no longer flip around to face each enemy. The Spire fires its rounds from its barrel and its Rail Shot from the eye on its roof.' },
+        { version: '0.23.0', icon: { building: 'cannon', level: 10 }, title: 'Buildings grow with their level in every menu',
+          text: 'A Level 1 building now looks smaller than a Level 10 one in the upgrade, info, sell, RV Lab and How to Play windows, just like in your village.' },
+        { version: '0.23.4', icon: { texture: 'proj_barrel' }, title: "A new picture for the Diddy Trebuchet's barrel",
+          text: 'The giant barrel the Diddy Trebuchet throws is now a hand-drawn barrel of pink oil, splashing as it flies.' },
+        { version: '0.23.2', icon: { enemy: 'grunt' }, title: 'A new app icon',
+          text: 'Tung Tung Tung Sahur is the face of the game now, on your browser tab and on your home screen.' },
+        { version: '0.23.1', icon: { texture: 'ui_stat_perkpath' }, title: 'Perk paths have their own icon',
+          text: 'In the RV Lab, a silver wreath now sits over the letter of every perk path, like the gold one over Mastery.' },
+        { version: '0.23.0', icon: { texture: 'ui_coin' }, title: 'Selling a building has a sound',
+          text: 'Selling a building now plays its own sound.' }
+      ] },
+      { type: 'fix', entries: [
+        { version: '0.23.3', icon: { building: 'archer', level: 5 }, title: 'Shots fired to the left pointed backwards for a moment',
+          text: "Arrows, rounds and fireballs fired to the left showed pointing right on their first frame. They point at their target from the start now." },
+        { version: '0.23.0', icon: { building: 'archer', level: 10 }, title: 'RV Lab tooltips closed while you pointed at them',
+          text: 'The locked-path tooltip vanished whenever your Shakes or Bitcoin changed. It now stays open while you point at the padlock.' }
+      ] }
+    ],
+    get entries() { return allEntries(this); }
+  },
   {
     release: '0.22',
     version: '0.22.6',

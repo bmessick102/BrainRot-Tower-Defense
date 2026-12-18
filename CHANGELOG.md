@@ -2,6 +2,78 @@
 
 The version shows in the bottom-left corner of every screen (`package.json` `version` plus the commit). Details for everything below are in [README.md](README.md).
 
+## 0.24.0
+
+Brady's v0.24 audit: perks by building level, Mastery by Village Hall, the 50% aura rule, enemy weights, spells on
+heroes, new wall and spell prices, every defense at 5 or 10 levels, and a UI pass (perk chips, spell bar, wave HUD,
+league ladder, Profile, skeleton loaders). The audit and every decision are in docs/design/v0.24.0-audit.md. No
+database change. **Saves:** version 19 (`migrateV18`): Towers of Rah move up their stretched levels
+(`RAH_V19`: 8 -> 10, a Great Pyramid stays merged at the top); a Fuel Station at Level 11 or 12 becomes Level 10 and
+gets back the 6,000 / 7,500 Shakes those levels cost, even past the cap. Defense balance numbers are not in this
+release: they wait for Brady's approval of the scripts/sim-defense-roles.mjs results.
+
+### New Features
+
+- **Enemy weight**: every `CONFIG.enemies[kind]` has `knockResist` (0 light, 0.25 medium, 0.5 large, 0.75 heavy, 1 every
+  boss). motion.js `shove()` applies it to one-off pushes and pulls (Cannon knockback, MultiTurret, DJ Bass Drop, the
+  King's Whole Hog and Ground Pound, the Mega Cannon roll, Diddypult Pressure Cap, Village Bell and Hall stomp); the
+  Harpoon drag and Sky Net pull are cut by it too. Gandolf's Blink and Case-O's Zero-G are not pushes and skip it.
+  Tiredness (`e.knockTired`, `CONFIG.rules.knockFatigue` { perTile 1, decay 0.4, free 1, full 2 }) caps sustained
+  pushing at 0.4 tiles/s, below the slowest pushable enemy. Replaces the Bell's `bigKinds` / `bigShare` (Thunder Bell is
+  now `bellResistCap` 0.5) and the Mega Cannon's boss check. How to Play shows each enemy's Weight (facts cap 6 -> 9).
+
+### Changes
+
+- **Perks by building level** (defenses and traps): abilityConfig `perkLevelFor(type, tier)` = ceil((2T - 1) x top
+  level / 10), so 1/3/5/7/9 on 10 levels and one a level on the Diddypult; `picksFor(research, type, level)` gives a
+  building only those tiers (createBuilding, syncAbilityPicks, load). Research stays per type. Economy buildings,
+  heroes, the Hall, lab and station unchanged. Older villages: a low-level defense loses higher tiers until upgraded; no
+  research or Shakes lost. The upgrade window names the perk a level turns on; the RV Lab says "Level 5+ · 2 of 3 built".
+- **Mastery**: `masteryPrices.townHall` [1, 12, 13, 14, 15] replaces `labLevel`; Tier 1 needs only a merged building,
+  Tiers 2-5 the finished perk path (`pathFromTier` 2) and their Village Hall. merge.js `masteryHalls`,
+  `masteryTiersAtHall`, `masteryPathFromTier`; `masteryLabLevels` removed. Owned tiers stay.
+- **Overdrive**: overdrive.js `overdriveTreesReason` needs the perk path and, for merging types, the Mastery finished.
+  Still bought per type for every copy at any level. Levels already bought stay. The Overdrive screen says so.
+- **Aura coverage**: src/logic/coverage.js (`coverageShare`, `auraCovers`, `auraCoversFrom`; 4 x 4 samples a tile):
+  a player's aura or spell reaches a building when at least `CONFIG.rules.auraCoverage` (0.5) of it is inside. Used by
+  the DJ, Mage, Hall rally, King, Queen, Rage / Heal / Invisibility, Storage auras, F.L.O.C.K Commander (was center to
+  center) and Firework Celebration (same). Walls, enemy effects on buildings and Cauterize keep "any part".
+  GameScene `auraHighlight` tints what each aura or an aimed spell reaches; spell rings use the local ellipse.
+- **Spells on heroes**: heroSpells.js; Rage, Heal and Invisibility mark walking heroes in the circle (by point) and the
+  Mage's altar; `rageRate` / `rageDamage` in each hero module, `spellHidden` in heroes.js `fightableHeroes` / `hitHero`.
+  Marks end when a hero goes down; HeroView shows rage, heal and hidden.
+- **Levels**: Tower of Rah 8 -> 10 (stretched, same Level 10 as the old 8, capacity-curve prices 675 ... 345,600),
+  Fuel Station 12 -> 10 (spells at 1/3/5/7/9/10, `powerPerStep` 0.144 so Level 10 is x1.72), Shake Storage 16 -> 20
+  (Levels 17-20 at VH17-20, +17,280 Bitcoin, +1,200 capacity). assetPlan `ART_TIERS` for ra, fuelStation, shakeStorage.
+- **UI**: StatusChip.js chips under RV Lab perks and Mastery tiers (uiDraw `drawLabelPill`); "Fully researched /
+  mastered" on the gold ribbon; What's New tags as label pills (Balance amber 0xd9871e); hotbar on the shared tray with a
+  color band per slot, card tooltips with the spell's numbers, used-up spells keep a grey slot until the wave ends
+  (hotbar.js `state._hotbarSpells`), press-and-hold tooltips on touch; wave HUD: slate wave plate, play mark on Start
+  Wave, rounded speed button; LeagueRow.js `addLeagueStairs` (columns rising from Bronze to WarLord, glows, a stat-bar
+  progress line) in How to Play and the Profile; Profile cards on `drawCard`, three stat rows a page; Skeleton.js
+  loaders in the Leaderboard, player card, search, Profile rank and Settings privacy switch.
+- **Fuel Station**: "Pour out" is "Remove Item" and plays `sfx_sell` on `spellDiscarded`. Brady's brew sound replaces
+  `sfx_spell_brewed`; the last tier of a perk path or Mastery plays Brady's `sfx_perk_final` (4 s, faded) instead of
+  `sfx_ability_unlocked` + `sfx_achievement` (GameScene, asked of the tree).
+- **Blade Tower**: `SPRITE_SCALE.boomerang` 0.64 -> 0.59, the Cyclone Glaive's `art.scale` 1.36 -> 1.25; the Glaive's
+  ordinary throws use `proj_glaive` at 52 px.
+- **Pinned enemies**: EnemyView `drawPin` shows `proj_spear` through the enemy instead of lines drawn in code.
+
+### Balance
+
+- **Walls**: per-wall prices 125 / 270 / 590 / 1,290 / 2,300 / 2,625 / 2,860 / 3,050 / 3,200 for Levels 2-10 (were 20 ...
+  1,200), so a full set costs about 75% of the hall's biggest possible Bitcoin storage when the level opens
+  (tests/v024-walls.test.js). Level 1 stays 10. A new Level 10 wall costs 16,320.
+- **Brewing**: spells.js `brewCost` x `levelPower(Fuel Station level)`.
+
+### Bug Fixes
+
+- Mastery prices now turn red when they can't be paid. The Effects tab no longer says Rage hits every building.
+
+### Tools
+
+- scripts/sim-defense-roles.mjs: each defense alone at equal capacity against swarm, tank, air and mixed waves.
+
 ## 0.23.4
 
 The Diddy Trebuchet's giant barrel gets Brady's picture. No database change; saves need nothing.
