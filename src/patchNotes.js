@@ -44,6 +44,8 @@ export const PATCH_NOTES = {
         text: 'The Leagues page and your Profile show every league as a rising column, with a line up to your next league.' },
       { version: '0.24.0', icon: { spell: 'heal' }, title: 'A cleaner spell bar',
         text: 'Spells and abilities sit on colored tiles, a used-up spell keeps its place until the wave ends, and each tooltip shows the spell\'s reach and power. On phones, hold a slot to read it.' },
+      { version: '0.24.0', icon: { building: 'archer', level: 7 }, title: 'A clearer perk bar on every building',
+        text: "A building's Stats tab shows its perks like the RV Lab: each tier's icon, whether it works on this building, and the level it waits for. Tap one to read it." },
       { version: '0.24.0', icon: { texture: 'ui_coin' }, title: 'Perk prices and locks on tags',
         text: 'Under each perk in the RV Lab, its price or what it waits for sits on a small tag. A finished path or Mastery gets a gold ribbon.' },
       { version: '0.24.0', icon: { building: 'boomerang', level: 10 }, title: 'The Cyclone Glaive throws glaives',
@@ -56,6 +58,12 @@ export const PATCH_NOTES = {
         text: 'An enemy pinned by the Locklair Citadel now shows the painted ballista bolt through it.' }
     ] },
     { type: 'balance', entries: [
+      { version: '0.24.0', icon: { building: 'spear', level: 10 }, title: 'Spear Thrower and Sniper Tower toned down',
+        text: 'The Spear Thrower deals 20% less damage and pierces 3 enemies, not 4. The Sniper Tower has 25% less health. Both were far ahead of every other defense.' },
+      { version: '0.24.0', icon: { building: 'ra', level: 10 }, title: 'Tower of Rah and Diddypult hit harder',
+        text: "The Tower of Rah's beam is 35% stronger and heats up sooner. The Diddypult deals 50% more damage, its oil burns 50% hotter, and its blind spot shrinks from 6 to 4 tiles." },
+      { version: '0.24.0', icon: { building: 'archer', level: 10 }, title: 'Merges and the Locklair Tower evened out',
+        text: 'The Locklair Tower deals 10% more damage. Each Triple Mortar shell hits harder, and the Barrage Bastion deals a little less damage per ball.' },
       { version: '0.24.0', icon: { building: 'wall', level: 6 }, title: 'Wall upgrades cost more',
         text: 'Raising every wall a level now costs about three quarters of your biggest Bitcoin storage at that Village Hall, so a new wall level is a real goal. A Level 1 wall still costs 10 Bitcoin.' },
       { version: '0.24.0', icon: { spell: 'lightning' }, title: 'Spells cost more as they get stronger',

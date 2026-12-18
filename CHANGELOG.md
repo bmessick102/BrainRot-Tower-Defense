@@ -9,8 +9,8 @@ heroes, new wall and spell prices, every defense at 5 or 10 levels, and a UI pas
 league ladder, Profile, skeleton loaders). The audit and every decision are in docs/design/v0.24.0-audit.md. No
 database change. **Saves:** version 19 (`migrateV18`): Towers of Rah move up their stretched levels
 (`RAH_V19`: 8 -> 10, a Great Pyramid stays merged at the top); a Fuel Station at Level 11 or 12 becomes Level 10 and
-gets back the 6,000 / 7,500 Shakes those levels cost, even past the cap. Defense balance numbers are not in this
-release: they wait for Brady's approval of the scripts/sim-defense-roles.mjs results.
+gets back the 6,000 / 7,500 Shakes those levels cost, even past the cap. The defense balance changes are
+approved by Brady after the scripts/sim-defense-roles.mjs results (see Balance).
 
 ### New Features
 
@@ -58,9 +58,19 @@ release: they wait for Brady's approval of the scripts/sim-defense-roles.mjs res
 - **Blade Tower**: `SPRITE_SCALE.boomerang` 0.64 -> 0.59, the Cyclone Glaive's `art.scale` 1.36 -> 1.25; the Glaive's
   ordinary throws use `proj_glaive` at 52 px.
 - **Pinned enemies**: EnemyView `drawPin` shows `proj_spear` through the enemy instead of lines drawn in code.
+- **Building panel perk bar** (src/objects/PerkBar.js `drawPerkBar`, replaces statChips `drawPerkChips` /
+  `drawMasteryChips` in the Stats tab): RV Lab-style rows, a node per tier with a status chip (On, Lv N, Ready, VH N),
+  the gold Mastery row on merged buildings, node tooltips (UIScene `showPerkTip`), the label block opens the RV Lab.
 
 ### Balance
 
+- **Defenses** (Brady approved the sim-defense-roles.mjs proposal): Spear Thrower damage -20% (72 ... 537) and
+  `pierce.max` 4 -> 3; Sniper Tower health -25% (541 ... 4,028); Tower of Rah `dps` +35% (27 ... 94) and `stages` at
+  1.5 s / 4 s (was 2 / 5); Diddypult `damage` and `poolDps` +50%, `minRange` 6 -> 4; Locklair Tower damage +10%
+  (12 ... 87); Barrage Bastion `damageMult` 2 -> 1.7; Litman Triple Mortar `triple.shellMult` 0.67 -> 0.8 and its
+  Heavier Shells Mastery 0.75 -> 0.9. Solo sims after: Spear still first per capacity (167 vs 189 mixed, Level 10),
+  Rah 14% -> 23% of a mixed wave, Diddypult barely moved alone (it needs walls in front). A maxed VH20 village
+  (sim-maxed-base.mjs, now skipping types newer than its fixture) still clears waves 60 / 100 / 140 at full hall HP.
 - **Walls**: per-wall prices 125 / 270 / 590 / 1,290 / 2,300 / 2,625 / 2,860 / 3,050 / 3,200 for Levels 2-10 (were 20 ...
   1,200), so a full set costs about 75% of the hall's biggest possible Bitcoin storage when the level opens
   (tests/v024-walls.test.js). Level 1 stays 10. A new Level 10 wall costs 16,320.
